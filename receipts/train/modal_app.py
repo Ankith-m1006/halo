@@ -1,4 +1,4 @@
-"""Modal launch and spend accounting for RECEIPTS smoke runs."""
+"""Modal launch and spend accounting for RECEIPTS SFT runs."""
 # ruff: noqa: T201
 
 import ast
@@ -18,13 +18,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1] if modal.is_local() else Path("/receipts-repo")
 SOURCE_ENV = ROOT.parent / "receipts-work" / ".env"
 PRICES = {"H100": 3.95, "B200": 6.25}
-BUDGET = 12.0
+BUDGET = 15.0
 TOKEN_PATTERN = re.compile(r"(?:hf_|ak-|as-)[A-Za-z0-9_-]{20,}")
 DATA_NAMES = ("train.jsonl", "dev.jsonl", "train-balanced.jsonl")
 MODELS = {"qwen": "Qwen/Qwen3-4B-Instruct-2507", "gemma": "google/gemma-4-26B-A4B-it"}
 SPEND_PATH = HERE / "spend.json"
 
-app = modal.App("receipts-t1")
+app = modal.App("receipts-t2-train")
 cache = modal.Volume.from_name("hf-cache", create_if_missing=True)
 data = modal.Volume.from_name("receipts-data", create_if_missing=True)
 checkpoints = modal.Volume.from_name("receipts-ckpt", create_if_missing=True)
@@ -205,7 +205,9 @@ def train_blackwell(config_path: str, gpus: int, gpu_type: str, max_steps: int):
 
 
 def load_spend():
-    return json.loads(SPEND_PATH.read_text()) if SPEND_PATH.exists() else {"cap_usd": BUDGET, "calls": []}
+    ledger = json.loads(SPEND_PATH.read_text()) if SPEND_PATH.exists() else {"calls": []}
+    ledger["cap_t2_usd"] = BUDGET
+    return ledger
 
 
 def save_spend(ledger):
@@ -262,10 +264,14 @@ def main(
         raise ValueError("Config must be a file under receipts/train/configs")
     ledger = load_spend()
     reserved = timeout * gpus * PRICES[gpu_type] / 3600
-    spent = sum(call.get("estimated_usd", call["reserved_usd"]) for call in ledger["calls"])
+    spent = sum(
+        call.get("estimated_usd", call["reserved_usd"]) for call in ledger["calls"] if call.get("task") == "T2"
+    )
     if spent + reserved > BUDGET:
         raise ValueError("GPU timeout reservation would exceed total spend cap")
     call = {
+        "task": "T2",
+        "run": candidate.stem,
         "model": model,
         "gpu_type": gpu_type,
         "gpus": gpus,
@@ -291,8 +297,10 @@ def main(
             and any(Path(path).name == f"checkpoint-{max_steps}" for path in result["adapter_directories"])
             else "failed"
         )
-        (HERE / f"{model}-metrics.json").write_text(json.dumps(result, indent=2) + "\n")
-        print(json.dumps({k: v for k, v in result.items() if k != "log_history"}))
+        run = HERE / "runs" / candidate.stem
+        run.mkdir(parents=True, exist_ok=True)
+        (run / "metrics.json").write_text(json.dumps(result, indent=2) + "\n")
+        print(json.dumps({k: v for k, v in result.items() if k not in ("log_history", "efficiency_logs")}))
         if call["status"] != "completed":
             raise SystemExit(1)
     finally:
