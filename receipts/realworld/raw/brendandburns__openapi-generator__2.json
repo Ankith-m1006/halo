@@ -1,0 +1,135 @@
+{
+  "url": "https://github.com/brendandburns/openapi-generator/pull/2",
+  "repo": "brendandburns/openapi-generator",
+  "author": "Copilot",
+  "language": "Java",
+  "state": "open",
+  "created_at": "2026-11-19T02:12:34Z",
+  "head_sha": "0914299be0d17c3e3a71cfa01cdbcfec610710f5",
+  "description": "Default body operations with no concrete `consumes` media type to `application/json` in the Python client generator. This restores generated `Content-Type` headers for wildcard-only request bodies and preserves `_content_type` overrides. Adds a regression test using the Kubernetes-style wildcard fixture.\n\nRelated issue: [kubernetes-client/python#2782](https://github.com/kubernetes-client/python/issues/2782)\n\nValidation: `git diff --check` and static fixture/test consistency checks passed. The Maven test was not run because Maven is unavailable in this environment.\n\n### PR checklist\n\n- [ ]  Read the contribution guidelines.\n- [ ]  Run the project build, sample generation, and generator documentation export.\n- [ ]  For this Python-language PR, @mention the technical committee.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "modules/openapi-generator/src/main/java/org/openapitools/codegen/languages/PythonClientCodegen.java",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11,
+      "patch": "@@ -639,6 +639,8 @@ public WebhooksMap postProcessWebhooksWithModels(\n \n     private void postProcessClientOperations(\n             Map<String, Object> objs, List<CodegenOperation> operations) {\n+        addDefaultContentTypeForBodyOperations(operations);\n+\n         if (useIndependentImplicitClients) {\n             renameIndependentClientOperationMembers(operations);\n         }\n@@ -648,6 +650,15 @@ private void postProcessClientOperations(\n         }\n     }\n \n+    private void addDefaultContentTypeForBodyOperations(List<CodegenOperation> operations) {\n+        for (CodegenOperation operation : operations) {\n+            if (operation.bodyParam != null && !operation.hasConsumes) {\n+                operation.consumes = List.of(Map.of(\"mediaType\", \"application/json\"));\n+                operation.hasConsumes = true;\n+            }\n+        }\n+    }\n+\n     private boolean hasJsonHeaderParameter(List<CodegenOperation> operations) {\n         return operations.stream()\n                 .flatMap(operation -> operation.headerParams.stream())"
+    },
+    {
+      "filename": "modules/openapi-generator/src/test/java/org/openapitools/codegen/python/PythonClientCodegenTest.java",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13,
+      "patch": "@@ -184,6 +184,19 @@ public void testJsonContentHeaderUsesJsonSerialization() throws IOException {\n                 \"_header_params['X-Plain-Arg'] = json.dumps(\");\n     }\n \n+    @Test\n+    public void testWildcardRequestBodyDefaultsToJsonContentType() throws IOException {\n+        final String output = generateFiles(\n+                new PythonClientCodegen(), \"src/test/resources/3_0/v1beta3.yaml\");\n+        final Path api = Paths.get(output, \"openapi_client\", \"api\", \"apiv1beta3_api.py\");\n+\n+        TestUtils.assertFileContains(\n+                api,\n+                \"def _create_binding_serialize(\",\n+                \"self.api_client._set_header(_header_params, 'Content-Type', _content_type)\",\n+                \"self.api_client.select_header_content_type(\\n                    ['application/json']\");\n+    }\n+\n     @Test\n     public void testWebhookParametersAndJsonHeaderContent() throws IOException {\n         File output = Files.createTempDirectory(\"test\").toFile().getCanonicalFile();"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Verify outputs on ${{ matrix.os }}",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0914299be0d17c3e3a71cfa01cdbcfec610710f5",
+      "details_url": "https://github.com/brendandburns/openapi-generator/actions/runs/44442616859/job/135289842941",
+      "started_at": "2026-11-19T02:19:41Z",
+      "completed_at": "2026-11-19T02:19:41Z",
+      "id": 135289842941
+    },
+    {
+      "name": "Samples up-to-date",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0914299be0d17c3e3a71cfa01cdbcfec610710f5",
+      "details_url": "https://github.com/brendandburns/openapi-generator/actions/runs/44442616689/job/135289445142",
+      "started_at": "2026-11-19T02:18:44Z",
+      "completed_at": "2026-11-19T02:20:29Z",
+      "id": 135289445142
+    },
+    {
+      "name": "Docs up-to-date",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0914299be0d17c3e3a71cfa01cdbcfec610710f5",
+      "details_url": "https://github.com/brendandburns/openapi-generator/actions/runs/44442616689/job/135289445138",
+      "started_at": "2026-11-19T02:18:45Z",
+      "completed_at": "2026-11-19T02:23:35Z",
+      "id": 135289445138
+    },
+    {
+      "name": "Unit tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0914299be0d17c3e3a71cfa01cdbcfec610710f5",
+      "details_url": "https://github.com/brendandburns/openapi-generator/actions/runs/44442616689/job/135289445125",
+      "started_at": "2026-11-19T02:18:45Z",
+      "completed_at": "2026-11-19T02:23:29Z",
+      "id": 135289445125
+    },
+    {
+      "name": "Build: JDK 11 (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "0914299be0d17c3e3a71cfa01cdbcfec610710f5",
+      "details_url": "https://github.com/brendandburns/openapi-generator/actions/runs/44442616859/job/135287626473",
+      "started_at": "2026-11-19T02:14:23Z",
+      "completed_at": "2026-11-19T02:19:41Z",
+      "id": 135287626473
+    },
+    {
+      "name": "Build: JDK 17 (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0914299be0d17c3e3a71cfa01cdbcfec610710f5",
+      "details_url": "https://github.com/brendandburns/openapi-generator/actions/runs/44442616859/job/135287626054",
+      "started_at": "2026-11-19T02:14:22Z",
+      "completed_at": "2026-11-19T02:19:23Z",
+      "id": 135287626054
+    },
+    {
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0914299be0d17c3e3a71cfa01cdbcfec610710f5",
+      "details_url": "https://github.com/brendandburns/openapi-generator/actions/runs/44442616689/job/135287624476",
+      "started_at": "2026-11-19T02:14:22Z",
+      "completed_at": "2026-11-19T02:18:42Z",
+      "id": 135287624476
+    },
+    {
+      "name": "Misc tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0914299be0d17c3e3a71cfa01cdbcfec610710f5",
+      "details_url": "https://github.com/brendandburns/openapi-generator/actions/runs/44442616644/job/135287617445",
+      "started_at": "2026-11-19T02:14:21Z",
+      "completed_at": "2026-11-19T02:14:52Z",
+      "id": 135287617445
+    },
+    {
+      "name": "Build (11)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0914299be0d17c3e3a71cfa01cdbcfec610710f5",
+      "details_url": "https://github.com/brendandburns/openapi-generator/actions/runs/44442616606/job/135287607926",
+      "started_at": "2026-11-19T02:14:20Z",
+      "completed_at": "2026-11-19T02:22:36Z",
+      "id": 135287607926
+    },
+    {
+      "name": "Build (17)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "0914299be0d17c3e3a71cfa01cdbcfec610710f5",
+      "details_url": "https://github.com/brendandburns/openapi-generator/actions/runs/44442616606/job/135287607556",
+      "started_at": "2026-11-19T02:14:19Z",
+      "completed_at": "2026-11-19T02:22:48Z",
+      "id": 135287607556
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 24,
+  "deletions": 0
+}

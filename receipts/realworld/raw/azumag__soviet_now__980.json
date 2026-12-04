@@ -1,0 +1,268 @@
+{
+  "url": "https://github.com/azumag/soviet_now/pull/980",
+  "repo": "azumag/soviet_now",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-04T14:23:08Z",
+  "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+  "description": "Contributor\n\n## Summary\n\n粛清時に rollback archive を無検証で `strategy.py` へコピーする経路をやめ、現行戦略を control として残したまま rollback 候補を既存の interleaving A/B + independent confirmation で検証する `rollback_episode` を追加します。\n\nこれにより、過去成績だけで選ばれた rollback 先が実は現在環境で弱い場合でも、A/Bで敗れた候補は episode 内で排除され、同じ候補への再rollback・再粛清のカスケードを避けます。候補が全滅した場合は archive に改善候補がなかったものとして control を anchor rebaseline し、改善は現行起点の新規変異へ進みます。\n\n主な変更:\n\n- `strategy/rollback_episode.sh` を追加し、episode状態・候補投入・敗者排除・adopt/exhausted終端を管理\n- `check_regression` は rollback file 選択後、live copyせず候補を `tmp/state/ab_candidate` へ投入\n- episode中は通常粛清を停止し、`_ab_gate_before_game` が空いた candidate slot へ次候補を補充\n- `_ab_finish` では rollback episode採用時だけ `_reset_current_strategy_run` を使い、過去 rolling成績を seed しない\n- 敗者は `rollback_episode.eliminated_hashes` に加え、rejected metadata も更新して episode内の再投入を防ぐ\n- `tests/test_rollback_episode.sh` を追加\n\n## 検証\n\n- `bash tests/test_rollback_episode.sh` — PASS (13 assertions)\n- `bash tests/test_ab_gate.sh` — pass=75 fail=0\n- `bash -n strategy/rollback_episode.sh strategy/ab_gate.sh strategy/regression.sh core/config.sh eloop_lib.sh`\n- `git diff --check`\n\n## 注意\n\nproduction VM への直接反映はしていません。既存の独立confirmation契約は維持しているため、rollback候補も selection勝利だけでは adoptされません。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "core/config.sh",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3
+    },
+    {
+      "filename": "eloop_lib.sh",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "strategy/ab_gate.sh",
+      "status": "modified",
+      "additions": 71,
+      "deletions": 11,
+      "changes": 82
+    },
+    {
+      "filename": "strategy/regression.sh",
+      "status": "modified",
+      "additions": 47,
+      "deletions": 0,
+      "changes": 47
+    },
+    {
+      "filename": "strategy/rollback_episode.sh",
+      "status": "added",
+      "additions": 395,
+      "deletions": 0,
+      "changes": 395
+    },
+    {
+      "filename": "tests/test_rollback_episode.sh",
+      "status": "added",
+      "additions": 158,
+      "deletions": 0,
+      "changes": 158
+    },
+    {
+      "filename": "tests/test_rollback_episode_apply_gate.sh",
+      "status": "added",
+      "additions": 98,
+      "deletions": 0,
+      "changes": 98
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "contract",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292622/job/145163998694",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:45:27Z",
+      "id": 145163998694
+    },
+    {
+      "name": "contracts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292545/job/145163997628",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:45:35Z",
+      "id": 145163997628
+    },
+    {
+      "name": "gate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292838/job/145163997408",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:45:38Z",
+      "id": 145163997408
+    },
+    {
+      "name": "build-helpers",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292545/job/145163997177",
+      "started_at": "2026-12-04T15:45:17Z",
+      "completed_at": "2026-12-04T15:45:18Z",
+      "id": 145163997177
+    },
+    {
+      "name": "spawn-lease",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292857/job/145163996941",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:45:52Z",
+      "id": 145163996941
+    },
+    {
+      "name": "regression",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292573/job/145163996929",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:45:32Z",
+      "id": 145163996929
+    },
+    {
+      "name": "corner-boundary",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292704/job/145163996843",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:45:26Z",
+      "id": 145163996843
+    },
+    {
+      "name": "archive-contracts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292822/job/145163996813",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:45:36Z",
+      "id": 145163996813
+    },
+    {
+      "name": "regression",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292612/job/145163996753",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:45:34Z",
+      "id": 145163996753
+    },
+    {
+      "name": "regression",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292522/job/145163996311",
+      "started_at": "2026-12-04T15:45:21Z",
+      "completed_at": "2026-12-04T15:46:53Z",
+      "id": 145163996311
+    },
+    {
+      "name": "regression",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292591/job/145163996198",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:46:11Z",
+      "id": 145163996198
+    },
+    {
+      "name": "regression",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292859/job/145163996036",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:45:41Z",
+      "id": 145163996036
+    },
+    {
+      "name": "objective-schema",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292588/job/145163995668",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:45:27Z",
+      "id": 145163995668
+    },
+    {
+      "name": "screen-bridge",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292670/job/145163995479",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:45:31Z",
+      "id": 145163995479
+    },
+    {
+      "name": "regression",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292540/job/145163995432",
+      "started_at": "2026-12-04T15:45:21Z",
+      "completed_at": "2026-12-04T15:45:48Z",
+      "id": 145163995432
+    },
+    {
+      "name": "ab_status",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292739/job/145163995296",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:45:40Z",
+      "id": 145163995296
+    },
+    {
+      "name": "regression",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292606/job/145163995219",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:46:04Z",
+      "id": 145163995219
+    },
+    {
+      "name": "record-clips",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292518/job/145163994827",
+      "started_at": "2026-12-04T15:45:21Z",
+      "completed_at": "2026-12-04T15:45:43Z",
+      "id": 145163994827
+    },
+    {
+      "name": "regression",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292520/job/145163994345",
+      "started_at": "2026-12-04T15:45:20Z",
+      "completed_at": "2026-12-04T15:45:25Z",
+      "id": 145163994345
+    },
+    {
+      "name": "regression",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92dfbf4714e39947aa16288d985f421e529bb03",
+      "details_url": "https://github.com/azumag/soviet_now/actions/runs/47368292748/job/145163993563",
+      "started_at": "2026-12-04T15:45:19Z",
+      "completed_at": "2026-12-04T15:45:36Z",
+      "id": 145163993563
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 774,
+  "deletions": 11
+}

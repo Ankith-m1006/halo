@@ -1,0 +1,93 @@
+{
+  "url": "https://github.com/GC-WORK11/doorway/pull/48",
+  "repo": "GC-WORK11/doorway",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-12-03T11:34:14Z",
+  "head_sha": "75a4e8aa156b5ed159d7fccaef3c2acac05a1cfc",
+  "description": "Contributor\n\n## Summary\n\nThe one-click run-tests control typed `npm test` into every lane regardless of what that lane's project actually uses. Doorway itself uses pnpm — the hardcoded command was wrong for the cockpit's own lanes.\n\n## What changed\n\n- New `worktree:discover-test-command` IPC exposes the existing `TestCommandDiscoveryService` per lane.\n- The control discovers the lane's real test command and types that.\n- When a lane honestly has no test command, the control says so (`No test command in this lane`) instead of typing a command doomed to fail — honest degradation over theater.\n\n## Byte-verified live\n\nSpawned a fresh lane through the composer with real keystrokes, clicked the control in the running app, and read the terminal input row straight from the database: `pnpm test\\r` landed in the lane's real shell — the correct discovered command for this pnpm repo, not the old hardcoded `npm test`. The proof-chain matcher already recognizes it (`pnpm test` is in `isTestCommand`).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/desktop/src/main/handlers/handlers.ts",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "patch": "@@ -1169,6 +1169,12 @@ function registerWorktreeHandlers(\n     return worktreeManager.listWorktrees();\n   });\n \n+  ipcMain.handle('worktree:discover-test-command', async (_event, { worktreePath }) => {\n+    const discovery = new TestCommandDiscoveryService();\n+    const commands = await discovery.discover(worktreePath);\n+    return { testCommand: selectPostMergeTestCommand(commands) ?? null };\n+  });\n+\n   ipcMain.handle('worktree:diff', async (_event, { path: wtPath, threadId }) => {\n     const diff = await diffService.getWorktreeDiff(wtPath);\n     const files = await Promise.all("
+    },
+    {
+      "filename": "apps/desktop/src/main/preload.js",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -84,6 +84,7 @@ const doorwayAPI = {\n   archiveMergedWorktreeBranch: (req) =>\n     ipcRenderer.invoke('worktree:archive', { ...req, deleteBranch: true }),\n   exportRollbackPatch: (req) => ipcRenderer.invoke('worktree:export-rollback-patch', req),\n+  discoverLaneTestCommand: (worktreePath) => ipcRenderer.invoke('worktree:discover-test-command', { worktreePath }),\n   evaluateMergeReadiness: (req) => ipcRenderer.invoke('merge:evaluate-readiness', req),\n   approveWorktreeMerge: (req) => ipcRenderer.invoke('merge:approve-worktree', req),\n   rejectWorktreeMerge: (req) => ipcRenderer.invoke('merge:reject-worktree', req),"
+    },
+    {
+      "filename": "apps/desktop/src/renderer/hooks.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "75a4e8aa156b5ed159d7fccaef3c2acac05a1cfc",
+      "details_url": "https://github.com/GC-WORK11/doorway/actions/runs/47097208368/job/144221239430",
+      "started_at": "2026-12-03T11:34:20Z",
+      "completed_at": "2026-12-03T11:35:15Z",
+      "id": 144221239430
+    },
+    {
+      "name": "Lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "75a4e8aa156b5ed159d7fccaef3c2acac05a1cfc",
+      "details_url": "https://github.com/GC-WORK11/doorway/actions/runs/47097208368/job/144221239312",
+      "started_at": "2026-12-03T11:34:20Z",
+      "completed_at": "2026-12-03T11:34:41Z",
+      "id": 144221239312
+    },
+    {
+      "name": "Build Desktop",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "75a4e8aa156b5ed159d7fccaef3c2acac05a1cfc",
+      "details_url": "https://github.com/GC-WORK11/doorway/actions/runs/47097208368/job/144221239304",
+      "started_at": "2026-12-03T11:34:20Z",
+      "completed_at": "2026-12-03T11:35:01Z",
+      "id": 144221239304
+    },
+    {
+      "name": "Typecheck",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "75a4e8aa156b5ed159d7fccaef3c2acac05a1cfc",
+      "details_url": "https://github.com/GC-WORK11/doorway/actions/runs/47097208368/job/144221238962",
+      "started_at": "2026-12-03T11:34:20Z",
+      "completed_at": "2026-12-03T11:34:53Z",
+      "id": 144221238962
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 12,
+  "deletions": 1,
+  "failure_log_excerpts": [
+    {
+      "check": "Test",
+      "url": "https://github.com/GC-WORK11/doorway/actions/runs/47097208368/job/144221239430",
+      "excerpts": [
+        "3 failed",
+        "1 failed",
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

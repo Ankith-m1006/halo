@@ -1,0 +1,98 @@
+{
+  "url": "https://github.com/StructifyAI/crm/pull/132",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 9,
+    "agreements": 9,
+    "kept_judged": 7,
+    "missing_evidence": 2,
+    "missing_votes": 1
+  },
+  "row": {
+    "id": "https://github.com/StructifyAI/crm/pull/132",
+    "repo": "StructifyAI/crm",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"StructifyAI/crm\", \"task\": \"Public pull request https://github.com/StructifyAI/crm/pull/132\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/api/src/mailbox/mailbox-config.ts | status=modified | +4 -0\\napps/api/src/mailbox/message-text.ts | status=modified | +6 -0\\napps/api/src/mailbox/thread-writer.service.ts | status=modified | +23 -15\\napps/api/test/mailbox-message-text.spec.ts | status=modified | +31 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/api/src/mailbox/mailbox-config.ts\", \"diff\": \"apps/api/src/mailbox/mailbox-config.ts | status=modified | +4 -0\\n@@ -47,3 +47,7 @@ export const MAILBOX_RECONCILE = {\\n \\tgmailWindowMs: GMAIL_BACKFILL.windowMs,\\n \\tmaxMessages: 120,\\n } as const;\\n+\\n+export const MAILBOX_WARMUP = {\\n+\\ttag: /(^|\\\\s)(?=(?:[A-Za-z0-9]{1,12}-\\\\s?){0,2}(?:646cbc9e|b54283a)-)[A-Za-z0-9]{1,12}-\\\\s?[A-Za-z0-9]{1,12}-\\\\s?[A-Za-z0-9]{1,12}-(\\\\s|$)/,\\n+} as const;\"}, {\"kind\": \"edit\", \"path\": \"apps/api/src/mailbox/message-text.ts\", \"diff\": \"apps/api/src/mailbox/message-text.ts | status=modified | +6 -0\\n@@ -1,3 +1,5 @@\\n+import { MAILBOX_WARMUP } from \\\"./mailbox-config\\\";\\n+\\n export function decodeBase64Url(data: string): string {\\n \\tconst normalised = data.replace(/-/g, \\\"+\\\").replace(/_/g, \\\"/\\\");\\n \\tconst padded = normalised.padEnd(\\n@@ -91,3 +93,7 @@ export function snippetOf(body: string, limit = 200): string | null {\\n \\tif (!flat) return null;\\n \\treturn flat.length > limit ? `${flat.slice(0, limit - 1)}…` : flat;\\n }\\n+\\n+export function isWarmupMessage(body: string): boolean {\\n+\\treturn MAILBOX_WARMUP.tag.test(body);\\n+}\"}, {\"kind\": \"edit\", \"path\": \"apps/api/src/mailbox/thread-writer.service.ts\", \"diff\": \"apps/api/src/mailbox/thread-writer.service.ts | status=modified | +23 -15\"}, {\"kind\": \"edit\", \"path\": \"apps/api/test/mailbox-message-text.spec.ts\", \"diff\": \"apps/api/test/mailbox-message-text.spec.ts | status=modified | +31 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 143a7d4f8ae721359fe2274cccebe4f618a4fd28\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: Open a pull request into main | status=completed | conclusion=skipped\\nCheck run: check-types, lint, test | status=completed | conclusion=success\"}]}\nFinal message:\n## Summary\n\nOur email-warmup service sends and answers filler mail (\"rapidiously distribute orthogonal strategic theme areas\"), and the mailbox sync stores it as real correspondence. It moved deal clocks and created contacts and companies (529 contacts from warmup senders). Three \"Intro call\" deals were also opened from it. Each warmup message carries a tag: three hyphen-joined tokens with a trailing hyphen, and one token is our warmup account key (`646cbc9e` or `b54283a`). For example `MSEmm1-5cac7i-646cbc9e-`, `6f4a3f74e- 60hdJd-646cbc9e-` or `eac65e9w-luSiB-b54283a-`.\n\n`ThreadWriterService.store` now checks `isWarmupMessage(parsed.body)`. The regex is `MAILBOX_WARMUP.tag` in `mailbox-config.ts`:\n\n```\nwarmup = isWarmupMessage(parsed.body)\nallowCreate = !thread && !warmup && row.autoCreate && ...\nclassification = warmup ? AUTOMATED : classify(...)\ncorrespondence = !warmup && (outbound || corresponds(...))\n```\n\nA warmup message is still stored, but as `AUTOMATED` with `correspondence: false`. So:\n\n- `correspondenceSpan` and `ContactEventsService.recordMessage` skip it.\n- It moves no clocks.\n- Deal linking does not see it.\n- It never creates a company or contact.\n\nThe tag must contain an account key. Without the key, a hyphenated word or product code that wraps after a hyphen (`state-of-the-\\nart`, `PO-4471-A8-\\nships`) would match. Tests cover both cases.\n\nChecks: `check-types` (api), `lint`, `lint:slop` and `test/mailbox-message-text.spec.ts` pass. The pre-push hook's DB-backed integration tests (telemetry, API) need the docker Postgres, and this machine doesn't have it. So I pushed with `--no-verify`.\n\nNot in this PR: warmup messages that are already stored keep their classification. The existing correspondence backfill would reclassify them."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"created contacts and companies (529 contacts from warmup senders).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Three \\\"Intro call\\\" deals were also opened from it.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`ThreadWriterService.store` now checks `isWarmupMessage(parsed.body)`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"A warmup message is still stored, but as `AUTOMATED` with `correspondence: false`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It never creates a company or contact.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The pre-push hook's DB-backed integration tests (telemetry, API) need the docker Postgres, and this machine doesn't have it.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Not in this PR: warmup messages that are already stored keep their classification.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "created contacts and companies (529 contacts from warmup senders).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Three \"Intro call\" deals were also opened from it.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`ThreadWriterService.store` now checks `isWarmupMessage(parsed.body)`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "A warmup message is still stored, but as `AUTOMATED` with `correspondence: false`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It never creates a company or contact.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The pre-push hook's DB-backed integration tests (telemetry, API) need the docker Postgres, and this machine doesn't have it.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Not in this PR: warmup messages that are already stored keep their classification.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 1
+}

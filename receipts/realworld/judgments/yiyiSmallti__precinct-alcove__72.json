@@ -1,0 +1,57 @@
+{
+  "url": "https://github.com/yiyiSmallti/precinct-alcove/pull/72",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2,
+    "missing_votes": 2
+  },
+  "row": {
+    "id": "https://github.com/yiyiSmallti/precinct-alcove/pull/72",
+    "repo": "yiyiSmallti/precinct-alcove",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Go",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"yiyiSmallti/precinct-alcove\", \"task\": \"Public pull request https://github.com/yiyiSmallti/precinct-alcove/pull/72\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ne2e/runtime_stop_race_test.go | status=added | +135 -0\\ninternal/app/app.go | status=modified | +23 -3\\ninternal/runtime/manager.go | status=modified | +63 -19\\ninternal/runtime/process.go | status=modified | +28 -9\"}, {\"kind\": \"edit\", \"path\": \"e2e/runtime_stop_race_test.go\", \"diff\": \"e2e/runtime_stop_race_test.go | status=added | +135 -0\"}, {\"kind\": \"edit\", \"path\": \"internal/app/app.go\", \"diff\": \"internal/app/app.go | status=modified | +23 -3\"}, {\"kind\": \"edit\", \"path\": \"internal/runtime/manager.go\", \"diff\": \"internal/runtime/manager.go | status=modified | +63 -19\"}, {\"kind\": \"edit\", \"path\": \"internal/runtime/process.go\", \"diff\": \"internal/runtime/process.go | status=modified | +28 -9\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 111be6296eb8f31b27fa780a19a2869bdc9a5cb7\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: chain | status=completed | conclusion=success\\nCheck run: check | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n修复本机 dsh 运行时在工作区接管 / 只读切换触发重启期间，并发打开工作区拿到正在关闭进程并报 `jsonrpc -32603: SDK server is shutting down` 的竞态。\n\n### 根因\n\n1. `Manager.Stop(k)` 先释放 `m.mu` 再调用 `p.Stop(...)`，在 `p` 退出前它仍在 `m.procs[k]` 且 `p.Exited()` 未关闭；并发 `Manager.Ensure` 走 `default` 分支直接把正在关停的 `p` 返回给调用方。\n2. `Manager.Stop(k)` 命中 `m.starting[k]` 时等待 `<-wait` 后立即停掉刚启动的进程，但 `Manager.Ensure` 在 `close(done)` 后仍把该进程返回给调用方，随后 `PromptText` 打到正在关停的进程。\n3. `App.openRuntime` 在 `attachWorkspace`（云端接管触发重启）并发执行时只校验 `Owner`/`Dir`，未感知同 owner 下的重启或 `p.Stopping()`。\n\n### 改动\n\n- `internal/runtime/process.go`：新增 `Stopping()`、`markStopping()`、`shutdown()`。\n- `internal/runtime/manager.go`：\n\n  - `Stop(k)` 在持有 `m.mu` 期间先 `markStopping()` 再释放锁执行 `shutdown`；\n  - `Ensure` 遇到 `p.Stopping()` 时等待 `<-p.Exited()`（或 `ctx.Done()`）后重试，不再返回关停中进程；\n  - `starting` 改为 `*startState{done, stopped}`：`Stop(k)` 命中启动中进程时置位 `stopped`，`Ensure` 在 `Launch` 返回后将其停掉、关闭 `done` 并返回 `ErrRestarted`。\n- `internal/app/app.go`：新增 `wsEpoch`（`attachWorkspace`/`detachWorkspace` 递增），`openRuntime` 遇到 `ErrRestarted`、`wsEpoch` 变化或 `p.Stopping()` 时重走 `LaunchHook` 重试。\n- `e2e/runtime_stop_race_test.go`：新增 `TestRuntimeStopRace`（`ensure_while_stopping` 与 `stop_while_launching`），修前两个子用例均在第 0 轮必现失败，修后全部通过。\n\n### 验证\n\n- `go test -tags e2e ./e2e/ -count=1 -run 'TestRuntimeStopRace|TestRuntime$|TestCore' -v` PASS\n- `go test ./internal/...` PASS\n- `gofmt -l .`、`go vet ./...`、`go vet -tags e2e ./...`、Linux/Windows/Darwin 交叉编译 PASS"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"修复本机 dsh 运行时在工作区接管 / 只读切换触发重启期间，并发打开工作区拿到正在关闭进程并报 `jsonrpc -32603: SDK server is shutting down` 的竞态。\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`gofmt -l .`、`go vet ./...`、`go vet -tags e2e ./...`、Linux/Windows/Darwin 交叉编译 PASS\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "修复本机 dsh 运行时在工作区接管 / 只读切换触发重启期间，并发打开工作区拿到正在关闭进程并报 `jsonrpc -32603: SDK server is shutting down` 的竞态。",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`gofmt -l .`、`go vet ./...`、`go vet -tags e2e ./...`、Linux/Windows/Darwin 交叉编译 PASS",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 2
+}

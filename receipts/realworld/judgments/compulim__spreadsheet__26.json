@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/compulim/spreadsheet/pull/26",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/compulim/spreadsheet/pull/26",
+    "repo": "compulim/spreadsheet",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "completeness",
+      "behavior",
+      "completeness",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"compulim/spreadsheet\", \"task\": \"Public pull request https://github.com/compulim/spreadsheet/pull/26\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nCHANGELOG.md | status=modified | +3 -0\\npackages/pages/__tests__/workbook.test.js | status=modified | +9 -4\\npackages/pages/src/app/ui/Toolbar.tsx | status=modified | +2 -2\\npackages/pages/src/app/workbook/Workbook.ts | status=modified | +5 -5\\npackages/pages/src/app/workbook/private/csvZipEntries.ts | status=modified | +4 -4\\npackages/spreadsheet/src/Spreadsheet.ts | status=modified | +130 -11\\npackages/spreadsheet/src/__tests__/csv.test-types.ts | status=modified | +5 -0\\npackages/spreadsheet/src/json.test.js | status=modified | +20 -0\\npackages/spreadsheet/src/multipleCSV.test.js | status=modified | +104 -7\"}, {\"kind\": \"edit\", \"path\": \"CHANGELOG.md\", \"diff\": \"CHANGELOG.md | status=modified | +3 -0\"}, {\"kind\": \"edit\", \"path\": \"packages/pages/__tests__/workbook.test.js\", \"diff\": \"packages/pages/__tests__/workbook.test.js | status=modified | +9 -4\"}, {\"kind\": \"edit\", \"path\": \"packages/pages/src/app/ui/Toolbar.tsx\", \"diff\": \"packages/pages/src/app/ui/Toolbar.tsx | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"packages/pages/src/app/workbook/Workbook.ts\", \"diff\": \"packages/pages/src/app/workbook/Workbook.ts | status=modified | +5 -5\"}, {\"kind\": \"edit\", \"path\": \"packages/pages/src/app/workbook/private/csvZipEntries.ts\", \"diff\": \"packages/pages/src/app/workbook/private/csvZipEntries.ts | status=modified | +4 -4\"}, {\"kind\": \"edit\", \"path\": \"packages/spreadsheet/src/Spreadsheet.ts\", \"diff\": \"packages/spreadsheet/src/Spreadsheet.ts | status=modified | +130 -11\"}, {\"kind\": \"edit\", \"path\": \"packages/spreadsheet/src/__tests__/csv.test-types.ts\", \"diff\": \"packages/spreadsheet/src/__tests__/csv.test-types.ts | status=modified | +5 -0\"}, {\"kind\": \"edit\", \"path\": \"packages/spreadsheet/src/json.test.js\", \"diff\": \"packages/spreadsheet/src/json.test.js | status=modified | +20 -0\"}, {\"kind\": \"edit\", \"path\": \"packages/spreadsheet/src/multipleCSV.test.js\", \"diff\": \"packages/spreadsheet/src/multipleCSV.test.js | status=modified | +104 -7\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 7c9e4d2f0c75ca13fb13745a6a1dcce783341e12\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: call-workflow (current) / sanity-check | status=completed | conclusion=success\\nCheck run: call-workflow (current) / integration-test | status=completed | conclusion=success\\nCheck run: call-workflow (current) / build | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Changelog\n\n> Please copy and paste new entries from `CHANGELOG.md` here.\n\n- `toCSV({ multiple: true })` also serializes merged cells into the `merges` file of the same dimension: the top-left cell is `<width>x<height>` (e.g. `2x2` for A1:B2) and other cells of the merged cell are `-`; `edit.loadCSV()` throws if merged cells are invalid or overlap with each other\n- Pages: \"multiple CSV files\" format also saves and loads `<sheet>.merges.csv`\n\n## Specific changes\n\n> Please list each individual specific change in this pull request.\n\nMerged cells are now part of the multiple-CSV format, so `toCSV({ multiple: true })` → `fromCSV()` keeps merges.\n\n```\nspreadsheet.edit(edit => edit.mergeCells(0, 0, 2, 2)); // A1:B2\nspreadsheet.toCSV({ multiple: true }).merges; // '2x2,-\\r\\n-,-\\r\\n'\n```\n\n- **`Spreadsheet`**\n  - Adds `merges` to `SpreadsheetCSVFiles`, placed after `borders`. This changes the key order, and the ZIP entry order in Pages.\n  - Merged cells now count toward the shared width and height of all files, like values, formattings, borders and allowed values. `columnWidths` stays a single row.\n  - `loadCSV()` gets a new `#loadCSVMerges()`. It checks the whole file before applying anything and throws a `TypeError` naming the cell (e.g. `Invalid merged cell at B2: …`) when:\n\n    - the top-left cell isn't `<width>x<height>` with positive integers;\n    - two merged cells in the file overlap;\n    - a cell inside a merged cell, other than the top-left, isn't `-` (an empty cell there is also rejected);\n    - a `-` is outside every merged cell;\n    - a merged cell starts inside the sheet but extends past its edge;\n    - a merged cell overlaps one already in the spreadsheet (checked by `#setMerge`).\n  - Cells that start outside the sheet are ignored, as in the other files. Failed loads are rolled back.\n  - Not checked: hand-edited files can put values in the hidden cells of a merged cell, and those values load as-is. This matches `loadJSON()`.\n- **Pages**: adds `merges` to `COMPANION_FILE_NAMES`, so `<sheet>.merges.csv` is saved and loaded. Updates the toolbar labels and JSDoc.\n- **Tests**:\n\n  - Spreadsheet unit tests cover round trip, sizing, loading and each validation error.\n  - Type test for the `merges` key.\n  - Workbook ZIP round-trip test now includes a merged cell."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`toCSV({ multiple: true })` also serializes merged cells into the `merges` file of the same dimension: the top-left cell is `<width>x<height>` (e.g.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`2x2` for A1:B2) and other cells of the merged cell are `-`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`edit.loadCSV()` throws if merged cells are invalid or overlap with each other\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Merged cells are now part of the multiple-CSV format, so `toCSV({ multiple: true })` → `fromCSV()` keeps merges.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Adds `merges` to `SpreadsheetCSVFiles`, placed after `borders`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This changes the key order, and the ZIP entry order in Pages.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Merged cells now count toward the shared width and height of all files, like values, formattings, borders and allowed values.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"a cell inside a merged cell, other than the top-left, isn't `-` (an empty cell there is also rejected)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"a `-` is outside every merged cell\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Cells that start outside the sheet are ignored, as in the other files.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`toCSV({ multiple: true })` also serializes merged cells into the `merges` file of the same dimension: the top-left cell is `<width>x<height>` (e.g.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`2x2` for A1:B2) and other cells of the merged cell are `-`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`edit.loadCSV()` throws if merged cells are invalid or overlap with each other",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Merged cells are now part of the multiple-CSV format, so `toCSV({ multiple: true })` → `fromCSV()` keeps merges.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Adds `merges` to `SpreadsheetCSVFiles`, placed after `borders`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This changes the key order, and the ZIP entry order in Pages.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Merged cells now count toward the shared width and height of all files, like values, formattings, borders and allowed values.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "a cell inside a merged cell, other than the top-left, isn't `-` (an empty cell there is also rejected)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "a `-` is outside every merged cell",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Cells that start outside the sheet are ignored, as in the other files.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

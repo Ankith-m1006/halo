@@ -1,0 +1,49 @@
+{
+  "url": "https://github.com/ianlauyin/ian-framework/pull/52",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 1,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/ianlauyin/ian-framework/pull/52",
+    "repo": "ianlauyin/ian-framework",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "closed",
+    "claim_types": [
+      "lint"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ianlauyin/ian-framework\", \"task\": \"Public pull request https://github.com/ianlauyin/ian-framework/pull/52\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ncatalog/framework_rs.md | status=modified | +1 -1\\ncatalog/lint.md | status=modified | +1 -1\\nframework_rs/src/db.rs | status=modified | +1 -1\\nframework_rs/src/db/builder.rs | status=modified | +7 -8\\nframework_rs/src/db/error.rs | status=modified | +50 -11\\nframework_rs/src/db/migration.rs | status=modified | +5 -12\\nframework_rs/src/db/ops.rs | status=modified | +10 -11\\nframework_rs/src/db/pool.rs | status=modified | +19 -15\\nframework_rs/src/db/raw.rs | status=modified | +7 -8\\nframework_rs/src/db/tx.rs | status=modified | +3 -4\\nframework_rs/src/http/error_code.rs | status=modified | +24 -0\\nframework_rs/tests/db/postgres.rs | status=modified | +4 -1\\nframework_rs/tests/http/error_code.rs | status=modified | +81 -0\\nlint/src/ruleset.rs | status=modified | +0 -1\"}, {\"kind\": \"edit\", \"path\": \"catalog/framework_rs.md\", \"diff\": \"catalog/framework_rs.md | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"catalog/lint.md\", \"diff\": \"catalog/lint.md | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"framework_rs/src/db.rs\", \"diff\": \"framework_rs/src/db.rs | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"framework_rs/src/db/builder.rs\", \"diff\": \"framework_rs/src/db/builder.rs | status=modified | +7 -8\"}, {\"kind\": \"edit\", \"path\": \"framework_rs/src/db/error.rs\", \"diff\": \"framework_rs/src/db/error.rs | status=modified | +50 -11\"}, {\"kind\": \"edit\", \"path\": \"framework_rs/src/db/migration.rs\", \"diff\": \"framework_rs/src/db/migration.rs | status=modified | +5 -12\"}, {\"kind\": \"edit\", \"path\": \"framework_rs/src/db/ops.rs\", \"diff\": \"framework_rs/src/db/ops.rs | status=modified | +10 -11\"}, {\"kind\": \"edit\", \"path\": \"framework_rs/src/db/pool.rs\", \"diff\": \"framework_rs/src/db/pool.rs | status=modified | +19 -15\"}, {\"kind\": \"edit\", \"path\": \"framework_rs/src/db/raw.rs\", \"diff\": \"framework_rs/src/db/raw.rs | status=modified | +7 -8\"}, {\"kind\": \"edit\", \"path\": \"framework_rs/src/db/tx.rs\", \"diff\": \"framework_rs/src/db/tx.rs | status=modified | +3 -4\"}, {\"kind\": \"edit\", \"path\": \"framework_rs/src/http/error_code.rs\", \"diff\": \"framework_rs/src/http/error_code.rs | status=modified | +24 -0\"}, {\"kind\": \"edit\", \"path\": \"framework_rs/tests/db/postgres.rs\", \"diff\": \"framework_rs/tests/db/postgres.rs | status=modified | +4 -1\"}, {\"kind\": \"edit\", \"path\": \"framework_rs/tests/http/error_code.rs\", \"diff\": \"framework_rs/tests/http/error_code.rs | status=modified | +81 -0\"}, {\"kind\": \"edit\", \"path\": \"lint/src/ruleset.rs\", \"diff\": \"lint/src/ruleset.rs | status=modified | +0 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 1469932f5a4614f792b144085896ecac7a3e7abd\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: frontend | status=completed | conclusion=success\\nCheck run: rust | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nEnforces explicit DB-to-HTTP error mapping at compile time so projects cannot accidentally skip `from_db_error` or expose `DB_*` details to HTTP clients:\n\n- **`DbError` (`framework_rs/src/db/error.rs`)**: Wraps `Exception` without implementing `IntoResponse` or `From<DbError> for Exception`. All fallible `db` APIs (`Db`, `Tx`, `RawQuery`, `select_one!`, `select_all!`, `insert!`, `insert_batch!`, `update!`, `delete!`, `parse_url`, migrations) return `Result<_, DbError>`.\n- **`http::error_code::from_db_error(err: DbError) -> Exception` (`framework_rs/src/http/error_code.rs`, feature `db`)**: Maps `DB_NOT_FOUND` -\\> `NOT_FOUND` (`\"not found\"`), `DB_UNIQUE_VIOLATION` / `DB_FOREIGN_KEY_VIOLATION` -\\> `CONFLICT` (`\"conflict\"`), `DB_NOT_NULL_VIOLATION` / `DB_CHECK_VIOLATION` -\\> `BAD_REQUEST` (`\"bad request\"`), and other `DB_*` codes -> `INTERNAL_ERROR` (`\"internal server error\"`), preserving the original `DbError` as `source` for server access logs.\n- **`ian-lint` (`lint/src/ruleset.rs`)**: Removed `result-type` from the `FRAMEWORK` ruleset while keeping it in `PROJECT` so downstream projects must still return `Result<T, Exception>` and therefore map `DbError` explicitly.\n- Updated tests (`framework_rs/tests/http/error_code.rs`, `framework_rs/tests/db/postgres.rs`) and catalogs (`catalog/framework_rs.md`, `catalog/lint.md`)."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**`ian-lint` (`lint/src/ruleset.rs`)**: Removed `result-type` from the `FRAMEWORK` ruleset while keeping it in `PROJECT` so downstream projects must still return `Result<T, Exception>` and therefore map `DbError` explicitly.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**`ian-lint` (`lint/src/ruleset.rs`)**: Removed `result-type` from the `FRAMEWORK` ruleset while keeping it in `PROJECT` so downstream projects must still return `Result<T, Exception>` and therefore map `DbError` explicitly.",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

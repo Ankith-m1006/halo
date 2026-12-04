@@ -1,0 +1,159 @@
+{
+  "url": "https://github.com/mageroni/MSBank/pull/29",
+  "repo": "mageroni/MSBank",
+  "author": "Copilot",
+  "language": "Java",
+  "state": "open",
+  "created_at": "2026-11-27T10:37:17Z",
+  "head_sha": "0d20a3acb0b3b9c9a8d60d81b16b3df5bb74fe17",
+  "description": "Contributor\n\nNode 20 has reached end of life. This change proposes Node 24 for the gateway, portal, and CI tooling.\n\n- **Runtime:** Update the gateway and portal Docker images and package engine requirements.\n- **CI and documentation:** Align Node versions in CI and update runtime references.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -156,7 +156,7 @@ jobs:\n       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4\n       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n         with:\n-          node-version: '20'\n+          node-version: '24'\n           cache: npm\n           cache-dependency-path: ${{ matrix.workspace }}/package-lock.json\n       - name: Install\n@@ -189,7 +189,7 @@ jobs:\n     steps:\n       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4\n       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n-        with: { node-version: '20' }\n+        with: { node-version: '24' }\n       - name: Install linters\n         run: |\n           npm install -g @redocly/cli@1.16.0 @asyncapi/cli@2.5.0"
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -53,7 +53,7 @@ stack — wired together end-to-end and runnable with one command.\n \n | # | Service                  | Language / Framework | Port | Pattern showcase                  |\n |---|--------------------------|----------------------|------|-----------------------------------|\n-| 1 | `api-gateway`            | Node 20 + TypeScript | 8080 | BFF, circuit breaker, idempotency |\n+| 1 | `api-gateway`            | Node 24 + TypeScript | 8080 | BFF, circuit breaker, idempotency |\n | 2 | `auth-service`           | Java 21 + Spring Boot| 8081 | JWT RS256, JWKS, TOTP MFA, outbox |\n | 3 | `accounts-service`       | Java 21 + Spring Boot| 8082 | **Event Sourcing + CQRS**, outbox |\n | 4 | `transactions-service`   | Go 1.22 + chi        | 8083 | **Saga orchestration** + compensations |"
+    },
+    {
+      "filename": "services/api-gateway/Dockerfile",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -1,7 +1,7 @@\n # syntax=docker/dockerfile:1.7\n \n # ---------- Build stage ----------\n-FROM node:20-alpine AS builder\n+FROM node:24-alpine AS builder\n WORKDIR /app\n \n COPY package.json ./\n@@ -12,7 +12,7 @@ COPY src ./src\n RUN npm run build && npm prune --omit=dev\n \n # ---------- Runtime stage ----------\n-FROM node:20-alpine AS runtime\n+FROM node:24-alpine AS runtime\n WORKDIR /app\n \n ENV NODE_ENV=production \\"
+    },
+    {
+      "filename": "services/api-gateway/README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,6 +1,6 @@\n # API Gateway\n \n-Edge API + BFF for the `microservice-bank` platform. Written in TypeScript on Node 20 (ESM).\n+Edge API + BFF for the `microservice-bank` platform. Written in TypeScript on Node 24 (ESM).\n \n ## Responsibilities\n "
+    },
+    {
+      "filename": "services/api-gateway/package-lock.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -51,7 +51,7 @@\n         \"vitest\": \"^2.1.5\"\n       },\n       \"engines\": {\n-        \"node\": \">=20.0.0\"\n+        \"node\": \">=24.0.0\"\n       }\n     },\n     \"node_modules/@esbuild/aix-ppc64\": {"
+    },
+    {
+      "filename": "services/api-gateway/package.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -5,7 +5,7 @@\n   \"type\": \"module\",\n   \"description\": \"Edge API Gateway / BFF for the microservice-bank platform.\",\n   \"engines\": {\n-    \"node\": \">=20.0.0\"\n+    \"node\": \">=24.0.0\"\n   },\n   \"scripts\": {\n     \"dev\": \"tsx watch src/server.ts\","
+    },
+    {
+      "filename": "web-portal/Dockerfile",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,5 +1,5 @@\n # --- Builder ---\n-FROM node:20-alpine AS builder\n+FROM node:24-alpine AS builder\n WORKDIR /app\n COPY package.json package-lock.json* ./\n RUN npm install --no-audit --no-fund"
+    },
+    {
+      "filename": "web-portal/README.md",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4,
+      "patch": "@@ -54,6 +54,8 @@ web-portal/\n \n ## Run\n \n+Use Node.js 24 or later.\n+\n ```bash\n # 1. Configure\n cp .env.example .env.local\n@@ -106,7 +108,7 @@ docker run --rm -p 3000:3000 \\\n   msbank-web-portal\n ```\n \n-Image is multi-stage (`node:20-alpine` builder → `nginx:alpine` runner) and serves the built SPA with fallback routing.\n+Image is multi-stage (`node:24-alpine` builder → `nginx:alpine` runner) and serves the built SPA with fallback routing.\n \n ## Screenshots\n "
+    },
+    {
+      "filename": "web-portal/package-lock.json",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -36,6 +36,9 @@\n         \"typescript\": \"^5.5.3\",\n         \"vite\": \"^5.3.4\",\n         \"vitest\": \"^2.0.2\"\n+      },\n+      \"engines\": {\n+        \"node\": \">=24.0.0\"\n       }\n     },\n     \"node_modules/@adobe/css-tools\": {"
+    },
+    {
+      "filename": "web-portal/package.json",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -41,5 +41,8 @@\n     \"typescript\": \"^5.5.3\",\n     \"vite\": \"^5.3.4\",\n     \"vitest\": \"^2.0.2\"\n+  },\n+  \"engines\": {\n+    \"node\": \">=24.0.0\"\n   }\n }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0d20a3acb0b3b9c9a8d60d81b16b3df5bb74fe17",
+      "details_url": "https://github.com/mageroni/MSBank/runs/140453875025",
+      "started_at": "2026-11-27T10:37:56Z",
+      "completed_at": "2026-11-27T10:37:59Z",
+      "id": 140453875025
+    },
+    {
+      "name": "Analyze (java-kotlin)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0d20a3acb0b3b9c9a8d60d81b16b3df5bb74fe17",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/45983650215/job/140453597658",
+      "started_at": "2026-11-27T10:37:23Z",
+      "completed_at": "2026-11-27T10:38:52Z",
+      "id": 140453597658
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0d20a3acb0b3b9c9a8d60d81b16b3df5bb74fe17",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/45983650215/job/140453597594",
+      "started_at": "2026-11-27T10:37:22Z",
+      "completed_at": "2026-11-27T10:38:06Z",
+      "id": 140453597594
+    },
+    {
+      "name": "Analyze (go)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0d20a3acb0b3b9c9a8d60d81b16b3df5bb74fe17",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/45983650215/job/140453597515",
+      "started_at": "2026-11-27T10:37:22Z",
+      "completed_at": "2026-11-27T10:38:20Z",
+      "id": 140453597515
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0d20a3acb0b3b9c9a8d60d81b16b3df5bb74fe17",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/45983650215/job/140453597503",
+      "started_at": "2026-11-27T10:37:23Z",
+      "completed_at": "2026-11-27T10:38:10Z",
+      "id": 140453597503
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0d20a3acb0b3b9c9a8d60d81b16b3df5bb74fe17",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/45983650215/job/140453597203",
+      "started_at": "2026-11-27T10:37:23Z",
+      "completed_at": "2026-11-27T10:38:07Z",
+      "id": 140453597203
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 18,
+  "deletions": 10
+}

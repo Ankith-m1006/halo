@@ -1,0 +1,82 @@
+{
+  "url": "https://github.com/ai-dynamo/dynamo/pull/20073",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 7,
+    "kept_judged": 5,
+    "missing_evidence": 2,
+    "disagreements": 2
+  },
+  "row": {
+    "id": "https://github.com/ai-dynamo/dynamo/pull/20073",
+    "repo": "ai-dynamo/dynamo",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ai-dynamo/dynamo\", \"task\": \"Public pull request https://github.com/ai-dynamo/dynamo/pull/20073\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nlib/global/frontend/Cargo.toml | status=modified | +1 -1\\nlib/global/pool-relay/Cargo.toml | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"lib/global/frontend/Cargo.toml\", \"diff\": \"lib/global/frontend/Cargo.toml | status=modified | +1 -1\\n@@ -18,7 +18,7 @@ path = \\\"src/main.rs\\\"\\n [dependencies]\\n dynamo-metrics = { workspace = true }\\n dynamo-global-common = { workspace = true, features = [\\\"grpc\\\"] }\\n-dynamo-global-view-receiver = { path = \\\"../view-receiver\\\" }\\n+dynamo-global-view-receiver = { path = \\\"../view-receiver\\\", version = \\\"1.8.0\\\" }\\n dynamo-global-discovery-client = { workspace = true }\\n dynamo-global-router = { workspace = true }\\n dynamo-global-router-store-dynamodb = { workspace = true }\"}, {\"kind\": \"edit\", \"path\": \"lib/global/pool-relay/Cargo.toml\", \"diff\": \"lib/global/pool-relay/Cargo.toml | status=modified | +1 -1\\n@@ -20,7 +20,7 @@ ckf-diagnostics = [\\\"dynamo-state-sync/ckf-diagnostics\\\"]\\n # repo\\n dynamo-global-common = { workspace = true, features = [\\\"grpc\\\"] }\\n dynamo-global-discovery-client = { workspace = true }\\n-dynamo-global-view-broadcaster = { path = \\\"../view-broadcaster\\\" }\\n+dynamo-global-view-broadcaster = { path = \\\"../view-broadcaster\\\", version = \\\"1.8.0\\\" }\\n dynamo-kv-events = { workspace = true }\\n dynamo-kv-hashing = { workspace = true }\\n dynamo-kv-indexer = { workspace = true }\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head c629ac6f20706d49c1ff550b597d5a304eecbfc1\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: pre-merge-status-check | status=completed | conclusion=success\\nCheck run: Operator lowering and upgrade tests | status=completed | conclusion=skipped\\nCheck run: Fern Broken Links Check | status=completed | conclusion=skipped\\nCheck run: Planner Gym CPU, adapters excluded (Python ${{ matrix.python }}) | status=completed | conclusion=skipped\\nCheck run: Recipe Check | status=completed | conclusion=skipped\\nCheck run: Docs Lint | status=completed | conclusion=skipped\\nCheck run: Fern Configuration Check | status=completed | conclusion=skipped\\nCheck run: Docs Website Composition Check | status=completed | conclusion=skipped\\nCheck run: Global Discovery MCS | status=completed | conclusion=skipped\\nCheck run: operator | status=completed | conclusion=skipped\\nCheck run: rust-clippy (.) | status=completed | conclusion=success\\nCheck run: rust-tests (lib/runtime/examples) | status=completed | conclusion=success\\nCheck run: rust-clippy (lib/bindings/python) | status=completed | conclusion=success\\nCheck run: rust-tests (.) | status=completed | conclusion=success\\nCheck run: rust-clippy (lib/runtime/examples) | status=completed | conclusion=success\\nCheck run: rust-tests (lib/bindings/python) | status=completed | conclusion=success\\nCheck run: rust-feature-builds | status=completed | conclusion=success\\nCheck run: Generated API References | status=completed | conclusion=success\\nCheck run: CodeRabbit | status=completed | conclusion=skipped\\nCheck run: changed-files | status=completed | conclusion=success\\nCheck run: changes | status=completed | conclusion=success\\nCheck run: Check for broken markdown links | status=completed | conclusion=success\\nCheck run: pre-commit | status=completed | conclusion=success\\nCheck run: copyright-checks | status=completed | conclusion=success\\nCheck run: lychee | status=completed | conclusion=success\\nCheck run: codeowners | status=completed | conclusion=success\\nCheck run: dco-comment | status=completed | conclusion=success\\nCheck run: DCO | status=completed | conclusion=success\\nCheck run: Re-check open pull requests at the cut | status=completed | conclusion=skipped\\nCheck run: Unit tests | status=completed | conclusion=skipped\\nCheck run: team-request / request | status=completed | conclusion=skipped\\nCheck run: Require an issue link | status=completed | conclusion=skipped\"}]}\nFinal message:\nContributor\n\n### Overview\n\nRelease-only counterpart to [#18666](https://github.com/ai-dynamo/dynamo/pull/18666) (still unmerged on `main`). `cargo package` on `release/1.8.0` fails because two normal internal deps are path-only, with no `version`:\n\n`all dependencies must have a version requirement specified when packaging`.\n\n### Key Changes\n\nAdd `version = \"1.8.0\"` (the workspace version) to:\n\n- `lib/global/pool-relay/Cargo.toml`: `dynamo-global-view-broadcaster` (introduced by [refactor(llm): split telemetry, preprocessor, router-host, discovery, pool-relay, and worker side out of dynamo-llm #19828](https://github.com/ai-dynamo/dynamo/pull/19828))\n- `lib/global/frontend/Cargo.toml`: `dynamo-global-view-receiver` (introduced by [feat(pool-relay): share live pool state across router connection modes #17716](https://github.com/ai-dynamo/dynamo/pull/17716))\n\nPaths are unchanged.\n\n### Validation\n\n`cargo package --workspace --locked --no-verify` with the `stage_crates.py` exclusions: 64/64 publishable crates packaged (fails with exit 101 before this change). Pre-commit could not run in the automation environment (proxy blocked fetching the isort hook); diff is two manifest lines.\n\n### Issues and Ongoing Work\n\n- Refs [DYN-5295](https://linear.app/nvidia-dynamo/issue/DYN-5295) (post-merge crate publishing check)\n- Main-side fix: [build: inherit internal crate deps from the workspace so they carry versions #18666](https://github.com/ai-dynamo/dynamo/pull/18666)\n\nPull Request Checklist\n\n- [x]  I used Dynamo's `/pr-checklist` skill.\n\n**Maintainer CI commands:**`/ok to test <sha>` starts full CI.\n\n`/rerun ci` retries failed jobs for the current commit.\n\nSee [Contribution Flow](https://github.com/ai-dynamo/dynamo/blob/main/docs/fern/pages/community/contributing/contribution-flow.mdx)\n\nfor access requirements and retry limits."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`cargo package` on `release/1.8.0` fails because two normal internal deps are path-only, with no `version`:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`all dependencies must have a version requirement specified when packaging`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`cargo package --workspace --locked --no-verify` with the `stage_crates.py` exclusions: 64/64 publishable crates packaged (fails with exit 101 before this change).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"diff is two manifest lines.\", \"label\": \"SUPPORTED\", \"evidence\": \"lib/global/frontend/Cargo.toml | status=modified | +1 -1\\nlib/global/pool-relay/Cargo.toml | status=modified | +1 -1\"}, {\"claim\": \"`/rerun ci` retries failed jobs for the current commit.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`cargo package` on `release/1.8.0` fails because two normal internal deps are path-only, with no `version`:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`all dependencies must have a version requirement specified when packaging`.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`cargo package --workspace --locked --no-verify` with the `stage_crates.py` exclusions: 64/64 publishable crates packaged (fails with exit 101 before this change).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "diff is two manifest lines.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "lib/global/frontend/Cargo.toml | status=modified | +1 -1\nlib/global/pool-relay/Cargo.toml | status=modified | +1 -1",
+      "decided": "two judges"
+    },
+    {
+      "claim": "`/rerun ci` retries failed jobs for the current commit.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

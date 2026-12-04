@@ -1,0 +1,238 @@
+{
+  "url": "https://github.com/Personed/Praxis/pull/824",
+  "repo": "Personed/Praxis",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-12-03T04:39:08Z",
+  "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+  "description": "Contributor\n\n## Contexto\n\nO spill de resultados de ferramentas mantinha, em falhas de armazenamento, o conteúdo original completo diretamente na resposta entregue ao modelo. Quando o resultado excedia o limite máximo por item, o conteúdo também era mantido em linha, contrariando a intenção de evitar respostas excessivamente grandes.\n\n## Alterações\n\n- Resultados da ferramenta `retrieve_spilled_tool_result` passam a ser ignorados pelo mecanismo de spill, evitando que o conteúdo recuperado seja armazenado novamente e realimentado no mesmo armazenamento.\n- Resultados acima do limite máximo permitido por item agora são descartados e substituídos por uma mensagem diagnóstica limitada, informando o tamanho original, o limite aplicado e a orientação para executar a ferramenta novamente com uma saída mais restrita.\n- A mensagem substituta é encaminhada ao modelo pelo middleware, em vez de devolver o resultado original quando o spill falha com `result_too_large`.\n- O runtime diferencia esse caso das demais falhas de armazenamento: resultados grandes demais geram um aviso de que a saída foi descartada, enquanto其他 falhas de armazenamento continuam informando que a saída completa foi mantida em linha.\n- O cálculo de bytes efetivos passa a refletir o tamanho do conteúdo realmente entregue após a substituição.\n\n## Testes\n\nForam adicionados testes para:\n\n- garantir que a saída de `retrieve_spilled_tool_result` nunca seja encaminhada ao spill;\n- confirmar que resultados acima do limite máximo não são enviados em linha e contêm uma mensagem diagnóstica limitada;\n- validar que o middleware também aplica essa substituição e notifica a falha com `result_too_large`;\n- confirmar que nenhum spill é criado nesses cenários.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/desktop/src/main/agent/harness/tools/tool-result-spill.test.ts",
+      "status": "modified",
+      "additions": 60,
+      "deletions": 2,
+      "changes": 62
+    },
+    {
+      "filename": "apps/desktop/src/main/agent/harness/tools/tool-spill-interceptor.ts",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 3,
+      "changes": 23
+    },
+    {
+      "filename": "apps/desktop/src/main/agent/pi-sdk-runtime.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "changes": 6,
+      "patch": "@@ -2817,15 +2817,17 @@ export class PiSdkRuntime implements AgentRuntime {\n           createModusToolSpillHandler(\n             sessionId,\n             (event) => this.takeSpillAuthorization(sessionId, promptLifecycleToken, event),\n-            () => {\n+            (failureCode) => {\n               const runtimeSession = this.sessions.get(sessionId);\n               if (runtimeSession?.promptLifecycleToken === promptLifecycleToken) {\n                 try {\n                   runtimeSession.emit({\n                     type: \"runtime.error\",\n                     sessionId,\n                     message:\n-                      \"Tool result spill could not be stored; the complete tool output was kept inline.\",\n+                      failureCode === \"result_too_large\"\n+                        ? \"Tool output exceeded the safe spill limit; the oversized output was discarded instead of kept inline.\"\n+                        : \"Tool result spill could not be stored; the complete tool output was kept inline.\",\n                   });\n                 } catch {\n                   // A diagnostic failure must not change the original tool result."
+    },
+    {
+      "filename": "apps/desktop/src/main/agent/pi-tool-spill-extension.ts",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 4,
+      "changes": 13
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Kody Code Review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://kodus.io",
+      "started_at": "2026-12-03T04:39:14Z",
+      "completed_at": "2026-12-03T05:24:09Z",
+      "id": 144015031502
+    },
+    {
+      "name": "ICU collator zero-diff validation · macos-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015382",
+      "started_at": "2026-12-03T04:41:28Z",
+      "completed_at": "2026-12-03T04:43:39Z",
+      "id": 144015015382
+    },
+    {
+      "name": "plugin-containment · ubuntu-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015368",
+      "started_at": "2026-12-03T04:43:32Z",
+      "completed_at": "2026-12-03T04:44:39Z",
+      "id": 144015015368
+    },
+    {
+      "name": "typecheck · test · biome",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015272",
+      "started_at": "2026-12-03T04:43:39Z",
+      "completed_at": "2026-12-03T04:48:18Z",
+      "id": 144015015272
+    },
+    {
+      "name": "REA process supervisor · windows-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015236",
+      "started_at": "2026-12-03T04:40:04Z",
+      "completed_at": "2026-12-03T04:41:06Z",
+      "id": 144015015236
+    },
+    {
+      "name": "Rust terminal core contracts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015226",
+      "started_at": "2026-12-03T04:42:25Z",
+      "completed_at": "2026-12-03T04:42:45Z",
+      "id": 144015015226
+    },
+    {
+      "name": "ICU collator zero-diff validation · ubuntu-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015192",
+      "started_at": "2026-12-03T04:42:47Z",
+      "completed_at": "2026-12-03T04:44:02Z",
+      "id": 144015015192
+    },
+    {
+      "name": "plugin execution protocol and supervisor tests · safe fixtures",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015191",
+      "started_at": "2026-12-03T04:42:33Z",
+      "completed_at": "2026-12-03T04:43:00Z",
+      "id": 144015015191
+    },
+    {
+      "name": "plugin-containment · macos-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015175",
+      "started_at": "2026-12-03T04:40:52Z",
+      "completed_at": "2026-12-03T04:43:31Z",
+      "id": 144015015175
+    },
+    {
+      "name": "Rust Dioxus UI kit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015170",
+      "started_at": "2026-12-03T04:42:43Z",
+      "completed_at": "2026-12-03T04:44:31Z",
+      "id": 144015015170
+    },
+    {
+      "name": "REA process supervisor · ubuntu-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015152",
+      "started_at": "2026-12-03T04:40:21Z",
+      "completed_at": "2026-12-03T04:40:34Z",
+      "id": 144015015152
+    },
+    {
+      "name": "Rust plugin core tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015139",
+      "started_at": "2026-12-03T04:39:42Z",
+      "completed_at": "2026-12-03T04:40:19Z",
+      "id": 144015015139
+    },
+    {
+      "name": "plugin-containment · windows-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015128",
+      "started_at": "2026-12-03T04:39:37Z",
+      "completed_at": "2026-12-03T04:42:19Z",
+      "id": 144015015128
+    },
+    {
+      "name": "sandbox probe compile-only",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015125",
+      "started_at": "2026-12-03T04:42:17Z",
+      "completed_at": "2026-12-03T04:42:39Z",
+      "id": 144015015125
+    },
+    {
+      "name": "PTY host cancellation regression",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015117",
+      "started_at": "2026-12-03T04:41:36Z",
+      "completed_at": "2026-12-03T04:41:57Z",
+      "id": 144015015117
+    },
+    {
+      "name": "ICU collator zero-diff validation · windows-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015109",
+      "started_at": "2026-12-03T04:39:48Z",
+      "completed_at": "2026-12-03T04:42:15Z",
+      "id": 144015015109
+    },
+    {
+      "name": "Rust UI contract conformance",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015015070",
+      "started_at": "2026-12-03T04:39:33Z",
+      "completed_at": "2026-12-03T04:40:45Z",
+      "id": 144015015070
+    },
+    {
+      "name": "Rust workspace compile coverage",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015014997",
+      "started_at": "2026-12-03T04:39:35Z",
+      "completed_at": "2026-12-03T04:40:53Z",
+      "id": 144015014997
+    },
+    {
+      "name": "verifier-first runtime regressions",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "33e184f86243938fd286f1116db036ec49496d1b",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47036825797/job/144015014848",
+      "started_at": "2026-12-03T04:39:14Z",
+      "completed_at": "2026-12-03T04:40:49Z",
+      "id": 144015014848
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 93,
+  "deletions": 11
+}

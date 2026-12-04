@@ -1,0 +1,50 @@
+{
+  "url": "https://github.com/KLHA829/scam-detection-jev/pull/255",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 1,
+    "missing_evidence": 3,
+    "missing_votes": 1
+  },
+  "row": {
+    "id": "https://github.com/KLHA829/scam-detection-jev/pull/255",
+    "repo": "KLHA829/scam-detection-jev",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "JavaScript",
+    "state": "open",
+    "claim_types": [
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"KLHA829/scam-detection-jev\", \"task\": \"Public pull request https://github.com/KLHA829/scam-detection-jev/pull/255\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/labeler.yml | status=added | +15 -0\\n.github/pull_request_template.md | status=modified | +2 -8\\n.github/workflows/risk-labels.yml | status=added | +20 -0\"}, {\"kind\": \"edit\", \"path\": \".github/labeler.yml\", \"diff\": \".github/labeler.yml | status=added | +15 -0\\n@@ -0,0 +1,15 @@\\n+risk:llm-prompts:\\n+  - changed-files:\\n+      - any-glob-to-any-file: [lib/context-llm.js, lib/llm-review.js]\\n+risk:block-policy:\\n+  - changed-files:\\n+      - any-glob-to-any-file: [lib/block-policy.js, lib/apply-review-choice.js, lib/bot-contact-names.js]\\n+risk:legit-fpr-baseline:\\n+  - changed-files:\\n+      - any-glob-to-any-file: [fixtures/legit-fpr-baseline.json]\\n+risk:live-handlers:\\n+  - changed-files:\\n+      - any-glob-to-any-file: [whatsapp-bot.js, lib/wa-actions.js]\\n+risk:malicious-hosts:\\n+  - changed-files:\\n+      - any-glob-to-any-file: [data/malicious-hosts.json]\"}, {\"kind\": \"edit\", \"path\": \".github/pull_request_template.md\", \"diff\": \".github/pull_request_template.md | status=modified | +2 -8\\n@@ -2,15 +2,9 @@\\n \\n <!-- What changed and why? Link the issue if applicable: Closes # -->\\n \\n-## High-Risk Area Check (for fast human review)\\n+## High-Risk Areas\\n \\n-Mark `Yes` / `No` (or `[x]` where applicable):\\n-\\n-- [ ] **LLM prompts** changed (`lib/context-llm.js`, `lib/llm-review.js`)\\n-- [ ] **Block / archive / contact policy** changed (`lib/block-policy.js`, `lib/apply-review-choice.js`, `lib/bot-contact-names.js`)\\n-- [ ] **Legit FPR baseline** changed (`fixtures/legit-fpr-baseline.json`)\\n-- [ ] **Live WhatsApp Web handlers** changed (`whatsapp-bot.js`, `lib/wa-actions.js`) — *not covered by real WhatsApp login in CI*\\n-- [ ] **Malicious hosts** changed (`data/malicious-hosts.json`)\\n+`risk:*` labels are applied from changed paths (`.github/labeler.yml`). For `risk:live-handlers`, note what you checked by hand — CI has no real WhatsApp login.\\n \\n ## Verification\\n \"}, {\"kind\": \"edit\", \"path\": \".github/workflows/risk-labels.yml\", \"diff\": \".github/workflows/risk-labels.yml | status=added | +20 -0\\n@@ -0,0 +1,20 @@\\n+name: risk-labels\\n+\\n+# Runs from the base branch with no checkout of PR code; only reads changed paths.\\n+on:\\n+  pull_request_target:\\n+    types: [opened, synchronize, reopened]\\n+\\n+permissions:\\n+  contents: read\\n+  pull-requests: write\\n+  issues: write\\n+\\n+jobs:\\n+  label:\\n+    runs-on: ubuntu-latest\\n+    timeout-minutes: 5\\n+    steps:\\n+      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0\\n+        with:\\n+          sync-labels: true\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 80291c62478992d7cd4139d9f4524f2950304863\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: ci-gate | status=completed | conclusion=success\\nCheck run: docker | status=completed | conclusion=skipped\\nCheck run: python-torch | status=completed | conclusion=skipped\\nCheck run: verify-smoke-ubuntu | status=completed | conclusion=success\\nCheck run: verify-smoke-windows | status=completed | conclusion=success\\nCheck run: factory-policy | status=completed | conclusion=success\\nCheck run: static-gates | status=completed | conclusion=success\\nCheck run: test | status=completed | conclusion=success\\nCheck run: wa-bridge | status=completed | conclusion=success\\nCheck run: changes | status=completed | conclusion=success\\nCheck run: typecheck | status=completed | conclusion=success\\nCheck run: lint | status=completed | conclusion=success\\nCheck run: e2e | status=completed | conclusion=success\\nCheck run: security | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nThe PR template's \"High-Risk Area Check\" asked authors to tick five boxes that are fully determined by which files changed. This replaces it with `actions/labeler` (`.github/labeler.yml`, SHA-pinned v7.0.0, `sync-labels: true`):\n\n| Label | Paths (same as the old checklist) |\n| --- | --- |\n| `risk:llm-prompts` | `lib/context-llm.js`, `lib/llm-review.js` |\n| `risk:block-policy` | `lib/block-policy.js`, `lib/apply-review-choice.js`, `lib/bot-contact-names.js` |\n| `risk:legit-fpr-baseline` | `fixtures/legit-fpr-baseline.json` |\n| `risk:live-handlers` | `whatsapp-bot.js`, `lib/wa-actions.js` |\n| `risk:malicious-hosts` | `data/malicious-hosts.json` |\n\nThe template keeps one line: labels are automatic, and `risk:live-handlers` PRs should note the manual check because CI has no real WhatsApp login.\n\n## High-Risk Area Check (for fast human review)\n\n- [ ] **LLM prompts** — No\n- [ ] **Block / archive / contact policy** — No\n- [ ] **Legit FPR baseline** — No\n- [ ] **Live WhatsApp Web handlers** — No\n- [ ] **Malicious hosts** — No\n\nTouches protected `.github/workflows/**`, so it needs `factory:protected-approved`.\n\n## Verification\n\n- [x]  YAML parses; `node scripts/ci-static-gates.js` passes\n- [ ]  First live run happens only after merge (`pull_request_target` reads the workflow and config from `main`)\n\n## Notes for Reviewer\n\n- `pull_request_target` with no checkout: it only reads changed file paths and never runs PR code. `issues: write` lets the action create the `risk:*` labels the first time.\n- Labels added with `GITHUB_TOKEN` don't trigger new workflow runs, so they won't start `factory-policy``labeled` runs."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Labels added with `GITHUB_TOKEN` don't trigger new workflow runs, so they won't start `factory-policy``labeled` runs.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Labels added with `GITHUB_TOKEN` don't trigger new workflow runs, so they won't start `factory-policy``labeled` runs.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 1
+}

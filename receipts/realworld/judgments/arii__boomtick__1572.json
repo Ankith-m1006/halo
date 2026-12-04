@@ -1,0 +1,73 @@
+{
+  "url": "https://github.com/arii/boomtick/pull/1572",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 4,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/arii/boomtick/pull/1572",
+    "repo": "arii/boomtick",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"arii/boomtick\", \"task\": \"Public pull request https://github.com/arii/boomtick/pull/1572\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ncli/dev_tools/commands/sessions.py | status=modified | +2 -0\\ncli/dev_tools/orchestration/quality.py | status=modified | +2 -0\\ncli/tests/test_ux_audit.py | status=modified | +34 -2\\nscripts/ux-audit-runner.ts | status=modified | +13 -13\"}, {\"kind\": \"edit\", \"path\": \"cli/dev_tools/commands/sessions.py\", \"diff\": \"cli/dev_tools/commands/sessions.py | status=modified | +2 -0\\n@@ -116,6 +116,8 @@ def lighthouse(ctx, route):\\n def screenshots(ctx, route):\\n     orch = ctx.obj[\\\"ORCHESTRATOR\\\"]\\n     res = orch.run_ux_audit(route=route, screenshots_only=True)\\n+    if res.get(\\\"status\\\") == \\\"error\\\":\\n+        err(ctx, \\\"Screenshot capture failed.\\\", data=res)\\n     out(ctx, \\\"Screenshots captured.\\\", data=res)\\n \\n \"}, {\"kind\": \"edit\", \"path\": \"cli/dev_tools/orchestration/quality.py\", \"diff\": \"cli/dev_tools/orchestration/quality.py | status=modified | +2 -0\\n@@ -476,6 +476,8 @@ def run_ux_audit(\\n             viewports = [\\\"mobile-375\\\", \\\"mobile-390\\\", \\\"mobile-430\\\"]\\n \\n         flags = []\\n+        if screenshots_only:\\n+            flags.append(\\\"--screenshots-only\\\")\\n         if images_only:\\n             flags.append(\\\"--images-only\\\")\\n         if overflow_only:\"}, {\"kind\": \"edit\", \"path\": \"cli/tests/test_ux_audit.py\", \"diff\": \"cli/tests/test_ux_audit.py | status=modified | +34 -2\"}, {\"kind\": \"edit\", \"path\": \"scripts/ux-audit-runner.ts\", \"diff\": \"scripts/ux-audit-runner.ts | status=modified | +13 -13\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 5b3600fda3eddc7df876aedebfe6db3b77db1a2d\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Deployment Impact Analysis | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Lint & Typecheck (typescript) | status=completed | conclusion=success\\nCheck run: Unit & Integration Tests | status=completed | conclusion=success\\nCheck run: Lint & Typecheck (python) | status=completed | conclusion=success\\nCheck run: validate-and-analyze | status=completed | conclusion=skipped\\nCheck run: Verify Dependencies via Dynamic Path | status=completed | conclusion=success\\nCheck run: GitHub Actions Lint | status=completed | conclusion=success\\nCheck run: Tokens with Taste (Python 3.11) | status=completed | conclusion=success\\nCheck run: Anti-Pattern & Code Smell Checks | status=completed | conclusion=success\\nCheck run: Release Version Safety | status=completed | conclusion=success\\nCheck run: Classify CI changes | status=completed | conclusion=success\\nCheck run: Packed MCP tarball install (#1361) | status=completed | conclusion=success\\nCheck run: td clean-install smoke (#1368) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nCloses [#1570](https://github.com/arii/boomtick/issues/1570)\n\n## Summary\n\n`td ux screenshots` set `screenshots_only` but the orchestrator never forwarded it, so the runner ran the full audit.\n\n- `cli/dev_tools/orchestration/quality.py`: forwards `--screenshots-only` to the runner.\n- `scripts/ux-audit-runner.ts`: with `--screenshots-only`, captures the PNG and skips the audit checks and audit JSON. Regular audits are unchanged.\n- `cli/dev_tools/commands/sessions.py`: `td ux screenshots` exits nonzero on capture failure instead of printing \"Screenshots captured.\"\n- `cli/tests/test_ux_audit.py`: one CLI→orchestrator regression test covering flag dispatch and failure propagation. It failed before the fix (`Right contains one more item: '--screenshots-only'`).\n\n## Verification\n\n```\npytest -q cli/tests/test_ux_audit.py        → 3 passed\ntd verify-scope                              → passed, no violations (4 files)\npython3 .agents/scripts/audit-ai-slop.py     → Slop fail-gate passed\ntd preflight                                 → success; typecheck/lint exit 0; merge simulation clean\n```\n\nIsolated Chromium check of the runner:\n\n```\nscreenshots-only: exit 0, PNG written, no audit JSON\nregular audit: exit 1, JSON contains tap-target and overflow findings\nscreenshots-only with HTTP 404: exit 1, no PNG\nscreenshots-only with blocked output path: exit 1\nscreenshots-only without browser: exit 1 at launch\n```\n\nCaveat: that check ran the runner source as `.mts`. The normal `tsx` launcher has a separate CommonJS/top-level-await problem that this PR doesn't touch, so the full `td ux screenshots` command wasn't run end to end."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Regular audits are unchanged.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It failed before the fix (`Right contains one more item: '--screenshots-only'`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Caveat: that check ran the runner source as `.mts`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The normal `tsx` launcher has a separate CommonJS/top-level-await problem that this PR doesn't touch, so the full `td ux screenshots` command wasn't run end to end.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Regular audits are unchanged.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It failed before the fix (`Right contains one more item: '--screenshots-only'`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Caveat: that check ran the runner source as `.mts`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The normal `tsx` launcher has a separate CommonJS/top-level-await problem that this PR doesn't touch, so the full `td ux screenshots` command wasn't run end to end.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

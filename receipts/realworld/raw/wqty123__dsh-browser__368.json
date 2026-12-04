@@ -1,0 +1,122 @@
+{
+  "url": "https://github.com/wqty123/dsh-browser/pull/368",
+  "repo": "wqty123/dsh-browser",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-04T13:05:52Z",
+  "head_sha": "ee940524e3e37dbdf478045963cbb07caec43d8f",
+  "description": "Contributor\n\n## Summary\n\nCloud acceptance exposed a browser REPL semantic gap: model-written JavaScript commonly uses `new Promise(resolve => setTimeout(resolve, ms))`, but the persistent REPL context did not expose standard timer globals, so an otherwise successful browser batch failed with `ReferenceError: setTimeout is not defined` after navigation and click had already completed.\n\nThe REPL context now includes ordinary `setTimeout` / `clearTimeout` and `setInterval` / `clearInterval`, matching normal JavaScript expectations. The prompt still directs models toward condition-based waits instead of polling or fixed sleeps. A regression test proves timer globals work inside a whole-cell async IIFE, including clearing timeout/interval handles.\n\nValidation: `tests/code-tool.test.mjs` passes 37/37; lint, hygiene, and build typecheck pass locally.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/tool-browser/code-tool.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "src/tool-browser/code-worker.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -704,7 +704,7 @@ function describe(error: unknown): string {\n   return `${error.name === 'Error' ? '' : `${error.name}: `}${error.message}`\n }\n \n-const context = createContext({ ...helpers, open: helpers.goto_url, press: helpers.press_key, tools, ToolCallError })\n+const context = createContext({ ...helpers, open: helpers.goto_url, press: helpers.press_key, tools, ToolCallError, setTimeout, clearTimeout, setInterval, clearInterval })\n \n process.on('message', (message: Reply | Run) => {\n   if (message.type === 'reply') {"
+    },
+    {
+      "filename": "tests/code-tool.test.mjs",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7,
+      "patch": "@@ -266,6 +266,13 @@ test('the REPL awaits a whole-cell async IIFE and prints its value', async () =>\n   assert.equal(value.output, '42')\n })\n \n+test('the REPL exposes standard timer globals', async () => {\n+  const { run } = mount()\n+  const value = await run('(async () => {\\n  const timeout = setTimeout(() => { throw new Error(\"must be cleared\") }, 1)\\n  clearTimeout(timeout)\\n  const interval = setInterval(() => {}, 1000)\\n  clearInterval(interval)\\n  await new Promise(resolve => setTimeout(resolve, 5))\\n  return \"ready\"\\n})()')\n+  assert.equal(value.ok, true, value.output)\n+  assert.equal(value.output, 'ready')\n+})\n+\n test('the REPL persists destructured bindings, hoisted functions and multiline template literals', async () => {\n   const { run } = mount()\n   const first = await run(`"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test (DSH 0.2.2-rc.5)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ee940524e3e37dbdf478045963cbb07caec43d8f",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47340435387/job/145066555868",
+      "started_at": "2026-12-04T13:05:57Z",
+      "completed_at": "2026-12-04T13:09:09Z",
+      "id": 145066555868
+    },
+    {
+      "name": "static",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ee940524e3e37dbdf478045963cbb07caec43d8f",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47340435387/job/145066555834",
+      "started_at": "2026-12-04T13:05:57Z",
+      "completed_at": "2026-12-04T13:06:07Z",
+      "id": 145066555834
+    },
+    {
+      "name": "test (DSH 0.2.2-rc.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ee940524e3e37dbdf478045963cbb07caec43d8f",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47340435387/job/145066555786",
+      "started_at": "2026-12-04T13:05:58Z",
+      "completed_at": "2026-12-04T13:08:28Z",
+      "id": 145066555786
+    },
+    {
+      "name": "test (DSH 0.2.3-alpha.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ee940524e3e37dbdf478045963cbb07caec43d8f",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47340435387/job/145066555519",
+      "started_at": "2026-12-04T13:05:57Z",
+      "completed_at": "2026-12-04T13:08:40Z",
+      "id": 145066555519
+    },
+    {
+      "name": "test (DSH 0.2.2-rc.5)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ee940524e3e37dbdf478045963cbb07caec43d8f",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47340352291/job/145066274774",
+      "started_at": "2026-12-04T13:05:27Z",
+      "completed_at": "2026-12-04T13:08:30Z",
+      "id": 145066274774
+    },
+    {
+      "name": "test (DSH 0.2.3-alpha.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ee940524e3e37dbdf478045963cbb07caec43d8f",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47340352291/job/145066274573",
+      "started_at": "2026-12-04T13:05:28Z",
+      "completed_at": "2026-12-04T13:08:17Z",
+      "id": 145066274573
+    },
+    {
+      "name": "test (DSH 0.2.2-rc.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ee940524e3e37dbdf478045963cbb07caec43d8f",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47340352291/job/145066274468",
+      "started_at": "2026-12-04T13:05:27Z",
+      "completed_at": "2026-12-04T13:07:45Z",
+      "id": 145066274468
+    },
+    {
+      "name": "static",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ee940524e3e37dbdf478045963cbb07caec43d8f",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47340352291/job/145066274134",
+      "started_at": "2026-12-04T13:05:28Z",
+      "completed_at": "2026-12-04T13:05:40Z",
+      "id": 145066274134
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 9,
+  "deletions": 2
+}

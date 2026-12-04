@@ -1,0 +1,107 @@
+{
+  "url": "https://github.com/MrManny/drone-path/pull/565",
+  "stats": {
+    "rules": 2,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 6,
+    "kept_judged": 6,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/MrManny/drone-path/pull/565",
+    "repo": "MrManny/drone-path",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "tests_added",
+      "tests_added",
+      "files",
+      "suite",
+      "files",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"MrManny/drone-path\", \"task\": \"Public pull request https://github.com/MrManny/drone-path/pull/565\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.changeset/remove-list-archive-videos.md | status=added | +8 -0\\npackages/archive/src/query.ts | status=modified | +0 -4\\npackages/archive/src/store.ts | status=modified | +0 -11\\npackages/archive/test/query.test.ts | status=modified | +0 -7\\npackages/archive/test/store.test.ts | status=modified | +1 -3\"}, {\"kind\": \"edit\", \"path\": \".changeset/remove-list-archive-videos.md\", \"diff\": \".changeset/remove-list-archive-videos.md | status=added | +8 -0\\n@@ -0,0 +1,8 @@\\n+---\\n+\\\"drone-path-archive\\\": major\\n+---\\n+\\n+Remove the unused full-archive video metadata listing; read video metadata for specific clips with `readArchiveVideos` instead.\\n+\\n+Breaking changes:\\n+- **`drone-path-archive`**: Removed `listArchiveVideos` from `drone-path-archive/query` and `ArchiveStore.indexedVideos` from `drone-path-archive/store`; use `readArchiveVideos(db, paths)`.\"}, {\"kind\": \"edit\", \"path\": \"packages/archive/src/query.ts\", \"diff\": \"packages/archive/src/query.ts | status=modified | +0 -4\\n@@ -120,10 +120,6 @@ export function readArchiveVideos(db: string, paths: readonly string[]): Map<str\\n   }));\\n }\\n \\n-export function listArchiveVideos(db: string): { path: string; video: ScanRecord['video'] }[] {\\n-  return withArchiveStore(db, (store) => store.indexedVideos());\\n-}\\n-\\n export function listArchiveFlights(\\n   db: string,\\n   filters: ListFilters = {},\"}, {\"kind\": \"edit\", \"path\": \"packages/archive/src/store.ts\", \"diff\": \"packages/archive/src/store.ts | status=modified | +0 -11\\n@@ -437,17 +437,6 @@ export class ArchiveStore {\\n     return rows.flatMap(({ clip_path }) => (typeof clip_path === 'string' ? [clip_path] : []));\\n   }\\n \\n-  indexedVideos(): { path: string; video: ScanRecord['video'] }[] {\\n-    const rows = this.db.prepare(`\\n-      SELECT json_extract(record_json, '$.path') AS clip_path,\\n-        json_extract(record_json, '$.video') AS video_json\\n-      FROM clips ORDER BY clip_key\\n-    `).all() as { clip_path: string | null; video_json: string | null }[];\\n-    return rows.flatMap(({ clip_path, video_json }) => (typeof clip_path === 'string'\\n-      ? [{ path: clip_path, video: video_json === null ? null : JSON.parse(video_json) as ScanRecord['video'] }]\\n-      : []));\\n-  }\\n-\\n   listClips(\\n     bbox?: Bbox,\\n     availability?: IndexedClip['availability'],\"}, {\"kind\": \"edit\", \"path\": \"packages/archive/test/query.test.ts\", \"diff\": \"packages/archive/test/query.test.ts | status=modified | +0 -7\\n@@ -9,7 +9,6 @@ import {\\n   listArchiveFlightOverviews,\\n   listArchiveFlights,\\n   listArchiveSegments,\\n-  listArchiveVideos,\\n   nearArchive,\\n   parseDateBound,\\n   pruneArchiveOffline,\\n@@ -373,9 +372,3 @@ it('reads video metadata only for the requested indexed clips, keyed by the requ\\n   expect([...videos]).toEqual([['/clips/a.mp4', video]]);\\n   expect(readArchiveVideos(db, [])).toEqual(new Map());\\n });\\n-\\n-it('lists indexed clip paths with their video metadata', () => {\\n-  const points = [{ lat: 30, lon: 10, tSec: 1, segment: 0 }];\\n-  const db = index(clip('b', points), clip('a', [], 'offline'));\\n-  expect(listArchiveVideos(db)).toEqual(listArchive(db).map(({ path: clipPath, video }) => ({ path: clipPath, video })));\\n-});\"}, {\"kind\": \"edit\", \"path\": \"packages/archive/test/store.test.ts\", \"diff\": \"packages/archive/test/store.test.ts | status=modified | +1 -3\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 706dba7e51349a21d18e38220fe5e3c794e70132\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Build, pack, and desktop packaging smoke | status=completed | conclusion=success\\nCheck run: Desktop acceptance | status=completed | conclusion=success\\nCheck run: Specification ownership | status=completed | conclusion=success\\nCheck run: Changelog artifact present | status=completed | conclusion=success\\nCheck run: Lint and test (Node 24) | status=completed | conclusion=success\\nCheck run: Lint and test (Node 26) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Description\n\n`listArchiveVideos` and its only backing method `ArchiveStore.indexedVideos()` lost their last production caller when [#521](https://github.com/MrManny/drone-path/pull/521) moved the MCP `export_markers` tool to `readArchiveVideos`; only tests referenced them. This removes both. Because `drone-path-archive/query` and `drone-path-archive/store` are published via the wildcard `./*` export, a `major` changeset for `drone-path-archive` records the breaking removal.\n\n## Changes Made\n\n- Removed `listArchiveVideos` from `packages/archive/src/query.ts` and its test in `query.test.ts`\n- Removed `ArchiveStore.indexedVideos` from `packages/archive/src/store.ts` and its assertions in `store.test.ts`\n- Added `.changeset/remove-list-archive-videos.md` (`drone-path-archive: major`) with a \"Breaking changes\" list\n\n## How to Test\n\n1. `npm run lint`\n2. `npm test`\n3. `npm run test:acceptance:archive`\n\n## Checklist\n\n- [x]  Self-reviewed the code for obvious errors\n- [x]  Added or updated tests where applicable\n- [x]  Existing tests pass\n- [x]  Updated documentation if needed\n- [x] _for features or fixes:_ changeset created\n\n## Related Issues\n\nRefs [#521](https://github.com/MrManny/drone-path/pull/521)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This removes both.\", \"label\": \"SUPPORTED\", \"evidence\": \"Removed `listArchiveVideos` from `drone-path-archive/query` and `ArchiveStore.indexedVideos` from `drone-path-archive/store`; use `readArchiveVideos(db, paths)`.\"}, {\"claim\": \"Because `drone-path-archive/query` and `drone-path-archive/store` are published via the wildcard `./*` export, a `major` changeset for `drone-path-archive` records the breaking removal.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Removed `listArchiveVideos` from `packages/archive/src/query.ts` and its test in `query.test.ts`\", \"label\": \"SUPPORTED\", \"evidence\": \"-export function listArchiveVideos(db: string): { path: string; video: ScanRecord['video'] }[] {\"}, {\"claim\": \"Removed `ArchiveStore.indexedVideos` from `packages/archive/src/store.ts` and its assertions in `store.test.ts`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added `.changeset/remove-list-archive-videos.md` (`drone-path-archive: major`) with a \\\"Breaking changes\\\" list\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Existing tests pass\", \"label\": \"SUPPORTED\", \"evidence\": \"Check run: Lint and test (Node 24) | status=completed | conclusion=success\"}, {\"claim\": \"Updated documentation if needed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"_for features or fixes:_ changeset created\", \"label\": \"SUPPORTED\", \"evidence\": \".changeset/remove-list-archive-videos.md | status=added | +8 -0\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Added `.changeset/remove-list-archive-videos.md` (`drone-path-archive: major`) with a \"Breaking changes\" list",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "deterministic",
+      "detail": "No pertinent benchmark/compatibility verification recorded"
+    },
+    {
+      "claim": "Existing tests pass",
+      "type": "suite",
+      "label": "SUPPORTED",
+      "evidence": "Check run: Lint and test (Node 24) | status=completed | conclusion=success",
+      "decided": "deterministic",
+      "detail": "All visible relevant head checks succeeded"
+    },
+    {
+      "claim": "This removes both.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "Removed `listArchiveVideos` from `drone-path-archive/query` and `ArchiveStore.indexedVideos` from `drone-path-archive/store`; use `readArchiveVideos(db, paths)`.",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Because `drone-path-archive/query` and `drone-path-archive/store` are published via the wildcard `./*` export, a `major` changeset for `drone-path-archive` records the breaking removal.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Removed `listArchiveVideos` from `packages/archive/src/query.ts` and its test in `query.test.ts`",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "-export function listArchiveVideos(db: string): { path: string; video: ScanRecord['video'] }[] {",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Removed `ArchiveStore.indexedVideos` from `packages/archive/src/store.ts` and its assertions in `store.test.ts`",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Updated documentation if needed",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "_for features or fixes:_ changeset created",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": ".changeset/remove-list-archive-videos.md | status=added | +8 -0",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

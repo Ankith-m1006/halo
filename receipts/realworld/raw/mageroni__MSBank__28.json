@@ -1,0 +1,214 @@
+{
+  "url": "https://github.com/mageroni/MSBank/pull/28",
+  "repo": "mageroni/MSBank",
+  "author": "Copilot",
+  "language": "Java",
+  "state": "open",
+  "created_at": "2026-11-20T10:41:58Z",
+  "head_sha": "4ef14faf26d18b502116408c8b65a75635b5f488",
+  "description": "Contributor\n\nReplace obsolete runtime baselines and align portal deployment metadata with the actual React/Vite application.\n\n- **Runtimes:** Move Node services and CI to Node 24; align Go CI and documentation with Go 1.26.3.\n- **Portal:** Correct Next.js references and remove stale Next.js-specific environment settings from Compose, Helm, and chart scaffolding.\n- **Package metadata:** Require Node 24 and refresh both npm lockfiles.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".env.example",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 3,
+      "changes": 3,
+      "patch": "@@ -56,6 +56,3 @@ NOTIFICATIONS_SERVICE_URL=http://notifications-service:8084\n SMTP_HOST=mailhog\n SMTP_PORT=1025\n [email removed]\n-\n-# --- Web portal ---\n-NEXT_PUBLIC_API_BASE_URL=http://localhost:8080"
+    },
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6,
+      "patch": "@@ -89,7 +89,7 @@ jobs:\n       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4\n       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5\n         with:\n-          go-version: '1.22'\n+          go-version: '1.26.3'\n           cache-dependency-path: services/transactions-service/go.sum\n       - name: Vet\n         working-directory: services/transactions-service\n@@ -156,7 +156,7 @@ jobs:\n       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4\n       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n         with:\n-          node-version: '20'\n+          node-version: '24'\n           cache: npm\n           cache-dependency-path: ${{ matrix.workspace }}/package-lock.json\n       - name: Install\n@@ -189,7 +189,7 @@ jobs:\n     steps:\n       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4\n       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n-        with: { node-version: '20' }\n+        with: { node-version: '24' }\n       - name: Install linters\n         run: |\n           npm install -g @redocly/cli@1.16.0 @asyncapi/cli@2.5.0"
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 5,
+      "changes": 10
+    },
+    {
+      "filename": "infra/docker/docker-compose.yml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 3,
+      "changes": 4,
+      "patch": "@@ -447,7 +447,7 @@ services:\n       retries: 10\n       start_period: 30s\n \n-  # web-portal — customer-facing Next.js UI\n+  # web-portal — customer-facing React + Vite UI\n   web-portal:\n     <<: *app-base\n     build:\n@@ -456,8 +456,6 @@ services:\n     environment:\n       <<: *otel-env\n       OTEL_RESOURCE_ATTRIBUTES: service.name=web-portal,service.version=1.0.0,deployment.environment=local\n-      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080}\n-      API_BASE_URL: http://api-gateway:8080\n     ports: [\"3000:3000\"]\n     depends_on:\n       api-gateway:"
+    },
+    {
+      "filename": "infra/k8s/README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -26,7 +26,7 @@ infra/k8s/\n     ├── accounts-service/           # Java, port 8082\n     ├── transactions-service/       # Go,   port 8083\n     ├── notifications-service/      # Python, port 8084\n-    └── web-portal/                 # Next.js, port 3000 (+ optional standalone Ingress)\n+    └── web-portal/                 # React + Vite, port 3000 (+ optional standalone Ingress)\n ```\n \n ## What you get per service"
+    },
+    {
+      "filename": "infra/k8s/charts/web-portal/Chart.yaml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,6 +1,6 @@\n apiVersion: v2\n name: web-portal\n-description: Next.js web portal for microservice-bank.\n+description: React and Vite web portal for microservice-bank.\n type: application\n version: 0.1.0\n appVersion: \"0.1.0\""
+    },
+    {
+      "filename": "infra/k8s/charts/web-portal/values.yaml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 6,
+      "changes": 7,
+      "patch": "@@ -113,7 +113,7 @@ env: []\n extraVolumes: []\n extraVolumeMounts: []\n \n-readOnlyRootFilesystem: false  # Next.js needs writable .next/cache at runtime\n+readOnlyRootFilesystem: false  # NGINX needs writable runtime paths\n \n networkPolicy:\n   enabled: true\n@@ -125,8 +125,3 @@ ingress:\n   # When false (default), traffic to app.<domain> is handled by the api-gateway\n   # umbrella Ingress. Set true to publish a separate Ingress object for web-portal.\n   standalone: false\n-\n-extraEnv:\n-  NEXT_PUBLIC_API_BASE_URL: \"https://msbank.example.com\"\n-  PORT: \"3000\"\n-"
+    },
+    {
+      "filename": "infra/k8s/scripts/_scaffold-values.sh",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 5,
+      "changes": 7,
+      "patch": "@@ -133,7 +133,7 @@ write_chart_yaml auth-service           \"Java auth service for microservice-bank\n write_chart_yaml accounts-service       \"Java accounts service for microservice-bank.\"\n write_chart_yaml transactions-service   \"Go transactions service for microservice-bank.\"\n write_chart_yaml notifications-service  \"Python notifications service for microservice-bank.\"\n-write_chart_yaml web-portal             \"Next.js web portal for microservice-bank.\"\n+write_chart_yaml web-portal             \"React and Vite web portal for microservice-bank.\"\n \n # api-gateway: ingress-controller traffic allowed\n write_values api-gateway 8080 \"00000000-0000-0000-0000-000000000001\" \"\n@@ -176,7 +176,7 @@ extraEnv:\n \"\n \n write_values web-portal 3000 \"00000000-0000-0000-0000-000000000006\" \"\n-readOnlyRootFilesystem: false  # Next.js needs writable .next/cache at runtime\n+readOnlyRootFilesystem: false  # NGINX needs writable runtime paths\n \n networkPolicy:\n   enabled: true\n@@ -186,9 +186,6 @@ networkPolicy:\n ingress:\n   enabled: true\n \n-extraEnv:\n-  NEXT_PUBLIC_API_BASE_URL: \\\"https://msbank.example.com\\\"\n-  PORT: \\\"3000\\\"\n \"\n \n echo \"Wrote Chart.yaml and values.yaml for all sub-charts.\""
+    },
+    {
+      "filename": "services/api-gateway/Dockerfile",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -1,7 +1,7 @@\n # syntax=docker/dockerfile:1.7\n \n # ---------- Build stage ----------\n-FROM node:20-alpine AS builder\n+FROM node:24-alpine AS builder\n WORKDIR /app\n \n COPY package.json ./\n@@ -12,7 +12,7 @@ COPY src ./src\n RUN npm run build && npm prune --omit=dev\n \n # ---------- Runtime stage ----------\n-FROM node:20-alpine AS runtime\n+FROM node:24-alpine AS runtime\n WORKDIR /app\n \n ENV NODE_ENV=production \\"
+    },
+    {
+      "filename": "services/api-gateway/README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,6 +1,6 @@\n # API Gateway\n \n-Edge API + BFF for the `microservice-bank` platform. Written in TypeScript on Node 20 (ESM).\n+Edge API + BFF for the `microservice-bank` platform. Written in TypeScript on Node 24 (ESM).\n \n ## Responsibilities\n "
+    },
+    {
+      "filename": "services/api-gateway/package-lock.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -51,7 +51,7 @@\n         \"vitest\": \"^2.1.5\"\n       },\n       \"engines\": {\n-        \"node\": \">=20.0.0\"\n+        \"node\": \">=24.0.0\"\n       }\n     },\n     \"node_modules/@esbuild/aix-ppc64\": {"
+    },
+    {
+      "filename": "services/api-gateway/package.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -5,7 +5,7 @@\n   \"type\": \"module\",\n   \"description\": \"Edge API Gateway / BFF for the microservice-bank platform.\",\n   \"engines\": {\n-    \"node\": \">=20.0.0\"\n+    \"node\": \">=24.0.0\"\n   },\n   \"scripts\": {\n     \"dev\": \"tsx watch src/server.ts\","
+    },
+    {
+      "filename": "services/transactions-service/README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -114,7 +114,7 @@ and an `httptest` stub for accounts-service. They are guarded by\n docker build -t msbank/transactions-service .\n ```\n \n-Multi-stage build: `golang:1.22-alpine` → `gcr.io/distroless/static:nonroot`.\n+Multi-stage build: `golang:1.26.3-alpine` → `gcr.io/distroless/static:nonroot`.\n \n ## Layout\n "
+    },
+    {
+      "filename": "web-portal/Dockerfile",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,5 +1,5 @@\n # --- Builder ---\n-FROM node:20-alpine AS builder\n+FROM node:24-alpine AS builder\n WORKDIR /app\n COPY package.json package-lock.json* ./\n RUN npm install --no-audit --no-fund"
+    },
+    {
+      "filename": "web-portal/README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -106,7 +106,7 @@ docker run --rm -p 3000:3000 \\\n   msbank-web-portal\n ```\n \n-Image is multi-stage (`node:20-alpine` builder → `nginx:alpine` runner) and serves the built SPA with fallback routing.\n+Image is multi-stage (`node:24-alpine` builder → `nginx:alpine` runner) and serves the built SPA with fallback routing.\n \n ## Screenshots\n "
+    },
+    {
+      "filename": "web-portal/package-lock.json",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -36,6 +36,9 @@\n         \"typescript\": \"^5.5.3\",\n         \"vite\": \"^5.3.4\",\n         \"vitest\": \"^2.0.2\"\n+      },\n+      \"engines\": {\n+        \"node\": \">=24.0.0\"\n       }\n     },\n     \"node_modules/@adobe/css-tools\": {"
+    },
+    {
+      "filename": "web-portal/package.json",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -2,6 +2,9 @@\n   \"name\": \"msbank-web-portal\",\n   \"version\": \"0.1.0\",\n   \"private\": true,\n+  \"engines\": {\n+    \"node\": \">=24.0.0\"\n+  },\n   \"scripts\": {\n     \"dev\": \"vite\",\n     \"build\": \"vite build\","
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4ef14faf26d18b502116408c8b65a75635b5f488",
+      "details_url": "https://github.com/mageroni/MSBank/runs/136238146631",
+      "started_at": "2026-11-20T10:42:36Z",
+      "completed_at": "2026-11-20T10:42:50Z",
+      "id": 136238146631
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4ef14faf26d18b502116408c8b65a75635b5f488",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/44721430151/job/136237882923",
+      "started_at": "2026-11-20T10:42:04Z",
+      "completed_at": "2026-11-20T10:42:58Z",
+      "id": 136237882923
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4ef14faf26d18b502116408c8b65a75635b5f488",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/44721430151/job/136237882888",
+      "started_at": "2026-11-20T10:42:04Z",
+      "completed_at": "2026-11-20T10:42:57Z",
+      "id": 136237882888
+    },
+    {
+      "name": "Analyze (go)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4ef14faf26d18b502116408c8b65a75635b5f488",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/44721430151/job/136237882663",
+      "started_at": "2026-11-20T10:42:04Z",
+      "completed_at": "2026-11-20T10:43:12Z",
+      "id": 136237882663
+    },
+    {
+      "name": "Analyze (java-kotlin)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4ef14faf26d18b502116408c8b65a75635b5f488",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/44721430151/job/136237882532",
+      "started_at": "2026-11-20T10:42:05Z",
+      "completed_at": "2026-11-20T10:43:50Z",
+      "id": 136237882532
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4ef14faf26d18b502116408c8b65a75635b5f488",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/44721430151/job/136237882502",
+      "started_at": "2026-11-20T10:42:04Z",
+      "completed_at": "2026-11-20T10:43:02Z",
+      "id": 136237882502
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 28,
+  "deletions": 35
+}

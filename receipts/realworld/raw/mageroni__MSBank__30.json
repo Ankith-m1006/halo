@@ -1,0 +1,159 @@
+{
+  "url": "https://github.com/mageroni/MSBank/pull/30",
+  "repo": "mageroni/MSBank",
+  "author": "Copilot",
+  "language": "Java",
+  "state": "open",
+  "created_at": "2026-12-04T10:42:11Z",
+  "head_sha": "b095d9bc39b0b3cb7b6843a4c05b6ad8cbc4aa85",
+  "description": "Contributor\n\nRuntime and framework references were stale or inconsistent with the repository’s manifests. This change aligns CI and container baselines and identifies remaining dependency upgrades for follow-up.\n\n- **Runtimes:** Move Node builds and CI to Node 24; align Go CI with the service’s Go 1.26 baseline.\n- **Build and lint:** Use reproducible `npm ci` Docker installs, fix the gateway lint target, and upgrade golangci-lint for the current Go toolchain.\n- **Accuracy:** Update portal and runtime references in project documentation; resolve findings exposed by the upgraded Go linter.\n- **Follow-up:** Assess ESLint 8, inactive Recharts 2, and Spring Boot 3.3.4 for staged upgrades.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 5,
+      "changes": 10
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 5,
+      "changes": 10
+    },
+    {
+      "filename": "services/api-gateway/Dockerfile",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "changes": 8,
+      "patch": "@@ -1,18 +1,18 @@\n # syntax=docker/dockerfile:1.7\n \n # ---------- Build stage ----------\n-FROM node:20-alpine AS builder\n+FROM node:24-alpine AS builder\n WORKDIR /app\n \n-COPY package.json ./\n-RUN npm install --no-audit --no-fund\n+COPY package.json package-lock.json ./\n+RUN npm ci --no-audit --no-fund\n \n COPY tsconfig.json ./\n COPY src ./src\n RUN npm run build && npm prune --omit=dev\n \n # ---------- Runtime stage ----------\n-FROM node:20-alpine AS runtime\n+FROM node:24-alpine AS runtime\n WORKDIR /app\n \n ENV NODE_ENV=production \\"
+    },
+    {
+      "filename": "services/api-gateway/README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,6 +1,6 @@\n # API Gateway\n \n-Edge API + BFF for the `microservice-bank` platform. Written in TypeScript on Node 20 (ESM).\n+Edge API + BFF for the `microservice-bank` platform. Written in TypeScript on Node 24 (ESM).\n \n ## Responsibilities\n "
+    },
+    {
+      "filename": "services/api-gateway/package.json",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -5,14 +5,14 @@\n   \"type\": \"module\",\n   \"description\": \"Edge API Gateway / BFF for the microservice-bank platform.\",\n   \"engines\": {\n-    \"node\": \">=20.0.0\"\n+    \"node\": \">=24.0.0\"\n   },\n   \"scripts\": {\n     \"dev\": \"tsx watch src/server.ts\",\n     \"build\": \"tsc -p tsconfig.json\",\n     \"start\": \"node dist/server.js\",\n     \"typecheck\": \"tsc --noEmit\",\n-    \"lint\": \"eslint \\\"src/**/*.ts\\\" \\\"tests/**/*.ts\\\"\",\n+    \"lint\": \"eslint \\\"src/**/*.ts\\\"\",\n     \"test\": \"vitest run\",\n     \"test:watch\": \"vitest\"\n   },"
+    },
+    {
+      "filename": "services/transactions-service/cmd/server/main.go",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 2,
+      "changes": 13,
+      "patch": "@@ -71,7 +71,11 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {\n \t\t\treturn fmt.Errorf(\"redis url: %w\", err)\n \t\t}\n \t\trdb = redis.NewClient(opt)\n-\t\tdefer rdb.Close()\n+\t\tdefer func() {\n+\t\t\tif err := rdb.Close(); err != nil {\n+\t\t\t\tlogger.Warn(\"redis close failed\", \"err\", err)\n+\t\t\t}\n+\t\t}()\n \t}\n \tidemStore := idem.NewStore(rdb)\n \n@@ -152,7 +156,12 @@ func runMigrations(dbURL string, logger *slog.Logger) error {\n \tif err != nil {\n \t\treturn err\n \t}\n-\tdefer m.Close()\n+\tdefer func() {\n+\t\tsourceErr, dbErr := m.Close()\n+\t\tif sourceErr != nil || dbErr != nil {\n+\t\t\tlogger.Warn(\"migration close failed\", \"sourceErr\", sourceErr, \"dbErr\", dbErr)\n+\t\t}\n+\t}()\n \tif err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {\n \t\treturn err\n \t}"
+    },
+    {
+      "filename": "services/transactions-service/internal/accounts/client.go",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 6,
+      "changes": 16,
+      "patch": "@@ -43,10 +43,10 @@ type DepositRequest struct {\n }\n \n type httpClient struct {\n-\tbase          string\n-\ttoken         string\n-\thc            *http.Client\n-\tbreaker       *gobreaker.CircuitBreaker\n+\tbase    string\n+\ttoken   string\n+\thc      *http.Client\n+\tbreaker *gobreaker.CircuitBreaker\n }\n \n // NewHTTPClient builds an accounts-service HTTP client wrapped with a circuit\n@@ -81,12 +81,16 @@ func (c *httpClient) do(ctx context.Context, method, path string, body any, out\n \t\t}\n \t\treq.Header.Set(\"Content-Type\", \"application/json\")\n \t\treq.Header.Set(\"X-Internal-Token\", c.token)\n-\t\t_, err = c.breaker.Execute(func() (any, error) {\n+\t\t_, err = c.breaker.Execute(func() (result any, resultErr error) {\n \t\t\tresp, err := c.hc.Do(req)\n \t\t\tif err != nil {\n \t\t\t\treturn nil, err\n \t\t\t}\n-\t\t\tdefer resp.Body.Close()\n+\t\t\tdefer func() {\n+\t\t\t\tif err := resp.Body.Close(); err != nil && resultErr == nil {\n+\t\t\t\t\tresultErr = err\n+\t\t\t\t}\n+\t\t\t}()\n \t\t\tif resp.StatusCode >= 500 {\n \t\t\t\treturn nil, fmt.Errorf(\"accounts-service status %d\", resp.StatusCode)\n \t\t\t}"
+    },
+    {
+      "filename": "services/transactions-service/internal/api/handlers.go",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 12,
+      "changes": 12,
+      "patch": "@@ -3,7 +3,6 @@ package api\n import (\n \t\"encoding/json\"\n \t\"errors\"\n-\t\"fmt\"\n \t\"net/http\"\n \t\"strconv\"\n \t\"time\"\n@@ -12,7 +11,6 @@ import (\n \t\"github.com/go-playground/validator/v10\"\n \t\"github.com/google/uuid\"\n \n-\t\"github.com/msbank/transactions-service/internal/auth\"\n \t\"github.com/msbank/transactions-service/internal/ledger\"\n \t\"github.com/msbank/transactions-service/internal/saga\"\n )\n@@ -247,13 +245,3 @@ func (h *Handler) ListTransfers(w http.ResponseWriter, r *http.Request) {\n \t}\n \twriteJSON(w, http.StatusOK, out)\n }\n-\n-// helper to ensure auth claims are present; callers may use this in protected\n-// routes to read the current user.\n-func requireAuth(r *http.Request) (auth.Claims, error) {\n-\tc, ok := auth.FromContext(r.Context())\n-\tif !ok {\n-\t\treturn c, fmt.Errorf(\"no claims\")\n-\t}\n-\treturn c, nil\n-}"
+    },
+    {
+      "filename": "services/transactions-service/internal/ledger/repo.go",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 7,
+      "changes": 13,
+      "patch": "@@ -27,12 +27,12 @@ const (\n \n // Saga step names and statuses.\n const (\n-\tStepReserveSource       = \"RESERVE_SOURCE\"\n-\tStepDebitSource         = \"DEBIT_SOURCE\"\n-\tStepCreditDestination   = \"CREDIT_DESTINATION\"\n-\tStepReleaseReservation  = \"RELEASE_RESERVATION\"\n-\tStepReverseDebit        = \"REVERSE_DEBIT\"\n-\tStepEmitNotification    = \"EMIT_NOTIFICATION\"\n+\tStepReserveSource      = \"RESERVE_SOURCE\"\n+\tStepDebitSource        = \"DEBIT_SOURCE\"\n+\tStepCreditDestination  = \"CREDIT_DESTINATION\"\n+\tStepReleaseReservation = \"RELEASE_RESERVATION\"\n+\tStepReverseDebit       = \"REVERSE_DEBIT\"\n+\tStepEmitNotification   = \"EMIT_NOTIFICATION\"\n \n \tStepStatusStarted     = \"STARTED\"\n \tStepStatusSucceeded   = \"SUCCEEDED\"\n@@ -229,7 +229,6 @@ func (r *Repo) ListTransfers(ctx context.Context, f ListFilter) ([]*Transfer, er\n \tif f.To != nil {\n \t\tq += fmt.Sprintf(\" AND created_at <= $%d\", i)\n \t\targs = append(args, *f.To)\n-\t\ti++\n \t}\n \tlimit := f.Limit\n \tif limit <= 0 || limit > 200 {"
+    },
+    {
+      "filename": "web-portal/Dockerfile",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -1,8 +1,8 @@\n # --- Builder ---\n-FROM node:20-alpine AS builder\n+FROM node:24-alpine AS builder\n WORKDIR /app\n COPY package.json package-lock.json* ./\n-RUN npm install --no-audit --no-fund\n+RUN npm ci --no-audit --no-fund\n COPY . .\n RUN npm run build\n "
+    },
+    {
+      "filename": "web-portal/README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -106,7 +106,7 @@ docker run --rm -p 3000:3000 \\\n   msbank-web-portal\n ```\n \n-Image is multi-stage (`node:20-alpine` builder → `nginx:alpine` runner) and serves the built SPA with fallback routing.\n+Image is multi-stage (`node:24-alpine` builder → `nginx:alpine` runner) and serves the built SPA with fallback routing.\n \n ## Screenshots\n "
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b095d9bc39b0b3cb7b6843a4c05b6ad8cbc4aa85",
+      "details_url": "https://github.com/mageroni/MSBank/runs/144991545712",
+      "started_at": "2026-12-04T10:42:49Z",
+      "completed_at": "2026-12-04T10:42:52Z"
+    },
+    {
+      "name": "Analyze (go)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b095d9bc39b0b3cb7b6843a4c05b6ad8cbc4aa85",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/47318394004/job/144991244883",
+      "started_at": "2026-12-04T10:42:17Z",
+      "completed_at": "2026-12-04T10:43:31Z"
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b095d9bc39b0b3cb7b6843a4c05b6ad8cbc4aa85",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/47318394004/job/144991244815",
+      "started_at": "2026-12-04T10:42:17Z",
+      "completed_at": "2026-12-04T10:43:00Z"
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b095d9bc39b0b3cb7b6843a4c05b6ad8cbc4aa85",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/47318394004/job/144991244772",
+      "started_at": "2026-12-04T10:42:17Z",
+      "completed_at": "2026-12-04T10:43:16Z"
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b095d9bc39b0b3cb7b6843a4c05b6ad8cbc4aa85",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/47318394004/job/144991244747",
+      "started_at": "2026-12-04T10:42:17Z",
+      "completed_at": "2026-12-04T10:43:01Z"
+    },
+    {
+      "name": "Analyze (java-kotlin)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b095d9bc39b0b3cb7b6843a4c05b6ad8cbc4aa85",
+      "details_url": "https://github.com/mageroni/MSBank/actions/runs/47318394004/job/144991244274",
+      "started_at": "2026-12-04T10:42:17Z",
+      "completed_at": "2026-12-04T10:43:52Z"
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 47,
+  "deletions": 47
+}

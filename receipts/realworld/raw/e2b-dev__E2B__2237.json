@@ -1,0 +1,537 @@
+{
+  "url": "https://github.com/e2b-dev/E2B/pull/2237",
+  "repo": "e2b-dev/E2B",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-04T13:49:28Z",
+  "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+  "description": "Contributor\n\n## Summary\n\nSDK side of e2b-dev/belt#6386 and e2b-dev/belt#8334 (randomized secret placeholders). A secret created with `randomizedPlaceholder` resolves only through `${e2b.secrets.v2.<random>}`, never its name. With belt#8334, `POST /secrets` returns the placeholder, and so does `GET /secrets/{secretID}` (by ID or name) for a caller with write access when `includePlaceholder` is omitted. Viewers get metadata only, and lists and updates never include it.\n\n`Secret.fill` now takes `string | SecretInfo`:\n\n```\nfill(name)  = `${e2b.secrets.${name}}`                      // unchanged\nfill(info)  = info.placeholder\n           ?? (info.randomizedPlaceholder ? throw InvalidArgumentError : `${e2b.secrets.${info.name}}`)\n```\n\nOther changes, in JS and sync/async Python:\n\n- `Secret.create(..., { randomizedPlaceholder })` / `randomized_placeholder=`\n- `SecretInfo.placeholder` and `SecretInfo.randomizedPlaceholder` / `randomized_placeholder`, both optional\n- `Secret.getInfo(secret, { includePlaceholder? })` / `get_info(secret, include_placeholder=None)`: omitted by default, so the server default applies (placeholder for writers, metadata only for viewers). `false` asks for metadata only; `true` requires write access and fails if the placeholder is unavailable.\n\n```\nconst secret = await Secret.create('openai-api-key', 'sk-...', { randomizedPlaceholder: true })\nconst sandbox = await Sandbox.create({\n  network: { rules: { 'api.openai.com': [{ transform: { headers: { Authorization: `Bearer ${Secret.fill(secret)}` } } }] } },\n})\n```\n\n```\nsecret = Secret.create(\"openai-api-key\", \"sk-...\", randomized_placeholder=True)\nSecret.fill(secret)  # '${e2b.secrets.v2.<random>}'\nSecret.fill(Secret.get_info(\"openai-api-key\"))  # same\nSecret.get_info(\"openai-api-key\", include_placeholder=False).placeholder  # None\nSecret.fill(\"other-key\")  # '${e2b.secrets.other-key}'\n```\n\n**Spec pin pending:**`spec/openapi.yml` currently has the spec diffs from belt#6386 and belt#8334 applied by hand, because neither has been exported to e2b-dev/runtime yet. Before merge, bump `spec/runtime-ref` to the exported commit and re-run `make codegen`. Until then the generated-files check is expected to fail.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".changeset/secret-fill-secret-info.md",
+      "status": "added",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8
+    },
+    {
+      "filename": "packages/js-sdk/src/api/schema.gen.ts",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 5,
+      "changes": 19
+    },
+    {
+      "filename": "packages/js-sdk/src/secret.ts",
+      "status": "modified",
+      "additions": 73,
+      "deletions": 15,
+      "changes": 88
+    },
+    {
+      "filename": "packages/js-sdk/tests/secret/secret.test.ts",
+      "status": "modified",
+      "additions": 97,
+      "deletions": 12,
+      "changes": 109
+    },
+    {
+      "filename": "packages/python-sdk/e2b/api/client/api/secrets/get_secrets_secret_id.py",
+      "status": "modified",
+      "additions": 30,
+      "deletions": 5,
+      "changes": 35
+    },
+    {
+      "filename": "packages/python-sdk/e2b/api/client/api/secrets/post_secrets.py",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 12,
+      "changes": 24
+    },
+    {
+      "filename": "packages/python-sdk/e2b/api/client/models/new_secret.py",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11
+    },
+    {
+      "filename": "packages/python-sdk/e2b/api/client/models/sandbox_network_transform.py",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 2,
+      "changes": 9
+    },
+    {
+      "filename": "packages/python-sdk/e2b/api/client/models/sandbox_network_transform_headers.py",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 2,
+      "changes": 9
+    },
+    {
+      "filename": "packages/python-sdk/e2b/api/client/models/secret.py",
+      "status": "modified",
+      "additions": 38,
+      "deletions": 11,
+      "changes": 49
+    },
+    {
+      "filename": "packages/python-sdk/e2b/secret/base.py",
+      "status": "modified",
+      "additions": 31,
+      "deletions": 11,
+      "changes": 42
+    },
+    {
+      "filename": "packages/python-sdk/e2b/secret/secret_async.py",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 2,
+      "changes": 23
+    },
+    {
+      "filename": "packages/python-sdk/e2b/secret/secret_sync.py",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 2,
+      "changes": 23
+    },
+    {
+      "filename": "packages/python-sdk/e2b/secret/types.py",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 1,
+      "changes": 20
+    },
+    {
+      "filename": "packages/python-sdk/tests/async/secret_async/test_secret.py",
+      "status": "modified",
+      "additions": 80,
+      "deletions": 4,
+      "changes": 84
+    },
+    {
+      "filename": "packages/python-sdk/tests/sync/secret_sync/test_secret.py",
+      "status": "modified",
+      "additions": 74,
+      "deletions": 4,
+      "changes": 78
+    },
+    {
+      "filename": "spec/openapi.yml",
+      "status": "modified",
+      "additions": 54,
+      "deletions": 7,
+      "changes": 61
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cursor Security Agent: Security Reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://cursor.com/agents/bc-d977f42d-36c8-4b5b-8ea9-a7e812001e91",
+      "started_at": "2026-12-04T16:16:09Z",
+      "completed_at": "2026-12-04T16:18:25Z",
+      "id": 145184183252
+    },
+    {
+      "name": "SDK Tests Status",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145184014761",
+      "started_at": "2026-12-04T16:15:56Z",
+      "completed_at": "2026-12-04T16:16:00Z",
+      "id": 145184014761
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/runs/145177899293",
+      "started_at": "2026-12-04T16:06:33Z",
+      "completed_at": "2026-12-04T16:06:37Z",
+      "id": 145177899293
+    },
+    {
+      "name": "Typecheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151590/job/145177668578",
+      "started_at": "2026-12-04T16:06:15Z",
+      "completed_at": "2026-12-04T16:07:23Z",
+      "id": 145177668578
+    },
+    {
+      "name": "Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151459/job/145177659721",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:07:12Z",
+      "id": 145177659721
+    },
+    {
+      "name": "CLI Tests / CLI - Build (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177659073",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:08:39Z",
+      "id": 145177659073
+    },
+    {
+      "name": "CLI Tests / CLI - Build (ubuntu-22.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658970",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:08:08Z",
+      "id": 145177658970
+    },
+    {
+      "name": "JS SDK Tests / JS SDK - node (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658939",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:15:53Z",
+      "id": 145177658939
+    },
+    {
+      "name": "JS SDK Tests / JS SDK - browser (ubuntu-22.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658935",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:11:52Z",
+      "id": 145177658935
+    },
+    {
+      "name": "JS SDK Tests / JS SDK - node (ubuntu-22.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658918",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:14:47Z",
+      "id": 145177658918
+    },
+    {
+      "name": "JS SDK Tests / JS SDK - bun (ubuntu-22.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658898",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:14:51Z",
+      "id": 145177658898
+    },
+    {
+      "name": "JS SDK Tests / JS SDK - cloudflare (ubuntu-22.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658878",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:12:51Z",
+      "id": 145177658878
+    },
+    {
+      "name": "Desktop JS SDK Tests / Desktop JS SDK - bun",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658874",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:07:16Z",
+      "id": 145177658874
+    },
+    {
+      "name": "JS SDK Tests / JS SDK - cloudflare-deploy (ubuntu-22.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658871",
+      "started_at": "2026-12-04T16:06:13Z",
+      "completed_at": "2026-12-04T16:06:59Z",
+      "id": 145177658871
+    },
+    {
+      "name": "JS SDK Tests / JS SDK - deno (ubuntu-22.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658848",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:14:23Z",
+      "id": 145177658848
+    },
+    {
+      "name": "Desktop JS SDK Tests / Desktop JS SDK - deno",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658805",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:07:16Z",
+      "id": 145177658805
+    },
+    {
+      "name": "Desktop JS SDK Tests / Desktop JS SDK - cloudflare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658803",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:07:22Z",
+      "id": 145177658803
+    },
+    {
+      "name": "Desktop JS SDK Tests / Desktop JS SDK - node",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658762",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:07:00Z",
+      "id": 145177658762
+    },
+    {
+      "name": "Dockerfile Utils Python Tests / Dockerfile Utils Python - Build and test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658500",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:06:24Z",
+      "id": 145177658500
+    },
+    {
+      "name": "Code Interpreter Python SDK Tests / Code Interpreter Python SDK - Build and test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658439",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:07:46Z",
+      "id": 145177658439
+    },
+    {
+      "name": "Production / ACP JS SDK Tests / ACP JS SDK - Build and test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658380",
+      "started_at": "2026-12-04T16:06:13Z",
+      "completed_at": "2026-12-04T16:06:55Z",
+      "id": 145177658380
+    },
+    {
+      "name": "Dockerfile Utils JS Tests / Dockerfile Utils JS - Build and test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658360",
+      "started_at": "2026-12-04T16:06:13Z",
+      "completed_at": "2026-12-04T16:06:39Z",
+      "id": 145177658360
+    },
+    {
+      "name": "Code Interpreter JS SDK Tests / Code Interpreter JS SDK - node",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658331",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:07:42Z",
+      "id": 145177658331
+    },
+    {
+      "name": "Desktop Python SDK Tests / Desktop Python SDK - Build and test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658304",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:06:47Z",
+      "id": 145177658304
+    },
+    {
+      "name": "Code Interpreter JS SDK Tests / Code Interpreter JS SDK - deno",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658149",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:07:23Z",
+      "id": 145177658149
+    },
+    {
+      "name": "Code Interpreter JS SDK Tests / Code Interpreter JS SDK - cloudflare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658148",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:07:42Z",
+      "id": 145177658148
+    },
+    {
+      "name": "Code Interpreter JS SDK Tests / Code Interpreter JS SDK - bun",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658121",
+      "started_at": "2026-12-04T16:06:13Z",
+      "completed_at": "2026-12-04T16:07:26Z",
+      "id": 145177658121
+    },
+    {
+      "name": "Python SDK Tests / Python SDK - Build and test (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177658071",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:11:17Z",
+      "id": 145177658071
+    },
+    {
+      "name": "Python SDK Tests / Python SDK - Build and test (ubuntu-22.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177657984",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:11:02Z",
+      "id": 145177657984
+    },
+    {
+      "name": "Production / ACP Python SDK Tests / ACP Python SDK - Build and test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177657848",
+      "started_at": "2026-12-04T16:06:14Z",
+      "completed_at": "2026-12-04T16:06:40Z",
+      "id": 145177657848
+    },
+    {
+      "name": "Generated files",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151584/job/145177651478",
+      "started_at": "2026-12-04T16:06:13Z",
+      "completed_at": "2026-12-04T16:10:46Z",
+      "id": 145177651478
+    },
+    {
+      "name": "Detect changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151590/job/145177581532",
+      "started_at": "2026-12-04T16:06:07Z",
+      "completed_at": "2026-12-04T16:06:11Z",
+      "id": 145177581532
+    },
+    {
+      "name": "Detect changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151368/job/145177581373",
+      "started_at": "2026-12-04T16:06:07Z",
+      "completed_at": "2026-12-04T16:06:11Z",
+      "id": 145177581373
+    },
+    {
+      "name": "Detect changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151584/job/145177581240",
+      "started_at": "2026-12-04T16:06:06Z",
+      "completed_at": "2026-12-04T16:06:10Z",
+      "id": 145177581240
+    },
+    {
+      "name": "Detect changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151459/job/145177581105",
+      "started_at": "2026-12-04T16:06:07Z",
+      "completed_at": "2026-12-04T16:06:11Z",
+      "id": 145177581105
+    },
+    {
+      "name": "Build Packages",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372151518/job/145177580983",
+      "started_at": "2026-12-04T16:06:07Z",
+      "completed_at": "2026-12-04T16:07:38Z",
+      "id": 145177580983
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372142438/job/145177559318",
+      "started_at": "2026-12-04T16:06:05Z",
+      "completed_at": "2026-12-04T16:06:42Z",
+      "id": 145177559318
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372142438/job/145177559209",
+      "started_at": "2026-12-04T16:06:05Z",
+      "completed_at": "2026-12-04T16:07:11Z",
+      "id": 145177559209
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4d505d38ce9baba4c2cd3dfae631c1019287d0aa",
+      "details_url": "https://github.com/e2b-dev/E2B/actions/runs/47372142438/job/145177558828",
+      "started_at": "2026-12-04T16:06:05Z",
+      "completed_at": "2026-12-04T16:07:24Z",
+      "id": 145177558828
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 597,
+  "deletions": 95,
+  "failure_log_excerpts": [
+    {
+      "check": "Generated files",
+      "url": "https://github.com/e2b-dev/E2B/actions/runs/47372151584/job/145177651478",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

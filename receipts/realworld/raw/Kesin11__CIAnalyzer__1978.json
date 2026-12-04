@@ -1,0 +1,149 @@
+{
+  "url": "https://github.com/Kesin11/CIAnalyzer/pull/1978",
+  "repo": "Kesin11/CIAnalyzer",
+  "author": "Copilot",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-01T06:49:40Z",
+  "head_sha": "152828a2be5d2eae6b1b22c2d87ca7901317deee",
+  "description": "Contributor\n\n## Summary\n\n- Pin the local development runtime in `mise.toml`, the production Docker base image, and all four Node-based GitHub Actions jobs to Node.js 26.14.0.\n- Upgrade the TypeScript Dev Container from Node.js 22 to the published Node.js 26 Trixie image and document the local development requirement.\n- Preserve the existing direct TypeScript CLI entrypoint, Docker-first workflow, and slim production image.\n- Leave the CircleCI and Jenkins samples on their existing `lts` tags. No dependency, lockfile, application, or report schema changes are needed; `@types/node` already targets Node.js 26.\n\n## Validation\n\nCompleted using Node.js 26.14.0:\n\n- `npm ci --no-audit --no-fund`\n- `npm run check`\n- `npm run biome:ci` (passes with existing configuration deprecation and duplicate test-title warnings)\n- `npm run test:ci` (177 tests across 23 files pass)\n- `npm run json_schema` with no changes to `schema.json`\n- Direct TypeScript CLI execution with `./src/index.ts --version` and `--help`\n- `npm run docker`\n- Container runtime version is `v26.14.0`; both the default entrypoint and the `ci_analyzer` command pass `--version` and `--help`\n- Dev Container image manifest resolves for `26-trixie` with Linux amd64 and arm64 variants (the full Dev Container with features was not rebuilt)\n\n_Created from a Slack conversation with [@Kesin11](https://github.com/Kesin11)._",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".devcontainer/devcontainer.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -2,7 +2,7 @@\n // README at: https://github.com/devcontainers/templates/tree/main/src/typescript-node\n {\n   \"name\": \"Node.js & TypeScript\",\n-  \"image\": \"mcr.microsoft.com/devcontainers/typescript-node:22\",\n+  \"image\": \"mcr.microsoft.com/devcontainers/typescript-node:26-trixie\",\n   \"features\": {\n     \"ghcr.io/devcontainers/features/github-cli:1\": {\n       \"installDirectlyFromGitHubRelease\": true,"
+    },
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "changes": 8,
+      "patch": "@@ -13,7 +13,7 @@ jobs:\n   check_generated_schema:\n     runs-on: ubuntu-latest\n     container:\n-      image: \"node:24.22.1\"\n+      image: \"node:26.14.0\"\n     steps:\n       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7\n       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n@@ -33,7 +33,7 @@ jobs:\n   lint_fmt:\n     runs-on: ubuntu-latest\n     container:\n-      image: \"node:24.22.1\"\n+      image: \"node:26.14.0\"\n     steps:\n       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7\n       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n@@ -49,7 +49,7 @@ jobs:\n   build_and_test:\n     runs-on: ubuntu-latest\n     container:\n-      image: \"node:24.22.1\"\n+      image: \"node:26.14.0\"\n     permissions:\n       contents: read\n       pull-requests: write\n@@ -89,7 +89,7 @@ jobs:\n   smoke_test:\n     runs-on: ubuntu-latest\n     container:\n-      image: \"node:24.22.1\"\n+      image: \"node:26.14.0\"\n     permissions:\n       contents: read\n     steps:"
+    },
+    {
+      "filename": "Dockerfile",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,6 +1,6 @@\n # syntax=docker/dockerfile:1\n \n-FROM node:24.22.3-slim\n+FROM node:26.14.0-slim\n \n LABEL org.opencontainers.image.source=https://github.com/Kesin11/CIAnalyzer\n LABEL [email removed]"
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -560,6 +560,9 @@ build development environment in your machine.\n \n ## Install and test\n \n+Use Node.js 26 for local development. The exact version is pinned in\n+[`mise.toml`](./mise.toml). The Dev Container also uses Node.js 26.\n+\n ```bash\n npm ci\n npm run test"
+    },
+    {
+      "filename": "mise.toml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,2 +1,2 @@\n [tools]\n-node = \"24.23.0\"\n+node = \"26.14.0\""
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "docker-build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "152828a2be5d2eae6b1b22c2d87ca7901317deee",
+      "details_url": "https://github.com/Kesin11/CIAnalyzer/actions/runs/47355172540/job/145118093129",
+      "started_at": "2026-12-04T14:34:03Z",
+      "completed_at": "2026-12-04T14:34:36Z",
+      "id": 145118093129
+    },
+    {
+      "name": "check_generated_schema",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "152828a2be5d2eae6b1b22c2d87ca7901317deee",
+      "details_url": "https://github.com/Kesin11/CIAnalyzer/actions/runs/47355172540/job/145118092984",
+      "started_at": "2026-12-04T14:34:03Z",
+      "completed_at": "2026-12-04T14:35:33Z",
+      "id": 145118092984
+    },
+    {
+      "name": "smoke_test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "152828a2be5d2eae6b1b22c2d87ca7901317deee",
+      "details_url": "https://github.com/Kesin11/CIAnalyzer/actions/runs/47355172540/job/145118092961",
+      "started_at": "2026-12-04T14:34:03Z",
+      "completed_at": "2026-12-04T14:35:25Z",
+      "id": 145118092961
+    },
+    {
+      "name": "build_and_test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "152828a2be5d2eae6b1b22c2d87ca7901317deee",
+      "details_url": "https://github.com/Kesin11/CIAnalyzer/actions/runs/47355172540/job/145118092882",
+      "started_at": "2026-12-04T14:34:03Z",
+      "completed_at": "2026-12-04T14:35:16Z",
+      "id": 145118092882
+    },
+    {
+      "name": "lint_fmt",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "152828a2be5d2eae6b1b22c2d87ca7901317deee",
+      "details_url": "https://github.com/Kesin11/CIAnalyzer/actions/runs/47355172540/job/145118092357",
+      "started_at": "2026-12-04T14:34:03Z",
+      "completed_at": "2026-12-04T14:35:19Z",
+      "id": 145118092357
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "152828a2be5d2eae6b1b22c2d87ca7901317deee",
+      "details_url": "https://github.com/Kesin11/CIAnalyzer/runs/145118029842",
+      "started_at": "2026-12-04T14:33:54Z",
+      "completed_at": "2026-12-04T14:34:01Z",
+      "id": 145118029842
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "152828a2be5d2eae6b1b22c2d87ca7901317deee",
+      "details_url": "https://github.com/Kesin11/CIAnalyzer/actions/runs/47355171693/job/145117654099",
+      "started_at": "2026-12-04T14:33:21Z",
+      "completed_at": "2026-12-04T14:34:07Z",
+      "id": 145117654099
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "152828a2be5d2eae6b1b22c2d87ca7901317deee",
+      "details_url": "https://github.com/Kesin11/CIAnalyzer/actions/runs/47355171693/job/145117653405",
+      "started_at": "2026-12-04T14:33:22Z",
+      "completed_at": "2026-12-04T14:34:05Z",
+      "id": 145117653405
+    },
+    {
+      "name": "ci",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "152828a2be5d2eae6b1b22c2d87ca7901317deee",
+      "details_url": "https://app.circleci.com/workflow/6f675f59-bae6-491a-87d4-bb9bbe0dc5d1?utm_campaign=vcs-integration-link&utm_medium=referral&utm_content=details-button&utm_source=github-checks-link",
+      "started_at": "2026-12-04T14:33:16Z",
+      "completed_at": "2026-12-04T14:33:54Z",
+      "id": 145117635338
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 10,
+  "deletions": 7
+}

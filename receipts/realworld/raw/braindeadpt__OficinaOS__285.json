@@ -1,0 +1,212 @@
+{
+  "url": "https://github.com/braindeadpt/OficinaOS/pull/285",
+  "repo": "braindeadpt/OficinaOS",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-04T12:57:49Z",
+  "head_sha": "e7fac5a447b823c11fc740ae1faae695db77c9a7",
+  "description": "Closes [#284](https://github.com/braindeadpt/OficinaOS/issues/284)\n\n## Summary\n\nEm **Definições → Faturação**, a app deixa de escolher entre os nomes fixos `IVA23`/`IVA22`/`IVA16` e passa a usar os impostos reais da conta ligada, filtrados pela taxa da região fiscal. Com um só imposto elegível fica escolhido; com vários, a loja escolhe manualmente. No Moloni guarda-se o `tax_id` numérico em `invoicingTaxExternalId`; no InvoiceXpress continua a usar-se o nome, porque a Cloud envia `taxExternalId` em `tax.name` e expõe esse mesmo nome como `externalId` do imposto.\n\nA validação antes de emitir procura primeiro por `externalId` e usa o nome apenas como fallback legado do InvoiceXpress. Sem imposto escolhido no Moloni, a emissão falha com `INVOICING_TAX_NOT_SELECTED` antes de chamar `createDocument`. Ao mudar de serviço ou de conta, a seleção é limpa tal como os códigos de cliente.\n\nConfirmado no código da Cloud: no Moloni as linhas normais usam o `tax_id` numérico, e as linhas isentas/regime de margem ignoram o imposto e enviam apenas `exemption_reason` com `taxes: []`. Por isso o Moloni deixa de exigir um imposto de 0 % na conta e a app não envia `taxExternalId` nessas linhas; no InvoiceXpress mantém-se o comportamento anterior.\n\nTextos de utilizador passam a dizer «serviço de faturação» em pt/en/es/fr.\n\n## Testes\n\n- `bun run typecheck` verde\n- `bun run lint` verde\n- `bun run test` verde: 282 ficheiros passados, 3366 testes passados\n- Cobertura nova para `tax_id` Moloni com nomes livres, bloqueio sem imposto escolhido, margem sem imposto de 0 %, escolha automática só quando há um imposto elegível, ausência de imposto da taxa da região e leitura de impostos pela Cloud\n- Sem testes ao vivo; o T1 recomeça depois do merge",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "prisma/migrations/20261231218000_invoicing_tax_external_id/migration.sql",
+      "status": "added",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    },
+    {
+      "filename": "prisma/schema.prisma",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3
+    },
+    {
+      "filename": "server/__tests__/demo-mode.test.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "server/__tests__/invoicing-routes.test.ts",
+      "status": "modified",
+      "additions": 35,
+      "deletions": 2,
+      "changes": 37
+    },
+    {
+      "filename": "server/routes/settings.ts",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 2,
+      "changes": 30
+    },
+    {
+      "filename": "server/services/__tests__/invoicing-quickwins-t6t7.test.ts",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 0,
+      "changes": 18
+    },
+    {
+      "filename": "server/services/__tests__/invoicing-service-fake-provider.test.ts",
+      "status": "modified",
+      "additions": 37,
+      "deletions": 6,
+      "changes": 43
+    },
+    {
+      "filename": "server/services/invoicing.service.ts",
+      "status": "modified",
+      "additions": 71,
+      "deletions": 29,
+      "changes": 100
+    },
+    {
+      "filename": "server/services/invoicing/cloud-credentials.service.ts",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9
+    },
+    {
+      "filename": "server/services/settings.service.ts",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 2,
+      "changes": 22
+    },
+    {
+      "filename": "shared/errors/codes.ts",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6
+    },
+    {
+      "filename": "shared/schemas/settings.schema.ts",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 3,
+      "changes": 15
+    },
+    {
+      "filename": "src/components/modules/settings/__tests__/settings-invoicing-section.test.tsx",
+      "status": "modified",
+      "additions": 215,
+      "deletions": 14,
+      "changes": 229
+    },
+    {
+      "filename": "src/components/modules/settings/settings-invoicing-section.tsx",
+      "status": "modified",
+      "additions": 242,
+      "deletions": 14,
+      "changes": 256
+    },
+    {
+      "filename": "src/i18n/locales/en.json",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 3,
+      "changes": 11
+    },
+    {
+      "filename": "src/i18n/locales/es.json",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 2,
+      "changes": 9
+    },
+    {
+      "filename": "src/i18n/locales/fr.json",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 2,
+      "changes": 9
+    },
+    {
+      "filename": "src/i18n/locales/pt.json",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 2,
+      "changes": 9
+    },
+    {
+      "filename": "src/stores/settings.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e7fac5a447b823c11fc740ae1faae695db77c9a7",
+      "details_url": "https://app.coderabbit.ai/change-stack/braindeadpt/OficinaOS/pull/285?scope=ghh_OusAJGA4HG8ljoOV0wJvVx8NmnZIjc2DdjmxOu0xZWA",
+      "started_at": "2026-12-04T14:53:17Z",
+      "completed_at": "2026-12-04T14:59:01Z",
+      "id": 145130121597
+    },
+    {
+      "name": "probe",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e7fac5a447b823c11fc740ae1faae695db77c9a7",
+      "details_url": "https://github.com/braindeadpt/OficinaOS/actions/runs/47350815345/job/145102451479",
+      "started_at": "2026-12-04T14:08:42Z",
+      "completed_at": "2026-12-04T14:15:57Z",
+      "id": 145102451479
+    },
+    {
+      "name": "Dependency audit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e7fac5a447b823c11fc740ae1faae695db77c9a7",
+      "details_url": "https://github.com/braindeadpt/OficinaOS/actions/runs/47350815144/job/145102451229",
+      "started_at": "2026-12-04T14:08:42Z",
+      "completed_at": "2026-12-04T14:09:07Z",
+      "id": 145102451229
+    },
+    {
+      "name": "DB backup/restore round-trip",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e7fac5a447b823c11fc740ae1faae695db77c9a7",
+      "details_url": "https://github.com/braindeadpt/OficinaOS/actions/runs/47350815144/job/145102451208",
+      "started_at": "2026-12-04T14:08:42Z",
+      "completed_at": "2026-12-04T14:09:38Z",
+      "id": 145102451208
+    },
+    {
+      "name": "Lint, typecheck, test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e7fac5a447b823c11fc740ae1faae695db77c9a7",
+      "details_url": "https://github.com/braindeadpt/OficinaOS/actions/runs/47350815144/job/145102451081",
+      "started_at": "2026-12-04T14:08:42Z",
+      "completed_at": "2026-12-04T14:11:27Z",
+      "id": 145102451081
+    },
+    {
+      "name": "E2E smoke (docker compose)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e7fac5a447b823c11fc740ae1faae695db77c9a7",
+      "details_url": "https://github.com/braindeadpt/OficinaOS/actions/runs/47350815144/job/145102450701",
+      "started_at": "2026-12-04T14:08:42Z",
+      "completed_at": "2026-12-04T14:10:33Z",
+      "id": 145102450701
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 734,
+  "deletions": 81
+}

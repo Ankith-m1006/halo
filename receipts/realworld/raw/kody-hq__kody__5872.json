@@ -1,0 +1,494 @@
+{
+  "url": "https://github.com/kody-hq/kody/pull/5872",
+  "repo": "kody-hq/kody",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-12-04T03:33:06Z",
+  "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+  "description": "Contributor\n\n## Intent\n\nRuns of `kody execute --local --target mock --invoke <export>` (and `--file` on a declared export) say they ran on local Kody, not Kody cloud, and never show a hosted usage allowance.\n\n**Door:**`two-way`\n\n**Cleanup:**`none`\n\n## Why\n\nLocal Kody runs the real hosted workers, so its `/v1/execute` response carries the hosted shape: `ranOn` defaults to `Kody cloud` (`ranOnFromMetadata` with no context metadata) and `usage` is the local account's execute allowance (150 a day, 400 a week). `executeLocalPackageExport` passed that response through unchanged, so the CLI printed `Ran on Kody cloud, 1 worker unit.` and JSON showed the cloud `ranOn` plus `usage`. Plain non-export `--file` runs use the local workerd bridge and were never affected. Hosted quota was never actually consumed (the local stack has its own D1).\n\n## Summary\n\n- `executeLocalPackageExport` rewrites the local Kody result: drops the server's `Ran on` / `Running on` footer and `usage`, sets `ranOn: { kind: 'local', id: 'local', name: 'local Kody', via }`, and appends `Ran on local Kody via <session>.` (same wording `kody dev` prints, now shared via `describeLocalKodyRun`).\n- Docs: `docs/guides/package-apps.md` describes the result line, `ranOn`, and that these runs have no `usage` and do not count toward hosted allowance.\n\n## Referenced issues and PRs\n\nRelated to [https://factory.kody.build/c/wi\\_be070edae7e24a75](https://factory.kody.build/c/wi_be070edae7e24a75)\n\n## Testing\n\n- `packages/cli/test/execute-local-package.test.ts` (fails before the fix, passes after).\n- Manual: built CLI, `execute --local --target mock --invoke ./hello` against a one-shot local Kody prints `Ran on local Kody via a one-shot local Kody.`; `--json` shows the local `ranOn` and no `usage`.\n- CLI typecheck and oxlint clean.\n\n### New tests\n\nThe attached-session test in `execute-local-package.test.ts` now returns a hosted-shaped execute response (cloud `ranOn`, `usage`) from the stub local API and asserts, for `--invoke` and declared-export `--file`, the local footer with no `Kody cloud`, and in `--json` the local `ranOn` with no `usage`. Nothing covered the result metadata of mock-served runs before.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "docs/guides/package-apps.md",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 3,
+      "changes": 10
+    },
+    {
+      "filename": "packages/cli/src/dev-command.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3
+    },
+    {
+      "filename": "packages/cli/src/dev/execute-local-package.ts",
+      "status": "modified",
+      "additions": 60,
+      "deletions": 9,
+      "changes": 69
+    },
+    {
+      "filename": "packages/cli/src/dev/local-kody-session.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    },
+    {
+      "filename": "packages/cli/test/execute-local-package.test.ts",
+      "status": "modified",
+      "additions": 55,
+      "deletions": 3,
+      "changes": 58
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "✅ Validate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144806366376",
+      "started_at": "2026-12-04T03:56:43Z",
+      "completed_at": "2026-12-04T03:56:56Z",
+      "id": 144806366376
+    },
+    {
+      "name": "🎭 E2E Report",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144805990058",
+      "started_at": "2026-12-04T03:55:44Z",
+      "completed_at": "2026-12-04T03:56:41Z",
+      "id": 144805990058
+    },
+    {
+      "name": "☁️ Workers retry (${{ matrix.shard }}/2)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144803170968",
+      "started_at": "2026-12-04T03:48:32Z",
+      "completed_at": "2026-12-04T03:48:32Z",
+      "id": 144803170968
+    },
+    {
+      "name": "🖥️ Host commands (macos-15-intel fallback)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144801960137",
+      "started_at": "2026-12-04T03:45:32Z",
+      "completed_at": "2026-12-04T03:45:32Z",
+      "id": 144801960137
+    },
+    {
+      "name": "execution_context_e2e",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47261352534/job/144801412840",
+      "started_at": "2026-12-04T03:44:12Z",
+      "completed_at": "2026-12-04T03:44:12Z",
+      "id": 144801412840
+    },
+    {
+      "name": "🔎 Deploy Preview Resources",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47261352534/job/144801412502",
+      "started_at": "2026-12-04T03:44:12Z",
+      "completed_at": "2026-12-04T03:44:12Z",
+      "id": 144801412502
+    },
+    {
+      "name": "🧹 Cleanup Preview Resources",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47261352534/job/144801411001",
+      "started_at": "2026-12-04T03:44:17Z",
+      "completed_at": "2026-12-04T03:46:04Z",
+      "id": 144801411001
+    },
+    {
+      "name": "execution_context_e2e",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898583/job/144801410055",
+      "started_at": "2026-12-04T03:44:12Z",
+      "completed_at": "2026-12-04T03:44:12Z",
+      "id": 144801410055
+    },
+    {
+      "name": "✍️ CLA",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47261352874/job/144801356835",
+      "started_at": "2026-12-04T03:44:04Z",
+      "completed_at": "2026-12-04T03:43:55Z",
+      "id": 144801356835
+    },
+    {
+      "name": "📝 Record CLA",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47261352874/job/144801294745",
+      "started_at": "2026-12-04T03:43:55Z",
+      "completed_at": "2026-12-04T03:43:55Z",
+      "id": 144801294745
+    },
+    {
+      "name": "📝 Record CLA after merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47261352874/job/144801294430",
+      "started_at": "2026-12-04T03:43:55Z",
+      "completed_at": "2026-12-04T03:43:55Z",
+      "id": 144801294430
+    },
+    {
+      "name": "Report merge conflicts",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47261069907/job/144800353893",
+      "started_at": "2026-12-04T03:41:39Z",
+      "completed_at": "2026-12-04T03:41:39Z",
+      "id": 144800353893
+    },
+    {
+      "name": "linux arm64",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898633/job/144800266011",
+      "started_at": "2026-12-04T03:43:27Z",
+      "completed_at": "2026-12-04T03:45:55Z",
+      "id": 144800266011
+    },
+    {
+      "name": "mac arm64",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898633/job/144800266006",
+      "started_at": "2026-12-04T03:42:19Z",
+      "completed_at": "2026-12-04T03:45:43Z",
+      "id": 144800266006
+    },
+    {
+      "name": "win x64",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898633/job/144800265932",
+      "started_at": "2026-12-04T03:42:17Z",
+      "completed_at": "2026-12-04T03:45:31Z",
+      "id": 144800265932
+    },
+    {
+      "name": "mac x64",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898633/job/144800265907",
+      "started_at": "2026-12-04T03:41:36Z",
+      "completed_at": "2026-12-04T03:47:54Z",
+      "id": 144800265907
+    },
+    {
+      "name": "linux x64",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898633/job/144800265895",
+      "started_at": "2026-12-04T03:42:49Z",
+      "completed_at": "2026-12-04T03:46:22Z",
+      "id": 144800265895
+    },
+    {
+      "name": "Plan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898633/job/144799983278",
+      "started_at": "2026-12-04T03:41:22Z",
+      "completed_at": "2026-12-04T03:41:27Z",
+      "id": 144799983278
+    },
+    {
+      "name": "🌳 Tested tree lookup",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799906993",
+      "started_at": "2026-12-04T03:40:32Z",
+      "completed_at": "2026-12-04T03:40:32Z",
+      "id": 144799906993
+    },
+    {
+      "name": "🧪 kody dev runtime",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905749",
+      "started_at": "2026-12-04T03:44:10Z",
+      "completed_at": "2026-12-04T03:49:25Z",
+      "id": 144799905749
+    },
+    {
+      "name": "🎭 E2E (2/2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905702",
+      "started_at": "2026-12-04T03:44:14Z",
+      "completed_at": "2026-12-04T03:55:42Z",
+      "id": 144799905702
+    },
+    {
+      "name": "🖥️ Host commands (macos-15)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905680",
+      "started_at": "2026-12-04T03:44:12Z",
+      "completed_at": "2026-12-04T03:45:32Z",
+      "id": 144799905680
+    },
+    {
+      "name": "🧪 Node (1/2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905673",
+      "started_at": "2026-12-04T03:44:13Z",
+      "completed_at": "2026-12-04T03:49:29Z",
+      "id": 144799905673
+    },
+    {
+      "name": "🖼️ UI verify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905642",
+      "started_at": "2026-12-04T03:44:10Z",
+      "completed_at": "2026-12-04T03:52:08Z",
+      "id": 144799905642
+    },
+    {
+      "name": "🖥️ Host commands (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905638",
+      "started_at": "2026-12-04T03:40:38Z",
+      "completed_at": "2026-12-04T03:41:29Z",
+      "id": 144799905638
+    },
+    {
+      "name": "🖥️ Host commands (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905618",
+      "started_at": "2026-12-04T03:40:35Z",
+      "completed_at": "2026-12-04T03:42:15Z",
+      "id": 144799905618
+    },
+    {
+      "name": "🪟 CLI (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905602",
+      "started_at": "2026-12-04T03:40:35Z",
+      "completed_at": "2026-12-04T03:42:05Z",
+      "id": 144799905602
+    },
+    {
+      "name": "🧰 CLI",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905531",
+      "started_at": "2026-12-04T03:44:08Z",
+      "completed_at": "2026-12-04T03:45:54Z",
+      "id": 144799905531
+    },
+    {
+      "name": "☁️ Workers (1/2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905528",
+      "started_at": "2026-12-04T03:44:08Z",
+      "completed_at": "2026-12-04T03:48:32Z",
+      "id": 144799905528
+    },
+    {
+      "name": "🧹 Static",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905518",
+      "started_at": "2026-12-04T03:42:31Z",
+      "completed_at": "2026-12-04T03:47:03Z",
+      "id": 144799905518
+    },
+    {
+      "name": "🔌 MCP",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905487",
+      "started_at": "2026-12-04T03:44:09Z",
+      "completed_at": "2026-12-04T03:44:40Z",
+      "id": 144799905487
+    },
+    {
+      "name": "🎭 E2E (1/2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905454",
+      "started_at": "2026-12-04T03:42:07Z",
+      "completed_at": "2026-12-04T03:54:09Z",
+      "id": 144799905454
+    },
+    {
+      "name": "☁️ Workers (2/2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905381",
+      "started_at": "2026-12-04T03:40:36Z",
+      "completed_at": "2026-12-04T03:48:05Z",
+      "id": 144799905381
+    },
+    {
+      "name": "🧪 Node (2/2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898632/job/144799905178",
+      "started_at": "2026-12-04T03:43:05Z",
+      "completed_at": "2026-12-04T03:50:16Z",
+      "id": 144799905178
+    },
+    {
+      "name": "🚧 Merge conflicts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/runs/144799897203",
+      "started_at": "2026-12-04T03:40:31Z",
+      "completed_at": "2026-12-04T03:40:31Z",
+      "id": 144799897203
+    },
+    {
+      "name": "🧹 Cleanup Preview Resources",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898583/job/144799896532",
+      "started_at": "2026-12-04T03:40:31Z",
+      "completed_at": "2026-12-04T03:40:30Z",
+      "id": 144799896532
+    },
+    {
+      "name": "🔎 Deploy Preview Resources",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260898583/job/144799894897",
+      "started_at": "2026-12-04T03:40:33Z",
+      "completed_at": "2026-12-04T03:44:11Z",
+      "id": 144799894897
+    },
+    {
+      "name": "🗺️ AGENTS.md cap",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/runs/144799813282",
+      "started_at": "2026-12-04T03:40:19Z",
+      "completed_at": "2026-12-04T03:40:19Z",
+      "id": 144799813282
+    },
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://app.coderabbit.ai/change-stack/kody-hq/kody/pull/5872",
+      "started_at": "2026-12-04T03:40:17Z",
+      "completed_at": "2026-12-04T03:40:17Z",
+      "id": 144799803762
+    },
+    {
+      "name": "📝 Record CLA after merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260893765/job/144799776670",
+      "started_at": "2026-12-04T03:40:13Z",
+      "completed_at": "2026-12-04T03:40:13Z",
+      "id": 144799776670
+    },
+    {
+      "name": "📝 Record CLA",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260893765/job/144799776114",
+      "started_at": "2026-12-04T03:40:13Z",
+      "completed_at": "2026-12-04T03:40:13Z",
+      "id": 144799776114
+    },
+    {
+      "name": "Report merge conflicts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260893796/job/144799774659",
+      "started_at": "2026-12-04T03:40:22Z",
+      "completed_at": "2026-12-04T03:40:33Z",
+      "id": 144799774659
+    },
+    {
+      "name": "🗺️ AGENTS.md cap (writer)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260893770/job/144799774467",
+      "started_at": "2026-12-04T03:40:17Z",
+      "completed_at": "2026-12-04T03:40:21Z",
+      "id": 144799774467
+    },
+    {
+      "name": "✍️ CLA",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8bf5abcd7cd84a5592db5307518df82f9cc49cb0",
+      "details_url": "https://github.com/kody-hq/kody/actions/runs/47260893765/job/144799774361",
+      "started_at": "2026-12-04T03:40:17Z",
+      "completed_at": "2026-12-04T03:40:33Z",
+      "id": 144799774361
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 129,
+  "deletions": 16
+}

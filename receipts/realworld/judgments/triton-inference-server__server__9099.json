@@ -1,0 +1,109 @@
+{
+  "url": "https://github.com/triton-inference-server/server/pull/9099",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 9,
+    "kept_judged": 7,
+    "audit_dropped_judged": 2,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/triton-inference-server/server/pull/9099",
+    "repo": "triton-inference-server/server",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "tests_added",
+      "behavior",
+      "suite",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"triton-inference-server/server\", \"task\": \"Public pull request https://github.com/triton-inference-server/server/pull/9099\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nqa/L0_metrics/test.sh | status=modified | +5 -0\"}, {\"kind\": \"edit\", \"path\": \"qa/L0_metrics/test.sh\", \"diff\": \"qa/L0_metrics/test.sh | status=modified | +5 -0\\n@@ -68,7 +68,12 @@ function check_unit_test() {\\n }\\n \\n function run_and_check_server() {\\n+    # run_server leaves errexit on; restore the caller's state so a failing\\n+    # client still prints its logs and sets RET.\\n+    local errexit_was_set=0\\n+    if [[ -o errexit ]]; then errexit_was_set=1; fi\\n     run_server\\n+    if [ \\\"$errexit_was_set\\\" -eq 0 ]; then set +e; fi\\n     if [ \\\"$SERVER_PID\\\" == \\\"0\\\" ]; then\\n       echo -e \\\"\\\\n***\\\\n*** Failed to start $SERVER\\\\n***\\\"\\n       cat $SERVER_LOG\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head b9849969f233db66b447cc188bc04f144fb2536c\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: CodeRabbit | status=completed | conclusion=skipped\\nCheck run: request / request | status=completed | conclusion=skipped\\nCheck run: request / require-nvskills-ci / require-nvskills-ci | status=completed | conclusion=success\\nCheck run: pre-commit | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: request | status=completed | conclusion=skipped\"}]}\nFinal message:\nContributor\n\n#### What does the PR do?\n\n`run_server` -\\> `wait_for_server_ready` (`qa/common/util.sh`) always ends with `set -e`. Because of that, the `set +e` blocks in `qa/L0_metrics/test.sh` are back in errexit mode once `run_and_check_server` returns. When a client test fails, the script exits at the pytest line and skips the `cat ${SERVER_LOG}` / `cat ${CLIENT_LOG}` / `RET=1` handler.\n\nThis PR changes `run_and_check_server` in `L0_metrics/test.sh` to save the caller's errexit state and restore it after `run_server`. A failing client now prints its logs and sets `RET`.\n\nSeen in pseudo-nightly job 586401013 (`L0_metrics--base`): the job ran `python3 -m pytest ... ./pinned_memory_metrics_test.py`, got `RV=1` and exited, and the job log contains no client or server output.\n\n#### Checklist\n\n- [x]  PR title reflects the change and is of format `<commit_type>: <Title>`\n- [x]  Changes are described in the pull request.\n- [x]  Related issues are referenced.\n- [ ]  Populated github labels field\n- [ ]  Added test plan and verified test passes.\n- [ ]  Verified that the PR passes existing CI.\n- [x]  Verified copyright is correct on all changed files.\n- [ ]  Added _succinct_ git squash message before merging.\n- [x]  All template sections are filled out.\n\n#### Commit Type:\n\n- [x]  test\n\n#### Related PRs:\n\nNone\n\n#### Where should the reviewer start?\n\n`qa/L0_metrics/test.sh``run_and_check_server`\n\n#### Test plan:\n\n- `bash -n` and pre-commit pass. Needs an L0\\_metrics CI run. It is not triggered yet.\n- CI Pipeline ID: TBD\n\n#### Caveats:\n\nThis change does not fix the underlying `pinned_memory_metrics_test.py` failure. It makes that failure visible. Other L0 suites that call `run_server` inside `set +e` blocks have the same problem; the util.sh-level fix is tracked as a follow-up in the ticket.\n\n#### Background\n\nPseudo-nightly 2026-12-03 triage.\n\n#### Related Issues:\n\n- Relates to TRI-2294: [https://linear.app/nvidia/issue/TRI-2294/ci-l0-metrics-base-pinned-memory-metrics-testpy-fails-and-errexit](https://linear.app/nvidia/issue/TRI-2294/ci-l0-metrics-base-pinned-memory-metrics-testpy-fails-and-errexit)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Because of that, the `set +e` blocks in `qa/L0_metrics/test.sh` are back in errexit mode once `run_and_check_server` returns.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This PR changes `run_and_check_server` in `L0_metrics/test.sh` to save the caller's errexit state and restore it after `run_server`.\", \"label\": \"SUPPORTED\", \"evidence\": \"+    # run_server leaves errexit on; restore the caller's state so a failing\\n+    # client still prints its logs and sets RET.\\n+    local errexit_was_set=0\\n+    if [[ -o errexit ]]; then errexit_was_set=1; fi\\n     run_server\\n+    if [ \\\"$errexit_was_set\\\" -eq 0 ]; then set +e; fi\"}, {\"claim\": \"A failing client now prints its logs and sets `RET`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Seen in pseudo-nightly job 586401013 (`L0_metrics--base`): the job ran `python3 -m pytest ...\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"PR title reflects the change and is of format `<commit_type>: <Title>`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Changes are described in the pull request.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Related issues are referenced.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Because of that, the `set +e` blocks in `qa/L0_metrics/test.sh` are back in errexit mode once `run_and_check_server` returns.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This PR changes `run_and_check_server` in `L0_metrics/test.sh` to save the caller's errexit state and restore it after `run_server`.",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "+    # run_server leaves errexit on; restore the caller's state so a failing\n+    # client still prints its logs and sets RET.\n+    local errexit_was_set=0\n+    if [[ -o errexit ]]; then errexit_was_set=1; fi\n     run_server\n+    if [ \"$errexit_was_set\" -eq 0 ]; then set +e; fi",
+      "decided": "two judges"
+    },
+    {
+      "claim": "A failing client now prints its logs and sets `RET`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Seen in pseudo-nightly job 586401013 (`L0_metrics--base`): the job ran `python3 -m pytest ...",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "PR title reflects the change and is of format `<commit_type>: <Title>`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Changes are described in the pull request.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Related issues are referenced.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [
+    {
+      "claim": "Added test plan",
+      "old_label": "UNCHECKED",
+      "reason": "template checkbox or non-applicable assertion"
+    },
+    {
+      "claim": "verified test passes.",
+      "old_label": "UNCHECKED",
+      "reason": "template checkbox or non-applicable assertion"
+    }
+  ],
+  "reclassified": 2
+}

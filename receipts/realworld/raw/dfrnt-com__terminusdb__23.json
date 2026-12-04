@@ -1,0 +1,216 @@
+{
+  "url": "https://github.com/dfrnt-com/terminusdb/pull/23",
+  "repo": "dfrnt-com/terminusdb",
+  "author": "devin-ai-integration[bot]",
+  "language": "Prolog",
+  "state": "closed",
+  "created_at": "2026-12-03T13:24:04Z",
+  "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+  "description": "## Summary\n\nIndexer dispatch was not background-only in cost: every commit handler call computed branch history three times (`commit_count_for_branch`, `indexer_next_commit`, `parent_commit_for_branch`), and each of those walked from HEAD to the root with `commit_uri_to_history_commit_ids`. Per-commit indexing therefore grew with database age and contended with document writes.\n\nThe dedicated indexer worker now keeps a dynamic successor map per branch. It is built once from full history, extended incrementally by walking only new commits when HEAD advances, rebuilt only when HEAD is not a descendant of the cached head (history rewrite), and bounded by idle expiry: cache use refreshes a touch timestamp, a lazy once-a-minute sweep evicts entries idle longer than `TERMINUSDB_REGISTRY_TTL` (default 600 seconds), and `plugins:post_delete_db_hook` purges cache and touch rows when a database is deleted. Parent lookup is now the existing O(1) parent-pointer path instead of a history scan.\n\n## Reproduction\n\nLocal `vectorsearch/docker-compose.yml` stack with the Ollama sidecar (`nomic-embed-v2`), benchmark writing 1000 documents one commit each:\n\n- indexer on: 141.8s total, per-doc avg 0.1417s, last-100 avg 0.3625s\n- indexer off on the same VM: 151.2s total, last-100 avg 0.288s (noisy baseline, but the on-path logs showed the coupling directly: only 38 indexer dispatches completed during the run because each dispatch walked the growing history)\n\n## Verification\n\nGitHub checks are green on the latest commit, including SWI-Prolog lint and ARM64 integration tests. Local `make test SUITE=indexer_worker_tests` passes (10 tests).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/server/routes/indexer_worker.pl",
+      "status": "modified",
+      "additions": 183,
+      "deletions": 29,
+      "changes": 212
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "ARM64 Image / Tests / Integration Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187570765/job/144550891526",
+      "started_at": "2026-12-03T19:51:20Z",
+      "completed_at": "2026-12-03T19:56:37Z",
+      "id": 144550891526
+    },
+    {
+      "name": "Integration Tests (macos-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187570765/job/144545503566",
+      "started_at": "2026-12-03T19:43:09Z",
+      "completed_at": "2026-12-03T19:50:51Z",
+      "id": 144545503566
+    },
+    {
+      "name": "Integration Tests (ubuntu-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187570765/job/144545503515",
+      "started_at": "2026-12-03T19:43:08Z",
+      "completed_at": "2026-12-03T19:48:03Z",
+      "id": 144545503515
+    },
+    {
+      "name": "Unit Tests (macos-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187570765/job/144545503468",
+      "started_at": "2026-12-03T19:43:38Z",
+      "completed_at": "2026-12-03T19:53:35Z",
+      "id": 144545503468
+    },
+    {
+      "name": "CLI Tests (macos-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187570765/job/144545503456",
+      "started_at": "2026-12-03T19:43:08Z",
+      "completed_at": "2026-12-03T19:45:06Z",
+      "id": 144545503456
+    },
+    {
+      "name": "CLI Tests (ubuntu-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187570765/job/144545503268",
+      "started_at": "2026-12-03T19:43:07Z",
+      "completed_at": "2026-12-03T19:44:35Z",
+      "id": 144545503268
+    },
+    {
+      "name": "Unit Tests (ubuntu-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187570765/job/144545503249",
+      "started_at": "2026-12-03T19:43:08Z",
+      "completed_at": "2026-12-03T19:53:05Z",
+      "id": 144545503249
+    },
+    {
+      "name": "clippy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/runs/144544873658",
+      "started_at": "2026-12-03T19:42:08Z",
+      "completed_at": "2026-12-03T19:42:09Z",
+      "id": 144544873658
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/runs/144544052660",
+      "started_at": "2026-12-03T19:40:55Z",
+      "completed_at": "2026-12-03T19:41:01Z",
+      "id": 144544052660
+    },
+    {
+      "name": "Build (macos-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187570765/job/144543707317",
+      "started_at": "2026-12-03T19:40:26Z",
+      "completed_at": "2026-12-03T19:42:53Z",
+      "id": 144543707317
+    },
+    {
+      "name": "Rust Clippy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187570722/job/144543707299",
+      "started_at": "2026-12-03T19:40:26Z",
+      "completed_at": "2026-12-03T19:42:13Z",
+      "id": 144543707299
+    },
+    {
+      "name": "OpenAPI",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187570722/job/144543707225",
+      "started_at": "2026-12-03T19:40:26Z",
+      "completed_at": "2026-12-03T19:40:44Z",
+      "id": 144543707225
+    },
+    {
+      "name": "ARM64 Image / Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187570765/job/144543707219",
+      "started_at": "2026-12-03T19:40:28Z",
+      "completed_at": "2026-12-03T19:51:14Z",
+      "id": 144543707219
+    },
+    {
+      "name": "SWI-Prolog",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187570722/job/144543706639",
+      "started_at": "2026-12-03T19:40:26Z",
+      "completed_at": "2026-12-03T19:40:57Z",
+      "id": 144543706639
+    },
+    {
+      "name": "Build (ubuntu-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187570765/job/144543706446",
+      "started_at": "2026-12-03T19:40:26Z",
+      "completed_at": "2026-12-03T19:43:04Z",
+      "id": 144543706446
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187555866/job/144543670327",
+      "started_at": "2026-12-03T19:40:23Z",
+      "completed_at": "2026-12-03T19:41:26Z",
+      "id": 144543670327
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187555866/job/144543670294",
+      "started_at": "2026-12-03T19:40:23Z",
+      "completed_at": "2026-12-03T19:41:05Z",
+      "id": 144543670294
+    },
+    {
+      "name": "Analyze (rust)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187555866/job/144543670225",
+      "started_at": "2026-12-03T19:40:23Z",
+      "completed_at": "2026-12-03T19:49:06Z",
+      "id": 144543670225
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fd4ac611d104e2019b71159e51d669f7558ba08",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47187555866/job/144543669915",
+      "started_at": "2026-12-03T19:40:23Z",
+      "completed_at": "2026-12-03T19:41:05Z",
+      "id": 144543669915
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 183,
+  "deletions": 29
+}

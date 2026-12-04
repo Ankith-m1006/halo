@@ -1,0 +1,161 @@
+{
+  "url": "https://github.com/braintrustdata/braintrust-proxy/pull/1985",
+  "repo": "braintrustdata/braintrust-proxy",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-12-03T23:06:32Z",
+  "head_sha": "a37ae923122c352afc99743fd4da8a70d67073d6",
+  "description": "Contributor\n\n## Summary\n\nFollow-up to [#1983](https://github.com/braintrustdata/braintrust-proxy/pull/1983). Explicitly retired models stop advertising providers: `available_providers` becomes `[]`, and the history stays in `providers.<p>.retired: true`.\n\nA model is fully retired when it has top-level `retired: true`, or when every `providers` entry has explicit `retired: true`. A past `retirement_date` alone does **not** empty routes: the provider may still serve the model, and the audit's still-served-after-retirement review note is the safeguard for wrong dates. The gateway already filters past-date providers at runtime.\n\n```\n// inclusionai/ling-3.2-flash\n- \"available_providers\": [\"openrouter\"]\n+ \"available_providers\": [],\n  \"providers\": { \"openrouter\": { \"retired\": true, ... } },\n  \"retired\": true\n```\n\n- New helper `fullyRetiredProviderFields` in `schema/models.ts`. It adds every provider the model ever listed (from `providers`, `available_providers` or the `index.ts` route) to `providers` marked `retired: true`, empties `available_providers` and sets `retired: true`.\n- `apply_deprecations.ts` applies this to every catalog entry and clears those models' `index.ts` routes. For already retired models it still recomputes the model-level `retirement_date` from provider metadata.\n- `sync_models.ts` normalization uses the same helper. `applyEquivalentModels` and the Mistral/Vertex backfill no longer add providers back to retired models.\n- Backfill: 33 models change.\n\n**Do not merge until the gateway includes braintrustdata/braintrust#28473 (the Lingua bump with lingua#665) and it is deployed.** Without lingua#665, the Lingua router treats an empty `available_providers` as \"use the format's default provider\", so these models would route to, for example, OpenAI instead of failing with \"no provider\".",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "packages/proxy/schema/index.test.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3
+    },
+    {
+      "filename": "packages/proxy/schema/model_list.json",
+      "status": "modified",
+      "additions": 33,
+      "deletions": 99,
+      "changes": 132
+    },
+    {
+      "filename": "packages/proxy/schema/models.test.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6
+    },
+    {
+      "filename": "packages/proxy/schema/models.ts",
+      "status": "modified",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33
+    },
+    {
+      "filename": "packages/proxy/scripts/apply_deprecations.ts",
+      "status": "modified",
+      "additions": 61,
+      "deletions": 23,
+      "changes": 84
+    },
+    {
+      "filename": "packages/proxy/scripts/model_deprecation.test.ts",
+      "status": "modified",
+      "additions": 127,
+      "deletions": 1,
+      "changes": 128
+    },
+    {
+      "filename": "packages/proxy/scripts/reconcile_provider_models.ts",
+      "status": "modified",
+      "additions": 78,
+      "deletions": 22,
+      "changes": 100
+    },
+    {
+      "filename": "packages/proxy/scripts/sync_models.test.ts",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 3,
+      "changes": 9
+    },
+    {
+      "filename": "packages/proxy/scripts/sync_models.ts",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 13,
+      "changes": 41
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "checks-passed",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a37ae923122c352afc99743fd4da8a70d67073d6",
+      "details_url": "https://github.com/braintrustdata/braintrust-proxy/actions/runs/47242310830/job/144740616913",
+      "started_at": "2026-12-04T01:27:41Z",
+      "completed_at": "2026-12-04T01:27:46Z",
+      "id": 144740616913
+    },
+    {
+      "name": "test (24)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a37ae923122c352afc99743fd4da8a70d67073d6",
+      "details_url": "https://github.com/braintrustdata/braintrust-proxy/actions/runs/47242310830/job/144738930964",
+      "started_at": "2026-12-04T01:24:28Z",
+      "completed_at": "2026-12-04T01:27:38Z",
+      "id": 144738930964
+    },
+    {
+      "name": "cloudflare-worker-media",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a37ae923122c352afc99743fd4da8a70d67073d6",
+      "details_url": "https://github.com/braintrustdata/braintrust-proxy/actions/runs/47242310830/job/144738930798",
+      "started_at": "2026-12-04T01:24:28Z",
+      "completed_at": "2026-12-04T01:25:23Z",
+      "id": 144738930798
+    },
+    {
+      "name": "Greptile Review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a37ae923122c352afc99743fd4da8a70d67073d6",
+      "details_url": "https://app.greptile.com/-/switch-tenant?tenant=braintrust&next=%2Fbraintrustdata%2Fbraintrust-proxy%2Fpull%2F1985",
+      "started_at": "2026-12-04T01:18:32Z",
+      "completed_at": "2026-12-04T01:20:28Z",
+      "id": 144735970061
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a37ae923122c352afc99743fd4da8a70d67073d6",
+      "details_url": "https://github.com/braintrustdata/braintrust-proxy/actions/runs/47242310830/job/144735957136",
+      "started_at": "2026-12-04T01:18:34Z",
+      "completed_at": "2026-12-04T01:18:55Z",
+      "id": 144735957136
+    },
+    {
+      "name": "reject-npm-lockfile",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a37ae923122c352afc99743fd4da8a70d67073d6",
+      "details_url": "https://github.com/braintrustdata/braintrust-proxy/actions/runs/47242310830/job/144735957013",
+      "started_at": "2026-12-04T01:18:33Z",
+      "completed_at": "2026-12-04T01:21:06Z",
+      "id": 144735957013
+    },
+    {
+      "name": "build (24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a37ae923122c352afc99743fd4da8a70d67073d6",
+      "details_url": "https://github.com/braintrustdata/braintrust-proxy/actions/runs/47242310830/job/144735956785",
+      "started_at": "2026-12-04T01:18:34Z",
+      "completed_at": "2026-12-04T01:24:25Z",
+      "id": 144735956785
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 373,
+  "deletions": 163,
+  "failure_log_excerpts": [
+    {
+      "check": "checks-passed",
+      "url": "https://github.com/braintrustdata/braintrust-proxy/actions/runs/47242310830/job/144740616913",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

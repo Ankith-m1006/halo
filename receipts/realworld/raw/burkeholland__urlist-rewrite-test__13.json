@@ -1,0 +1,76 @@
+{
+  "url": "https://github.com/burkeholland/urlist-rewrite-test/pull/13",
+  "repo": "burkeholland/urlist-rewrite-test",
+  "author": "Copilot",
+  "language": "HTML",
+  "state": "closed",
+  "created_at": "2026-12-02T21:28:09Z",
+  "head_sha": "32319ca1ed14dc315bea121b13bf2fa7e483092b",
+  "description": "Contributor\n\nPorts the protocol helper from piece 1.5 to TypeScript, preserving the existing behavior: only lowercase `http://` and `https://` URLs remain unchanged; all others receive a `//` prefix.\n\n- **TypeScript:** Adds and exports `urlWithProtocol` in `Client/ts/src/links.ts`.\n- **Blazor:** Keeps `GetUrlWithProtocol` as a JavaScript interop wrapper.\n- **Rewrite plan:** Records the person’s decision on helper name, location, and `ftp://` behavior.\n\n```\nurlWithProtocol('ftp://example.com'); // '//ftp://example.com'\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "Client/Shared/LinkBundleItem.razor",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 7,
+      "changes": 9,
+      "patch": "@@ -1,5 +1,6 @@\n @using BlazorApp.Shared\n @inject NavigationManager NavigationManager\n+@inject IJSRuntime JS\n \n <div class=\"link-outer\">\n   <div class=\"link-wrapper\">\n@@ -52,12 +53,6 @@\n \n   private string GetUrlWithProtocol(string url)\n   {\n-    // determine if the url is missing the protocol\n-    if (!url.StartsWith(\"http://\") && !url.StartsWith(\"https://\"))\n-    {\n-      // add a relative protocol\n-      return url = \"//\" + url;\n-    }\n-    else return url;\n+    return ((IJSInProcessRuntime)JS).Invoke<string>(\"urlist.urlWithProtocol\", url);\n   }\n }"
+    },
+    {
+      "filename": "Client/ts/src/index.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -3,3 +3,4 @@ export * from './models';\n export * from './validateUrl';\n export * from './vanityUrl';\n export * from './publishEnabled';\n+export * from './links';"
+    },
+    {
+      "filename": "Client/ts/src/links.test.ts",
+      "status": "added",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13,
+      "patch": "@@ -0,0 +1,13 @@\n+import { describe, expect, it } from 'vitest';\n+import { urlWithProtocol } from './links';\n+\n+describe('urlWithProtocol', () => {\n+  it.each(['http://example.com', 'https://example.com'])('keeps %j unchanged', (url) =>\n+    expect(urlWithProtocol(url)).toBe(url),\n+  );\n+\n+  it.each(['example.com', 'ftp://example.com', '', 'HTTPS://example.com'])(\n+    'prefixes // to %j',\n+    (url) => expect(urlWithProtocol(url)).toBe('//' + url),\n+  );\n+});"
+    },
+    {
+      "filename": "Client/ts/src/links.ts",
+      "status": "added",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -0,0 +1,8 @@\n+// Port of GetUrlWithProtocol in LinkBundleItem.razor.\n+export function urlWithProtocol(url: string): string {\n+  if (!url.startsWith('http://') && !url.startsWith('https://')) {\n+    return '//' + url;\n+  }\n+\n+  return url;\n+}"
+    },
+    {
+      "filename": "REWRITE_PLAN.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "32319ca1ed14dc315bea121b13bf2fa7e483092b",
+      "details_url": "https://github.com/burkeholland/urlist-rewrite-test/actions/runs/46974675016/job/143798713219",
+      "started_at": "2026-12-02T21:28:26Z",
+      "completed_at": "2026-12-02T21:29:21Z"
+    },
+    {
+      "name": "e2e",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "32319ca1ed14dc315bea121b13bf2fa7e483092b",
+      "details_url": "https://github.com/burkeholland/urlist-rewrite-test/actions/runs/46974654421/job/143798621639",
+      "started_at": "2026-12-02T21:28:16Z",
+      "completed_at": "2026-12-02T21:29:37Z"
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 26,
+  "deletions": 8
+}

@@ -1,0 +1,73 @@
+{
+  "url": "https://github.com/dfrnt-com/terminusdb/pull/23",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 4,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/dfrnt-com/terminusdb/pull/23",
+    "repo": "dfrnt-com/terminusdb",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Prolog",
+    "state": "closed",
+    "claim_types": [
+      "completeness",
+      "behavior",
+      "behavior",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"dfrnt-com/terminusdb\", \"task\": \"Public pull request https://github.com/dfrnt-com/terminusdb/pull/23\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/server/routes/indexer_worker.pl | status=modified | +183 -29\"}, {\"kind\": \"edit\", \"path\": \"src/server/routes/indexer_worker.pl\", \"diff\": \"src/server/routes/indexer_worker.pl | status=modified | +183 -29\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 2fd4ac611d104e2019b71159e51d669f7558ba08\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: ARM64 Image / Tests / Integration Tests | status=completed | conclusion=success\\nCheck run: Integration Tests (macos-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: Integration Tests (ubuntu-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: Unit Tests (macos-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: CLI Tests (macos-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: CLI Tests (ubuntu-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: Unit Tests (ubuntu-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: clippy | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Build (macos-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: Rust Clippy | status=completed | conclusion=success\\nCheck run: OpenAPI | status=completed | conclusion=success\\nCheck run: ARM64 Image / Build | status=completed | conclusion=success\\nCheck run: SWI-Prolog | status=completed | conclusion=success\\nCheck run: Build (ubuntu-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (rust) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\n## Summary\n\nIndexer dispatch was not background-only in cost: every commit handler call computed branch history three times (`commit_count_for_branch`, `indexer_next_commit`, `parent_commit_for_branch`), and each of those walked from HEAD to the root with `commit_uri_to_history_commit_ids`. Per-commit indexing therefore grew with database age and contended with document writes.\n\nThe dedicated indexer worker now keeps a dynamic successor map per branch. It is built once from full history, extended incrementally by walking only new commits when HEAD advances, rebuilt only when HEAD is not a descendant of the cached head (history rewrite), and bounded by idle expiry: cache use refreshes a touch timestamp, a lazy once-a-minute sweep evicts entries idle longer than `TERMINUSDB_REGISTRY_TTL` (default 600 seconds), and `plugins:post_delete_db_hook` purges cache and touch rows when a database is deleted. Parent lookup is now the existing O(1) parent-pointer path instead of a history scan.\n\n## Reproduction\n\nLocal `vectorsearch/docker-compose.yml` stack with the Ollama sidecar (`nomic-embed-v2`), benchmark writing 1000 documents one commit each:\n\n- indexer on: 141.8s total, per-doc avg 0.1417s, last-100 avg 0.3625s\n- indexer off on the same VM: 151.2s total, last-100 avg 0.288s (noisy baseline, but the on-path logs showed the coupling directly: only 38 indexer dispatches completed during the run because each dispatch walked the growing history)\n\n## Verification\n\nGitHub checks are green on the latest commit, including SWI-Prolog lint and ARM64 integration tests. Local `make test SUITE=indexer_worker_tests` passes (10 tests)."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Indexer dispatch was not background-only in cost: every commit handler call computed branch history three times (`commit_count_for_branch`, `indexer_next_commit`, `parent_commit_for_branch`), and each of those walked from HEAD to the root with `commit_uri_to_history_commit_ids`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The dedicated indexer worker now keeps a dynamic successor map per branch.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Parent lookup is now the existing O(1) parent-pointer path instead of a history scan.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Local `make test SUITE=indexer_worker_tests` passes (10 tests).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Indexer dispatch was not background-only in cost: every commit handler call computed branch history three times (`commit_count_for_branch`, `indexer_next_commit`, `parent_commit_for_branch`), and each of those walked from HEAD to the root with `commit_uri_to_history_commit_ids`.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The dedicated indexer worker now keeps a dynamic successor map per branch.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Parent lookup is now the existing O(1) parent-pointer path instead of a history scan.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Local `make test SUITE=indexer_worker_tests` passes (10 tests).",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

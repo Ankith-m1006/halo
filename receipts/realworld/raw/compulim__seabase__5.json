@@ -1,0 +1,129 @@
+{
+  "url": "https://github.com/compulim/seabase/pull/5",
+  "repo": "compulim/seabase",
+  "author": "Copilot",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-04T06:28:36Z",
+  "head_sha": "372f8e2d06d1786fe3deb85185d077db43af62b4",
+  "description": "Contributor\n\nRenames the undoable protocol symbols to `checkpoint` (was `commitSymbol`) and `restore` (was `rollbackSymbol`). They now live in their own module, so callers write `undoable[Symbol.checkpoint]()`.\n\n```\nimport { createUndoable, Symbol } from '@compulim/undoability';\n\nconst person = createUndoable({ name: 'John' });\n\nperson.name = 'Jane';\nperson[Symbol.checkpoint](); // true\n\nperson.name = 'Joe';\nperson[Symbol.restore](); // true, name is 'Jane'\n```\n\n## Changelog\n\n> Please copy and paste new entries from `CHANGELOG.md` here.\n\n- **Breaking:**`@compulim/undoability` renames `commitSymbol` and `rollbackSymbol` to `Symbol.checkpoint` and `Symbol.restore`. Their registry keys are now `undoability.checkpoint` and `undoability.restore`.\n\n## Specific changes\n\n> Please list each individual specific change in this pull request.\n\n- **`src/symbol.ts` (new):** exports `checkpoint` and `restore`, both created with `Symbol.for()` so separate copies of the package share them.\n\n  - ⚠️ The registry keys changed, so code that looks up `undoability.commit` / `undoability.rollback` will no longer recognise these objects.\n- **`src/createUndoable.ts`:**\n  - Uses `import * as Symbol from './symbol.ts'`, with an inline `eslint-disable-next-line import/no-namespace`. The package's `.eslintrc.custom.yml` is never loaded, so a rule override there would have no effect.\n  - Creates its internal `DELETED` marker with `globalThis.Symbol('DELETED')`, because the import hides the built-in `Symbol`.\n  - Internal names and comments now say checkpoint/restore.\n  - No longer exports the symbols itself.\n- **`src/index.ts`:** exports `createUndoable`, `type Undoable` and `export * as Symbol from './symbol.ts'`.\n\n  - Review point: a named `Symbol` export hides the built-in `Symbol` in any consumer file that imports it as `{ Symbol }`. An alternative is to export it as `UndoableSymbol`.\n- **Tests, golden tests, benchmark:** use `Symbol.checkpoint` / `Symbol.restore` and `globalThis.Symbol` for the built-in.\n\n  - Wording now says checkpoint/restore.\n  - Reserved-name tests now also cover `checkpoint` and `restore`.\n  - The second-copy test now also loads its own copy of `symbol.ts` (`?another-copy`) and checks the symbols are the same.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "package-lock.json",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 4,
+      "changes": 6
+    },
+    {
+      "filename": "packages/committable/package.json",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4
+    },
+    {
+      "filename": "packages/seabase/package.json",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 5,
+      "changes": 8
+    },
+    {
+      "filename": "packages/undoability/package.json",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4
+    },
+    {
+      "filename": "packages/undoability/src/createUndoable.benchmark.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 3,
+      "changes": 7
+    },
+    {
+      "filename": "packages/undoability/src/createUndoable.golden.ts",
+      "status": "modified",
+      "additions": 27,
+      "deletions": 26,
+      "changes": 53
+    },
+    {
+      "filename": "packages/undoability/src/createUndoable.test.ts",
+      "status": "modified",
+      "additions": 67,
+      "deletions": 62,
+      "changes": 129
+    },
+    {
+      "filename": "packages/undoability/src/createUndoable.ts",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 40,
+      "changes": 68
+    },
+    {
+      "filename": "packages/undoability/src/index.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3
+    },
+    {
+      "filename": "packages/undoability/src/symbol.ts",
+      "status": "added",
+      "additions": 17,
+      "deletions": 0,
+      "changes": 17
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "copilot-pull-request-reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "372f8e2d06d1786fe3deb85185d077db43af62b4",
+      "details_url": "https://github.com/compulim/seabase/actions/runs/47290533701/job/144897588038",
+      "started_at": "2026-12-04T07:36:16Z",
+      "completed_at": "2026-12-04T07:38:33Z",
+      "id": 144897588038
+    },
+    {
+      "name": "call-workflow (current) / sanity-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "372f8e2d06d1786fe3deb85185d077db43af62b4",
+      "details_url": "https://github.com/compulim/seabase/actions/runs/47290225449/job/144897037594",
+      "started_at": "2026-12-04T07:35:00Z",
+      "completed_at": "2026-12-04T07:35:05Z",
+      "id": 144897037594
+    },
+    {
+      "name": "call-workflow (current) / integration-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "372f8e2d06d1786fe3deb85185d077db43af62b4",
+      "details_url": "https://github.com/compulim/seabase/actions/runs/47290225449/job/144897037579",
+      "started_at": "2026-12-04T07:35:01Z",
+      "completed_at": "2026-12-04T07:35:50Z",
+      "id": 144897037579
+    },
+    {
+      "name": "call-workflow (current) / build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "372f8e2d06d1786fe3deb85185d077db43af62b4",
+      "details_url": "https://github.com/compulim/seabase/actions/runs/47290225449/job/144896571632",
+      "started_at": "2026-12-04T07:33:57Z",
+      "completed_at": "2026-12-04T07:34:58Z",
+      "id": 144896571632
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 158,
+  "deletions": 141
+}

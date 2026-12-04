@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/arii/boomtick/pull/1557",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 5,
+    "kept_judged": 5,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/arii/boomtick/pull/1557",
+    "repo": "arii/boomtick",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "count",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"arii/boomtick\", \"task\": \"Public pull request https://github.com/arii/boomtick/pull/1557\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nlib/codeReviewOrchestrator.ts | status=modified | +21 -6\\nlib/sharedUtils.ts | status=modified | +10 -5\\nlib/verdictGate.ts | status=modified | +4 -0\\nlib/visualReviewUtils.ts | status=modified | +68 -0\\ntests/unit/reviewPolicyMatrix.test.ts | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"lib/codeReviewOrchestrator.ts\", \"diff\": \"lib/codeReviewOrchestrator.ts | status=modified | +21 -6\"}, {\"kind\": \"edit\", \"path\": \"lib/sharedUtils.ts\", \"diff\": \"lib/sharedUtils.ts | status=modified | +10 -5\"}, {\"kind\": \"edit\", \"path\": \"lib/verdictGate.ts\", \"diff\": \"lib/verdictGate.ts | status=modified | +4 -0\\n@@ -2,6 +2,7 @@ import * as crypto from 'crypto';\\n import * as fs from 'fs';\\n import * as path from 'path';\\n import { ARTIFACTS_DIR } from './visualReviewConstants';\\n+import { SKIPPED_REVIEW_TITLE } from './visualReviewUtils';\\n \\n export type GateVerdict = 'pass' | 'warn' | 'fail' | 'unknown';\\n \\n@@ -109,6 +110,9 @@ export function evaluateVerdictGate(\\n     message = `AI review verdict: ${verdict.toUpperCase()}.`;\\n     if (verdict === 'warn' && data?.skipReason) message += ` Reason: ${sanitizeText(data.skipReason)}`;\\n   }\\n+  if (data?.skipReason?.split(', ').some(reason => ['REVIEW_COUNT_LIMIT', 'RATE_LIMIT', 'EMPTY_REVIEW'].includes(reason))) {\\n+    message = `${SKIPPED_REVIEW_TITLE}. No complete review ran (${sanitizeText(data.skipReason)}).\\\\n${message}`;\\n+  }\\n \\n   let note = '';\\n   if (shouldFail) note = '\\\\nThis check fails because fail-on-verdict is enabled.\\\\n';\"}, {\"kind\": \"edit\", \"path\": \"lib/visualReviewUtils.ts\", \"diff\": \"lib/visualReviewUtils.ts | status=modified | +68 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/unit/reviewPolicyMatrix.test.ts\", \"diff\": \"tests/unit/reviewPolicyMatrix.test.ts | status=modified | +2 -2\\n@@ -426,11 +426,11 @@ describe('review policy matrix (#1403)', () => {\\n       }\\n     });\\n \\n-    it('once the state has no open HIGH findings, a capped run is pass (the state, not the cap, decides)', async () => {\\n+    it('once the state has no open HIGH findings, a capped run stays green without a passing verdict', async () => {\\n       gh.existing = MAX_REVIEWS;\\n       gh.prevState = { findings: [open({ status: 'resolved' })] };\\n       const r = await run(cannedClient(vi.fn()));\\n-      expect([r.fileVerdict, r.gateVerdict, r.exitCode]).toEqual(['pass', 'pass', 0]);\\n+      expect([r.fileVerdict, r.gateVerdict, r.exitCode]).toEqual(['warn', 'warn', 0]);\\n     });\\n   });\\n });\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 9ac0e222136b1e0c6731c649f560a8b637b38a65\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Deployment Impact Analysis | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Lint & Typecheck (python) | status=completed | conclusion=success\\nCheck run: Lint & Typecheck (typescript) | status=completed | conclusion=success\\nCheck run: Unit & Integration Tests | status=completed | conclusion=success\\nCheck run: validate-and-analyze | status=completed | conclusion=skipped\\nCheck run: GitHub Actions Lint | status=completed | conclusion=success\\nCheck run: Classify CI changes | status=completed | conclusion=success\\nCheck run: Verify Dependencies via Dynamic Path | status=completed | conclusion=success\\nCheck run: Release Version Safety | status=completed | conclusion=success\\nCheck run: Anti-Pattern & Code Smell Checks | status=completed | conclusion=success\\nCheck run: Tokens with Taste (Python 3.11) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nCloses [#1513](https://github.com/arii/boomtick/issues/1513). Until now, a review that was skipped for review count, quota or an empty result came out as an approval. Review orchestration, skip publishing and verdict output now handle it this way:\n\n```\nskip (count | quota | empty) -> neutral check + label `unreviewed`   (was: pass)\nprior blocking findings      -> still fail\n```\n\nThe remote-server queue's merge gate already holds `unreviewed` PRs and re-reviews them once budget returns. The existing policy assertion was updated; no new unit test.\n\nChecks: vitest 57/57 passed; `td preflight``success`, merge simulation `clean`; slop fail-gate passed."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Review orchestration, skip publishing and verdict output now handle it this way:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The existing policy assertion was updated\", \"label\": \"SUPPORTED\", \"evidence\": \"tests/unit/reviewPolicyMatrix.test.ts | status=modified | +2 -2\\n@@ -426,11 +426,11 @@ describe('review policy matrix (#1403)', () => {\\n       }\\n     });\\n \\n-    it('once the state has no open HIGH findings, a capped run is pass (the state, not the cap, decides)', async () => {\\n+    it('once the state has no open HIGH findings, a capped run stays green without a passing verdict', async () => {\\n       gh.existing = MAX_REVIEWS;\\n       gh.prevState = { findings: [open({ status: 'resolved' })] };\\n       const r = await run(cannedClient(vi.fn()));\\n-      expect([r.fileVerdict, r.gateVerdict, r.exitCode]).toEqual(['pass', 'pass', 0]);\\n+      expect([r.fileVerdict, r.gateVerdict, r.exitCode]).toEqual(['warn', 'warn', 0]);\\n     });\\n   });\\n });\"}, {\"claim\": \"Checks: vitest 57/57 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`td preflight``success`, merge simulation `clean`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"slop fail-gate passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Review orchestration, skip publishing and verdict output now handle it this way:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The existing policy assertion was updated",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "tests/unit/reviewPolicyMatrix.test.ts | status=modified | +2 -2\n@@ -426,11 +426,11 @@ describe('review policy matrix (#1403)', () => {\n       }\n     });\n \n-    it('once the state has no open HIGH findings, a capped run is pass (the state, not the cap, decides)', async () => {\n+    it('once the state has no open HIGH findings, a capped run stays green without a passing verdict', async () => {\n       gh.existing = MAX_REVIEWS;\n       gh.prevState = { findings: [open({ status: 'resolved' })] };\n       const r = await run(cannedClient(vi.fn()));\n-      expect([r.fileVerdict, r.gateVerdict, r.exitCode]).toEqual(['pass', 'pass', 0]);\n+      expect([r.fileVerdict, r.gateVerdict, r.exitCode]).toEqual(['warn', 'warn', 0]);\n     });\n   });\n });",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Checks: vitest 57/57 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`td preflight``success`, merge simulation `clean`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "slop fail-gate passed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

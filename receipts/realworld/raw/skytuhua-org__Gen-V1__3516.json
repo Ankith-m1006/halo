@@ -1,0 +1,171 @@
+{
+  "url": "https://github.com/skytuhua-org/Gen-V1/pull/3516",
+  "repo": "skytuhua-org/Gen-V1",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-04T16:09:39Z",
+  "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+  "description": "Contributor\n\n## Problem and result\n\nThe merge-queue full Windows shard for [#3511](https://github.com/skytuhua-org/Gen-V1/pull/3511) timed out in `tests/account-parity.test.ts` while waiting for the restored provider adapter to start after `run.resume`. The test uses real Windows account-profile directory guards, and loaded full-shard execution can serialize those filesystem operations beyond the previous five-second polling budget.\n\nThis doubles the bounded polling window to ten seconds without weakening any routing, compaction, custody, or history assertions.\n\nRelated issue: [#3285](https://github.com/skytuhua-org/Gen-V1/issues/3285)\n\n## Verification\n\n- Checks run and results:\n  - `corepack pnpm exec vitest run tests/account-parity.test.ts --maxWorkers=1` — 11/11 passed\n  - `corepack pnpm typecheck` — passed\n  - `corepack pnpm lint` — passed\n  - `git diff --check` — passed\n- Checks skipped and why; remaining acceptance gates: full CI remains the remaining acceptance gate.\n- For documentation changes, links and formatting reviewed: not applicable.\n- Screenshots or recording for visible changes: not applicable.\n\n## Review notes\n\n- Relevant ownership, recovery or compatibility considerations: this is a test-only timing repair. The resumed adapter must still start and receive the exact recovered account, model, session path, and history-aware prompt; only the wait budget changed.\n\n- Anything you would like help reviewing: whether ten seconds is sufficient headroom for serialized Windows full-shard runs.\n\n- This PR has one focused scope agreed with the maintainer.\n\n- Shared examples and images are synthetic or redacted; no credentials, personal profiles or private traces are included.\n\n- Generated output is excluded, and applicable third-party notices are preserved.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "tests/account-parity.test.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -17,8 +17,8 @@ const providers:ConnectionProviderId[]=['openai','openai-codex','github-copilot'\n const models=providers.map(provider=>({id:`${provider}/acceptance-model`,provider,name:`Synthetic ${provider}`}));\n const routeRuntime=runtimeModule.createRuntime;\n const cleanups:(()=>Promise<void>)[]=[];\n-// Each named profile acquires real Windows directory guards before fake startup.\n-const waitFor=(assertion:()=>void)=>vi.waitFor(assertion,{timeout:5000,interval:25});\n+// Each named profile acquires real Windows directory guards before fake startup; loaded full-shard CI can serialize those acquisitions.\n+const waitFor=(assertion:()=>void)=>vi.waitFor(assertion,{timeout:10000,interval:25});\n afterEach(async()=>{try{for(const close of cleanups.splice(0).reverse())await close();}finally{vi.restoreAllMocks();}});\n \n function nativeAdapter(official:boolean,history:string[]){"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Windows checks",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145180119801",
+      "started_at": "2026-12-04T16:10:00Z",
+      "completed_at": null
+    },
+    {
+      "name": "Select tests reachable from the diff",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145180119751",
+      "started_at": "2026-12-04T16:09:59Z",
+      "completed_at": null
+    },
+    {
+      "name": "Linux tests",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145180119729",
+      "started_at": "2026-12-04T16:10:00Z",
+      "completed_at": null
+    },
+    {
+      "name": "Browser tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145180056426",
+      "started_at": "2026-12-04T16:09:52Z",
+      "completed_at": "2026-12-04T16:09:52Z"
+    },
+    {
+      "name": "Tests (shard 3/4)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145179980631",
+      "started_at": "2026-12-04T16:09:44Z",
+      "completed_at": "2026-12-04T16:09:44Z"
+    },
+    {
+      "name": "Tests (shard 2/4)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145179980593",
+      "started_at": "2026-12-04T16:09:44Z",
+      "completed_at": "2026-12-04T16:09:44Z"
+    },
+    {
+      "name": "Tests (shard 1/4)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145179980509",
+      "started_at": "2026-12-04T16:09:44Z",
+      "completed_at": "2026-12-04T16:09:44Z"
+    },
+    {
+      "name": "Find the merge-queue run that tested this commit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145179980411",
+      "started_at": "2026-12-04T16:09:44Z",
+      "completed_at": "2026-12-04T16:09:44Z"
+    },
+    {
+      "name": "Tests (shard 4/4)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145179980351",
+      "started_at": "2026-12-04T16:09:44Z",
+      "completed_at": "2026-12-04T16:09:44Z"
+    },
+    {
+      "name": "Refresh shared toolchain caches",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145179980271",
+      "started_at": "2026-12-04T16:09:44Z",
+      "completed_at": "2026-12-04T16:09:44Z"
+    },
+    {
+      "name": "Installed desktop memory retention and opt-in",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145179980150",
+      "started_at": "2026-12-04T16:09:44Z",
+      "completed_at": "2026-12-04T16:09:44Z"
+    },
+    {
+      "name": "Linux path guard cleanup",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145179977889",
+      "started_at": "2026-12-04T16:09:46Z",
+      "completed_at": "2026-12-04T16:09:57Z"
+    },
+    {
+      "name": "Agents grid UI evidence (Windows, pinned Edge)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824302/job/145179977659",
+      "started_at": "2026-12-04T16:09:46Z",
+      "completed_at": null
+    },
+    {
+      "name": "Detect Browser test paths",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145179977637",
+      "started_at": "2026-12-04T16:09:46Z",
+      "completed_at": "2026-12-04T16:09:51Z"
+    },
+    {
+      "name": "Analyze JavaScript/TypeScript",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824206/job/145179977600",
+      "started_at": "2026-12-04T16:09:46Z",
+      "completed_at": null
+    },
+    {
+      "name": "Classify plan-only changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15dd37149a5d3da3357dbcf31bc1361918a951b1",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47372824175/job/145179977228",
+      "started_at": "2026-12-04T16:09:46Z",
+      "completed_at": "2026-12-04T16:09:58Z"
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 2,
+  "deletions": 2
+}

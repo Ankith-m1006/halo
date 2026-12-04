@@ -1,0 +1,118 @@
+{
+  "url": "https://github.com/wnsdn-dev/LilacAnime-ios/pull/3",
+  "repo": "wnsdn-dev/LilacAnime-ios",
+  "author": "devin-ai-integration[bot]",
+  "language": "Kotlin",
+  "state": "merged",
+  "created_at": "2026-12-04T13:43:32Z",
+  "head_sha": "5edffe2a378724977c0587e7e8b8f0d89b797c5b",
+  "description": "## Summary\n\n세 가지 hot path 최적화:\n\n**1\\. HLSProxy — 범위 요청을 바이트 단위가 아닌 청크 단위로 읽기** (`HLSProxy.swift`)\n\n기존 `watchedFetch`는 `URLSession.AsyncBytes`로 응답을 1바이트씩 비동기 반복했다. 512KB 범위 하나당 약 50만 번의 async suspension이 발생해, 특히 seek 직후 6개 범위가 동시에 돌 때 세그먼트의 CPU 비용이 네트워크 시간에 필적했다. `URLSessionDataDelegate`(`ChunkedFetch`)로 버퍼 단위 수신하도록 교체하고 stall 감지(`Heard.touch`)와 취소(`withTaskCancellationHandler` → `task.cancel()`) 의미는 그대로 유지했다.\n\n주의점: delegate 콜백만 받는 태스크는 completion handler 없이 생성해야 하고, `pending` 맵의 키는 `ObjectIdentifier(task)`여야 한다 — `taskIdentifier`는 **세션 내에서만** unique라서 6개 세션 풀에서 동시 범위 요청끼리 충돌해 continuation이 유실되며 영구 hang이 발생했다(테스트로 재현·수정 확인).\n\n**2\\. 포스터 이미지 — 표시 크기로 한 번만 디코딩** (`UIComponents.swift`)\n\n`AsyncImage`는 카탈로그 카드마다 전체 해상도 비트맵을 유지하고 뷰가 재생성될 때마다 다시 페치·디코딩했다. 공유 `PosterImageStore`를 추가: NSCache(150개/96MB) + in-flight dedupe + ImageIO 썸네일 디코딩(`kCGImageSourceThumbnailMaxPixelSize`)으로 전체 크기 비트맵을 메모리에 올리지 않고 목표 크기로 디코딩. 128px 버킷으로 근접 크기 디코딩이 캐시 엔트리를 공유.\n\n**3\\. shared(Kotlin) — 자막 정규식 컴파일 호이스팅** (`SubtitleSync.kt`, `DesktopCaptions.kt`, `ported/SubtitleDocument.kt`)\n\n자막 한 줄/한 단어/한 큐마다 실행되던 `Regex(...)` 생성을 파일 상단 `private val` 상수로 이동. 동작 변경 없음(`restoreTags`의 ASS 패턴은 `[^}]`가 이미 줄바꿈을 포함해 DOTALL 불필요 — 주석 처리). 한 파일을 한 번만 검사하는 `parseByContent`의 1회성 정규식 5개는 그대로 둠.\n\n검증: `gradlew :shared:jvmTest` 통과. iOS 시뮬레이터 — `HLSDataTests` 8/8(신규 `testMediaSegmentReassemblesSplitRanges`: 로컬 NWListener 범위 서버로 1MB를 서빙해 head+split 범위의 바이트 정확한 재조립 확인, 0.129초), `PosterImageTests` 3/3(버킷 계산·다운스케일 디코딩·캐시 동일성·잘못된 URL), `PictureInPictureTests` 6/6 통과.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "iosApp/LilacAnime/HLSProxy.swift",
+      "status": "modified",
+      "additions": 61,
+      "deletions": 12,
+      "changes": 73
+    },
+    {
+      "filename": "iosApp/LilacAnime/UIComponents.swift",
+      "status": "modified",
+      "additions": 64,
+      "deletions": 5,
+      "changes": 69
+    },
+    {
+      "filename": "iosApp/LilacAnimeTests/HLSDataTests.swift",
+      "status": "modified",
+      "additions": 78,
+      "deletions": 0,
+      "changes": 78
+    },
+    {
+      "filename": "iosApp/LilacAnimeTests/PosterImageTests.swift",
+      "status": "added",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33
+    },
+    {
+      "filename": "shared/src/commonMain/kotlin/com/lilac/anime/shared/DesktopCaptions.kt",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 3,
+      "changes": 10
+    },
+    {
+      "filename": "shared/src/commonMain/kotlin/com/lilac/anime/shared/SubtitleSync.kt",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 4,
+      "changes": 16
+    },
+    {
+      "filename": "shared/src/commonMain/kotlin/com/lilac/anime/shared/ported/SubtitleDocument.kt",
+      "status": "modified",
+      "additions": 53,
+      "deletions": 30,
+      "changes": 83
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5edffe2a378724977c0587e7e8b8f0d89b797c5b",
+      "details_url": "https://github.com/wnsdn-dev/LilacAnime-ios/actions/runs/47347508148/job/145123610082",
+      "started_at": "2026-12-04T14:42:54Z",
+      "completed_at": "2026-12-04T14:42:54Z",
+      "id": 145123610082
+    },
+    {
+      "name": "shared",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5edffe2a378724977c0587e7e8b8f0d89b797c5b",
+      "details_url": "https://github.com/wnsdn-dev/LilacAnime-ios/actions/runs/47347508148/job/145091220426",
+      "started_at": "2026-12-04T13:49:39Z",
+      "completed_at": "2026-12-04T13:52:02Z",
+      "id": 145091220426
+    },
+    {
+      "name": "ios",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5edffe2a378724977c0587e7e8b8f0d89b797c5b",
+      "details_url": "https://github.com/wnsdn-dev/LilacAnime-ios/actions/runs/47347508148/job/145091220413",
+      "started_at": "2026-12-04T13:49:41Z",
+      "completed_at": "2026-12-04T14:42:54Z",
+      "id": 145091220413
+    },
+    {
+      "name": "prepare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5edffe2a378724977c0587e7e8b8f0d89b797c5b",
+      "details_url": "https://github.com/wnsdn-dev/LilacAnime-ios/actions/runs/47347508148/job/145091135857",
+      "started_at": "2026-12-04T13:49:30Z",
+      "completed_at": "2026-12-04T13:49:37Z",
+      "id": 145091135857
+    },
+    {
+      "name": "apk",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5edffe2a378724977c0587e7e8b8f0d89b797c5b",
+      "details_url": "https://github.com/wnsdn-dev/LilacAnime-ios/actions/runs/47347508326/job/145091117528",
+      "started_at": "2026-12-04T13:49:28Z",
+      "completed_at": "2026-12-04T13:57:44Z",
+      "id": 145091117528
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 308,
+  "deletions": 54
+}

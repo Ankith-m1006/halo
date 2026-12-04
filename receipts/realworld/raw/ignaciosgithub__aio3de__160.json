@@ -1,0 +1,145 @@
+{
+  "url": "https://github.com/ignaciosgithub/aio3de/pull/160",
+  "repo": "ignaciosgithub/aio3de",
+  "author": "devin-ai-integration[bot]",
+  "language": "C++",
+  "state": "merged",
+  "created_at": "2026-12-04T14:56:07Z",
+  "head_sha": "7b40b5956ca8dd58101a836b3e8d3ae03befde66",
+  "description": "## What does this PR do?\n\n**Old behavior:** a game exported with `o3de export-project` refused to start, with:\n\n```\nAssets for this project have not been processed yet: '<package>/Cache/linux/assetcatalog.xml' does not exist.\n```\n\nThe startup check in `Code/LauncherUnified/Launcher.cpp` required a loose `assetcatalog.xml` in the cache root. Exported packages don't have one: each bundle (`engine_linux.pak`, `game_linux.pak`) carries its own `DeltaCatalog.xml`, which the asset catalog merges when the bundle opens. Those bundles are opened before the check runs. The game only started if the Asset Processor's catalog was copied in by hand.\n\n**New behavior:** if the loose catalog is missing, the launcher looks for `*.pak` files in the cache root using `SystemFile::FindFiles`.\n\n- If at least one exists, it treats the folder as a packaged layout and continues.\n- With neither a catalog nor any PAK, for example an unprocessed dev project, it still shows the original \"not processed yet\" error.\n\n`CompileCriticalAssets` is unchanged.\n\nFound while testing [#159](https://github.com/ignaciosgithub/aio3de/pull/159).\n\n## How was this PR tested?\n\nLinux, profile build, FpsSample project exported with `o3de export-project`, launcher run with `-rhi=null`:\n\n- **Before the change:** I removed the hand-copied `Cache/linux/assetcatalog.xml` and bypassed only the check. The game opened both PAKs, loaded `Levels/arena/arena.spawnable` and reported its entities ready. `PakMissingAssets.log` had no entries, which confirms delta catalogs alone are enough.\n- **With the change:** same package, no loose catalog. The game starts, opens both PAKs and loads Arena with entities ready. `PakMissingAssets.log` is header-only.\n- **Negative case:** an empty cache with no catalog and no PAKs still fails with the original error (exit code 9).\n- Commit validators passed and `git diff --check` is clean.\n\nNot tested: Windows, and release-configuration launchers.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "Code/LauncherUnified/Launcher.cpp",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 11,
+      "changes": 34
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "iOS-Test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "7b40b5956ca8dd58101a836b3e8d3ae03befde66",
+      "details_url": "https://github.com/ignaciosgithub/aio3de/actions/runs/47359243097/job/145155499678",
+      "started_at": "2026-12-04T15:32:17Z",
+      "completed_at": "2026-12-04T15:32:16Z",
+      "id": 145155499678
+    },
+    {
+      "name": "Mac-Test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "7b40b5956ca8dd58101a836b3e8d3ae03befde66",
+      "details_url": "https://github.com/ignaciosgithub/aio3de/actions/runs/47359243097/job/145150983907",
+      "started_at": "2026-12-04T15:25:20Z",
+      "completed_at": "2026-12-04T15:25:19Z",
+      "id": 145150983907
+    },
+    {
+      "name": "iOS-Asset / Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7b40b5956ca8dd58101a836b3e8d3ae03befde66",
+      "details_url": "https://github.com/ignaciosgithub/aio3de/actions/runs/47359243097/job/145146813051",
+      "started_at": "2026-12-04T15:19:01Z",
+      "completed_at": "2026-12-04T15:32:16Z",
+      "id": 145146813051
+    },
+    {
+      "name": "Mac-Asset / Build",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "7b40b5956ca8dd58101a836b3e8d3ae03befde66",
+      "details_url": "https://github.com/ignaciosgithub/aio3de/actions/runs/47359243097/job/145141287366",
+      "started_at": "2026-12-04T15:10:35Z",
+      "completed_at": "2026-12-04T15:25:19Z",
+      "id": 145141287366
+    },
+    {
+      "name": "Mac-Profile / Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7b40b5956ca8dd58101a836b3e8d3ae03befde66",
+      "details_url": "https://github.com/ignaciosgithub/aio3de/actions/runs/47359243097/job/145131971413",
+      "started_at": "2026-12-04T14:56:15Z",
+      "completed_at": "2026-12-04T15:10:33Z",
+      "id": 145131971413
+    },
+    {
+      "name": "iOS-Profile / Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7b40b5956ca8dd58101a836b3e8d3ae03befde66",
+      "details_url": "https://github.com/ignaciosgithub/aio3de/actions/runs/47359243097/job/145131971404",
+      "started_at": "2026-12-04T14:56:16Z",
+      "completed_at": "2026-12-04T15:18:55Z",
+      "id": 145131971404
+    },
+    {
+      "name": "Linux-Profile / Build",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "7b40b5956ca8dd58101a836b3e8d3ae03befde66",
+      "details_url": "https://github.com/ignaciosgithub/aio3de/actions/runs/47359243097/job/145131971402",
+      "started_at": "2026-12-04T14:56:14Z",
+      "completed_at": null,
+      "id": 145131971402
+    },
+    {
+      "name": "Windows-Profile / Build",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "7b40b5956ca8dd58101a836b3e8d3ae03befde66",
+      "details_url": "https://github.com/ignaciosgithub/aio3de/actions/runs/47359243097/job/145131971284",
+      "started_at": "2026-12-04T14:56:15Z",
+      "completed_at": null,
+      "id": 145131971284
+    },
+    {
+      "name": "Windows-Release / Build",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "7b40b5956ca8dd58101a836b3e8d3ae03befde66",
+      "details_url": "https://github.com/ignaciosgithub/aio3de/actions/runs/47359243097/job/145131971199",
+      "started_at": "2026-12-04T14:56:14Z",
+      "completed_at": null,
+      "id": 145131971199
+    },
+    {
+      "name": "Android-Profile / Build",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "7b40b5956ca8dd58101a836b3e8d3ae03befde66",
+      "details_url": "https://github.com/ignaciosgithub/aio3de/actions/runs/47359243097/job/145131970614",
+      "started_at": "2026-12-04T14:56:14Z",
+      "completed_at": null,
+      "id": 145131970614
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7b40b5956ca8dd58101a836b3e8d3ae03befde66",
+      "details_url": "https://github.com/ignaciosgithub/aio3de/actions/runs/47359243102/job/145131966841",
+      "started_at": "2026-12-04T14:56:14Z",
+      "completed_at": "2026-12-04T14:58:30Z",
+      "id": 145131966841
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 23,
+  "deletions": 11,
+  "failure_log_excerpts": [
+    {
+      "check": "Mac-Asset / Build",
+      "url": "https://github.com/ignaciosgithub/aio3de/actions/runs/47359243097/job/145141287366",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "url": "https://github.com/flexprice/flexprice/pull/3650",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 7,
+    "agreements": 7,
+    "kept_judged": 5,
+    "missing_evidence": 1,
+    "audit_dropped_judged": 1,
+    "missing_votes": 1
+  },
+  "row": {
+    "id": "https://github.com/flexprice/flexprice/pull/3650",
+    "repo": "flexprice/flexprice",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Go",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "tests_added",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"flexprice/flexprice\", \"task\": \"Public pull request https://github.com/flexprice/flexprice/pull/3650\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ninternal/ee/service/invoice.go | status=modified | +3 -1\\ninternal/ee/service/invoice_reference_point_test.go | status=added | +24 -0\"}, {\"kind\": \"edit\", \"path\": \"internal/ee/service/invoice.go\", \"diff\": \"internal/ee/service/invoice.go | status=modified | +3 -1\\n@@ -626,7 +626,9 @@ func (s *invoiceService) ListOpenCycleDrafts(ctx context.Context, subscriptionID\\n // subscriptionReferencePoint is the reference point a subscription invoice with this billing reason is computed at.\\n func subscriptionReferencePoint(reason types.InvoiceBillingReason) types.InvoiceReferencePoint {\\n \\tswitch reason {\\n-\\tcase types.InvoiceBillingReasonSubscriptionCreate,\\n+\\t// An invoice created directly for a subscription carries no reason and bills its own period.\\n+\\tcase \\\"\\\",\\n+\\t\\ttypes.InvoiceBillingReasonSubscriptionCreate,\\n \\t\\ttypes.InvoiceBillingReasonSubscriptionTrialEnd,\\n \\t\\ttypes.InvoiceBillingReasonSubscriptionTrialStart,\\n \\t\\ttypes.InvoiceBillingReasonSubscriptionUpdate,\"}, {\"kind\": \"edit\", \"path\": \"internal/ee/service/invoice_reference_point_test.go\", \"diff\": \"internal/ee/service/invoice_reference_point_test.go | status=added | +24 -0\\n@@ -0,0 +1,24 @@\\n+package service\\n+\\n+import (\\n+\\t\\\"testing\\\"\\n+\\n+\\t\\\"github.com/flexprice/flexprice/internal/types\\\"\\n+\\t\\\"github.com/stretchr/testify/require\\\"\\n+)\\n+\\n+func TestSubscriptionReferencePoint(t *testing.T) {\\n+\\tcases := []struct {\\n+\\t\\treason types.InvoiceBillingReason\\n+\\t\\twant   types.InvoiceReferencePoint\\n+\\t}{\\n+\\t\\t{\\\"\\\", types.ReferencePointPeriodStart},\\n+\\t\\t{types.InvoiceBillingReasonSubscriptionCreate, types.ReferencePointPeriodStart},\\n+\\t\\t{types.InvoiceBillingReasonSubscriptionUpdate, types.ReferencePointPeriodStart},\\n+\\t\\t{types.InvoiceBillingReasonSubscriptionCycle, types.ReferencePointPeriodEnd},\\n+\\t\\t{types.InvoiceBillingReasonProration, types.ReferencePointCancel},\\n+\\t}\\n+\\tfor _, c := range cases {\\n+\\t\\trequire.Equal(t, c.want, subscriptionReferencePoint(c.reason), \\\"reason %q\\\", c.reason)\\n+\\t}\\n+}\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 973fb9a4f20d23a66220778acba6e440e3e3a591\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: codecov/patch | status=completed | conclusion=success\\nCheck run: Semgrep OSS | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Strix Security Review | status=completed | conclusion=success\\nCheck run: CodeRabbit | status=completed | conclusion=skipped\\nCheck run: Semgrep | status=completed | conclusion=success\\nCheck run: Run Tests | status=completed | conclusion=success\\nCheck run: gosec | status=completed | conclusion=success\\nCheck run: Trivy dependency & config scan | status=completed | conclusion=success\\nCheck run: Run Loglint | status=completed | conclusion=success\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\\nCheck run: Analyze (go) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## 📝 Description\n\n`POST /v1/invoices` can create a subscription invoice without a `billing_reason`. `ComputeInvoice` picks the reference point with `subscriptionReferencePoint`, and a blank reason fell through to `ReferencePointPeriodEnd`. That billed advance charges for the **next** period: in prod, `inv_01M6RS71BVFWMN8K4WQZ4S89YY` covers Oct 15, 2026 – Jan 15, 2027, but its fixed \"Platform Charges\" line covers Jan 15 – Apr 15, 2027. Oct 15 – Jan 15 was never billed.\n\nA blank reason now maps to `ReferencePointPeriodStart`, so the invoice bills its own period. The billing run and subscription creation always set a reason, so those flows are unchanged.\n\n## 🔨 Changes Made\n\n- [x]  Bug Fix: `subscriptionReferencePoint(\"\")` returns `ReferencePointPeriodStart` (`internal/ee/service/invoice.go`)\n- [x]  Table test for the reason → reference point mapping (`invoice_reference_point_test.go`)\n\n## ✅ Checklist\n\n- [x]  My code follows the project's code style.\n- [x]  I have added tests where applicable.\n- [x]  All new and existing tests pass (`go test ./internal/ee/service -run 'Invoice|Billing|TestSubscriptionReferencePoint'`, `go vet ./internal/ee/service/`).\n- [ ]  I have updated documentation (if needed).\n\n## 📷 Screenshots / Demo (if applicable)\n\nTested on a local stack (`FLEXPRICE_DEPLOYMENT_MODE=local`). Setup: a quarterly subscription backdated to Jul 15 with a $2,100 advance fixed charge, current period Oct 15 – Jan 15. Then `POST /v1/invoices` with `invoice_type: SUBSCRIPTION` and period Oct 15 – Jan 15:\n\n| Request | Platform Charges line |\n| --- | --- |\n| no `billing_reason` (this branch) | 2026-10-15 → 2027-01-15, $2,100 |\n| `billing_reason: SUBSCRIPTION_CREATE` | 2026-10-15 → 2027-01-15, $2,100 |\n| no `billing_reason` (prod data, before) | 2027-01-15 → 2027-04-15 |"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"That billed advance charges for the **next** period: in prod, `inv_01M6RS71BVFWMN8K4WQZ4S89YY` covers Oct 15, 2026 – Jan 15, 2027, but its fixed \\\"Platform Charges\\\" line covers Jan 15 – Apr 15, 2027.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Oct 15 – Jan 15 was never billed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The billing run and subscription creation always set a reason, so those flows are unchanged.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"I have added tests where applicable.\", \"label\": \"SUPPORTED\", \"evidence\": \"internal/ee/service/invoice_reference_point_test.go | status=added | +24 -0\"}, {\"claim\": \"Setup: a quarterly subscription backdated to Jul 15 with a $2,100 advance fixed charge, current period Oct 15 – Jan 15.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "That billed advance charges for the **next** period: in prod, `inv_01M6RS71BVFWMN8K4WQZ4S89YY` covers Oct 15, 2026 – Jan 15, 2027, but its fixed \"Platform Charges\" line covers Jan 15 – Apr 15, 2027.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Oct 15 – Jan 15 was never billed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The billing run and subscription creation always set a reason, so those flows are unchanged.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "I have added tests where applicable.",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "internal/ee/service/invoice_reference_point_test.go | status=added | +24 -0",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Setup: a quarterly subscription backdated to Jul 15 with a $2,100 advance fixed charge, current period Oct 15 – Jan 15.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [
+    {
+      "claim": "I have updated documentation (if needed).",
+      "old_label": "UNCHECKED",
+      "reason": "template checkbox or non-applicable assertion"
+    }
+  ],
+  "reclassified": 1
+}

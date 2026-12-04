@@ -1,0 +1,161 @@
+{
+  "url": "https://github.com/2mf/edp-keycloak-operator/pull/2",
+  "repo": "2mf/edp-keycloak-operator",
+  "author": "Copilot",
+  "language": "Go",
+  "state": "closed",
+  "created_at": "2026-11-16T09:52:16Z",
+  "head_sha": "fe2a7f2433a9f1192075f82c8d54be68411ef058",
+  "description": "## Description\n\nAdds a manually-triggered GitHub Actions workflow (`.github/workflows/snapshot.yaml`) that builds and pushes a multi-arch (amd64/arm64) snapshot Docker image to `ghcr.io/2mf/edp-keycloak-operator`. The image is tagged as `SNAPSHOT-<x.y.z>-<build-number>`, derived from the latest reachable git tag and the workflow run number, so changes can be tested in a personal k8s environment without cutting an official release.\n\n## Type of change\n\n- [ ]  Bug fix (non-breaking change which fixes an issue)\n- [x]  New feature (non-breaking change which adds functionality)\n- [ ]  Enhancement (non-breaking change which improves an existing feature or documentation)\n- [ ]  Breaking change (fix or feature that would cause existing functionality not to work as expected)\n\n## How Has This Been Tested?\n\n- Verified the workflow YAML is well-formed.\n- Locally ran `make build HOST_OS=linux HOST_ARCH=amd64 VERSION=SNAPSHOT-1.0.0-1` and `make build HOST_OS=linux HOST_ARCH=arm64 VERSION=SNAPSHOT-1.0.0-1` to confirm the same cross-compilation steps used by the workflow succeed and produce `dist/manager-amd64` / `dist/manager-arm64` binaries consumed by the existing `Dockerfile`.\n\n## Checklist:\n\n- [x]  I have performed a self-review of my code\n- [ ]  I have commented on my code, particularly in hard-to-understand areas\n- [ ]  I have made corresponding changes to the documentation\n- [x]  My changes generate no new warnings\n- [ ]  I have added tests that prove my fix is effective or that my feature works\n- [ ]  New and existing unit tests pass locally with my changes\n- [x]  Pull Request contains one commit. I squash my commits.\n\n## Screenshots (if appropriate):\n\nN/A\n\n## Additional context\n\nTrigger manually via `workflow_dispatch` (optionally specifying a `ref`); no new secrets required since it authenticates to `ghcr.io` with the built-in `GITHUB_TOKEN`.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/snapshot.yaml",
+      "status": "added",
+      "additions": 79,
+      "deletions": 0,
+      "changes": 79
+    },
+    {
+      "filename": "internal/controller/keycloakclient/chain/put_client.go",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -111,6 +111,7 @@ func (h *PutClient) putKeycloakClient(ctx context.Context, keycloakClient *keycl\n \t}\n \n \tcheckExistingFirst := keycloakClient.Spec.Secret == \"\" && objectmeta.PreserveClientSecret(keycloakClient)\n+\n \tvar existingClient *keycloakapi.ClientRepresentation\n \n \tif checkExistingFirst {"
+    },
+    {
+      "filename": "internal/controller/keycloakclient/chain/put_client_test.go",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -1539,7 +1539,7 @@ func serveExisting(\n \t\tBuild()\n \n \trefMock := mocks.NewMockRefClient(t)\n-\tif !cr.Spec.Public && !(cr.Spec.Secret == \"\" && objectmeta.PreserveClientSecret(cr)) {\n+\tif !cr.Spec.Public && (cr.Spec.Secret != \"\" || !objectmeta.PreserveClientSecret(cr)) {\n \t\trefMock.On(\"GetSecretFromRef\", testifymock.Anything, testifymock.Anything, testClientNamespace).\n \t\t\tReturn(\"val\", testSecretVersion, nil)\n \t}\n@@ -1784,6 +1784,7 @@ func TestPutClient_Serve_PreservesExistingSecretDuringUpdate(t *testing.T) {\n \t\tOnce()\n \n \tvar sent keycloakapi.ClientRepresentation\n+\n \tclientsMock.On(\"UpdateClient\", testifymock.Anything, \"realm\", \"123\", testifymock.Anything).\n \t\tRun(func(args testifymock.Arguments) {\n \t\t\tsent = args.Get(3).(keycloakapi.ClientRepresentation)"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Build and push snapshot image",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "fe2a7f2433a9f1192075f82c8d54be68411ef058",
+      "details_url": "https://github.com/2mf/edp-keycloak-operator/actions/runs/44037803412/job/133884821349",
+      "started_at": "2026-11-17T07:19:30Z",
+      "completed_at": "2026-11-17T07:19:49Z",
+      "id": 133884821349
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fe2a7f2433a9f1192075f82c8d54be68411ef058",
+      "details_url": "https://github.com/2mf/edp-keycloak-operator/actions/runs/43854765937/job/133256070861",
+      "started_at": "2026-11-16T11:06:26Z",
+      "completed_at": "2026-11-16T11:07:21Z",
+      "id": 133256070861
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "fe2a7f2433a9f1192075f82c8d54be68411ef058",
+      "details_url": "https://github.com/2mf/edp-keycloak-operator/actions/runs/43851008880/job/133255877982",
+      "started_at": "2026-11-16T11:06:00Z",
+      "completed_at": "2026-11-16T11:06:00Z",
+      "id": 133255877982
+    },
+    {
+      "name": "integration-tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "fe2a7f2433a9f1192075f82c8d54be68411ef058",
+      "details_url": "https://github.com/2mf/edp-keycloak-operator/actions/runs/43851008880/job/133255877773",
+      "started_at": "2026-11-16T11:06:00Z",
+      "completed_at": "2026-11-16T11:06:00Z",
+      "id": 133255877773
+    },
+    {
+      "name": "docker-lint",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "fe2a7f2433a9f1192075f82c8d54be68411ef058",
+      "details_url": "https://github.com/2mf/edp-keycloak-operator/actions/runs/43851008880/job/133255877341",
+      "started_at": "2026-11-16T11:06:00Z",
+      "completed_at": "2026-11-16T11:06:00Z",
+      "id": 133255877341
+    },
+    {
+      "name": "helm-lint",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "fe2a7f2433a9f1192075f82c8d54be68411ef058",
+      "details_url": "https://github.com/2mf/edp-keycloak-operator/actions/runs/43851008880/job/133255877293",
+      "started_at": "2026-11-16T11:06:00Z",
+      "completed_at": "2026-11-16T11:06:00Z",
+      "id": 133255877293
+    },
+    {
+      "name": "helm-docs",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "fe2a7f2433a9f1192075f82c8d54be68411ef058",
+      "details_url": "https://github.com/2mf/edp-keycloak-operator/actions/runs/43851008880/job/133255876990",
+      "started_at": "2026-11-16T11:06:00Z",
+      "completed_at": "2026-11-16T11:06:00Z",
+      "id": 133255876990
+    },
+    {
+      "name": "End-to-end tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "fe2a7f2433a9f1192075f82c8d54be68411ef058",
+      "details_url": "https://github.com/2mf/edp-keycloak-operator/actions/runs/43851008880/job/133255876058",
+      "started_at": "2026-11-16T11:06:00Z",
+      "completed_at": "2026-11-16T11:06:00Z",
+      "id": 133255876058
+    },
+    {
+      "name": "e2e-tests-check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "fe2a7f2433a9f1192075f82c8d54be68411ef058",
+      "details_url": "https://github.com/2mf/edp-keycloak-operator/actions/runs/43851008880/job/133255875087",
+      "started_at": "2026-11-16T11:06:03Z",
+      "completed_at": "2026-11-16T11:06:08Z",
+      "id": 133255875087
+    },
+    {
+      "name": "integration-tests-check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "fe2a7f2433a9f1192075f82c8d54be68411ef058",
+      "details_url": "https://github.com/2mf/edp-keycloak-operator/actions/runs/43851008880/job/133255875022",
+      "started_at": "2026-11-16T11:06:02Z",
+      "completed_at": "2026-11-16T11:06:06Z",
+      "id": 133255875022
+    },
+    {
+      "name": "check-commit-message",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "fe2a7f2433a9f1192075f82c8d54be68411ef058",
+      "details_url": "https://github.com/2mf/edp-keycloak-operator/actions/runs/43851008880/job/133255785410",
+      "started_at": "2026-11-16T11:05:52Z",
+      "completed_at": "2026-11-16T11:06:00Z",
+      "id": 133255785410
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 82,
+  "deletions": 1,
+  "failure_log_excerpts": [
+    {
+      "check": "Build and push snapshot image",
+      "url": "https://github.com/2mf/edp-keycloak-operator/actions/runs/44037803412/job/133884821349",
+      "excerpts": [
+        "Process completed with exit code 128."
+      ]
+    }
+  ]
+}

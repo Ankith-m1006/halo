@@ -1,0 +1,72 @@
+{
+  "url": "https://github.com/XERCompany/XER/pull/18",
+  "repo": "XERCompany/XER",
+  "author": "devin-ai-integration[bot]",
+  "language": "C++",
+  "state": "open",
+  "created_at": "2026-12-04T14:11:23Z",
+  "head_sha": "d701693a313267e97fae2ed8648c6f73d369a7ac",
+  "description": "Contributor\n\n## Summary\n\n`./xer_sync_dev install <name>` in an empty standalone folder silently failed to register anything: the seeded empty manifest (`dependencies-from-github: []`) was rejected by `LoadManifest` (\"no dependencies declared\") inside `CmdAddImpl`, so the append never happened.\n\nAdds an `allow_empty` param to `LoadManifest`; only the add path opts in — every consumer that validates a populated manifest keeps the strict behavior.\n\n## Verification\n\nEnd-to-end in a fresh `TestInstall/`: `install v8` seeds the manifest, registers + clones + builds abseil-cpp and zlib, then drives depot\\_tools → gn gen → ninja v8\\_monolith for v8.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "tools/xer_sync_dev/commands.cc",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1041,7 +1041,7 @@ int CmdAddImpl(const std::string& manifest_arg, const Options& o,\n \n     Manifest m;\n     std::string err;\n-    if (!LoadManifest(manifest_path, &m, &err)) {\n+    if (!LoadManifest(manifest_path, &m, &err, /*allow_empty=*/true)) {\n         std::fprintf(stderr, \"error: %s\\n\", err.c_str());\n         return 2;\n     }"
+    },
+    {
+      "filename": "tools/xer_sync_dev/manifest.cc",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -18,7 +18,7 @@\n namespace xer_sync_dev {\n \n bool LoadManifest(const std::filesystem::path& path, Manifest* out,\n-                  std::string* error) {\n+                  std::string* error, bool allow_empty) {\n     auto fail = [error](const std::string& msg) {\n         if (error) *error = msg;\n         return false;\n@@ -107,7 +107,7 @@ bool LoadManifest(const std::filesystem::path& path, Manifest* out,\n             m.deps.push_back(std::move(dep));\n         }\n     }\n-    if (m.deps.empty()) {\n+    if (m.deps.empty() && !allow_empty) {\n         return fail(\"LoadManifest: no dependencies declared in \" +\n                     path.string());\n     }"
+    },
+    {
+      "filename": "tools/xer_sync_dev/manifest.h",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -104,7 +104,7 @@ struct Manifest {\n // Reads + parses `path`. `output_dir` resolves relative to the\n // manifest's own directory so the tool works from any CWD.\n bool LoadManifest(const std::filesystem::path& path, Manifest* out,\n-                  std::string* error);\n+                  std::string* error, bool allow_empty = false);\n \n // Convenience: all deps filtered by kind.\n std::vector<const Dependency*> DepsOfKind(const Manifest& m, DepKind k);"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "windows-x64 (MSYS2 clang64)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d701693a313267e97fae2ed8648c6f73d369a7ac",
+      "details_url": "https://github.com/XERCompany/XER/actions/runs/47351305266/job/145104160133",
+      "started_at": "2026-12-04T14:11:32Z",
+      "completed_at": "2026-12-04T14:19:19Z",
+      "id": 145104160133
+    },
+    {
+      "name": "linux-x64 (xer_sync_dev deps)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d701693a313267e97fae2ed8648c6f73d369a7ac",
+      "details_url": "https://github.com/XERCompany/XER/actions/runs/47351305266/job/145104159575",
+      "started_at": "2026-12-04T14:11:32Z",
+      "completed_at": "2026-12-04T14:21:15Z",
+      "id": 145104159575
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 4,
+  "deletions": 4,
+  "failure_log_excerpts": [
+    {
+      "check": "windows-x64 (MSYS2 clang64)",
+      "url": "https://github.com/XERCompany/XER/actions/runs/47351305266/job/145104160133",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

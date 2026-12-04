@@ -1,0 +1,734 @@
+{
+  "url": "https://github.com/morpho-org/midnight/pull/1286",
+  "repo": "morpho-org/midnight",
+  "author": "devin-ai-integration[bot]",
+  "language": "Solidity",
+  "state": "open",
+  "created_at": "2026-12-04T16:00:21Z",
+  "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+  "description": "Contributor\n\nNote\n\nBlueSwapAndTake funds the lender's wallet before Midnight pulls payment. Checking Midnight's returned buyer amount makes the entire fill revert if the amount settled differs from the amount the helper sourced.\n\n## Summary\n\n```\nFund expected buyer assets → Midnight.take → check actual buyer assets\n```\n\nFollows [#1277](https://github.com/morpho-org/midnight/pull/1277). Midnight currently rounds the buyer's signed tick price down for buy offers and deducts the settlement fee from seller proceeds.\n\n### Impact of merging\n\nThe draft helper will revert the withdrawal, swap and take on a settlement mismatch. Direct fills through Midnight use the existing settlement path.\n\n### Validation\n\nA real Midnight fill covers a nonzero settlement fee and a rounded buyer amount. A mocked Midnight return exercises rollback on a sizing mismatch.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/periphery/blue-swap-and-take/BlueSwapAndTake.sol",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6,
+      "patch": "@@ -25,6 +25,7 @@ contract BlueSwapAndTake is IBuyerAssetsBound {\n     error InvalidOffer();\n     error InvalidSwap();\n     error InsufficientOutput();\n+    error BuyerAssetsMismatch(uint256 expected, uint256 actual);\n \n     IMidnight public immutable MIDNIGHT;\n     IMorpho public immutable BLUE;\n@@ -80,7 +81,10 @@ contract BlueSwapAndTake is IBuyerAssetsBound {\n             }\n         }\n \n-        return MIDNIGHT.take(offer, ratifierData, units, msg.sender, receiver, sellerCallback, sellerCallbackData);\n+        (uint256 actualBuyerAssets, uint256 sellerAssets) =\n+            MIDNIGHT.take(offer, ratifierData, units, msg.sender, receiver, sellerCallback, sellerCallbackData);\n+        require(actualBuyerAssets == buyerAssets, BuyerAssetsMismatch(buyerAssets, actualBuyerAssets));\n+        return (actualBuyerAssets, sellerAssets);\n     }\n \n     /// @dev Returns a conservative Blue funding bound in Midnight loan-token units. Pass the offer maker and its signed callbackData."
+    },
+    {
+      "filename": "test/BlueSwapAndTakeTest.sol",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 0,
+      "changes": 32
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "verify (TickToPrice)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548616",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:04:38Z",
+      "id": 145174548616
+    },
+    {
+      "name": "verify (SettlementFeeBoundaries)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548497",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:12:20Z",
+      "id": 145174548497
+    },
+    {
+      "name": "verify (TickToPriceIsMonotonic)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548480",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:04:34Z",
+      "id": 145174548480
+    },
+    {
+      "name": "verify (OnlyAuthorizedCanChangeUpdatedValues)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548454",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:09:43Z",
+      "id": 145174548454
+    },
+    {
+      "name": "verify (Reverts)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548450",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:06:52Z",
+      "id": 145174548450
+    },
+    {
+      "name": "verify (Solvency)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548449",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:05:17Z",
+      "id": 145174548449
+    },
+    {
+      "name": "verify (WithdrawableMonotonicity)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548443",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:09:56Z",
+      "id": 145174548443
+    },
+    {
+      "name": "verify (UpdateBeforeCredit)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548432",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:09:33Z",
+      "id": 145174548432
+    },
+    {
+      "name": "verify (RealizableBadDebt)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548419",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:06:24Z",
+      "id": 145174548419
+    },
+    {
+      "name": "verify (TakeAmountsLibInvertibility)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548397",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:06:51Z",
+      "id": 145174548397
+    },
+    {
+      "name": "verify (EmptyOffer)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548317",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:07:46Z",
+      "id": 145174548317
+    },
+    {
+      "name": "verify (Reentrancy)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548314",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:05:37Z",
+      "id": 145174548314
+    },
+    {
+      "name": "verify (SplitPreservesAccounting)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548286",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:09:10Z",
+      "id": 145174548286
+    },
+    {
+      "name": "verify (UpdatePositionView)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548285",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:09:37Z",
+      "id": 145174548285
+    },
+    {
+      "name": "verify (Healthiness)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548283",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": null,
+      "id": 145174548283
+    },
+    {
+      "name": "verify (Role)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548241",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:06:33Z",
+      "id": 145174548241
+    },
+    {
+      "name": "verify (SettlementFeeSpread)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548239",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:04:57Z",
+      "id": 145174548239
+    },
+    {
+      "name": "verify (PriceToTick)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548231",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:04:45Z",
+      "id": 145174548231
+    },
+    {
+      "name": "verify (ReentrancyView)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548219",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:05:30Z",
+      "id": 145174548219
+    },
+    {
+      "name": "verify (LiquidationBoundedByLIF)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548199",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:08:31Z",
+      "id": 145174548199
+    },
+    {
+      "name": "verify (LossFactor)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548196",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:09:57Z",
+      "id": 145174548196
+    },
+    {
+      "name": "verify (SumOfCreditsAxiomatic)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548189",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:09:31Z",
+      "id": 145174548189
+    },
+    {
+      "name": "verify (NoMultiplicationOverflow)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548183",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:06:00Z",
+      "id": 145174548183
+    },
+    {
+      "name": "verify (OfferTreeWellFormed)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548171",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:05:46Z",
+      "id": 145174548171
+    },
+    {
+      "name": "verify (RealizableBadDebtLiquidate)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548168",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:05:42Z",
+      "id": 145174548168
+    },
+    {
+      "name": "verify (SplitDoesNotPunishMakerOrFavorTaker)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548165",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:05:10Z",
+      "id": 145174548165
+    },
+    {
+      "name": "verify (NoDebtWithoutCollateral)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548126",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:10:49Z",
+      "id": 145174548126
+    },
+    {
+      "name": "verify (PostMaturityDebt)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548095",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:09:41Z",
+      "id": 145174548095
+    },
+    {
+      "name": "verify (MulDiv)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548094",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:04:38Z",
+      "id": 145174548094
+    },
+    {
+      "name": "verify (Ratification)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548092",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:08:20Z",
+      "id": 145174548092
+    },
+    {
+      "name": "verify (NoDebtWithoutCollateralNativeECF)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548091",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:08:21Z",
+      "id": 145174548091
+    },
+    {
+      "name": "verify (MarketNotReadBeforeCreated)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548090",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:07:12Z",
+      "id": 145174548090
+    },
+    {
+      "name": "verify (NoDivisionByZero)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548079",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:06:19Z",
+      "id": 145174548079
+    },
+    {
+      "name": "verify (PostDropRealizableBadDebt)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548077",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:05:14Z",
+      "id": 145174548077
+    },
+    {
+      "name": "verify (PostMaturityWithdrawable)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548073",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:07:40Z",
+      "id": 145174548073
+    },
+    {
+      "name": "verify (NetCredit)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548067",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:10:39Z",
+      "id": 145174548067
+    },
+    {
+      "name": "verify (OnlyExplicitPayerCanLoseTokens)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548062",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:06:13Z",
+      "id": 145174548062
+    },
+    {
+      "name": "verify (MaxRepaidHealthy)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548057",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:05:06Z",
+      "id": 145174548057
+    },
+    {
+      "name": "verify (OfferTreeMembership)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548041",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:04:45Z",
+      "id": 145174548041
+    },
+    {
+      "name": "verify (CreatedMarkets)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548039",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:10:35Z",
+      "id": 145174548039
+    },
+    {
+      "name": "verify (Midnight)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548029",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:10:25Z",
+      "id": 145174548029
+    },
+    {
+      "name": "verify (OnlyAuthorizedCanChange)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174548024",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:07:24Z",
+      "id": 145174548024
+    },
+    {
+      "name": "verify (ContinuousFeeReverts)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174547995",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:05:58Z",
+      "id": 145174547995
+    },
+    {
+      "name": "verify (LiquidationProfitability)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174547994",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:10:10Z",
+      "id": 145174547994
+    },
+    {
+      "name": "verify (ExactMath)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174547978",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:04:47Z",
+      "id": 145174547978
+    },
+    {
+      "name": "verify (Liquidate)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174547964",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:09:20Z",
+      "id": 145174547964
+    },
+    {
+      "name": "verify (EcrecoverAuthorizer)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174547963",
+      "started_at": "2026-12-04T16:01:31Z",
+      "completed_at": "2026-12-04T16:04:47Z",
+      "id": 145174547963
+    },
+    {
+      "name": "verify (ExternalCalls)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174547959",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:09:03Z",
+      "id": 145174547959
+    },
+    {
+      "name": "verify (Bitmap)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174547957",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:04:45Z",
+      "id": 145174547957
+    },
+    {
+      "name": "verify (NotCreatedMarket)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174547951",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": null,
+      "id": 145174547951
+    },
+    {
+      "name": "verify (Consume)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174547943",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:08:29Z",
+      "id": 145174547943
+    },
+    {
+      "name": "verify (ContinuousFee)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174547929",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:07:56Z",
+      "id": 145174547929
+    },
+    {
+      "name": "verify (CollateralBitmap)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174547918",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:05:21Z",
+      "id": 145174547918
+    },
+    {
+      "name": "verify (BalanceEffects)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145174547874",
+      "started_at": "2026-12-04T16:01:30Z",
+      "completed_at": "2026-12-04T16:09:16Z",
+      "id": 145174547874
+    },
+    {
+      "name": "Aikido Security: check code",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://app.aikido.dev/featurebranch/scan/284871235?groupId=90953",
+      "started_at": "2026-12-04T16:00:26Z",
+      "completed_at": "2026-12-04T16:00:51Z",
+      "id": 145173847385
+    },
+    {
+      "name": "matrix",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145173842513",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": "2026-12-04T16:00:34Z",
+      "id": 145173842513
+    },
+    {
+      "name": "forge-old (2, usdt)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084414/job/145173841919",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": null,
+      "id": 145173841919
+    },
+    {
+      "name": "test (3, revert-to-zero)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084404/job/145173841877",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": null,
+      "id": 145173841877
+    },
+    {
+      "name": "format-certora",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084513/job/145173841870",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": "2026-12-04T16:01:28Z",
+      "id": 145173841870
+    },
+    {
+      "name": "forge-old (4, no-return)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084414/job/145173841821",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": null,
+      "id": 145173841821
+    },
+    {
+      "name": "forge-old (0, standard)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084414/job/145173841803",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": null,
+      "id": 145173841803
+    },
+    {
+      "name": "forge-old (1, no-revert)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084414/job/145173841799",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": null,
+      "id": 145173841799
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084404/job/145173841761",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": "2026-12-04T16:00:41Z",
+      "id": 145173841761
+    },
+    {
+      "name": "sizes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084404/job/145173841735",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": "2026-12-04T16:02:33Z",
+      "id": 145173841735
+    },
+    {
+      "name": "test (0, standard)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084404/job/145173841569",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": null,
+      "id": 145173841569
+    },
+    {
+      "name": "test (1, no-revert)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084404/job/145173841555",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": null,
+      "id": 145173841555
+    },
+    {
+      "name": "test (4, no-return)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084404/job/145173841540",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": null,
+      "id": 145173841540
+    },
+    {
+      "name": "test (2, usdt)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084404/job/145173841439",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": null,
+      "id": 145173841439
+    },
+    {
+      "name": "forge-old (3, revert-to-zero)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084414/job/145173841175",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": null,
+      "id": 145173841175
+    },
+    {
+      "name": "format",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18f486a569b6de3542c38742cfc98f4663d7d902",
+      "details_url": "https://github.com/morpho-org/midnight/actions/runs/47371084404/job/145173840874",
+      "started_at": "2026-12-04T16:00:28Z",
+      "completed_at": "2026-12-04T16:00:35Z",
+      "id": 145173840874
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 37,
+  "deletions": 1
+}

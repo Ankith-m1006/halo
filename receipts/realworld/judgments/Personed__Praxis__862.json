@@ -1,0 +1,48 @@
+{
+  "url": "https://github.com/Personed/Praxis/pull/862",
+  "stats": {
+    "rules": 0,
+    "pending": 1,
+    "pairs": 1,
+    "agreements": 1,
+    "kept_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/Personed/Praxis/pull/862",
+    "repo": "Personed/Praxis",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Personed/Praxis\", \"task\": \"Public pull request https://github.com/Personed/Praxis/pull/862\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nCargo.lock | status=modified | +130 -3\\napps/desktop/src-tauri/Cargo.toml | status=modified | +1 -0\\napps/desktop/src-tauri/src/lib.rs | status=modified | +18 -2\\napps/desktop/src-tauri/src/plugins/keychain.rs | status=added | +178 -0\\napps/desktop/src-tauri/src/plugins/mod.rs | status=modified | +1 -0\\napps/desktop/src/sidecar/electron-shim-keychain-scrub.test.ts | status=added | +34 -0\\napps/desktop/src/sidecar/electron-shim.ts | status=modified | +111 -17\\napps/desktop/src/sidecar/storage-key.test.ts | status=added | +197 -0\\napps/desktop/src/sidecar/storage-key.ts | status=added | +183 -0\"}, {\"kind\": \"edit\", \"path\": \"Cargo.lock\", \"diff\": \"Cargo.lock | status=modified | +130 -3\"}, {\"kind\": \"edit\", \"path\": \"apps/desktop/src-tauri/Cargo.toml\", \"diff\": \"apps/desktop/src-tauri/Cargo.toml | status=modified | +1 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/desktop/src-tauri/src/lib.rs\", \"diff\": \"apps/desktop/src-tauri/src/lib.rs | status=modified | +18 -2\"}, {\"kind\": \"edit\", \"path\": \"apps/desktop/src-tauri/src/plugins/keychain.rs\", \"diff\": \"apps/desktop/src-tauri/src/plugins/keychain.rs | status=added | +178 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/desktop/src-tauri/src/plugins/mod.rs\", \"diff\": \"apps/desktop/src-tauri/src/plugins/mod.rs | status=modified | +1 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/desktop/src/sidecar/electron-shim-keychain-scrub.test.ts\", \"diff\": \"apps/desktop/src/sidecar/electron-shim-keychain-scrub.test.ts | status=added | +34 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/desktop/src/sidecar/electron-shim.ts\", \"diff\": \"apps/desktop/src/sidecar/electron-shim.ts | status=modified | +111 -17\"}, {\"kind\": \"edit\", \"path\": \"apps/desktop/src/sidecar/storage-key.test.ts\", \"diff\": \"apps/desktop/src/sidecar/storage-key.test.ts | status=added | +197 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/desktop/src/sidecar/storage-key.ts\", \"diff\": \"apps/desktop/src/sidecar/storage-key.ts | status=added | +183 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 3c10ce0c914df9609575073c53036b9ee416de43\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: plugin-containment · macos-latest | status=completed | conclusion=success\\nCheck run: REA process supervisor · windows-latest | status=completed | conclusion=success\\nCheck run: ICU collator zero-diff validation · ubuntu-latest | status=completed | conclusion=success\\nCheck run: REA process supervisor · ubuntu-latest | status=completed | conclusion=success\\nCheck run: plugin-containment · windows-latest | status=completed | conclusion=success\\nCheck run: ICU collator zero-diff validation · windows-latest | status=completed | conclusion=success\\nCheck run: verifier-first runtime regressions | status=completed | conclusion=success\\nCheck run: plugin-containment · ubuntu-latest | status=completed | conclusion=success\\nCheck run: ICU collator zero-diff validation · macos-latest | status=completed | conclusion=cancelled\\nCheck run: typecheck · test · biome | status=completed | conclusion=failure\\nCheck run: Rust workspace compile coverage | status=completed | conclusion=success\\nCheck run: Rust UI contract conformance | status=completed | conclusion=success\\nCheck run: PTY host cancellation regression | status=completed | conclusion=success\\nCheck run: sandbox probe compile-only | status=completed | conclusion=success\\nCheck run: Rust Dioxus UI kit | status=completed | conclusion=success\\nCheck run: Rust plugin core tests | status=completed | conclusion=success\\nCheck run: plugin execution protocol and supervisor tests · safe fixtures | status=completed | conclusion=success\\nCheck run: Rust terminal core contracts | status=completed | conclusion=success\\nCheck run: Kody Code Review | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\nBase: exact `fced593f` (post- [#860](https://github.com/Personed/Praxis/pull/860) main). No CSP work, no REA/MCP/browser\\_cdp changes.\n\n## Contexto\n\nA chave AES usada pelo `safeStorage` do sidecar era armazenada em texto claro no arquivo `userData/.storage-key`, junto dos próprios segredos cifrados. Dessa forma, a exposição do diretório de dados também expunha todos os segredos protegidos.\n\n## Alterações\n\n- Passa a custodiar a chave de armazenamento no keychain nativo do sistema operacional (macOS, Windows e Secret Service no Linux), acessado pelo processo host Tauri por meio de uma ponte reverse-RPC autenticada e restrita às operações `get`/`set` do par serviço/conta `modus`/`storage-key`.\n- Realiza a migração do arquivo legado em texto claro para o keychain preservando exatamente os mesmos bytes da chave, de modo que os segredos já cifrados continuem descriptografáveis.\n- Adota uma migração idempotente e segura: a cópia no keychain é gravada, relida e comparada byte a byte, e um teste de cifragem/decifragem é executado antes da remoção do arquivo legado. Interrupções no processo preservam ambas as cópias consistentes.\n- Falha de forma explícita e fechada quando o keychain está indisponível, quando as chaves divergem ou quando o backend é volátil, sem apagar o arquivo em texto claro e sem degradar para armazenamento em texto claro.\n- Instalações novas passam a gerar a chave diretamente no keychain, sem criar novos arquivos de chave em texto claro.\n- Remove do ambiente do sidecar, imediatamente após a captura, as credenciais da ponte de keychain, e garante que processos filhos não as herdem, evitando que sejam exfiltradas por subprocessos.\n- Mantém compatibilidade com chamadas síncronas legadas quando existe uma chave em texto claro, mas deixa de criar chaves nesse formato.\n\n## Validação\n\n- Testes Rust cobrem o comportamento da ponte reverse-RPC: entrada inexistente, gravação e leitura, indisponibilidade do backend, valores vazios e operações desconhecidas.\n- Testes TypeScript cobrem instalação nova, migração do arquivo legado, idempotência após interrupção, divergência entre chaves, indisponibilidade do keychain, falha de verificação, concorrência, round-trip de cifragem e proteção contra migração destrutiva com backend volátil, além da remoção das credenciais do ambiente dos processos filhos."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"No CSP work, no REA/MCP/browser\\\\_cdp changes.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "No CSP work, no REA/MCP/browser\\_cdp changes.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

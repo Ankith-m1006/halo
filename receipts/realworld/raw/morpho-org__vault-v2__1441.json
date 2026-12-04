@@ -1,0 +1,937 @@
+{
+  "url": "https://github.com/morpho-org/vault-v2/pull/1441",
+  "repo": "morpho-org/vault-v2",
+  "author": "devin-ai-integration[bot]",
+  "language": "Solidity",
+  "state": "closed",
+  "created_at": "2026-12-04T09:18:49Z",
+  "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+  "description": "Contributor\n\n## Summary\n\nThe Roles section of `src/adapters/midnight/README.md` did not mention `setConsumed`, which both allocators and sentinels can call (`MidnightAdapter.setConsumed`). It is how a single ratified offer group is cancelled (`setConsumed(group, type(uint128).max)`) without unratifying its whole root. Docs only.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/adapters/midnight/README.md",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "changes": 6,
+      "patch": "@@ -146,8 +146,10 @@ The `skimRecipient` can call `skim` to collect any token held by the adapter, in\n The adapter reads roles directly from its `parentVault`:\n \n - **Curator**: Configures `maxTtm`, operational constraints (with timelocks when relaxing them), force-sellable markets, `skimRecipient`, and timelocks. Can submit market removals and revoke pending changes.\n-- **Allocators**: Trade, withdraw repaid assets, manage sub-ratifiers, approve offers, and cancel offer approvals.\n-- **Sentinels**: Withdraw repaid assets, revoke pending changes, decrease `maxTtm`, and unset `forceSellable`. Can disable sub-ratifiers and cancel offer approvals.\n+- **Allocators**: Trade, withdraw repaid assets, manage sub-ratifiers, approve offers, cancel offer approvals, and cancel individual ratified offer groups with `setConsumed`.\n+- **Sentinels**: Withdraw repaid assets, revoke pending changes, decrease `maxTtm`, and unset `forceSellable`. Can disable sub-ratifiers, cancel offer approvals, and cancel individual ratified offer groups with `setConsumed`.\n+\n+Calling `setConsumed` with `type(uint128).max` cancels the group without unratifying its root.\n \n ## Midnight Enter Gates and Subgates\n "
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "verify (SkimMorphoMarketV1AdapterV2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920720",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:21Z",
+      "id": 144946920720
+    },
+    {
+      "name": "verify (SkimMorphoVaultV1Adapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920698",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:20Z",
+      "id": 144946920698
+    },
+    {
+      "name": "verify (TokensMorphoVaultV1Adapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920660",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:22:16Z",
+      "id": 144946920660
+    },
+    {
+      "name": "verify (LivenessMidnightAdapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920629",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:16Z",
+      "id": 144946920629
+    },
+    {
+      "name": "verify (TotalAssetsIsUpToDate)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920623",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:10Z",
+      "id": 144946920623
+    },
+    {
+      "name": "verify (RemoveMarketLiveness)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920619",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:43Z",
+      "id": 144946920619
+    },
+    {
+      "name": "verify (SettledAllocations)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920591",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:24Z",
+      "id": 144946920591
+    },
+    {
+      "name": "verify (SentinelLivenessDeallocateMarketV1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920590",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:11Z",
+      "id": 144946920590
+    },
+    {
+      "name": "verify (TokensMorphoMarketV1AdapterV2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920571",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:35Z",
+      "id": 144946920571
+    },
+    {
+      "name": "verify (NetCreditMidnightAdapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920565",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:22:35Z",
+      "id": 144946920565
+    },
+    {
+      "name": "verify (ChangesMorphoVaultV1Adapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920561",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:31Z",
+      "id": 144946920561
+    },
+    {
+      "name": "verify (Reverts)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920559",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:22:01Z",
+      "id": 144946920559
+    },
+    {
+      "name": "verify (ReentrancyMidnightAdapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920556",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:22:09Z",
+      "id": 144946920556
+    },
+    {
+      "name": "verify (RoundTrip)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920550",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:20:56Z",
+      "id": 144946920550
+    },
+    {
+      "name": "verify (TotalAssetsChange)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920542",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:02Z",
+      "id": 144946920542
+    },
+    {
+      "name": "verify (ReentrancyViewMidnightAdapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920541",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:23:43Z",
+      "id": 144946920541
+    },
+    {
+      "name": "verify (SentinelLiveness)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920539",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:08Z",
+      "id": 144946920539
+    },
+    {
+      "name": "verify (TokensNoAdapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920538",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:07Z",
+      "id": 144946920538
+    },
+    {
+      "name": "verify (AccrueInterestWrites)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920522",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:00Z",
+      "id": 144946920522
+    },
+    {
+      "name": "verify (AccrueInterestFirst)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920514",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:22:20Z",
+      "id": 144946920514
+    },
+    {
+      "name": "verify (AbdicatedFunctions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920499",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:23:58Z",
+      "id": 144946920499
+    },
+    {
+      "name": "verify (SentinelLivenessDeallocateVaultV1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920495",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:35Z",
+      "id": 144946920495
+    },
+    {
+      "name": "verify (Liveness)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920491",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:04Z",
+      "id": 144946920491
+    },
+    {
+      "name": "verify (IdsMorphoVaultV1Adapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920480",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:20:58Z",
+      "id": 144946920480
+    },
+    {
+      "name": "verify (Immutability)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920479",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:25Z",
+      "id": 144946920479
+    },
+    {
+      "name": "verify (ExchangeRate)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920477",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:55Z",
+      "id": 144946920477
+    },
+    {
+      "name": "verify (RelativeCaps)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920475",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:25Z",
+      "id": 144946920475
+    },
+    {
+      "name": "verify (MarketIds)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920464",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:00Z",
+      "id": 144946920464
+    },
+    {
+      "name": "verify (Reentrancy)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920459",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:22:01Z",
+      "id": 144946920459
+    },
+    {
+      "name": "verify (ReentrancyView)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920457",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:22:18Z",
+      "id": 144946920457
+    },
+    {
+      "name": "verify (AllocationVaultV2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920447",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:12Z",
+      "id": 144946920447
+    },
+    {
+      "name": "verify (AllocateDeallocateInputValidation)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920440",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:00Z",
+      "id": 144946920440
+    },
+    {
+      "name": "verify (MarketIdsMidnightAdapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920428",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:22:41Z",
+      "id": 144946920428
+    },
+    {
+      "name": "verify (PreviewFunctions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920426",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:22:00Z",
+      "id": 144946920426
+    },
+    {
+      "name": "verify (OwnerSafety)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920425",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:08Z",
+      "id": 144946920425
+    },
+    {
+      "name": "verify (AccrueInterestReverts)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920420",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:47Z",
+      "id": 144946920420
+    },
+    {
+      "name": "verify (AllocationMorphoMarketV1AdapterV2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920407",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:23:27Z",
+      "id": 144946920407
+    },
+    {
+      "name": "verify (RatesMidnightAdapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920401",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:23:21Z",
+      "id": 144946920401
+    },
+    {
+      "name": "verify (EntrypointEquivalence)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920384",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:19Z",
+      "id": 144946920384
+    },
+    {
+      "name": "verify (IdsMorphoMarketV1AdapterV2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920383",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:05Z",
+      "id": 144946920383
+    },
+    {
+      "name": "verify (AllocationsHierarchy)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920378",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:23:07Z",
+      "id": 144946920378
+    },
+    {
+      "name": "verify (ForceDeallocate)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920377",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:37Z",
+      "id": 144946920377
+    },
+    {
+      "name": "verify (AllocateDeallocateReverts)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920372",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:08Z",
+      "id": 144946920372
+    },
+    {
+      "name": "verify (Invariants)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920364",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:23:01Z",
+      "id": 144946920364
+    },
+    {
+      "name": "verify (ForceRemoveMidnightAdapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920340",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:45Z",
+      "id": 144946920340
+    },
+    {
+      "name": "verify (AllocationMorphoVaultV1Adapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920328",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:26:31Z",
+      "id": 144946920328
+    },
+    {
+      "name": "verify (EarliestTime)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920323",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:22:21Z",
+      "id": 144946920323
+    },
+    {
+      "name": "verify (ChangesMorphoMarketV1AdapterV2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920317",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:12Z",
+      "id": 144946920317
+    },
+    {
+      "name": "verify (CanPutExpectedSupplyAssetsToZero)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920309",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:21:06Z",
+      "id": 144946920309
+    },
+    {
+      "name": "verify (Gates)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946920247",
+      "started_at": "2026-12-04T09:19:04Z",
+      "completed_at": "2026-12-04T09:24:08Z",
+      "id": 144946920247
+    },
+    {
+      "name": "Aikido Security: check code",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://app.aikido.dev/featurebranch/scan/284390033?groupId=90953",
+      "started_at": "2026-12-04T09:18:53Z",
+      "completed_at": "2026-12-04T09:19:20Z",
+      "id": 144946847456
+    },
+    {
+      "name": "forge-old (18, true, 4, no-return)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946844311",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:55:09Z",
+      "id": 144946844311
+    },
+    {
+      "name": "forge-old (24, true, 0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946844276",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:48:04Z",
+      "id": 144946844276
+    },
+    {
+      "name": "forge-old (18, false, 4, no-return)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946844250",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:39:19Z",
+      "id": 144946844250
+    },
+    {
+      "name": "forge-old (24, false, 0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946844209",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:47:46Z",
+      "id": 144946844209
+    },
+    {
+      "name": "forge-old (18, false, 2, usdt)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946844189",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:53:40Z",
+      "id": 144946844189
+    },
+    {
+      "name": "forge-old (6, true, 0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946844159",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:53:14Z",
+      "id": 144946844159
+    },
+    {
+      "name": "forge-old (18, true, 0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946844152",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:39:37Z",
+      "id": 144946844152
+    },
+    {
+      "name": "forge-old (18, false, 1, no-revert)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946844140",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:55:37Z",
+      "id": 144946844140
+    },
+    {
+      "name": "test (8 decimals, isolate: false, standard token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946844124",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:44:43Z",
+      "id": 144946844124
+    },
+    {
+      "name": "forge-old (18, true, 2, usdt)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946844116",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:55:20Z",
+      "id": 144946844116
+    },
+    {
+      "name": "forge-old (0, true, 0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946844094",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:55:27Z",
+      "id": 144946844094
+    },
+    {
+      "name": "test (8 decimals, isolate: true, standard token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946844063",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:44:34Z",
+      "id": 144946844063
+    },
+    {
+      "name": "forge-old (8, true, 0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946843999",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:48:37Z",
+      "id": 144946843999
+    },
+    {
+      "name": "forge-old (18, true, 3, revert-to-zero)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946843996",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:55:51Z",
+      "id": 144946843996
+    },
+    {
+      "name": "test (18 decimals, isolate: true, no-revert token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843992",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:37:34Z",
+      "id": 144946843992
+    },
+    {
+      "name": "forge-old (0, false, 0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946843983",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:56:02Z",
+      "id": 144946843983
+    },
+    {
+      "name": "test (18 decimals, isolate: false, revert-to-zero token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843970",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:44:36Z",
+      "id": 144946843970
+    },
+    {
+      "name": "test (18 decimals, isolate: false, usdt token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843945",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:46:46Z",
+      "id": 144946843945
+    },
+    {
+      "name": "forge-old (18, false, 3, revert-to-zero)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946843943",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:49:08Z",
+      "id": 144946843943
+    },
+    {
+      "name": "forge-old (8, false, 0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946843938",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:55:32Z",
+      "id": 144946843938
+    },
+    {
+      "name": "forge-old (18, false, 0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946843929",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:40:11Z",
+      "id": 144946843929
+    },
+    {
+      "name": "forge-old (18, true, 1, no-revert)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946843893",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:57:50Z",
+      "id": 144946843893
+    },
+    {
+      "name": "test (24 decimals, isolate: true, standard token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843872",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:45:22Z",
+      "id": 144946843872
+    },
+    {
+      "name": "forge-old (6, false, 0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354804/job/144946843862",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:55:27Z",
+      "id": 144946843862
+    },
+    {
+      "name": "test (18 decimals, isolate: false, no-revert token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843822",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:39:06Z",
+      "id": 144946843822
+    },
+    {
+      "name": "test (0 decimals, isolate: true, standard token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843808",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:39:08Z",
+      "id": 144946843808
+    },
+    {
+      "name": "test (18 decimals, isolate: false, no-return token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843807",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:38:27Z",
+      "id": 144946843807
+    },
+    {
+      "name": "test (18 decimals, isolate: true, revert-to-zero token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843796",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:33:24Z",
+      "id": 144946843796
+    },
+    {
+      "name": "test (18 decimals, isolate: true, usdt token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843782",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:44:33Z",
+      "id": 144946843782
+    },
+    {
+      "name": "test (18 decimals, isolate: false, standard token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843780",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:45:18Z",
+      "id": 144946843780
+    },
+    {
+      "name": "test (24 decimals, isolate: false, standard token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843773",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:44:48Z",
+      "id": 144946843773
+    },
+    {
+      "name": "test (0 decimals, isolate: false, standard token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843769",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:44:04Z",
+      "id": 144946843769
+    },
+    {
+      "name": "test (18 decimals, isolate: true, no-return token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843712",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:34:41Z",
+      "id": 144946843712
+    },
+    {
+      "name": "test (18 decimals, isolate: true, standard token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843663",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:38:34Z",
+      "id": 144946843663
+    },
+    {
+      "name": "format",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843635",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:19:05Z",
+      "id": 144946843635
+    },
+    {
+      "name": "sizes-and-locked",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843585",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:22:10Z",
+      "id": 144946843585
+    },
+    {
+      "name": "test (6 decimals, isolate: true, standard token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843564",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:45:35Z",
+      "id": 144946843564
+    },
+    {
+      "name": "test (6 decimals, isolate: false, standard token)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946843220",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:44:50Z",
+      "id": 144946843220
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354749/job/144946842963",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:19:27Z",
+      "id": 144946842963
+    },
+    {
+      "name": "matrix",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b52504e419ccec209776b4f9fd5772d4abeab3e",
+      "details_url": "https://github.com/morpho-org/vault-v2/actions/runs/47305354756/job/144946842394",
+      "started_at": "2026-12-04T09:18:55Z",
+      "completed_at": "2026-12-04T09:19:02Z",
+      "id": 144946842394
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 4,
+  "deletions": 2
+}

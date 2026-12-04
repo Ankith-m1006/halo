@@ -1,0 +1,224 @@
+{
+  "url": "https://github.com/DR-lin-eng/sub2api-no2api/pull/275",
+  "repo": "DR-lin-eng/sub2api-no2api",
+  "author": "devin-ai-integration[bot]",
+  "language": "Go",
+  "state": "merged",
+  "created_at": "2026-12-04T13:23:09Z",
+  "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+  "description": "## Summary\n\n清理 CI 中 `go test ./...` 产生的 126 条 `[no test files]` 噪音与重复测试执行，并在不减少任何测试覆盖的前提下加速后端 CI：\n\n1. **动态筛选含测试文件的包（零 `[no test files]`、不漏新包）**：\n\n   - 新增 `backend/scripts/run-go-tests.sh`，接入 `backend/Makefile` 的 `test`、`test-unit`、`test-integration`。\n   - `unit` / `default` 模式通过 `go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' ./...` 跳过无测试文件的包（56 个生成的 `ent/*` 包及 5 个纯定义/工具包），消除原 Unit tests 的 61 条 `[no test files]`。\n   - `integration` 模式对比 `go list` 与 `go list -tags=integration`，仅运行真正包含 `//go:build integration` 测试的 7 个包，消除原 Integration tests 的 65 条 `[no test files]` 及 70+ 个无 tag 单元测试包的重复执行（原 `internal/application/service` 163s + `internal/transport/http/handler` 35.5s 等 ~3 分钟重复耗时）。\n2. **大型单元测试包单次编译 \\+ 进程级分片并行**：\n\n   - `internal/application/service`（8,260 个测试，原单进程 ~273s）与 `internal/transport/http/handler`（825 个测试，原单进程 ~77s）通过 `go test -tags=unit -c` 单次编译后，按 `GO_TEST_SHARDS`（默认 4）分片并行执行（单批 `-test.run` 模式上限 48KB，避免 `E2BIG`），实测分别降至 ~89s 与 ~37s。\n3. **CI 并行化与滚动 Go 构建缓存（`.github/workflows/backend-ci.yml`）**：\n\n   - 将原串行 `test` job 拆分为并行的 `test-unit` 和 `test-integration`，保留同名轻量聚合 job `test`（`needs: [test-unit, test-integration]`）以兼容分支保护检查。\n   - 为 `test-unit`、`test-integration`、`golangci-lint` 增加滚动 `~/.cache/go-build` 缓存（修复 `actions/setup-go` 按 `go.sum` 主键命中后不再更新构建缓存的问题）。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/backend-ci.yml",
+      "status": "modified",
+      "additions": 55,
+      "deletions": 1,
+      "changes": 56
+    },
+    {
+      "filename": "backend/Makefile",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 4,
+      "changes": 7
+    },
+    {
+      "filename": "backend/internal/infrastructure/repository/http_upstream_tls_reconnect_test.go",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "backend/scripts/README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "backend/scripts/run-go-tests.sh",
+      "status": "added",
+      "additions": 209,
+      "deletions": 0,
+      "changes": 209
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344955370/job/145084498140",
+      "started_at": "2026-12-04T13:37:53Z",
+      "completed_at": "2026-12-04T13:37:55Z",
+      "id": 145084498140
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344965485/job/145083830708",
+      "started_at": "2026-12-04T13:36:41Z",
+      "completed_at": "2026-12-04T13:36:44Z",
+      "id": 145083830708
+    },
+    {
+      "name": "frontend-security",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344965733/job/145082132446",
+      "started_at": "2026-12-04T13:33:42Z",
+      "completed_at": "2026-12-04T13:34:03Z",
+      "id": 145082132446
+    },
+    {
+      "name": "frontend",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344965485/job/145082132119",
+      "started_at": "2026-12-04T13:33:42Z",
+      "completed_at": "2026-12-04T13:35:56Z",
+      "id": 145082132119
+    },
+    {
+      "name": "test-integration",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344965485/job/145082132017",
+      "started_at": "2026-12-04T13:33:41Z",
+      "completed_at": "2026-12-04T13:35:10Z",
+      "id": 145082132017
+    },
+    {
+      "name": "backend-security",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344965733/job/145082131991",
+      "started_at": "2026-12-04T13:33:41Z",
+      "completed_at": "2026-12-04T13:34:03Z",
+      "id": 145082131991
+    },
+    {
+      "name": "golangci-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344965485/job/145082131960",
+      "started_at": "2026-12-04T13:33:44Z",
+      "completed_at": "2026-12-04T13:35:49Z",
+      "id": 145082131960
+    },
+    {
+      "name": "Build and publish image",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344965636/job/145082131924",
+      "started_at": "2026-12-04T13:33:41Z",
+      "completed_at": "2026-12-04T13:37:16Z",
+      "id": 145082131924
+    },
+    {
+      "name": "test-unit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344965485/job/145082131755",
+      "started_at": "2026-12-04T13:33:41Z",
+      "completed_at": "2026-12-04T13:36:38Z",
+      "id": 145082131755
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344965485/job/145082131537",
+      "started_at": "2026-12-04T13:33:46Z",
+      "completed_at": "2026-12-04T13:34:26Z",
+      "id": 145082131537
+    },
+    {
+      "name": "golangci-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344955370/job/145082099725",
+      "started_at": "2026-12-04T13:33:37Z",
+      "completed_at": "2026-12-04T13:36:53Z",
+      "id": 145082099725
+    },
+    {
+      "name": "test-unit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344955370/job/145082099557",
+      "started_at": "2026-12-04T13:33:38Z",
+      "completed_at": "2026-12-04T13:37:50Z",
+      "id": 145082099557
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344955370/job/145082099541",
+      "started_at": "2026-12-04T13:33:38Z",
+      "completed_at": "2026-12-04T13:34:07Z",
+      "id": 145082099541
+    },
+    {
+      "name": "test-integration",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344955370/job/145082099339",
+      "started_at": "2026-12-04T13:33:38Z",
+      "completed_at": "2026-12-04T13:35:11Z",
+      "id": 145082099339
+    },
+    {
+      "name": "frontend",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344955370/job/145082098860",
+      "started_at": "2026-12-04T13:33:37Z",
+      "completed_at": "2026-12-04T13:35:19Z",
+      "id": 145082098860
+    },
+    {
+      "name": "frontend-security",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344955206/job/145082098630",
+      "started_at": "2026-12-04T13:33:37Z",
+      "completed_at": "2026-12-04T13:33:58Z",
+      "id": 145082098630
+    },
+    {
+      "name": "backend-security",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "details_url": "https://github.com/DR-lin-eng/sub2api-no2api/actions/runs/47344955206/job/145082098173",
+      "started_at": "2026-12-04T13:33:37Z",
+      "completed_at": "2026-12-04T13:34:04Z",
+      "id": 145082098173
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 269,
+  "deletions": 6
+}

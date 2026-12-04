@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/braintrustdata/braintrust-proxy/pull/1985",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/braintrustdata/braintrust-proxy/pull/1985",
+    "repo": "braintrustdata/braintrust-proxy",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "completeness",
+      "files",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"braintrustdata/braintrust-proxy\", \"task\": \"Public pull request https://github.com/braintrustdata/braintrust-proxy/pull/1985\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\npackages/proxy/schema/index.test.ts | status=modified | +2 -1\\npackages/proxy/schema/model_list.json | status=modified | +33 -99\\npackages/proxy/schema/models.test.ts | status=modified | +5 -1\\npackages/proxy/schema/models.ts | status=modified | +33 -0\\npackages/proxy/scripts/apply_deprecations.ts | status=modified | +61 -23\\npackages/proxy/scripts/model_deprecation.test.ts | status=modified | +127 -1\\npackages/proxy/scripts/reconcile_provider_models.ts | status=modified | +78 -22\\npackages/proxy/scripts/sync_models.test.ts | status=modified | +6 -3\\npackages/proxy/scripts/sync_models.ts | status=modified | +28 -13\"}, {\"kind\": \"edit\", \"path\": \"packages/proxy/schema/index.test.ts\", \"diff\": \"packages/proxy/schema/index.test.ts | status=modified | +2 -1\"}, {\"kind\": \"edit\", \"path\": \"packages/proxy/schema/model_list.json\", \"diff\": \"packages/proxy/schema/model_list.json | status=modified | +33 -99\"}, {\"kind\": \"edit\", \"path\": \"packages/proxy/schema/models.test.ts\", \"diff\": \"packages/proxy/schema/models.test.ts | status=modified | +5 -1\"}, {\"kind\": \"edit\", \"path\": \"packages/proxy/schema/models.ts\", \"diff\": \"packages/proxy/schema/models.ts | status=modified | +33 -0\"}, {\"kind\": \"edit\", \"path\": \"packages/proxy/scripts/apply_deprecations.ts\", \"diff\": \"packages/proxy/scripts/apply_deprecations.ts | status=modified | +61 -23\"}, {\"kind\": \"edit\", \"path\": \"packages/proxy/scripts/model_deprecation.test.ts\", \"diff\": \"packages/proxy/scripts/model_deprecation.test.ts | status=modified | +127 -1\"}, {\"kind\": \"edit\", \"path\": \"packages/proxy/scripts/reconcile_provider_models.ts\", \"diff\": \"packages/proxy/scripts/reconcile_provider_models.ts | status=modified | +78 -22\"}, {\"kind\": \"edit\", \"path\": \"packages/proxy/scripts/sync_models.test.ts\", \"diff\": \"packages/proxy/scripts/sync_models.test.ts | status=modified | +6 -3\"}, {\"kind\": \"edit\", \"path\": \"packages/proxy/scripts/sync_models.ts\", \"diff\": \"packages/proxy/scripts/sync_models.ts | status=modified | +28 -13\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head a37ae923122c352afc99743fd4da8a70d67073d6\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: checks-passed | status=completed | conclusion=failure\\nCheck run: test (24) | status=completed | conclusion=failure\\nCheck run: cloudflare-worker-media | status=completed | conclusion=success\\nCheck run: Greptile Review | status=completed | conclusion=success\\nCheck run: lint | status=completed | conclusion=success\\nCheck run: reject-npm-lockfile | status=completed | conclusion=success\\nCheck run: build (24) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nFollow-up to [#1983](https://github.com/braintrustdata/braintrust-proxy/pull/1983). Explicitly retired models stop advertising providers: `available_providers` becomes `[]`, and the history stays in `providers.<p>.retired: true`.\n\nA model is fully retired when it has top-level `retired: true`, or when every `providers` entry has explicit `retired: true`. A past `retirement_date` alone does **not** empty routes: the provider may still serve the model, and the audit's still-served-after-retirement review note is the safeguard for wrong dates. The gateway already filters past-date providers at runtime.\n\n```\n// inclusionai/ling-3.2-flash\n- \"available_providers\": [\"openrouter\"]\n+ \"available_providers\": [],\n  \"providers\": { \"openrouter\": { \"retired\": true, ... } },\n  \"retired\": true\n```\n\n- New helper `fullyRetiredProviderFields` in `schema/models.ts`. It adds every provider the model ever listed (from `providers`, `available_providers` or the `index.ts` route) to `providers` marked `retired: true`, empties `available_providers` and sets `retired: true`.\n- `apply_deprecations.ts` applies this to every catalog entry and clears those models' `index.ts` routes. For already retired models it still recomputes the model-level `retirement_date` from provider metadata.\n- `sync_models.ts` normalization uses the same helper. `applyEquivalentModels` and the Mistral/Vertex backfill no longer add providers back to retired models.\n- Backfill: 33 models change.\n\n**Do not merge until the gateway includes braintrustdata/braintrust#28473 (the Lingua bump with lingua#665) and it is deployed.** Without lingua#665, the Lingua router treats an empty `available_providers` as \"use the format's default provider\", so these models would route to, for example, OpenAI instead of failing with \"no provider\"."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"A model is fully retired when it has top-level `retired: true`, or when every `providers` entry has explicit `retired: true`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It adds every provider the model ever listed (from `providers`, `available_providers` or the `index.ts` route) to `providers` marked `retired: true`, empties `available_providers` and sets `retired: true`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`applyEquivalentModels` and the Mistral/Vertex backfill no longer add providers back to retired models.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "A model is fully retired when it has top-level `retired: true`, or when every `providers` entry has explicit `retired: true`.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It adds every provider the model ever listed (from `providers`, `available_providers` or the `index.ts` route) to `providers` marked `retired: true`, empties `available_providers` and sets `retired: true`.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`applyEquivalentModels` and the Mistral/Vertex backfill no longer add providers back to retired models.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

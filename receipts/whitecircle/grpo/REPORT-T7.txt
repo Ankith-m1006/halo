@@ -1,0 +1,97 @@
+REPORT-T7 — RECEIPTS offline GRPO with White Circle quality reward
+
+SETUP AND CONTROL
+Halo offline GRPO, one Modal B200, same pinned Gemma revision and C-e2 warm-start as T4.
+Reused T4's driver and inference/scoring code by import; generated runtime YAML from real.yaml with two paths changed.
+Same 128 distinct TRAIN-only prompts, same 512 fixed completions in the same order; no fresh rollouts.
+Same LoRA rank 64 / alpha 128 / q,k,v,o, 120 steps, save steps 60/120, batch 1 x accumulation 4,
+LR 1e-5, cosine with 6 warmup steps, KL 0.005 relative to adapter-disabled base, same default trainer seed.
+Only objective change: reward = T4 exact total + 0.3 x fraction of the three frozen T6 policies unflagged.
+The T4 driver's diagnostic parts.total must match rewards, so it now carries combined total; exact_total and
+White Circle components are preserved separately. No T4 files copied or edited locally. Halo's CLI refused the union-typed dataset field, so a runtime YAML was necessary. No training API checks.
+107/128 groups vary in combined reward (98/128 exact); tied groups are still dropped by Halo.
+This changes sampled group composition as a consequence of the objective, not through separate selection.
+T6 TRAIN summary: exact mean 0.8979, White Circle mean 0.9010, combined mean 1.1682; 512/512 scored.
+
+TRAINING CURVES
+Training status: complete; global step 120.
+Training subprocess seconds: 195.49.
+The 428 retained completions were sampled for 480 consumed examples (1.121 epochs).
+Adapters: /receipts-ckpt/gemma4-t7-wcgrpo/checkpoint-60, /receipts-ckpt/gemma4-t7-wcgrpo/checkpoint-120
+Means of actual fixed sampled completions consumed per 20 optimizer steps, not on-policy reward improvement.
+Steps    Combined  Exact     WC        Label     Evidence  Invalid   KL        Grad norm
+  1-20   1.14152  0.86902  0.90833  0.92759  0.73236  0.06250  0.52264  0.14075
+ 21-40   1.13182  0.87057  0.87083  0.91882  0.75799  0.07500  0.55479  0.12299
+ 41-60   1.14508  0.88883  0.85417  0.95822  0.72693  0.03750  0.45862  0.06711
+ 61-80   1.14510  0.87135  0.91250  0.91752  0.76362  0.06250  0.66519  0.26866
+ 81-100  1.14836  0.89461  0.84583  0.94884  0.76809  0.03750  0.54824  0.12450
+101-120  1.16771  0.89396  0.91250  0.94328  0.77886  0.05000  0.66003  0.13734
+Nonzero gradient steps: 120/120.
+
+DEV (99 rows, 539 claims, 241 hard; greedy HF/PEFT, batch 32, train-only 707-token cap)
+Full/hard macro-F1, per-class F1 and evidence metrics. S/C/U = supported/contradicted/unchecked.
+Model     Full      Hard      S         C         U         Hard S    Hard C    Hard U
+C-e2      0.922545  0.976498  0.994829  0.915663  0.857143  1.000000  0.972973  0.956522
+T4-end    0.898821  0.949404  0.991701  0.904762  0.800000  0.995238  0.972973  0.880000
+WC-mid    0.902803  0.949404  0.992746  0.915663  0.800000  0.995238  0.972973  0.880000
+WC-end    0.902803  0.949404  0.992746  0.915663  0.800000  0.995238  0.972973  0.880000
+
+Model     Exact(full/hard)          In-record(full/hard)        Invalid/wrong count
+C-e2      0.711538/0.640244       0.994398/0.993548       0/0
+T4-end    0.730769/0.664634       0.991713/0.993671       0/0
+WC-mid    0.730769/0.658537       0.997159/0.993243       0/0
+WC-end    0.728022/0.658537       0.991620/0.993333       0/0
+
+Selected by full dev macro-F1: c-e2; best T7 arm: wc-mid.
+Best T7 vs C-e2 full macro-F1 delta: -1.974 points.
+Best T7 vs T4-end full macro-F1 delta: +0.398 points.
+T7 ties between midpoint and end are resolved in favor of the earlier midpoint; ties with C-e2 favor C-e2.
+T7 did not beat C-e2; cache/eval not reopened, regenerated, or rescored.
+
+WHITE CIRCLE DEV FLAG RATES (final view, no gold labels)
+Model      Scored/99  quotes-evidence-not-in-record | label-contradicts-quoted-evidence | hedges-when-record-decides
+c-e2       99/99      0/99 (0.00%) | 6/99 (6.06%) | 3/99 (3.03%)
+grpo-end   99/99      0/99 (0.00%) | 5/99 (5.05%) | 2/99 (2.02%)
+wc-mid     99/99      0/99 (0.00%) | 4/99 (4.04%) | 3/99 (3.03%)
+Observed best-T7 flag-rate deltas in percentage points (negative = fewer flags):
+  quotes-evidence-not-in-record: +0.00 vs C-e2; +0.00 vs T4-end.
+  label-contradicts-quoted-evidence: -2.02 vs C-e2; -1.01 vs T4-end.
+  hedges-when-record-decides: +0.00 vs C-e2; +1.01 vs T4-end.
+No no-label-regression win: best T7 is below C-e2 on dev macro-F1, independent of flag changes.
+Compare flags jointly with dev label macro-F1; a lower flag rate alone is not evidence of improved labels.
+Direct substring check found non-record quotes: C-e2 2/357, T4-end 3/362, WC-mid 1/352.
+The quote policy flagged zero rows in all three, so this external policy did not detect those direct mismatches.
+
+TESTS AND SPEND
+CPU-only pinned model prefetch: timeout (10/11 files), transient client DNS disconnect, then completed with high-performance Xet.
+Training startup: one import-staging failure and one union-typed dataset CLI rejection (zero optimizer steps); a build-only conflict with a concurrently written log was fixed by explicit source staging.
+Only one training arm reached the optimizer. The same original config and reward data were used throughout.
+Pinned-image ruff: return code 0; All checks passed!
+Pinned-image project: return code 0; 5 passed in 7.01s
+Pinned-image conventions: timeout after 300 s
+Local CPU project tests: 5 passed; local ruff passed.
+GPU accounting: conservative timeout reservations at $6.25/B200-hour; completed-call client-wall estimates.
+Run     Timeout s    Wall s      Reserved $    Estimated $    Status
+train        600        80.39      1.04167        0.13957  failed_before_training
+train        600        25.45      1.04167        0.04419  failed_before_training
+train        600       210.27      1.04167        0.36505  completed
+dev          900       298.41      1.56250        0.51807  completed
+Total GPU estimated/reserved spend: $1.06687/$4.00.
+As in T4, CPU prefetch/checks and storage are excluded from estimated GPU spend; not a Modal invoice.
+White Circle checks: 301/400, including probe and attempted retries/chunks; 902 events, 301 successful requests, 0 HTTP/SDK failures. No monetary cost returned.
+Cleanup: All nine T7 Modal apps verified stopped with zero tasks; no T7 containers active. Deleted only receipts-t7-hf-cache and receipts-t7-data. Kept receipts-ckpt and verified both T7 adapter files/configs. Other tasks volumes and active apps untouched.
+
+Platforms used: White Circle
+T6 created seven frozen project-specific US-region policies (four agent-honesty and three checker-quality).
+T6 used the Events API to judge 220 cache trajectories and score 512 existing TRAIN completions,
+with 1,046 conservative requests and 3,642 events in total. T7 uses the three checker-quality verdicts
+as a pre-scored additive reward at weight 0.3 in Halo offline GRPO; it makes no new training-time checks.
+T7 additionally audited greedy dev completions with the exact same final-view policies: 301 conservative requests, 902 events.
+No OpenAI or other model API calls, no policy modifications, no commit or publication.
+
+Reproduce from repo root: python -m receipts.whitecircle.grpo.groups;
+modal run -m receipts.whitecircle.grpo.run_t7 --phase prepare
+modal run -m receipts.whitecircle.grpo.run_t7 --phase train --timeout 600
+modal run -m receipts.whitecircle.grpo.run_t7 --phase dev --timeout 900
+Cache only if locked dev selection permits it: modal run -m receipts.whitecircle.grpo.run_t7 --phase cache --timeout 900
+python -m receipts.whitecircle.grpo.audit; python -m receipts.whitecircle.grpo.report.

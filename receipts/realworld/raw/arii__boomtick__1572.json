@@ -1,0 +1,219 @@
+{
+  "url": "https://github.com/arii/boomtick/pull/1572",
+  "repo": "arii/boomtick",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-04T15:51:56Z",
+  "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+  "description": "Contributor\n\nCloses [#1570](https://github.com/arii/boomtick/issues/1570)\n\n## Summary\n\n`td ux screenshots` set `screenshots_only` but the orchestrator never forwarded it, so the runner ran the full audit.\n\n- `cli/dev_tools/orchestration/quality.py`: forwards `--screenshots-only` to the runner.\n- `scripts/ux-audit-runner.ts`: with `--screenshots-only`, captures the PNG and skips the audit checks and audit JSON. Regular audits are unchanged.\n- `cli/dev_tools/commands/sessions.py`: `td ux screenshots` exits nonzero on capture failure instead of printing \"Screenshots captured.\"\n- `cli/tests/test_ux_audit.py`: one CLI→orchestrator regression test covering flag dispatch and failure propagation. It failed before the fix (`Right contains one more item: '--screenshots-only'`).\n\n## Verification\n\n```\npytest -q cli/tests/test_ux_audit.py        → 3 passed\ntd verify-scope                              → passed, no violations (4 files)\npython3 .agents/scripts/audit-ai-slop.py     → Slop fail-gate passed\ntd preflight                                 → success; typecheck/lint exit 0; merge simulation clean\n```\n\nIsolated Chromium check of the runner:\n\n```\nscreenshots-only: exit 0, PNG written, no audit JSON\nregular audit: exit 1, JSON contains tap-target and overflow findings\nscreenshots-only with HTTP 404: exit 1, no PNG\nscreenshots-only with blocked output path: exit 1\nscreenshots-only without browser: exit 1 at launch\n```\n\nCaveat: that check ran the runner source as `.mts`. The normal `tsx` launcher has a separate CommonJS/top-level-await problem that this PR doesn't touch, so the full `td ux screenshots` command wasn't run end to end.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "cli/dev_tools/commands/sessions.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -116,6 +116,8 @@ def lighthouse(ctx, route):\n def screenshots(ctx, route):\n     orch = ctx.obj[\"ORCHESTRATOR\"]\n     res = orch.run_ux_audit(route=route, screenshots_only=True)\n+    if res.get(\"status\") == \"error\":\n+        err(ctx, \"Screenshot capture failed.\", data=res)\n     out(ctx, \"Screenshots captured.\", data=res)\n \n "
+    },
+    {
+      "filename": "cli/dev_tools/orchestration/quality.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -476,6 +476,8 @@ def run_ux_audit(\n             viewports = [\"mobile-375\", \"mobile-390\", \"mobile-430\"]\n \n         flags = []\n+        if screenshots_only:\n+            flags.append(\"--screenshots-only\")\n         if images_only:\n             flags.append(\"--images-only\")\n         if overflow_only:"
+    },
+    {
+      "filename": "cli/tests/test_ux_audit.py",
+      "status": "modified",
+      "additions": 34,
+      "deletions": 2,
+      "changes": 36
+    },
+    {
+      "filename": "scripts/ux-audit-runner.ts",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 13,
+      "changes": 26
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Deployment Impact Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369544270/job/145170580909",
+      "started_at": "2026-12-04T15:55:26Z",
+      "completed_at": "2026-12-04T15:57:00Z",
+      "id": 145170580909
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/runs/145168675282",
+      "started_at": "2026-12-04T15:52:28Z",
+      "completed_at": "2026-12-04T15:52:33Z",
+      "id": 145168675282
+    },
+    {
+      "name": "Lint & Typecheck (typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369544270/job/145168512458",
+      "started_at": "2026-12-04T15:52:15Z",
+      "completed_at": "2026-12-04T15:54:45Z",
+      "id": 145168512458
+    },
+    {
+      "name": "Unit & Integration Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369544270/job/145168512341",
+      "started_at": "2026-12-04T15:52:15Z",
+      "completed_at": "2026-12-04T15:55:11Z",
+      "id": 145168512341
+    },
+    {
+      "name": "Lint & Typecheck (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369544270/job/145168512315",
+      "started_at": "2026-12-04T15:52:16Z",
+      "completed_at": "2026-12-04T15:55:22Z",
+      "id": 145168512315
+    },
+    {
+      "name": "validate-and-analyze",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369544270/job/145168406996",
+      "started_at": "2026-12-04T15:52:03Z",
+      "completed_at": "2026-12-04T15:52:03Z",
+      "id": 145168406996
+    },
+    {
+      "name": "Verify Dependencies via Dynamic Path",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369544270/job/145168404573",
+      "started_at": "2026-12-04T15:52:05Z",
+      "completed_at": "2026-12-04T15:52:24Z",
+      "id": 145168404573
+    },
+    {
+      "name": "GitHub Actions Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369544270/job/145168404480",
+      "started_at": "2026-12-04T15:52:06Z",
+      "completed_at": "2026-12-04T15:52:12Z",
+      "id": 145168404480
+    },
+    {
+      "name": "Tokens with Taste (Python 3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369544270/job/145168404419",
+      "started_at": "2026-12-04T15:52:06Z",
+      "completed_at": "2026-12-04T15:52:27Z",
+      "id": 145168404419
+    },
+    {
+      "name": "Anti-Pattern & Code Smell Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369544270/job/145168404221",
+      "started_at": "2026-12-04T15:52:06Z",
+      "completed_at": "2026-12-04T15:54:22Z",
+      "id": 145168404221
+    },
+    {
+      "name": "Release Version Safety",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369544270/job/145168404206",
+      "started_at": "2026-12-04T15:52:06Z",
+      "completed_at": "2026-12-04T15:52:13Z",
+      "id": 145168404206
+    },
+    {
+      "name": "Classify CI changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369544270/job/145168403988",
+      "started_at": "2026-12-04T15:52:06Z",
+      "completed_at": "2026-12-04T15:52:13Z",
+      "id": 145168403988
+    },
+    {
+      "name": "Packed MCP tarball install (#1361)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369544200/job/145168403362",
+      "started_at": "2026-12-04T15:52:06Z",
+      "completed_at": "2026-12-04T15:55:09Z",
+      "id": 145168403362
+    },
+    {
+      "name": "td clean-install smoke (#1368)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369544200/job/145168402709",
+      "started_at": "2026-12-04T15:52:05Z",
+      "completed_at": "2026-12-04T15:53:13Z",
+      "id": 145168402709
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369530790/job/145168368008",
+      "started_at": "2026-12-04T15:52:02Z",
+      "completed_at": "2026-12-04T15:52:38Z",
+      "id": 145168368008
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369530790/job/145168367987",
+      "started_at": "2026-12-04T15:52:02Z",
+      "completed_at": "2026-12-04T15:53:04Z",
+      "id": 145168367987
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b3600fda3eddc7df876aedebfe6db3b77db1a2d",
+      "details_url": "https://github.com/arii/boomtick/actions/runs/47369530790/job/145168367925",
+      "started_at": "2026-12-04T15:52:02Z",
+      "completed_at": "2026-12-04T15:52:55Z",
+      "id": 145168367925
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 51,
+  "deletions": 15
+}

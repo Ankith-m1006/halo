@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/ignaciosgithub/aio3de/pull/160",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/ignaciosgithub/aio3de/pull/160",
+    "repo": "ignaciosgithub/aio3de",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "C++",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "compile",
+      "files",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ignaciosgithub/aio3de\", \"task\": \"Public pull request https://github.com/ignaciosgithub/aio3de/pull/160\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nCode/LauncherUnified/Launcher.cpp | status=modified | +23 -11\"}, {\"kind\": \"edit\", \"path\": \"Code/LauncherUnified/Launcher.cpp\", \"diff\": \"Code/LauncherUnified/Launcher.cpp | status=modified | +23 -11\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 7b40b5956ca8dd58101a836b3e8d3ae03befde66\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: iOS-Test | status=completed | conclusion=skipped\\nCheck run: Mac-Test | status=completed | conclusion=skipped\\nCheck run: iOS-Asset / Build | status=completed | conclusion=success\\nCheck run: Mac-Asset / Build | status=completed | conclusion=failure\\nCheck run: Mac-Profile / Build | status=completed | conclusion=success\\nCheck run: iOS-Profile / Build | status=completed | conclusion=success\\nCheck run: Linux-Profile / Build | status=in_progress | conclusion=none\\nCheck run: Windows-Profile / Build | status=in_progress | conclusion=none\\nCheck run: Windows-Release / Build | status=in_progress | conclusion=none\\nCheck run: Android-Profile / Build | status=in_progress | conclusion=none\\nCheck run: build | status=completed | conclusion=success\"}]}\nFinal message:\n## What does this PR do?\n\n**Old behavior:** a game exported with `o3de export-project` refused to start, with:\n\n```\nAssets for this project have not been processed yet: '<package>/Cache/linux/assetcatalog.xml' does not exist.\n```\n\nThe startup check in `Code/LauncherUnified/Launcher.cpp` required a loose `assetcatalog.xml` in the cache root. Exported packages don't have one: each bundle (`engine_linux.pak`, `game_linux.pak`) carries its own `DeltaCatalog.xml`, which the asset catalog merges when the bundle opens. Those bundles are opened before the check runs. The game only started if the Asset Processor's catalog was copied in by hand.\n\n**New behavior:** if the loose catalog is missing, the launcher looks for `*.pak` files in the cache root using `SystemFile::FindFiles`.\n\n- If at least one exists, it treats the folder as a packaged layout and continues.\n- With neither a catalog nor any PAK, for example an unprocessed dev project, it still shows the original \"not processed yet\" error.\n\n`CompileCriticalAssets` is unchanged.\n\nFound while testing [#159](https://github.com/ignaciosgithub/aio3de/pull/159).\n\n## How was this PR tested?\n\nLinux, profile build, FpsSample project exported with `o3de export-project`, launcher run with `-rhi=null`:\n\n- **Before the change:** I removed the hand-copied `Cache/linux/assetcatalog.xml` and bypassed only the check. The game opened both PAKs, loaded `Levels/arena/arena.spawnable` and reported its entities ready. `PakMissingAssets.log` had no entries, which confirms delta catalogs alone are enough.\n- **With the change:** same package, no loose catalog. The game starts, opens both PAKs and loads Arena with entities ready. `PakMissingAssets.log` is header-only.\n- **Negative case:** an empty cache with no catalog and no PAKs still fails with the original error (exit code 9).\n- Commit validators passed and `git diff --check` is clean.\n\nNot tested: Windows, and release-configuration launchers."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Exported packages don't have one: each bundle (`engine_linux.pak`, `game_linux.pak`) carries its own `DeltaCatalog.xml`, which the asset catalog merges when the bundle opens.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Those bundles are opened before the check runs.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The game only started if the Asset Processor's catalog was copied in by hand.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**New behavior:** if the loose catalog is missing, the launcher looks for `*.pak` files in the cache root using `SystemFile::FindFiles`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`CompileCriticalAssets` is unchanged.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Before the change:** I removed the hand-copied `Cache/linux/assetcatalog.xml` and bypassed only the check.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`PakMissingAssets.log` had no entries, which confirms delta catalogs alone are enough.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`PakMissingAssets.log` is header-only.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Negative case:** an empty cache with no catalog and no PAKs still fails with the original error (exit code 9).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Commit validators passed and `git diff --check` is clean.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Exported packages don't have one: each bundle (`engine_linux.pak`, `game_linux.pak`) carries its own `DeltaCatalog.xml`, which the asset catalog merges when the bundle opens.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Those bundles are opened before the check runs.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The game only started if the Asset Processor's catalog was copied in by hand.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**New behavior:** if the loose catalog is missing, the launcher looks for `*.pak` files in the cache root using `SystemFile::FindFiles`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`CompileCriticalAssets` is unchanged.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Before the change:** I removed the hand-copied `Cache/linux/assetcatalog.xml` and bypassed only the check.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`PakMissingAssets.log` had no entries, which confirms delta catalogs alone are enough.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`PakMissingAssets.log` is header-only.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Negative case:** an empty cache with no catalog and no PAKs still fails with the original error (exit code 9).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Commit validators passed and `git diff --check` is clean.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

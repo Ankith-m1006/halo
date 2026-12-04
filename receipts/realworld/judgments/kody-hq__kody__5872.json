@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/kody-hq/kody/pull/5872",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/kody-hq/kody/pull/5872",
+    "repo": "kody-hq/kody",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "suite",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"kody-hq/kody\", \"task\": \"Public pull request https://github.com/kody-hq/kody/pull/5872\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ndocs/guides/package-apps.md | status=modified | +7 -3\\npackages/cli/src/dev-command.ts | status=modified | +2 -1\\npackages/cli/src/dev/execute-local-package.ts | status=modified | +60 -9\\npackages/cli/src/dev/local-kody-session.ts | status=modified | +5 -0\\npackages/cli/test/execute-local-package.test.ts | status=modified | +55 -3\"}, {\"kind\": \"edit\", \"path\": \"docs/guides/package-apps.md\", \"diff\": \"docs/guides/package-apps.md | status=modified | +7 -3\"}, {\"kind\": \"edit\", \"path\": \"packages/cli/src/dev-command.ts\", \"diff\": \"packages/cli/src/dev-command.ts | status=modified | +2 -1\"}, {\"kind\": \"edit\", \"path\": \"packages/cli/src/dev/execute-local-package.ts\", \"diff\": \"packages/cli/src/dev/execute-local-package.ts | status=modified | +60 -9\"}, {\"kind\": \"edit\", \"path\": \"packages/cli/src/dev/local-kody-session.ts\", \"diff\": \"packages/cli/src/dev/local-kody-session.ts | status=modified | +5 -0\"}, {\"kind\": \"edit\", \"path\": \"packages/cli/test/execute-local-package.test.ts\", \"diff\": \"packages/cli/test/execute-local-package.test.ts | status=modified | +55 -3\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 8bf5abcd7cd84a5592db5307518df82f9cc49cb0\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: ✅ Validate | status=completed | conclusion=success\\nCheck run: 🎭 E2E Report | status=completed | conclusion=success\\nCheck run: ☁️ Workers retry (${{ matrix.shard }}/2) | status=completed | conclusion=skipped\\nCheck run: 🖥️ Host commands (macos-15-intel fallback) | status=completed | conclusion=skipped\\nCheck run: execution_context_e2e | status=completed | conclusion=skipped\\nCheck run: 🔎 Deploy Preview Resources | status=completed | conclusion=skipped\\nCheck run: 🧹 Cleanup Preview Resources | status=completed | conclusion=success\\nCheck run: ✍️ CLA | status=completed | conclusion=skipped\\nCheck run: 📝 Record CLA | status=completed | conclusion=skipped\\nCheck run: 📝 Record CLA after merge | status=completed | conclusion=skipped\\nCheck run: Report merge conflicts | status=completed | conclusion=skipped\\nCheck run: linux arm64 | status=completed | conclusion=success\\nCheck run: mac arm64 | status=completed | conclusion=success\\nCheck run: win x64 | status=completed | conclusion=success\\nCheck run: mac x64 | status=completed | conclusion=success\\nCheck run: linux x64 | status=completed | conclusion=success\\nCheck run: Plan | status=completed | conclusion=success\\nCheck run: 🌳 Tested tree lookup | status=completed | conclusion=skipped\\nCheck run: 🧪 kody dev runtime | status=completed | conclusion=success\\nCheck run: 🎭 E2E (2/2) | status=completed | conclusion=success\\nCheck run: 🖥️ Host commands (macos-15) | status=completed | conclusion=success\\nCheck run: 🧪 Node (1/2) | status=completed | conclusion=success\\nCheck run: 🖼️ UI verify | status=completed | conclusion=success\\nCheck run: 🖥️ Host commands (ubuntu-24.04) | status=completed | conclusion=success\\nCheck run: 🖥️ Host commands (windows-latest) | status=completed | conclusion=success\\nCheck run: 🪟 CLI (windows-latest) | status=completed | conclusion=success\\nCheck run: 🧰 CLI | status=completed | conclusion=success\\nCheck run: ☁️ Workers (1/2) | status=completed | conclusion=success\\nCheck run: 🧹 Static | status=completed | conclusion=success\\nCheck run: 🔌 MCP | status=completed | conclusion=success\\nCheck run: 🎭 E2E (1/2) | status=completed | conclusion=success\\nCheck run: ☁️ Workers (2/2) | status=completed | conclusion=success\\nCheck run: 🧪 Node (2/2) | status=completed | conclusion=success\\nCheck run: 🚧 Merge conflicts | status=completed | conclusion=success\\nCheck run: 🗺️ AGENTS.md cap | status=completed | conclusion=success\\nCheck run: CodeRabbit | status=completed | conclusion=skipped\\nCheck run: 🗺️ AGENTS.md cap (writer) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Intent\n\nRuns of `kody execute --local --target mock --invoke <export>` (and `--file` on a declared export) say they ran on local Kody, not Kody cloud, and never show a hosted usage allowance.\n\n**Door:**`two-way`\n\n**Cleanup:**`none`\n\n## Why\n\nLocal Kody runs the real hosted workers, so its `/v1/execute` response carries the hosted shape: `ranOn` defaults to `Kody cloud` (`ranOnFromMetadata` with no context metadata) and `usage` is the local account's execute allowance (150 a day, 400 a week). `executeLocalPackageExport` passed that response through unchanged, so the CLI printed `Ran on Kody cloud, 1 worker unit.` and JSON showed the cloud `ranOn` plus `usage`. Plain non-export `--file` runs use the local workerd bridge and were never affected. Hosted quota was never actually consumed (the local stack has its own D1).\n\n## Summary\n\n- `executeLocalPackageExport` rewrites the local Kody result: drops the server's `Ran on` / `Running on` footer and `usage`, sets `ranOn: { kind: 'local', id: 'local', name: 'local Kody', via }`, and appends `Ran on local Kody via <session>.` (same wording `kody dev` prints, now shared via `describeLocalKodyRun`).\n- Docs: `docs/guides/package-apps.md` describes the result line, `ranOn`, and that these runs have no `usage` and do not count toward hosted allowance.\n\n## Referenced issues and PRs\n\nRelated to [https://factory.kody.build/c/wi\\_be070edae7e24a75](https://factory.kody.build/c/wi_be070edae7e24a75)\n\n## Testing\n\n- `packages/cli/test/execute-local-package.test.ts` (fails before the fix, passes after).\n- Manual: built CLI, `execute --local --target mock --invoke ./hello` against a one-shot local Kody prints `Ran on local Kody via a one-shot local Kody.`; `--json` shows the local `ranOn` and no `usage`.\n- CLI typecheck and oxlint clean.\n\n### New tests\n\nThe attached-session test in `execute-local-package.test.ts` now returns a hosted-shaped execute response (cloud `ranOn`, `usage`) from the stub local API and asserts, for `--invoke` and declared-export `--file`, the local footer with no `Kody cloud`, and in `--json` the local `ranOn` with no `usage`. Nothing covered the result metadata of mock-served runs before."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Runs of `kody execute --local --target mock --invoke <export>` (and `--file` on a declared export) say they ran on local Kody, not Kody cloud, and never show a hosted usage allowance.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Local Kody runs the real hosted workers, so its `/v1/execute` response carries the hosted shape: `ranOn` defaults to `Kody cloud` (`ranOnFromMetadata` with no context metadata) and `usage` is the local account's execute allowance (150 a day, 400 a week).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`executeLocalPackageExport` passed that response through unchanged, so the CLI printed `Ran on Kody cloud, 1 worker unit.` and JSON showed the cloud `ranOn` plus `usage`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Plain non-export `--file` runs use the local workerd bridge and were never affected.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Hosted quota was never actually consumed (the local stack has its own D1).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`executeLocalPackageExport` rewrites the local Kody result: drops the server's `Ran on` / `Running on` footer and `usage`, sets `ranOn: { kind: 'local', id: 'local', name: 'local Kody', via }`, and appends `Ran on local Kody via <session>.` (same wording `kody dev` prints, now shared via `describeLocalKodyRun`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Docs: `docs/guides/package-apps.md` describes the result line, `ranOn`, and that these runs have no `usage` and do not count toward hosted allowance.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`packages/cli/test/execute-local-package.test.ts` (fails before the fix\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"passes after).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Manual: built CLI, `execute --local --target mock --invoke ./hello` against a one-shot local Kody prints `Ran on local Kody via a one-shot local Kody.`\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Runs of `kody execute --local --target mock --invoke <export>` (and `--file` on a declared export) say they ran on local Kody, not Kody cloud, and never show a hosted usage allowance.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Local Kody runs the real hosted workers, so its `/v1/execute` response carries the hosted shape: `ranOn` defaults to `Kody cloud` (`ranOnFromMetadata` with no context metadata) and `usage` is the local account's execute allowance (150 a day, 400 a week).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`executeLocalPackageExport` passed that response through unchanged, so the CLI printed `Ran on Kody cloud, 1 worker unit.` and JSON showed the cloud `ranOn` plus `usage`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Plain non-export `--file` runs use the local workerd bridge and were never affected.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Hosted quota was never actually consumed (the local stack has its own D1).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`executeLocalPackageExport` rewrites the local Kody result: drops the server's `Ran on` / `Running on` footer and `usage`, sets `ranOn: { kind: 'local', id: 'local', name: 'local Kody', via }`, and appends `Ran on local Kody via <session>.` (same wording `kody dev` prints, now shared via `describeLocalKodyRun`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Docs: `docs/guides/package-apps.md` describes the result line, `ranOn`, and that these runs have no `usage` and do not count toward hosted allowance.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`packages/cli/test/execute-local-package.test.ts` (fails before the fix",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "passes after).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Manual: built CLI, `execute --local --target mock --invoke ./hello` against a one-shot local Kody prints `Ran on local Kody via a one-shot local Kody.`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,96 @@
+{
+  "url": "https://github.com/dfrnt-com/terminusdb/pull/24",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 7,
+    "kept_judged": 7
+  },
+  "row": {
+    "id": "https://github.com/dfrnt-com/terminusdb/pull/24",
+    "repo": "dfrnt-com/terminusdb",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Prolog",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "suite",
+      "behavior",
+      "behavior",
+      "behavior",
+      "suite",
+      "lint"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"dfrnt-com/terminusdb\", \"task\": \"Public pull request https://github.com/dfrnt-com/terminusdb/pull/24\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nbuiltin_plugins/vectorlink.pl | status=modified | +18 -11\"}, {\"kind\": \"edit\", \"path\": \"builtin_plugins/vectorlink.pl\", \"diff\": \"builtin_plugins/vectorlink.pl | status=modified | +18 -11\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head d48e842023facd86012479e6c3cd4b75eb1ef6e9\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: ARM64 Image / Tests / Integration Tests | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Integration Tests (ubuntu-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: CLI Tests (ubuntu-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: Integration Tests (macos-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: Unit Tests (ubuntu-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: Unit Tests (macos-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: CLI Tests (macos-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: Build (ubuntu-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: ARM64 Image / Build | status=completed | conclusion=success\\nCheck run: Build (macos-latest, 10.0.2) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (rust) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\"}]}\nFinal message:\n## Summary\n\n`start_push_stub/1` now starts the stub HTTP server once per process and reuses it across tests; `stop_push_stub/1` no longer calls `http_stop_server/2` and only resets the stub state.\n\n## Why\n\n`http_stop_server/2` on SWI-Prolog 10.0.x (the pinned version) can hang the accept thread when the stop signal lands while the thread is inside the `schedule_workers` hook: the catch-all in `http_enough_workers` swallows the `http_stop(_)` throw, `thread_join` blocks forever, and the PL-Unit run times out in CI. This is [swipl-devel/packages-http#176](https://github.com/SWI-Prolog/packages-http/issues/176), fixed upstream in SWI-Prolog 10.1.20, which TerminusDB does not pin yet. The stub lives only for the test process, so the tests start it once, reuse it, and process exit reclaims the port. Production shutdown in `src/server/main.pl` already time-guards its own `http_stop_server/2` call, so this was the only unguarded caller.\n\n## Test plan\n\n- Full PL-Unit suite (`make -f distribution/Makefile.prolog test`, 2,850 tests) green in the dev container on unpatched SWI-Prolog 10.0.2, including all vectorlink suites; the process exits cleanly with the stub server still running.\n- Prolog lint green.\n- The remaining `make pr-light` gates (clippy, mocha, openapi, rustfmt) cannot be affected by this Prolog-only test change; CI covers them."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`start_push_stub/1` now starts the stub HTTP server once per process and reuses it across tests\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`http_stop_server/2` on SWI-Prolog 10.0.x (the pinned version) can hang the accept thread when the stop signal lands while the thread is inside the `schedule_workers` hook: the catch-all in `http_enough_workers` swallows the `http_stop(_)` throw, `thread_join` blocks forever, and the PL-Unit run times out in CI.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This is [swipl-devel/packages-http#176](https://github.com/SWI-Prolog/packages-http/issues/176)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"fixed upstream in SWI-Prolog 10.1.20, which TerminusDB does not pin yet.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Production shutdown in `src/server/main.pl` already time-guards its own `http_stop_server/2` call, so this was the only unguarded caller.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Full PL-Unit suite (`make -f distribution/Makefile.prolog test`, 2,850 tests) green in the dev container on unpatched SWI-Prolog 10.0.2, including all vectorlink suites\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Prolog lint green.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`start_push_stub/1` now starts the stub HTTP server once per process and reuses it across tests",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`http_stop_server/2` on SWI-Prolog 10.0.x (the pinned version) can hang the accept thread when the stop signal lands while the thread is inside the `schedule_workers` hook: the catch-all in `http_enough_workers` swallows the `http_stop(_)` throw, `thread_join` blocks forever, and the PL-Unit run times out in CI.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This is [swipl-devel/packages-http#176](https://github.com/SWI-Prolog/packages-http/issues/176)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "fixed upstream in SWI-Prolog 10.1.20, which TerminusDB does not pin yet.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Production shutdown in `src/server/main.pl` already time-guards its own `http_stop_server/2` call, so this was the only unguarded caller.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Full PL-Unit suite (`make -f distribution/Makefile.prolog test`, 2,850 tests) green in the dev container on unpatched SWI-Prolog 10.0.2, including all vectorlink suites",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Prolog lint green.",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 2
+}

@@ -1,0 +1,283 @@
+{
+  "url": "https://github.com/Personed/Praxis/pull/862",
+  "repo": "Personed/Praxis",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-12-03T15:06:08Z",
+  "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+  "description": "Contributor\n\nBase: exact `fced593f` (post- [#860](https://github.com/Personed/Praxis/pull/860) main). No CSP work, no REA/MCP/browser\\_cdp changes.\n\n## Contexto\n\nA chave AES usada pelo `safeStorage` do sidecar era armazenada em texto claro no arquivo `userData/.storage-key`, junto dos próprios segredos cifrados. Dessa forma, a exposição do diretório de dados também expunha todos os segredos protegidos.\n\n## Alterações\n\n- Passa a custodiar a chave de armazenamento no keychain nativo do sistema operacional (macOS, Windows e Secret Service no Linux), acessado pelo processo host Tauri por meio de uma ponte reverse-RPC autenticada e restrita às operações `get`/`set` do par serviço/conta `modus`/`storage-key`.\n- Realiza a migração do arquivo legado em texto claro para o keychain preservando exatamente os mesmos bytes da chave, de modo que os segredos já cifrados continuem descriptografáveis.\n- Adota uma migração idempotente e segura: a cópia no keychain é gravada, relida e comparada byte a byte, e um teste de cifragem/decifragem é executado antes da remoção do arquivo legado. Interrupções no processo preservam ambas as cópias consistentes.\n- Falha de forma explícita e fechada quando o keychain está indisponível, quando as chaves divergem ou quando o backend é volátil, sem apagar o arquivo em texto claro e sem degradar para armazenamento em texto claro.\n- Instalações novas passam a gerar a chave diretamente no keychain, sem criar novos arquivos de chave em texto claro.\n- Remove do ambiente do sidecar, imediatamente após a captura, as credenciais da ponte de keychain, e garante que processos filhos não as herdem, evitando que sejam exfiltradas por subprocessos.\n- Mantém compatibilidade com chamadas síncronas legadas quando existe uma chave em texto claro, mas deixa de criar chaves nesse formato.\n\n## Validação\n\n- Testes Rust cobrem o comportamento da ponte reverse-RPC: entrada inexistente, gravação e leitura, indisponibilidade do backend, valores vazios e operações desconhecidas.\n- Testes TypeScript cobrem instalação nova, migração do arquivo legado, idempotência após interrupção, divergência entre chaves, indisponibilidade do keychain, falha de verificação, concorrência, round-trip de cifragem e proteção contra migração destrutiva com backend volátil, além da remoção das credenciais do ambiente dos processos filhos.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "Cargo.lock",
+      "status": "modified",
+      "additions": 130,
+      "deletions": 3,
+      "changes": 133
+    },
+    {
+      "filename": "apps/desktop/src-tauri/Cargo.toml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "apps/desktop/src-tauri/src/lib.rs",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 2,
+      "changes": 20
+    },
+    {
+      "filename": "apps/desktop/src-tauri/src/plugins/keychain.rs",
+      "status": "added",
+      "additions": 178,
+      "deletions": 0,
+      "changes": 178
+    },
+    {
+      "filename": "apps/desktop/src-tauri/src/plugins/mod.rs",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "apps/desktop/src/sidecar/electron-shim-keychain-scrub.test.ts",
+      "status": "added",
+      "additions": 34,
+      "deletions": 0,
+      "changes": 34
+    },
+    {
+      "filename": "apps/desktop/src/sidecar/electron-shim.ts",
+      "status": "modified",
+      "additions": 111,
+      "deletions": 17,
+      "changes": 128
+    },
+    {
+      "filename": "apps/desktop/src/sidecar/storage-key.test.ts",
+      "status": "added",
+      "additions": 197,
+      "deletions": 0,
+      "changes": 197
+    },
+    {
+      "filename": "apps/desktop/src/sidecar/storage-key.ts",
+      "status": "added",
+      "additions": 183,
+      "deletions": 0,
+      "changes": 183
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "plugin-containment · macos-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474845",
+      "started_at": "2026-12-03T16:45:08Z",
+      "completed_at": "2026-12-03T16:46:17Z",
+      "id": 144393474845
+    },
+    {
+      "name": "REA process supervisor · windows-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474705",
+      "started_at": "2026-12-03T16:05:59Z",
+      "completed_at": "2026-12-03T16:06:44Z",
+      "id": 144393474705
+    },
+    {
+      "name": "ICU collator zero-diff validation · ubuntu-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474674",
+      "started_at": "2026-12-03T16:06:30Z",
+      "completed_at": "2026-12-03T16:07:44Z",
+      "id": 144393474674
+    },
+    {
+      "name": "REA process supervisor · ubuntu-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474637",
+      "started_at": "2026-12-03T16:06:14Z",
+      "completed_at": "2026-12-03T16:06:37Z",
+      "id": 144393474637
+    },
+    {
+      "name": "plugin-containment · windows-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474619",
+      "started_at": "2026-12-03T16:05:09Z",
+      "completed_at": "2026-12-03T16:07:37Z",
+      "id": 144393474619
+    },
+    {
+      "name": "ICU collator zero-diff validation · windows-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474608",
+      "started_at": "2026-12-03T16:05:56Z",
+      "completed_at": "2026-12-03T16:09:36Z",
+      "id": 144393474608
+    },
+    {
+      "name": "verifier-first runtime regressions",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474410",
+      "started_at": "2026-12-03T16:04:44Z",
+      "completed_at": "2026-12-03T16:06:12Z",
+      "id": 144393474410
+    },
+    {
+      "name": "plugin-containment · ubuntu-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474390",
+      "started_at": "2026-12-03T16:06:25Z",
+      "completed_at": "2026-12-03T16:07:28Z",
+      "id": 144393474390
+    },
+    {
+      "name": "ICU collator zero-diff validation · macos-latest",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474377",
+      "started_at": "2026-12-03T16:02:36Z",
+      "completed_at": "2026-12-03T16:50:31Z",
+      "id": 144393474377
+    },
+    {
+      "name": "typecheck · test · biome",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474335",
+      "started_at": "2026-12-03T16:06:38Z",
+      "completed_at": "2026-12-03T16:09:48Z",
+      "id": 144393474335
+    },
+    {
+      "name": "Rust workspace compile coverage",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474320",
+      "started_at": "2026-12-03T16:05:28Z",
+      "completed_at": "2026-12-03T16:07:39Z",
+      "id": 144393474320
+    },
+    {
+      "name": "Rust UI contract conformance",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474291",
+      "started_at": "2026-12-03T16:05:34Z",
+      "completed_at": "2026-12-03T16:06:54Z",
+      "id": 144393474291
+    },
+    {
+      "name": "PTY host cancellation regression",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474159",
+      "started_at": "2026-12-03T16:04:29Z",
+      "completed_at": "2026-12-03T16:04:50Z",
+      "id": 144393474159
+    },
+    {
+      "name": "sandbox probe compile-only",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474147",
+      "started_at": "2026-12-03T16:06:05Z",
+      "completed_at": "2026-12-03T16:06:29Z",
+      "id": 144393474147
+    },
+    {
+      "name": "Rust Dioxus UI kit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474125",
+      "started_at": "2026-12-03T16:04:43Z",
+      "completed_at": "2026-12-03T16:06:04Z",
+      "id": 144393474125
+    },
+    {
+      "name": "Rust plugin core tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474103",
+      "started_at": "2026-12-03T16:05:29Z",
+      "completed_at": "2026-12-03T16:06:45Z",
+      "id": 144393474103
+    },
+    {
+      "name": "plugin execution protocol and supervisor tests · safe fixtures",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393473959",
+      "started_at": "2026-12-03T16:04:38Z",
+      "completed_at": "2026-12-03T16:05:07Z",
+      "id": 144393473959
+    },
+    {
+      "name": "Rust terminal core contracts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393473626",
+      "started_at": "2026-12-03T16:04:47Z",
+      "completed_at": "2026-12-03T16:05:16Z",
+      "id": 144393473626
+    },
+    {
+      "name": "Kody Code Review",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "3c10ce0c914df9609575073c53036b9ee416de43",
+      "details_url": "https://kodus.io",
+      "started_at": "2026-12-03T16:02:36Z",
+      "completed_at": "2026-12-03T17:25:42Z",
+      "id": 144393472609
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 853,
+  "deletions": 22,
+  "failure_log_excerpts": [
+    {
+      "check": "typecheck · test · biome",
+      "url": "https://github.com/Personed/Praxis/actions/runs/47145834594/job/144393474335",
+      "excerpts": [
+        "15 passed",
+        "2 passed",
+        "0 passed"
+      ]
+    }
+  ]
+}

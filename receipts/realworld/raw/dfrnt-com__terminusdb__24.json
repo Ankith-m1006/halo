@@ -1,0 +1,176 @@
+{
+  "url": "https://github.com/dfrnt-com/terminusdb/pull/24",
+  "repo": "dfrnt-com/terminusdb",
+  "author": "devin-ai-integration[bot]",
+  "language": "Prolog",
+  "state": "closed",
+  "created_at": "2026-12-03T18:35:46Z",
+  "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+  "description": "## Summary\n\n`start_push_stub/1` now starts the stub HTTP server once per process and reuses it across tests; `stop_push_stub/1` no longer calls `http_stop_server/2` and only resets the stub state.\n\n## Why\n\n`http_stop_server/2` on SWI-Prolog 10.0.x (the pinned version) can hang the accept thread when the stop signal lands while the thread is inside the `schedule_workers` hook: the catch-all in `http_enough_workers` swallows the `http_stop(_)` throw, `thread_join` blocks forever, and the PL-Unit run times out in CI. This is [swipl-devel/packages-http#176](https://github.com/SWI-Prolog/packages-http/issues/176), fixed upstream in SWI-Prolog 10.1.20, which TerminusDB does not pin yet. The stub lives only for the test process, so the tests start it once, reuse it, and process exit reclaims the port. Production shutdown in `src/server/main.pl` already time-guards its own `http_stop_server/2` call, so this was the only unguarded caller.\n\n## Test plan\n\n- Full PL-Unit suite (`make -f distribution/Makefile.prolog test`, 2,850 tests) green in the dev container on unpatched SWI-Prolog 10.0.2, including all vectorlink suites; the process exits cleanly with the stub server still running.\n- Prolog lint green.\n- The remaining `make pr-light` gates (clippy, mocha, openapi, rustfmt) cannot be affected by this Prolog-only test change; CI covers them.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "builtin_plugins/vectorlink.pl",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 11,
+      "changes": 29
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "ARM64 Image / Tests / Integration Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175585820/job/144507944974",
+      "started_at": "2026-12-03T18:47:08Z",
+      "completed_at": "2026-12-03T18:51:49Z",
+      "id": 144507944974
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/runs/144500683717",
+      "started_at": "2026-12-03T18:36:16Z",
+      "completed_at": "2026-12-03T18:36:20Z",
+      "id": 144500683717
+    },
+    {
+      "name": "Integration Tests (ubuntu-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175585820/job/144500545082",
+      "started_at": "2026-12-03T18:36:07Z",
+      "completed_at": "2026-12-03T18:36:14Z",
+      "id": 144500545082
+    },
+    {
+      "name": "CLI Tests (ubuntu-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175585820/job/144500544766",
+      "started_at": "2026-12-03T18:36:06Z",
+      "completed_at": "2026-12-03T18:36:16Z",
+      "id": 144500544766
+    },
+    {
+      "name": "Integration Tests (macos-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175585820/job/144500544750",
+      "started_at": "2026-12-03T18:36:07Z",
+      "completed_at": "2026-12-03T18:36:14Z",
+      "id": 144500544750
+    },
+    {
+      "name": "Unit Tests (ubuntu-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175585820/job/144500544628",
+      "started_at": "2026-12-03T18:36:07Z",
+      "completed_at": "2026-12-03T18:36:15Z",
+      "id": 144500544628
+    },
+    {
+      "name": "Unit Tests (macos-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175585820/job/144500544624",
+      "started_at": "2026-12-03T18:36:08Z",
+      "completed_at": "2026-12-03T18:36:20Z",
+      "id": 144500544624
+    },
+    {
+      "name": "CLI Tests (macos-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175585820/job/144500544581",
+      "started_at": "2026-12-03T18:36:12Z",
+      "completed_at": "2026-12-03T18:36:19Z",
+      "id": 144500544581
+    },
+    {
+      "name": "Build (ubuntu-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175585820/job/144500402953",
+      "started_at": "2026-12-03T18:35:54Z",
+      "completed_at": "2026-12-03T18:35:59Z",
+      "id": 144500402953
+    },
+    {
+      "name": "ARM64 Image / Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175585820/job/144500402862",
+      "started_at": "2026-12-03T18:35:57Z",
+      "completed_at": "2026-12-03T18:47:03Z",
+      "id": 144500402862
+    },
+    {
+      "name": "Build (macos-latest, 10.0.2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175585820/job/144500402119",
+      "started_at": "2026-12-03T18:35:54Z",
+      "completed_at": "2026-12-03T18:36:03Z",
+      "id": 144500402119
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175578872/job/144500392993",
+      "started_at": "2026-12-03T18:35:53Z",
+      "completed_at": "2026-12-03T18:36:26Z",
+      "id": 144500392993
+    },
+    {
+      "name": "Analyze (rust)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175578872/job/144500392973",
+      "started_at": "2026-12-03T18:35:54Z",
+      "completed_at": "2026-12-03T18:45:16Z",
+      "id": 144500392973
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175578872/job/144500392929",
+      "started_at": "2026-12-03T18:35:54Z",
+      "completed_at": "2026-12-03T18:36:59Z",
+      "id": 144500392929
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d48e842023facd86012479e6c3cd4b75eb1ef6e9",
+      "details_url": "https://github.com/dfrnt-com/terminusdb/actions/runs/47175578872/job/144500392226",
+      "started_at": "2026-12-03T18:35:53Z",
+      "completed_at": "2026-12-03T18:36:40Z",
+      "id": 144500392226
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 18,
+  "deletions": 11
+}

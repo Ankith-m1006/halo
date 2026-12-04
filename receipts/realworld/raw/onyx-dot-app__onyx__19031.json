@@ -1,0 +1,954 @@
+{
+  "url": "https://github.com/onyx-dot-app/onyx/pull/19031",
+  "repo": "onyx-dot-app/onyx",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-12-03T23:35:25Z",
+  "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+  "description": "Contributor\n\n## Description\n\n`ods stamp -s <number>` first reads the number as a GitHub stack. If that lookup fails, it reads the number as a PR. Before this change, the stack lookup error was dropped. A failed lookup of stack 19005 (for example, a 403 or an auth error) showed only `look up onyx-dot-app/onyx#19005: exit status 1` and \"Could not resolve to a PullRequest\".\n\nNow, when both lookups fail, the error includes the stack lookup reason:\n\n`look up onyx-dot-app/onyx#19005: exit status 1 (as a GitHub stack: gh: ... (HTTP 403))`\n\nThe command also rejects a stack response that has no PRs.\n\nNote: `ods stamp -s 19005` already works on onyx-devtools 0.13.22. I checked this with the released wheel and a `gh` shim that blocks approvals: it printed `Stack #19005: #18996, #18997, #19027`. 0.13.21 and older do not read GitHub stacks, so they fail with \"Could not resolve to a PullRequest\". Run `uv sync` to get 0.13.22.\n\n## How Has This Been Tested?\n\n- `go test ./cmd -run TestStamp` passes. The new `TestStampStackReportsStackLookupError` fails without the fix.\n- Ran the 0.13.22 and 0.13.21 wheels against stack 19005 with approvals blocked.\n\n## Docs\n\n- [ ]  Customer-facing change: I updated `documentation/` for the page's reader and task, at the level of detail of the whole page.\n- [x]  No docs change needed: the existing docs stay correct (internal, tests, CI, multi-tenant cloud only, or the UI explains it).\n\n## Additional Options\n\n- [x]  \\[Optional\\] Override Linear Check\n- [ ]  \\[Optional\\] Please cherry-pick this PR to the latest release version.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "tools/ods/cmd/stamp.go",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 10,
+      "changes": 30
+    },
+    {
+      "filename": "tools/ods/cmd/stamp_test.go",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 0,
+      "changes": 15,
+      "patch": "@@ -237,3 +237,18 @@ func TestStampStackApprovesGitHubStack(t *testing.T) {\n \t\t}\n \t}\n }\n+\n+func TestStampStackReportsStackLookupError(t *testing.T) {\n+\tgitrelFakeGH(t, `\n+\"repo view \"*) echo main ;;\n+\"api repos/onyx-dot-app/onyx/stacks/20\") echo 'gh: Resource not accessible (HTTP 403)' >&2; exit 1 ;;\n+\"pr view 20 \"*) echo 'Could not resolve to a PullRequest' >&2; exit 1 ;;`)\n+\tcmd := NewStampCommand()\n+\tcmd.SetArgs([]string{\"-s\", \"20\"})\n+\tcmd.SetOut(io.Discard)\n+\tcmd.SetErr(io.Discard)\n+\terr := cmd.Execute()\n+\tif err == nil || !strings.Contains(err.Error(), \"look up onyx-dot-app/onyx#20\") || !strings.Contains(err.Error(), \"as a GitHub stack: gh: Resource not accessible (HTTP 403)\") {\n+\t\tt.Fatalf(\"expected both lookup errors, got %v\", err)\n+\t}\n+}"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "notify-slack-on-cherry-pick-success",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47230003919/job/144694362984",
+      "started_at": "2026-12-03T23:44:03Z",
+      "completed_at": "2026-12-03T23:43:53Z",
+      "id": 144694362984
+    },
+    {
+      "name": "notify-slack-on-cherry-pick-failure",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47230003919/job/144694354261",
+      "started_at": "2026-12-03T23:44:02Z",
+      "completed_at": "2026-12-03T23:43:53Z",
+      "id": 144694354261
+    },
+    {
+      "name": "cherry-pick-to-latest-release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47230003919/job/144694279414",
+      "started_at": "2026-12-03T23:43:53Z",
+      "completed_at": "2026-12-03T23:43:53Z",
+      "id": 144694279414
+    },
+    {
+      "name": "resolve-cherry-pick-request",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47230003919/job/144694278918",
+      "started_at": "2026-12-03T23:43:53Z",
+      "completed_at": "2026-12-03T23:43:53Z",
+      "id": 144694278918
+    },
+    {
+      "name": "delete-preview-branch",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47230004858/job/144694278793",
+      "started_at": "2026-12-03T23:43:55Z",
+      "completed_at": "2026-12-03T23:43:58Z",
+      "id": 144694278793
+    },
+    {
+      "name": "validate_pr_title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47229199106/job/144691478667",
+      "started_at": "2026-12-03T23:38:38Z",
+      "completed_at": "2026-12-03T23:38:41Z",
+      "id": 144691478667
+    },
+    {
+      "name": "coverage-comment",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737425/job/144690868524",
+      "started_at": "2026-12-03T23:37:29Z",
+      "completed_at": "2026-12-03T23:37:38Z",
+      "id": 144690868524
+    },
+    {
+      "name": "notify",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737373/job/144690818095",
+      "started_at": "2026-12-03T23:37:20Z",
+      "completed_at": "2026-12-03T23:37:20Z",
+      "id": 144690818095
+    },
+    {
+      "name": "MCP compatibility",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737373/job/144690814552",
+      "started_at": "2026-12-03T23:37:22Z",
+      "completed_at": "2026-12-03T23:37:25Z",
+      "id": 144690814552
+    },
+    {
+      "name": "notify-slack-on-failure",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737417/job/144690369136",
+      "started_at": "2026-12-03T23:36:29Z",
+      "completed_at": "2026-12-03T23:36:29Z",
+      "id": 144690369136
+    },
+    {
+      "name": "integration-tests (${{ matrix.test-dir.name }}, ${{ matrix.edition }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737417/job/144690291958",
+      "started_at": "2026-12-03T23:36:21Z",
+      "completed_at": "2026-12-03T23:36:21Z",
+      "id": 144690291958
+    },
+    {
+      "name": "multitenant-tests (${{ matrix.group }}/3)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737417/job/144690291270",
+      "started_at": "2026-12-03T23:36:21Z",
+      "completed_at": "2026-12-03T23:36:21Z",
+      "id": 144690291270
+    },
+    {
+      "name": "required",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737417/job/144690289769",
+      "started_at": "2026-12-03T23:36:23Z",
+      "completed_at": "2026-12-03T23:36:29Z",
+      "id": 144690289769
+    },
+    {
+      "name": "onyx-lite-tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737417/job/144690183305",
+      "started_at": "2026-12-03T23:36:09Z",
+      "completed_at": "2026-12-03T23:36:09Z",
+      "id": 144690183305
+    },
+    {
+      "name": "external-dependency-unit-tests (${{ matrix.test-dir.name }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737415/job/144689997872",
+      "started_at": "2026-12-03T23:35:48Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689997872
+    },
+    {
+      "name": "Playwright Tests (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737333/job/144689994344",
+      "started_at": "2026-12-03T23:35:47Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689994344
+    },
+    {
+      "name": "visual-regression-comment",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737333/job/144689994050",
+      "started_at": "2026-12-03T23:35:47Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689994050
+    },
+    {
+      "name": "airgap-health",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737333/job/144689993884",
+      "started_at": "2026-12-03T23:35:47Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689993884
+    },
+    {
+      "name": "Visual Regression (${{ matrix.project }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737333/job/144689993852",
+      "started_at": "2026-12-03T23:35:47Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689993852
+    },
+    {
+      "name": "Playwright Tests (oauth-okta)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737333/job/144689993415",
+      "started_at": "2026-12-03T23:35:47Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689993415
+    },
+    {
+      "name": "Playwright Tests (lite)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737333/job/144689993114",
+      "started_at": "2026-12-03T23:35:47Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689993114
+    },
+    {
+      "name": "build-model-server-image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737333/job/144689992585",
+      "started_at": "2026-12-03T23:35:47Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689992585
+    },
+    {
+      "name": "build-web-image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737333/job/144689992336",
+      "started_at": "2026-12-03T23:35:47Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689992336
+    },
+    {
+      "name": "build-backend-image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737333/job/144689992046",
+      "started_at": "2026-12-03T23:35:47Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689992046
+    },
+    {
+      "name": "playwright-required",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737333/job/144689991370",
+      "started_at": "2026-12-03T23:35:49Z",
+      "completed_at": "2026-12-03T23:35:54Z",
+      "id": 144689991370
+    },
+    {
+      "name": "container-backend",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737381/job/144689978523",
+      "started_at": "2026-12-03T23:35:45Z",
+      "completed_at": "2026-12-03T23:35:45Z",
+      "id": 144689978523
+    },
+    {
+      "name": "gvisor",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737381/job/144689977925",
+      "started_at": "2026-12-03T23:35:45Z",
+      "completed_at": "2026-12-03T23:35:45Z",
+      "id": 144689977925
+    },
+    {
+      "name": "acceptance (${{ matrix.auth }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737306/job/144689970758",
+      "started_at": "2026-12-03T23:35:45Z",
+      "completed_at": "2026-12-03T23:35:44Z",
+      "id": 144689970758
+    },
+    {
+      "name": "docs-check",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737306/job/144689970388",
+      "started_at": "2026-12-03T23:35:45Z",
+      "completed_at": "2026-12-03T23:35:44Z",
+      "id": 144689970388
+    },
+    {
+      "name": "build-backend-image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737306/job/144689969531",
+      "started_at": "2026-12-03T23:35:44Z",
+      "completed_at": "2026-12-03T23:35:44Z",
+      "id": 144689969531
+    },
+    {
+      "name": "terraform-provider-required",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737306/job/144689969271",
+      "started_at": "2026-12-03T23:35:46Z",
+      "completed_at": "2026-12-03T23:35:48Z",
+      "id": 144689969271
+    },
+    {
+      "name": "mypy-check-gate",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228738023/job/144689965374",
+      "started_at": "2026-12-03T23:35:44Z",
+      "completed_at": "2026-12-03T23:35:44Z",
+      "id": 144689965374
+    },
+    {
+      "name": "golang (./tools/ods)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737425/job/144689964751",
+      "started_at": "2026-12-03T23:35:46Z",
+      "completed_at": "2026-12-03T23:37:26Z",
+      "id": 144689964751
+    },
+    {
+      "name": "golang (./terraform-provider-onyx)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737425/job/144689964728",
+      "started_at": "2026-12-03T23:35:46Z",
+      "completed_at": "2026-12-03T23:37:12Z",
+      "id": 144689964728
+    },
+    {
+      "name": "golang (./microvm)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737425/job/144689964714",
+      "started_at": "2026-12-03T23:35:46Z",
+      "completed_at": "2026-12-03T23:36:27Z",
+      "id": 144689964714
+    },
+    {
+      "name": "golang (./cli)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737425/job/144689964704",
+      "started_at": "2026-12-03T23:35:46Z",
+      "completed_at": "2026-12-03T23:36:12Z",
+      "id": 144689964704
+    },
+    {
+      "name": "mypy-check",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228738023/job/144689964137",
+      "started_at": "2026-12-03T23:35:44Z",
+      "completed_at": "2026-12-03T23:35:44Z",
+      "id": 144689964137
+    },
+    {
+      "name": "database-tests-gate",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228738034/job/144689964033",
+      "started_at": "2026-12-03T23:35:44Z",
+      "completed_at": "2026-12-03T23:35:43Z",
+      "id": 144689964033
+    },
+    {
+      "name": "database-tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228738034/job/144689962257",
+      "started_at": "2026-12-03T23:35:44Z",
+      "completed_at": "2026-12-03T23:35:43Z",
+      "id": 144689962257
+    },
+    {
+      "name": "validate_pr_title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228770686/job/144689961999",
+      "started_at": "2026-12-03T23:35:45Z",
+      "completed_at": "2026-12-03T23:35:48Z",
+      "id": 144689961999
+    },
+    {
+      "name": "build-backend-image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737619/job/144689961098",
+      "started_at": "2026-12-03T23:35:44Z",
+      "completed_at": "2026-12-03T23:35:43Z",
+      "id": 144689961098
+    },
+    {
+      "name": "connectors-check",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737619/job/144689960456",
+      "started_at": "2026-12-03T23:35:43Z",
+      "completed_at": "2026-12-03T23:35:43Z",
+      "id": 144689960456
+    },
+    {
+      "name": "backend-check-gate",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737950/job/144689957366",
+      "started_at": "2026-12-03T23:35:43Z",
+      "completed_at": "2026-12-03T23:35:43Z",
+      "id": 144689957366
+    },
+    {
+      "name": "backend-check",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737950/job/144689956232",
+      "started_at": "2026-12-03T23:35:43Z",
+      "completed_at": "2026-12-03T23:35:43Z",
+      "id": 144689956232
+    },
+    {
+      "name": "validate_pr_title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228755399/job/144689910032",
+      "started_at": "2026-12-03T23:35:39Z",
+      "completed_at": "2026-12-03T23:35:42Z",
+      "id": 144689910032
+    },
+    {
+      "name": "Widget unit tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737297/job/144689902241",
+      "started_at": "2026-12-03T23:35:37Z",
+      "completed_at": "2026-12-03T23:35:36Z",
+      "id": 144689902241
+    },
+    {
+      "name": "Web Jest tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737297/job/144689902217",
+      "started_at": "2026-12-03T23:35:37Z",
+      "completed_at": "2026-12-03T23:35:36Z",
+      "id": 144689902217
+    },
+    {
+      "name": "Jest Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737297/job/144689900301",
+      "started_at": "2026-12-03T23:35:39Z",
+      "completed_at": "2026-12-03T23:35:42Z",
+      "id": 144689900301
+    },
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://app.coderabbit.ai/change-stack/onyx-dot-app/onyx/pull/19031",
+      "started_at": "2026-12-03T23:35:34Z",
+      "completed_at": "2026-12-03T23:35:34Z",
+      "id": 144689880217
+    },
+    {
+      "name": "Macroscope - Approvability Check",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/pull/19031/checks?check_run_id=144689850611",
+      "started_at": "2026-12-03T23:35:31Z",
+      "completed_at": "2026-12-03T23:35:36Z",
+      "id": 144689850611
+    },
+    {
+      "name": "compose-smoke",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737373/job/144689848807",
+      "started_at": "2026-12-03T23:35:30Z",
+      "completed_at": "2026-12-03T23:35:30Z",
+      "id": 144689848807
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228738023/job/144689848773",
+      "started_at": "2026-12-03T23:35:38Z",
+      "completed_at": "2026-12-03T23:35:49Z",
+      "id": 144689848773
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228738034/job/144689848455",
+      "started_at": "2026-12-03T23:35:33Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689848455
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228738023/job/144689848401",
+      "started_at": "2026-12-03T23:35:33Z",
+      "completed_at": "2026-12-03T23:35:43Z",
+      "id": 144689848401
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737950/job/144689848173",
+      "started_at": "2026-12-03T23:35:37Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689848173
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737669/job/144689848005",
+      "started_at": "2026-12-03T23:35:36Z",
+      "completed_at": "2026-12-03T23:35:54Z",
+      "id": 144689848005
+    },
+    {
+      "name": "audit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737669/job/144689847964",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:36:10Z",
+      "id": 144689847964
+    },
+    {
+      "name": "Sandbox browser audit (amd64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737669/job/144689847803",
+      "started_at": "2026-12-03T23:35:47Z",
+      "completed_at": "2026-12-03T23:38:37Z",
+      "id": 144689847803
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228738034/job/144689847770",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:35:43Z",
+      "id": 144689847770
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737950/job/144689847745",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:35:42Z",
+      "id": 144689847745
+    },
+    {
+      "name": "Sandbox browser audit (arm64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737669/job/144689847540",
+      "started_at": "2026-12-03T23:35:46Z",
+      "completed_at": "2026-12-03T23:39:38Z",
+      "id": 144689847540
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737417/job/144689847517",
+      "started_at": "2026-12-03T23:35:34Z",
+      "completed_at": "2026-12-03T23:35:54Z",
+      "id": 144689847517
+    },
+    {
+      "name": "build-devcontainer-image",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737417/job/144689847361",
+      "started_at": "2026-12-03T23:35:47Z",
+      "completed_at": "2026-12-03T23:36:08Z",
+      "id": 144689847361
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737417/job/144689847318",
+      "started_at": "2026-12-03T23:35:33Z",
+      "completed_at": "2026-12-03T23:35:49Z",
+      "id": 144689847318
+    },
+    {
+      "name": "assign",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737194/job/144689847231",
+      "started_at": "2026-12-03T23:35:30Z",
+      "completed_at": "2026-12-03T23:35:30Z",
+      "id": 144689847231
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737619/job/144689847178",
+      "started_at": "2026-12-03T23:35:33Z",
+      "completed_at": "2026-12-03T23:35:41Z",
+      "id": 144689847178
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737565/job/144689847082",
+      "started_at": "2026-12-03T23:35:33Z",
+      "completed_at": "2026-12-03T23:35:42Z",
+      "id": 144689847082
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737415/job/144689846859",
+      "started_at": "2026-12-03T23:35:36Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689846859
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737373/job/144689846817",
+      "started_at": "2026-12-03T23:35:34Z",
+      "completed_at": "2026-12-03T23:35:45Z",
+      "id": 144689846817
+    },
+    {
+      "name": "build-model-server-image",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737417/job/144689846768",
+      "started_at": "2026-12-03T23:35:50Z",
+      "completed_at": "2026-12-03T23:36:20Z",
+      "id": 144689846768
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737381/job/144689846757",
+      "started_at": "2026-12-03T23:35:33Z",
+      "completed_at": "2026-12-03T23:35:42Z",
+      "id": 144689846757
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737619/job/144689846751",
+      "started_at": "2026-12-03T23:35:33Z",
+      "completed_at": "2026-12-03T23:35:43Z",
+      "id": 144689846751
+    },
+    {
+      "name": "routing",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737373/job/144689846749",
+      "started_at": "2026-12-03T23:35:47Z",
+      "completed_at": "2026-12-03T23:36:26Z",
+      "id": 144689846749
+    },
+    {
+      "name": "discover-test-dirs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737415/job/144689846637",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:35:47Z",
+      "id": 144689846637
+    },
+    {
+      "name": "helm-chart-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737565/job/144689846580",
+      "started_at": "2026-12-03T23:35:48Z",
+      "completed_at": "2026-12-03T23:36:19Z",
+      "id": 144689846580
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737306/job/144689846479",
+      "started_at": "2026-12-03T23:35:33Z",
+      "completed_at": "2026-12-03T23:35:42Z",
+      "id": 144689846479
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737425/job/144689846463",
+      "started_at": "2026-12-03T23:35:33Z",
+      "completed_at": "2026-12-03T23:35:42Z",
+      "id": 144689846463
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737381/job/144689846418",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:35:45Z",
+      "id": 144689846418
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737333/job/144689846401",
+      "started_at": "2026-12-03T23:35:34Z",
+      "completed_at": "2026-12-03T23:35:49Z",
+      "id": 144689846401
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737402/job/144689846307",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:35:40Z",
+      "id": 144689846307
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737297/job/144689846192",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:35:40Z",
+      "id": 144689846192
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737333/job/144689846160",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:35:46Z",
+      "id": 144689846160
+    },
+    {
+      "name": "native-clients",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737373/job/144689846156",
+      "started_at": "2026-12-03T23:35:47Z",
+      "completed_at": "2026-12-03T23:37:20Z",
+      "id": 144689846156
+    },
+    {
+      "name": "Agent Tooling Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737402/job/144689846098",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:35:43Z",
+      "id": 144689846098
+    },
+    {
+      "name": "detect-modules",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737425/job/144689846049",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:35:44Z",
+      "id": 144689846049
+    },
+    {
+      "name": "cancel-superseded / cancel-superseded",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737252/job/144689846046",
+      "started_at": "2026-12-03T23:35:33Z",
+      "completed_at": "2026-12-03T23:35:42Z",
+      "id": 144689846046
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737306/job/144689845858",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:35:44Z",
+      "id": 144689845858
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737297/job/144689845739",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:35:36Z",
+      "id": 144689845739
+    },
+    {
+      "name": "quality-checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737252/job/144689845587",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:40:10Z",
+      "id": 144689845587
+    },
+    {
+      "name": "validate_pr_title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/actions/runs/47228737218/job/144689845450",
+      "started_at": "2026-12-03T23:35:32Z",
+      "completed_at": "2026-12-03T23:35:35Z",
+      "id": 144689845450
+    },
+    {
+      "name": "Macroscope - Correctness Check",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://github.com/onyx-dot-app/onyx/pull/19031/checks?check_run_id=144689844991",
+      "started_at": "2026-12-03T23:35:30Z",
+      "completed_at": "2026-12-03T23:35:34Z",
+      "id": 144689844991
+    },
+    {
+      "name": "Mintlify Deployment",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "cf4e2f4505dc099f39d7b30bd6db88e6e00ebf20",
+      "details_url": "https://mintlify.com",
+      "started_at": "2026-12-03T23:35:29Z",
+      "completed_at": "2026-12-03T23:35:29Z",
+      "id": 144689835506
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 35,
+  "deletions": 10
+}

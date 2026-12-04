@@ -1,0 +1,313 @@
+{
+  "url": "https://github.com/skytuhua-org/Gen-V1/pull/3515",
+  "repo": "skytuhua-org/Gen-V1",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-04T15:47:31Z",
+  "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+  "description": "Contributor\n\n## Problem and result\n\nThe dead-code audit still reported same-module-only helper exports across core, workspace custody, verification, and two type-only contract backing constants. This consolidated batch narrows those helpers to module-local implementation details and removes the dead imported-conversation listing/read-helper path without changing runtime behavior.\n\nRepository-wide consumer search preceded each edit. Dependency-check contracts, browser document-preview/pull-request exports used by dynamic browser tests, plugin aliases, server durable state, and active scheduler/storage scopes were deliberately excluded.\n\nRelated issue: [#3285](https://github.com/skytuhua-org/Gen-V1/issues/3285)\n\n## Verification\n\n- Checks run and results: `corepack pnpm typecheck` PASS (2,099 files); `corepack pnpm lint` PASS; `git diff --check` PASS; `corepack pnpm exec vitest run tests/history-import-v3.test.ts tests/history-import-decisions-v6.test.ts tests/memory-auxiliary-state-validation.test.ts tests/plan-timeline.test.ts tests/python-kernel-v3.test.ts tests/tool-program-v3.test.ts tests/verification-executor-binding.test.ts tests/verification-read-models-v3.test.ts --maxWorkers=1` PASS 181/181; `corepack pnpm audit:dead-code` unused-export count reduced from 30 to 17 and the targeted core/verification entries removed.\n- Checks skipped and why; remaining acceptance gates: full CI remains the normal acceptance gate.\n- For documentation changes, links and formatting reviewed: not applicable.\n- Screenshots or recording for visible changes (caption sample data or scripted behavior): no visible UI change.\n\n## Review notes\n\n- Relevant ownership, recovery or compatibility considerations: no durable schema, authorization, recovery, or runtime-control flow changes; exports are narrowed only after repository-wide consumer search. The removed imported-conversation listing path had no production or test consumer, while canonical import publication still writes the same records.\n\n- Anything you would like help reviewing: none.\n\n- This PR has one focused scope agreed with the maintainer.\n\n- Shared examples and images are synthetic or redacted; no credentials, personal profiles or private traces are included.\n\n- Generated output is excluded, and applicable third-party notices are preserved.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "packages/contracts/background-work.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -198,7 +198,7 @@ export const BACKGROUND_HOLD_REASONS = {\n   toolchain: \"HOLD_TOOLCHAIN\",\n } as const;\n \n-export const M10_FLAG_KEYS = [\"jobs.backgroundV1\", \"jobs.serviceLifetimeV1\", \"jobs.idleReviewV1\", \"integrations.intakeV1\"] as const;\n+const M10_FLAG_KEYS = [\"jobs.backgroundV1\", \"jobs.serviceLifetimeV1\", \"jobs.idleReviewV1\", \"integrations.intakeV1\"] as const;\n export type M10FlagKey = (typeof M10_FLAG_KEYS)[number];\n \n /** M10→M04 output publication seam (#2014 T02). The coordinator hands the"
+    },
+    {
+      "filename": "packages/contracts/tool-effects.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -11,7 +11,7 @@ const effectStateSchema = z.enum([\"PREPARED\", \"DISPATCHED\", \"SUCCEEDED\", \"FAILED\n export type EffectState = z.infer<typeof effectStateSchema>;\r\n export const actorRoleSchema = z.enum([\"user\", \"run\", \"planning_child\", \"learning\", \"side\", \"background_read\"]);\r\n export type ActorRole = z.infer<typeof actorRoleSchema>;\r\n-export const observationFreshnessSchema = z.enum([\"CURRENT\", \"STALE\", \"INDETERMINATE\"]);\r\n+const observationFreshnessSchema = z.enum([\"CURRENT\", \"STALE\", \"INDETERMINATE\"]);\r\n export type ObservationFreshness = z.infer<typeof observationFreshnessSchema>;\r\n \r\n export const toolOwnerSchema = z.strictObject({\r"
+    },
+    {
+      "filename": "packages/core/history-import.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 20,
+      "changes": 21
+    },
+    {
+      "filename": "packages/core/memory-state.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6
+    },
+    {
+      "filename": "packages/core/plan-timeline.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6
+    },
+    {
+      "filename": "packages/core/python-kernels.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -25,7 +25,7 @@ function checkedPythonKernel(value: unknown, kernelId: string, threadId: string\n     throw new HarnessError('PROGRAM_STORE_INVALID', 'Durable Python-kernel state is invalid.');\n   return kernel;\n }\n-export function storedPythonKernel(store: Store, kernelId: string): PythonKernelV1 | null {\n+function storedPythonKernel(store: Store, kernelId: string): PythonKernelV1 | null {\n   const row = toolProgramStoreRow(store, 'pythonKernel', kernelId);\n   return row === null ? null : checkedPythonKernel(row.value, kernelId, row.threadId);\n }"
+    },
+    {
+      "filename": "packages/core/tool-programs.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -70,7 +70,7 @@ function checkedToolProgram(value: unknown, programId: string, threadId: string\n   if (program.programId !== programId || program.owner.threadId !== threadId) invalidProgramState();\n   return program;\n }\n-export function storedToolProgram(store: Store, programId: string): ToolProgramV1 | null {\n+function storedToolProgram(store: Store, programId: string): ToolProgramV1 | null {\n   const row = toolProgramStoreRow(store, 'toolProgram', programId);\n   return row === null ? null : checkedToolProgram(row.value, programId, row.threadId);\n }\n@@ -98,7 +98,7 @@ function storedNestedCall(store: Store, invocationId: string): NestedCallV1 | nu\n   const row = toolProgramStoreRow(store, 'nestedCall', invocationId);\n   return row === null ? null : checkedNestedCall(row.value, invocationId, row.threadId);\n }\n-export function storedNestedCalls(store: Store, threadId?: string): NestedCallV1[] {\n+function storedNestedCalls(store: Store, threadId?: string): NestedCallV1[] {\n   return toolProgramStoreRows(store, 'nestedCall', threadId).map(({ id, threadId: storedThreadId, value }) => checkedNestedCall(value, id, storedThreadId));\n }\n "
+    },
+    {
+      "filename": "packages/core/verification-executor-binding.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -30,7 +30,7 @@ export interface VerificationExecutionFence {\n   /** Service checks the complete current owner and the admitted operation. */\n   readonly assertCurrent: () => void;\n }\n-export interface VerificationBackendScope extends VerificationExecutionFence {\n+interface VerificationBackendScope extends VerificationExecutionFence {\n   readonly executionId: string;\n   readonly binding: VerificationExecutorBinding;\n   readonly approvedOrigins: readonly string[];"
+    },
+    {
+      "filename": "packages/core/verification-gate.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -275,7 +275,7 @@ export class SecurityFindingLedger {\n /* Completion projection — additive; it never replaces thread status.   */\r\n /* ------------------------------------------------------------------ */\r\n \r\n-export interface RequirementSpec {\r\n+interface RequirementSpec {\r\n   id: string;\r\n   /** Check IDs or observation kinds this requirement accepts as evidence. */\r\n   checkRefs: string[];\r"
+    },
+    {
+      "filename": "packages/core/verification-read-models.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -24,7 +24,7 @@ import type { SecurityFindingV1 } from '../contracts/verification.ts';\n  * A stale result is a result attached to a different source cut — it never\n  * renders as a green badge, and the panel shows a Stale banner. */\n \n-export interface VerificationCheckDetails {\n+interface VerificationCheckDetails {\n   argv: string[];\n   cwdIdentity: string;\n   codeDigest: string;\n@@ -74,7 +74,7 @@ export interface VerificationFindingRow {\n   updatedAt: string;\n }\n \n-export interface SecurityFindingView extends Omit<SecurityFindingV1, 'provenance' | 'evidenceQuality'> {\n+interface SecurityFindingView extends Omit<SecurityFindingV1, 'provenance' | 'evidenceQuality'> {\n   evidenceQuality: NonNullable<SecurityFindingV1['evidenceQuality']>;\n   freshness: 'CURRENT' | 'STALE' | 'INDETERMINATE';\n   scopeAuthority: 'HOST_RECORDED' | 'UNVERIFIED';"
+    },
+    {
+      "filename": "packages/workspace/workspace-custody-state.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/runs/145168188935",
+      "started_at": "2026-12-04T15:51:43Z",
+      "completed_at": "2026-12-04T15:51:47Z",
+      "id": 145168188935
+    },
+    {
+      "name": "Selected tests (shard 4/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145166478693",
+      "started_at": "2026-12-04T15:49:08Z",
+      "completed_at": "2026-12-04T16:00:56Z",
+      "id": 145166478693
+    },
+    {
+      "name": "Selected tests (shard 2/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145166478572",
+      "started_at": "2026-12-04T15:49:07Z",
+      "completed_at": "2026-12-04T16:01:08Z",
+      "id": 145166478572
+    },
+    {
+      "name": "Selected tests (shard 3/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145166478533",
+      "started_at": "2026-12-04T15:49:08Z",
+      "completed_at": "2026-12-04T16:03:29Z",
+      "id": 145166478533
+    },
+    {
+      "name": "Selected tests (shard 1/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145166478499",
+      "started_at": "2026-12-04T15:49:07Z",
+      "completed_at": "2026-12-04T16:09:52Z",
+      "id": 145166478499
+    },
+    {
+      "name": "Select tests reachable from the diff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165713909",
+      "started_at": "2026-12-04T15:47:56Z",
+      "completed_at": "2026-12-04T15:49:05Z",
+      "id": 145165713909
+    },
+    {
+      "name": "Linux tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165713725",
+      "started_at": "2026-12-04T15:47:57Z",
+      "completed_at": "2026-12-04T15:56:31Z",
+      "id": 145165713725
+    },
+    {
+      "name": "Windows checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165713681",
+      "started_at": "2026-12-04T15:47:56Z",
+      "completed_at": "2026-12-04T15:53:19Z",
+      "id": 145165713681
+    },
+    {
+      "name": "Browser tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165639874",
+      "started_at": "2026-12-04T15:47:47Z",
+      "completed_at": "2026-12-04T15:47:47Z",
+      "id": 145165639874
+    },
+    {
+      "name": "Tests (shard 3/4)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165530697",
+      "started_at": "2026-12-04T15:47:37Z",
+      "completed_at": "2026-12-04T15:47:37Z",
+      "id": 145165530697
+    },
+    {
+      "name": "Refresh shared toolchain caches",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165530634",
+      "started_at": "2026-12-04T15:47:37Z",
+      "completed_at": "2026-12-04T15:47:37Z",
+      "id": 145165530634
+    },
+    {
+      "name": "Tests (shard 4/4)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165530379",
+      "started_at": "2026-12-04T15:47:37Z",
+      "completed_at": "2026-12-04T15:47:37Z",
+      "id": 145165530379
+    },
+    {
+      "name": "Tests (shard 2/4)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165530181",
+      "started_at": "2026-12-04T15:47:37Z",
+      "completed_at": "2026-12-04T15:47:37Z",
+      "id": 145165530181
+    },
+    {
+      "name": "Installed desktop memory retention and opt-in",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165530141",
+      "started_at": "2026-12-04T15:47:37Z",
+      "completed_at": "2026-12-04T15:47:37Z",
+      "id": 145165530141
+    },
+    {
+      "name": "Tests (shard 1/4)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165529949",
+      "started_at": "2026-12-04T15:47:37Z",
+      "completed_at": "2026-12-04T15:47:37Z",
+      "id": 145165529949
+    },
+    {
+      "name": "Find the merge-queue run that tested this commit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165529348",
+      "started_at": "2026-12-04T15:47:37Z",
+      "completed_at": "2026-12-04T15:47:36Z",
+      "id": 145165529348
+    },
+    {
+      "name": "Detect Browser test paths",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165526831",
+      "started_at": "2026-12-04T15:47:39Z",
+      "completed_at": "2026-12-04T15:47:46Z",
+      "id": 145165526831
+    },
+    {
+      "name": "Classify plan-only changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165526762",
+      "started_at": "2026-12-04T15:47:39Z",
+      "completed_at": "2026-12-04T15:47:54Z",
+      "id": 145165526762
+    },
+    {
+      "name": "Linux path guard cleanup",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726172/job/145165526239",
+      "started_at": "2026-12-04T15:47:39Z",
+      "completed_at": "2026-12-04T15:47:57Z",
+      "id": 145165526239
+    },
+    {
+      "name": "Agents grid UI evidence (Windows, pinned Edge)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726198/job/145165525547",
+      "started_at": "2026-12-04T15:47:38Z",
+      "completed_at": "2026-12-04T15:49:23Z",
+      "id": 145165525547
+    },
+    {
+      "name": "Analyze JavaScript/TypeScript",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45b278b293d6d2fa0c3a984407b9e9c4b67bb90a",
+      "details_url": "https://github.com/skytuhua-org/Gen-V1/actions/runs/47368726278/job/145165524556",
+      "started_at": "2026-12-04T15:47:39Z",
+      "completed_at": "2026-12-04T15:51:54Z",
+      "id": 145165524556
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 18,
+  "deletions": 37
+}

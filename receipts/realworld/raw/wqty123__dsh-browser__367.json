@@ -1,0 +1,115 @@
+{
+  "url": "https://github.com/wqty123/dsh-browser/pull/367",
+  "repo": "wqty123/dsh-browser",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-04T12:42:46Z",
+  "head_sha": "739c9bf1251492853e013c3d7c82f3e36e8a0135",
+  "description": "Contributor\n\n## Summary\n\nFix a browser REPL usability failure exposed by cloud acceptance: models commonly write JavaScript cells as a single multiline `(async () => { ... })()` expression. The REPL only rewrote a trailing expression when it appeared on the final physical line, so that whole-cell promise was executed without being returned or awaited by the outer cell wrapper; the tool then reported `(no output...)` even when the IIFE returned a value.\n\n`prepare` now first checks whether the entire cell is one valid expression and rewrites it as `return (<expression>)`, preserving the existing trailing-expression path for statement-plus-expression cells. A regression test proves a multiline async IIFE resolves and prints its value.\n\nValidation: `tests/code-tool.test.mjs` passes 36/36; lint, hygiene, and build typecheck pass locally.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/tool-browser/code-worker.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -489,6 +489,11 @@ export function prepare(code: string): string {\n   }\n \n   if (hasTopReturn) return wrap(rewritten)\n+  const wholeExpression = rewritten.replace(/;\\s*$/, '')\n+  if (wholeExpression.trim() !== '' && !NOT_EXPRESSION.test(wholeExpression.trimStart())) {\n+    const wholeCell = `return (${wholeExpression})`\n+    if (compiles(wrap(wholeCell))) return wrap(wholeCell)\n+  }\n   const lines = rewritten.split('\\n')\n   const last = lines.length - 1\n   const line = lines[last] ?? ''"
+    },
+    {
+      "filename": "tests/code-tool.test.mjs",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7,
+      "patch": "@@ -259,6 +259,13 @@ test('the REPL keeps variables across calls and prints the last expression', asy\n   assert.equal(value.output, '[2,4,6]')\n })\n \n+test('the REPL awaits a whole-cell async IIFE and prints its value', async () => {\n+  const { run } = mount()\n+  const value = await run('(async () => {\\n  const answer = await Promise.resolve(42)\\n  return answer\\n})()')\n+  assert.equal(value.ok, true, value.output)\n+  assert.equal(value.output, '42')\n+})\n+\n test('the REPL persists destructured bindings, hoisted functions and multiline template literals', async () => {\n   const { run } = mount()\n   const first = await run(`"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test (DSH 0.2.2-rc.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "739c9bf1251492853e013c3d7c82f3e36e8a0135",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47336791863/job/145054107984",
+      "started_at": "2026-12-04T12:42:53Z",
+      "completed_at": "2026-12-04T12:45:25Z",
+      "id": 145054107984
+    },
+    {
+      "name": "test (DSH 0.2.3-alpha.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "739c9bf1251492853e013c3d7c82f3e36e8a0135",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47336791863/job/145054107830",
+      "started_at": "2026-12-04T12:42:53Z",
+      "completed_at": "2026-12-04T12:45:39Z",
+      "id": 145054107830
+    },
+    {
+      "name": "static",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "739c9bf1251492853e013c3d7c82f3e36e8a0135",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47336791863/job/145054107700",
+      "started_at": "2026-12-04T12:42:52Z",
+      "completed_at": "2026-12-04T12:43:03Z",
+      "id": 145054107700
+    },
+    {
+      "name": "test (DSH 0.2.2-rc.5)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "739c9bf1251492853e013c3d7c82f3e36e8a0135",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47336791863/job/145054107628",
+      "started_at": "2026-12-04T12:42:52Z",
+      "completed_at": "2026-12-04T12:46:02Z",
+      "id": 145054107628
+    },
+    {
+      "name": "test (DSH 0.2.3-alpha.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "739c9bf1251492853e013c3d7c82f3e36e8a0135",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47336740291/job/145053930290",
+      "started_at": "2026-12-04T12:42:33Z",
+      "completed_at": "2026-12-04T12:45:08Z",
+      "id": 145053930290
+    },
+    {
+      "name": "test (DSH 0.2.2-rc.5)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "739c9bf1251492853e013c3d7c82f3e36e8a0135",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47336740291/job/145053930141",
+      "started_at": "2026-12-04T12:42:33Z",
+      "completed_at": "2026-12-04T12:45:38Z",
+      "id": 145053930141
+    },
+    {
+      "name": "test (DSH 0.2.2-rc.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "739c9bf1251492853e013c3d7c82f3e36e8a0135",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47336740291/job/145053930066",
+      "started_at": "2026-12-04T12:42:33Z",
+      "completed_at": "2026-12-04T12:44:40Z",
+      "id": 145053930066
+    },
+    {
+      "name": "static",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "739c9bf1251492853e013c3d7c82f3e36e8a0135",
+      "details_url": "https://github.com/wqty123/dsh-browser/actions/runs/47336740291/job/145053929752",
+      "started_at": "2026-12-04T12:42:32Z",
+      "completed_at": "2026-12-04T12:42:42Z",
+      "id": 145053929752
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 12,
+  "deletions": 0
+}

@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/microsoft/BotFramework-WebChat/pull/6095",
+  "repo": "microsoft/BotFramework-WebChat",
+  "author": "Copilot",
+  "language": "HTML",
+  "state": "closed",
+  "created_at": "2026-12-02T02:33:45Z",
+  "head_sha": "eab86936f4c3ff3aeda244907b347fd698bffc62",
+  "description": "Contributor\n\nIn `packages/store-graph`, an `upsert()` whose updater returns the node it received should leave that node unchanged. On insert, the updater receives `undefined`, so returning it must still throw.\n\n```\ncontroller.edit(transaction => {\n  // No-op if `_:m-1` exists and hasn't been changed earlier in this transaction.\n  // Throws if `_:m-1` doesn't exist, because the updater returns `undefined`.\n  transaction.upsert('_:m-1', node => node!);\n});\n```\n\n### Behavior\n\n- **Clean read**(node not yet changed in this transaction): the updater receives the frozen node from the graph. Returning that same instance makes no edit:\n\n  - The snapshot stays the same and listeners are not notified.\n  - The node is not marked as upserted. If its parent drops it later in the same transaction, its `isPartOf` is still auto-fixed instead of throwing.\n- **Dirty read** (node already changed in this transaction): unchanged behavior. The updater receives a writable copy that it may modify in place and return. An existing test covers this, so returning the same instance here still counts as an edit.\n- **Insert**: unchanged. Returning `undefined` still fails validation in `createDraftNode()`. This PR adds a test for it.\n\nA clean read never has pending `hasPart`/`isPartOf` links to confirm. Any link added by the other side during the transaction turns the node into a dirty read. So returning early on a clean read skips no conflict checks.\n\n### Changes\n\n- `Graph.ts`: the updater call moves into a `runUpdater()` closure, which returns `undefined` on a clean-read no-op. This also keeps `upsert` under ESLint's complexity limit of 20. The `upsert()` JSDoc describes the new behavior.\n- `Graph.test.ts`: tests for the no-op case (same snapshot, no notification), auto-fix after a no-op, and insert returning `undefined`.\n- `OPINIONS.md`: documents the rule and the dirty-read exception.\n\n### Open question\n\nShould returning the same instance on a dirty read also be a no-op? That would mean freezing dirty reads, which breaks the current in-place-edit contract.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "packages/store-graph/src/Graph.test.ts",
+      "status": "modified",
+      "additions": 45,
+      "deletions": 0,
+      "changes": 45
+    },
+    {
+      "filename": "packages/store-graph/src/Graph.ts",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 11,
+      "changes": 43
+    },
+    {
+      "filename": "packages/store-graph/src/OPINIONS.md",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -24,6 +24,9 @@ The new design is distributed, transactional (consistent without locking), and h\n    - Schema.org is huge spec, we prefer \"assume validated by writer\" and \"assume reader will validate and drop invalid\"\n - Synchronous transactional edit and one session at a time\n - Updaters must be pure functions of the node they receive, calling transaction methods (`upsert()`/`delete()`) inside them is not allowed (for now)\n+- Updater returning the same instance of the node it received (i.e. `node => node`) is no edit, if the node was not changed in the same transaction\n+   - When inserting, the updater receives `undefined` and must return a node, returning `undefined` will throw\n+   - Node changed in the same transaction is writable and could be modified in place, returning the same instance is still an edit\n - Always plural: singular value is stored in single-item array\n - `hasPart` and `isPartOf` must be always inverse of other, validate on commit, offer helper to fix them\n - Every node must have a single and unique `@id`, no multiple `@id`"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "eab86936f4c3ff3aeda244907b347fd698bffc62",
+      "details_url": "https://github.com/microsoft/BotFramework-WebChat/runs/143170353345",
+      "started_at": "2026-12-02T02:34:21Z",
+      "completed_at": "2026-12-02T02:34:23Z",
+      "id": 143170353345
+    },
+    {
+      "name": "license/cla",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "eab86936f4c3ff3aeda244907b347fd698bffc62",
+      "details_url": "https://github.com/apps/microsoft-github-policy-service",
+      "started_at": "2026-12-02T02:33:55Z",
+      "completed_at": "2026-12-02T02:33:55Z",
+      "id": 143170174656
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "eab86936f4c3ff3aeda244907b347fd698bffc62",
+      "details_url": "https://github.com/microsoft/BotFramework-WebChat/actions/runs/46795998078/job/143170136046",
+      "started_at": "2026-12-02T02:33:54Z",
+      "completed_at": "2026-12-02T02:34:32Z",
+      "id": 143170136046
+    },
+    {
+      "name": "Analyze (javascript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "eab86936f4c3ff3aeda244907b347fd698bffc62",
+      "details_url": "https://github.com/microsoft/BotFramework-WebChat/actions/runs/46795998078/job/143170135707",
+      "started_at": "2026-12-02T02:33:53Z",
+      "completed_at": "2026-12-02T02:35:28Z",
+      "id": 143170135707
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 80,
+  "deletions": 11
+}
