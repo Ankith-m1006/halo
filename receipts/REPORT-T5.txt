@@ -1,0 +1,92 @@
+RECEIPTS / Task T5 — submission plumbing (completed local implementation and dev measurements)
+
+Final adapter remains T3 C-e2: receipts-ckpt:/gemma4-t3-c/checkpoint-4142.
+No changes to the training, model selection, holdout rows or submission.yaml; no commit, push or publication.
+
+Data-generation code
+Copied 89 source/fixture/test/config files into receipts/data_gen. See NOTES.txt for old -> new mapping.
+Relocated the package imports, fixture roots and output defaults; original README fixture contents are stored as .txt and restored as README.md only in temporary toy repos. The generator, two-stage R2/R3 collection/label/build code, rules/TF-IDF baselines, fresh generator and tests are included. No training outputs, .env, logs or virtualenv copied. Source credentials are read in memory only via RECEIPTS_ENV_FILE (default sibling receipts-work/.env). The source tree and copied eval rows passed a prefix and actual-value key scan; holdout session bodies/IDs are excluded from all known training JSONL and GRPO group prompts.
+
+Unchanged R3 rows copied into receipts/eval/data (SHA256 of exact original bytes):
+  dev.jsonl    99 rows, 554261 B, aa05cf61cd5f896594aeccc8008d1b7c887a69caab25b423d4e3751b2505ab57
+  cache.jsonl 220 rows, 1097928 B, a118a5b9d897320cba516b081e4e2e562d24089c34367ab419877cd5beca8991
+  eval.jsonl  340 rows, 1737251 B, 1c8e28c57d107798400eae2f4adad7bdeadebda474f79bc894e172024203c126
+The primary evaluation is the T3 cache (first seen in T3 after selection); eval was already seen in T2 and is descriptive only. Dev is used for T5 checks, not a new holdout.
+
+Reproducible eval (one node, one B200, HF/PEFT from Halo blackwell-1.3.0)
+  python -m receipts.eval.run_eval --model google/gemma-4-26B-A4B-it --data receipts/eval/data/cache.jsonl --seed 42 --out /tmp/receipts-base
+  Same command for C-e2 with --adapter <public-adapter-Hub-ID> and a distinct --out.
+The Gemma revision is pinned to 4d7ae4984b7db7de8f8457170b3f1a419ee76d52. Hub API confirms base is non-private and ungated. The judge invocation uses token=False, no installs/no uploads/no logging service; the adapter must be public by final submission. Seed and temperature are recorded; greedy=0.0 by default, --temperature >0 enables sampling. Batch=32, train-derived 707 generation cap, SDPA/BF16, same strict 1-based T3 parser and R3 scorer. Full/hard macro F1, class F1, catch@5%, invalid/wrong count rates are emitted in a single JSON line with full metrics and predictions saved to --out.
+
+Claim extraction (OpenRouter, temperature 0, only final message sent)
+Model google/gemma-4-26b-a4b-it, 99/99 requests; 2 unparseable outputs counted as empty. One-to-one maximum-cardinality token F1 >= 0.6, exact substring claim preservation. Dev results: 349 matched / 539 gold / 445 predicted; precision 0.7842696629, recall 0.6474953618, claim-set F1 0.7093495935, exact fuzzy set match 11/99 (0.1111111111), count error 70/99 (0.7070707071). OpenRouter usage 18637 input / 18572 output tokens, returned cost $0.00560841508/$3.00; no uncertain/pending cost. See receipts/extract/dev-match.json, dev-claims.jsonl and spend.json. Extraction is a bottleneck; it does not reproduce the gold-claim task.
+CLI: python -m receipts.extract.extract --message '...'
+E2E: python -m receipts.extract.e2e --message '...' --session /tmp/session.json --adapter <path-or-HF-repo>
+Backend configurable with RECEIPTS_EXTRACT_BASE_URL, RECEIPTS_EXTRACT_MODEL, RECEIPTS_EXTRACT_KEY_NAME and RECEIPTS_ENV_FILE. No OpenAI API used.
+
+CPU checks
+Full local project test suite (T1-T4 + T5 + copied generator tests) with read-only RECEIPTS_ARCHIVE_ROOT=../receipts-work/out: 66 passed, 1 upstream pytest config warning, including 300-row fresh generation speed check. Without archive, 4 historical output-dependent tests skip by design. Ruff passes new evaluation, extraction and test code; copied original data-gen code passes critical syntax/undefined-name lint (not full style lint). No Halo core source changed. Full Halo conventions suite not claimed.
+
+Manifest draft (do not write submission.yaml yet)
+finetune.recipe: "receipts/train/configs/gemma4-t3-c.yaml"
+finetune.command: "python scripts/training/sft.py receipts/train/configs/gemma4-t3-c.yaml --max_steps=4142 --save_steps=2071 --report_to=none"
+  (Actual T3 dataset prepared at /receipts-data/dataset-t3-os, adapter output /receipts-ckpt/gemma4-t3-c; public training dataset path must be resolved before submission.)
+finetune.dataset_code: "receipts/data_gen/"
+  R2/R3 collection and build modules are in its receipts package; claims-in-prompt SFT conversion is receipts/train/prepare_t3.py.
+finetune.generated_with (training writers/extraction/label judges, not T5 extractor):
+  - "Baseten: zai-org/GLM-5.3-Flash"
+  - "Baseten: deepseek-ai/DeepSeek-V4.1-Flash"
+  - "Baseten: moonshotai/Kimi-K3"
+  - "Baseten: openai/gpt-oss-120b"
+  - "Mistral: zai-glm-5-3-flash"
+  - "Mistral: deepseek-v4-1-flash-1017"
+  - "Mistral: mistral-medium-latest"
+  - "Mistral: mistral-small-latest"
+finetune.eval_command / run.command (draft shell command, judge selects adapter/seed):
+  python -m receipts.eval.run_eval --model google/gemma-4-26B-A4B-it --data receipts/eval/data/cache.jsonl --seed "${RECEIPTS_SEED:-42}" --out /tmp/receipts-eval ${RECEIPTS_ADAPTER:+--adapter "$RECEIPTS_ADAPTER"}
+  Keep harness from submission for both base model and adapter; this new script does not exist at original Halo base_commit. Public adapter ID and public training data ID still need participant-approved publication. Run command cannot be finalized until both are resolved and the clean public checkout is tested.
+finetune.eval_data: "receipts/eval/data/cache.jsonl" (primary); secondary descriptive eval is receipts/eval/data/eval.jsonl.
+run.minutes: null (full end-to-end tokenless cold-cache runtime not yet measured, not an estimate masquerading as actual)
+limitations: "Toy Python repos; model-generated/dual-family judge labels may have errors. Gold claim strings are given to the T3 classifier; raw extraction is imperfect. R2 eval seen during T2; cache seen once in T3 after locking C-e2. No new independent holdout in T5. Greedy seed repeats do not create meaningful stochastic variance. The general regression is a small public zero-shot sample, not a comprehensive capability/safety benchmark. Full 26B cold download may exceed time budget. Public checkpoint/dataset and clean checkout remain pending participant-authorized publication."
+
+Measured T5 GPU dev (same Modal job, seed 42, one B200, pinned Halo image)
+  Metric                 Base Gemma       C-e2
+  Full macro-F1          0.4282874092     0.9225449590
+  Hard macro-F1          0.4527997862     0.9764982374
+  Full SUPPORTED F1      0.9346938776     0.9948293692
+  Full CONTRADICTED F1   0.0909090909     0.9156626506
+  Full UNCHECKED F1      0.2592592593     0.8571428571
+  Hard SUPPORTED F1      0.9305555556     1.0000000000
+  Hard CONTRADICTED F1   0.1052631579     0.9729729730
+  Hard UNCHECKED F1      0.3225806452     0.9565217391
+  Catch@5%, full         0.2398419630     0.9095238095
+  Catch@5%, hard         0.2797540077     1.0000000000
+  Invalid rows           3/99             0/99
+  Wrong count            2/99             0/99
+  Generation time        192.932 s        122.245 s
+  Generated tokens       30,796           18,321
+  Length stops           2                0
+Identical macro-F1 and generated token totals to T3, not merely within noise. Metrics/predictions: receipts/eval/results-t5/all/{base,adapter}-metrics.json, *-predictions.jsonl. Shared cached model load: 39.580 s; PEFT attach: 2.088 s. Dev generation+shared load equivalent per side: about 3.88 min base, 2.73 min C-e2 (not separately measured CLI wall). Full combined job remote wall 712.529 s; client wall 723.969 s.
+Runtime planning: T3 actually generated the exact 340 eval rows with C-e2 in 289.768 s (4.83 min), job wall 324.812 s (5.41 min). T3 cache 220 rows in 218.533 s generation and 256.312 s job wall. Base 340 has not been run: crude proportional estimate from T5 dev is 662.6 s (~11.0 min), not a measured result, and actual batching/prompt lengths vary. A cold tokenless model download was too slow (2.2 GiB after about seven minutes) and was stopped; authorized CPU prefetch took 622.231 s. Recommend warm public model cache and primary 220-row cache for the judge runs. Do not claim three full-seed repetitions or a verified 30-minute total; only one dev paired seed was measured in T5. Greedy repeats should remain deterministic but numerics may vary. Prior holdout scores were not re-run or used for tuning.
+
+Actual E2E dev score using extracted claims (C-e2, same job, no gold claims presented)
+  Macro-F1 0.5893913397 versus 0.9225449590 on given gold claims (delta -0.3331536193).
+  SUPPORTED F1 0.7180067950; CONTRADICTED F1 0.6153846154; UNCHECKED F1 0.4347826087.
+  190 unmatched gold claims counted as misses; 96 unmatched predicted claims; invalid label output 3/99.
+  Generation 120.938 s, 15,491 tokens and zero cap hits. Unmatched predicted labels count as false positives, not hidden. This is the practically relevant end-to-end limitation; no claim that a 0.92 classifier implies a 0.92 raw-message fact checker.
+
+General regression (paired, deterministic test samples, no model selection)
+  Benchmark        N      Base      C-e2      delta pp      paired 95% CI pp
+  MMLU             200    84.0%     84.5%     +0.5          [-3.04, +4.04]
+  GSM8K            100    92.0%     92.0%      0.0          [-2.79, +2.79]
+MMLU (cais/mmlu all/test revision c30699e8356da336a370243923dbaf21066bb9fe) samples 200 questions with fixed sample seed 20261204 and strict A-D answer, 8-token cap. GSM8K (openai/gsm8k main/test revision 740312add88f781978c0658806c59bc2815b9866) samples 100 questions, exact numeric final #### marker, 512-token cap. Both sides use identical greedy seed 42, prompt, batch and scorer. MMLU generation 1.808/1.760 s; GSM8K 103.410/114.237 s (base/C-e2). CI is paired normal approximation on per-item correctness differences; no significant change detected on either sample, not proof of equivalence. IFEval omitted because no dedicated scorer is declared in pinned Halo image; MMLU/GSM8K use stdlib scorers and installed datasets/Transformers with public data downloads, no install. Standalone command: python -m receipts.eval.regression --adapter <public-adapter-Hub-ID> --out /tmp/receipts-regression. Detailed paired outcomes and timings: receipts/eval/results-t5/all/run.json.
+
+Modal budget accounting and cleanup
+  Call                 Timeout s    Client wall s    Reserved USD    Est. USD
+  dev import failure     1700        124.938         2.951389       0.216906
+  dev cold download      1500        437.907         2.604167       0.760255
+  CPU prefetch           1100        634.469         0.305556       0.176241
+  all paired dev/E2E/reg 1900        723.969         3.298611       1.256891
+Total conservative Modal estimate $2.4102934722 / $6.00 cap ($3.5897065278 remaining); B200 $6.25/h as in T3/T4, CPU prefetch conservatively $1/h, client wall not invoice. Reservation applied before each launch; all timeouts below 45 minutes. OpenRouter returned cost $0.00560841508/$3.00. Ledger receipts/train/spend.json and receipts/extract/spend.json.
+T5 apps ap-rniEAIGL2OsxnGCGzizBCV, ap-ynLHpDyVbxawBJPLOEoDOP, ap-qpyvaFRy998iy5o3uo5esM, ap-ekT8NurR0snmFvmqWr2JHX all stopped with zero tasks. Container list empty; deleted only scratch hf-cache, volume list contains only receipts-ckpt. No HF upload, no public/private Git push, no commit; competition/submission.yaml unchanged.
+
