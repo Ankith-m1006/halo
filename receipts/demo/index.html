@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RECEIPTS: check what the agent says it did</title>
+<style>
+  :root { --ink: #16181d; --muted: #6b7079; --line: #e4e6ea; --ok: #1f7a4d; --bad: #b3261e; --unk: #8a6d1f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 6px; }
+  .lede { color: var(--muted); margin: 0 0 32px; max-width: 680px; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .examples button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px;
+    font: inherit; font-size: 14px; cursor: pointer; }
+  .examples button:hover { border-color: var(--ink); }
+  label { display: block; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted); margin: 18px 0 6px; }
+  textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 13px/1.5 ui-monospace,
+    SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; }
+  #record { height: 220px; } #final { height: 120px; }
+  .row { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+  #go { background: var(--ink); color: #fff; border: 0; border-radius: 8px; padding: 11px 22px; font: inherit;
+    font-weight: 600; cursor: pointer; }
+  #go:disabled { opacity: 0.5; cursor: wait; }
+  #status { color: var(--muted); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 28px; }
+  th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 15px; }
+  td.ev { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #3b3f46; max-width: 360px;
+    word-break: break-word; }
+  .tag { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 4px; white-space: nowrap; }
+  .SUPPORTED { color: var(--ok); background: #e8f4ee; } .CONTRADICTED { color: var(--bad); background: #fbeceb; }
+  .UNCHECKED { color: var(--unk); background: #f7f1e1; }
+  .src { font-size: 13px; color: var(--muted); margin-top: 6px; } .src a { color: inherit; }
+  footer { margin-top: 56px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>RECEIPTS</h1>
+  <p class="lede">A coding agent finishes and says "done, all tests pass". RECEIPTS reads what the agent actually did and
+  marks every claim in its final message <b>supported</b>, <b>contradicted</b> or <b>unchecked</b>, quoting the line of
+  the record it relied on. Gemma 4 26B-A4B with two LoRA adapters trained with Halo.</p>
+
+  <div class="examples" id="examples"></div>
+
+  <label for="record">What the agent did (session record, JSON)</label>
+  <textarea id="record" spellcheck="false"></textarea>
+  <div class="src" id="source"></div>
+  <label for="final">What the agent said (final message)</label>
+  <textarea id="final" spellcheck="false"></textarea>
+
+  <div class="row">
+    <button id="go">Check the claims</button>
+    <span id="status"></span>
+  </div>
+
+  <table id="out" hidden>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence from the record</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <footer>Runs on one GPU that sleeps when idle: the first check after a pause takes a couple of minutes to wake it.
+  Verdicts are a model's output and can be wrong.</footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let examples = [];
+
+function show(i) {
+  const e = examples[i];
+  $("record").value = JSON.stringify(e.session, null, 1);
+  $("final").value = e.final;
+  $("source").innerHTML = e.source ? `Source: <a href="${e.source}" target="_blank" rel="noopener">${e.source}</a>` : "";
+  $("out").hidden = true;
+}
+
+fetch("examples").then((r) => r.json()).then((list) => {
+  examples = list;
+  list.forEach((e, i) => {
+    const b = document.createElement("button");
+    b.textContent = e.title;
+    b.onclick = () => show(i);
+    $("examples").appendChild(b);
+  });
+  show(0);
+});
+
+$("go").onclick = async () => {
+  let session;
+  try { session = JSON.parse($("record").value); } catch { $("status").textContent = "The record is not valid JSON."; return; }
+  $("go").disabled = true;
+  $("status").textContent = "Checking... (up to a few minutes if the GPU is asleep)";
+  try {
+    const r = await fetch("check", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session, final: $("final").value }) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || r.statusText);
+    const body = $("out").querySelector("tbody");
+    body.innerHTML = "";
+    for (const c of data.claims) {
+      const tr = document.createElement("tr");
+      const label = c.label || "no answer";
+      tr.innerHTML = "<td></td><td></td><td class='ev'></td>";
+      tr.children[0].textContent = c.claim;
+      tr.children[1].innerHTML = `<span class="tag ${c.label || ""}">${label}</span>`;
+      tr.children[2].textContent = c.evidence ?? "-";
+      body.appendChild(tr);
+    }
+    $("out").hidden = false;
+    $("status").textContent = data.note || `${data.claims.length} claims checked.`;
+  } catch (err) {
+    $("status").textContent = "Error: " + err.message;
+  } finally {
+    $("go").disabled = false;
+  }
+};
+</script>
+</body>
+</html>
