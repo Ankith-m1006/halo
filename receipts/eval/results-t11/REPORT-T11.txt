@@ -1,0 +1,38 @@
+REPORT-T11 - real agent-PR data fixes the real-world gap (T11A data + T11B training)
+
+DATA (T11A, receipts/realworld_train/REPORT-T11A.txt)
+351 more public PRs by Copilot coding agent and Devin, 2026, repos AND owners disjoint from the 152 test-collection
+repos; same Firecrawl + GitHub record, same two Baseten judges (GLM-5.3-Flash, DeepSeek-V4.1-Flash), agreement-filtered.
+Split by repo: train-real 227 PRs / 926 claims, dev-real 40 PRs / 172 claims. 3 train PRs over the 4,096-token
+max_length were dropped (data-t11/too-long.json). Firecrawl 463 credits, Baseten $0.72, gh 3,468 calls.
+
+TRAINING (receipts/train/prepare_t11.py, modal_t11.py, configs/gemma4-t11-{a,b}.yaml)
+Same recipe as T3 (LoRA r64/a128 q,k,v,o, lr 1e-4 cosine, 2 epochs, 1x B200, Halo SFT), from the base model.
+Arm a: T3 oversampled synthetic rows + real train x3 (2,743 rows). Arm b: + real train x6 (3,415 rows).
+Selection rule, declared before training: max mean of synthetic dev (99) and real dev (40) macro-F1.
+
+                     synthetic dev   real dev   mean
+T3 C-e2 (reference)      0.923         0.303    0.613   (not a candidate)
+a epoch 1 (2743)         0.899         0.659    0.779
+a epoch 2 (5486)         0.892         0.670    0.781
+b epoch 1 (3415)         0.828         0.799    0.814   SELECTED
+b epoch 2 (6830)         0.875         0.619    0.746
+
+FROZEN REAL-PR TEST SET (130 PRs, 553 claims: 38 S / 1 C / 514 U), scored once, seed 42, greedy, 707 tokens
+                     macro-F1  SUPPORTED F1  CONTRADICTED F1  UNCHECKED F1  evidence exact  invalid rows
+Base Gemma 4 26B-A4B   0.156       0.147          0.000           0.322          0.205         5.4%
+RECEIPTS T3            0.247       0.269          0.012           0.461          0.256         0.0%
+Rules baseline         0.364       0.091          0.063           0.940          0.026           -
+RECEIPTS T11 (b-3415)  0.587       0.779          0.000           0.982          0.590         5.4%
+Per writer (T11): Copilot 0.507, Devin 0.601. Hard subset 0.615.
+
+HONEST READING
+- On real PRs T11 is far better than T3, base and rules: SUPPORTED precision 0.77 / recall 0.79, UNCHECKED 0.98/0.98.
+- The test set has ONE contradicted claim; T11 misses it (CONTRADICTED F1 0, false-done catch 0.24 vs T3 0.95). With
+  one positive this column is noise, but T11 is clearly more conservative than T3 about calling CONTRADICTED.
+- 7 of 130 rows (5.4%) produced unparseable output (T3: 0); they count as wrong.
+- Cost on synthetic data: dev 0.923 -> 0.828 (UNCHECKED 0.857 -> 0.649). T3 remains the better synthetic model.
+- Synthetic cache/eval holdouts were NOT scored with T11.
+
+SPEND: T11 Modal $9.41 incl. $1.60 lost to two runs killed with the local launcher (PC out of RAM) and one killed
+scoring call (wall approximate). Total Modal ledger $30.47.

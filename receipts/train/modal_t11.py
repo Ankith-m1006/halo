@@ -119,12 +119,12 @@ def finish(ledger, call, start, price=PRICE):
     t2.save_spend(current)
 
 
-def score(arm, step, splits, seed, timeout):
+def score(arm, step, splits, seed, timeout, adapter=None):
     from receipts.eval.dataset import load_rows, write_rows
     from receipts.eval.run_eval import prompt, score_texts
 
     rows = {s: load_rows(ROOT / SPLITS[s]) for s in splits}
-    adapter = f"/receipts-ckpt/gemma4-t11-{arm}/checkpoint-{step}"
+    adapter = adapter or f"/receipts-ckpt/gemma4-t11-{arm}/checkpoint-{step}"
     ledger, call = reserve(f"score-{arm}-{step}-{'+'.join(splits)}", timeout)
     start = time.monotonic()
     try:
@@ -171,6 +171,10 @@ def main(action: str = "prepare", arm: str = "a", step: int = 0, timeout: int = 
         print(json.dumps(result))
         if not result["ok"] or any(v["over_4096"] for v in result["lengths"].values()):
             raise SystemExit("T11 preparation failed or overlength rows found")
+        return
+    if action == "t3ref":
+        # Reference only, not a selection candidate: the shipped T3 adapter on the real dev split.
+        score("t3", 4142, ["devreal"], seed, timeout, adapter="/receipts-ckpt/gemma4-t3-c/checkpoint-4142")
         return
     if arm not in ARMS:
         raise ValueError("arm must be a or b")
