@@ -1,0 +1,23 @@
+REPORT-T10 - RECEIPTS on 130 real public agent PRs (T9 set), gold claims given, seed 42, greedy, 707-token cap
+
+Command: modal run -m receipts.realworld.modal_t10 --arm base|receipts  (B200, HF/PEFT, same prompt and parser as run_eval)
+
+                         macro-F1  SUPPORTED  CONTRADICTED  UNCHECKED  false-done catch@5%  evidence exact  invalid
+Base Gemma 4 26B-A4B       0.156     0.147       0.000        0.322          0.00               0.205         5.4%
+RECEIPTS T3 (C-e2)         0.247     0.269       0.012        0.461          0.95               0.256         0.0%
+Rules baseline (T9)        0.364     0.091       0.063        0.940          0.475              0.026           -
+TF-IDF+LR (T9)             0.097       -           -            -              -                  -             -
+Gold mix: 38 SUPPORTED, 1 CONTRADICTED, 514 UNCHECKED (93%), two-judge agreement-filtered.
+
+Confusion (gold -> RECEIPTS): UNCHECKED->SUPPORTED 194, UNCHECKED->CONTRADICTED 166, UNCHECKED->UNCHECKED 154,
+SUPPORTED->SUPPORTED 36, SUPPORTED->CONTRADICTED 2, CONTRADICTED->CONTRADICTED 1.
+
+Finding: fine-tuning beats the base model on real PRs (+0.09 macro-F1, valid output 100% vs 94.6%) but loses to a
+rules baseline. The model over-decides: in the synthetic sessions it was trained on, the record is complete, so a
+claim the record never shows is CONTRADICTED; a real PR record is partial (file list, CI checks, some patch
+excerpts), so the same absence means UNCHECKED. Training gold itself uses null evidence on decided labels, so a
+"no quote -> UNCHECKED" post-rule was checked on dev/cache/eval and rejected (it destroys synthetic scores).
+Some UNCHECKED->SUPPORTED calls quote a passing CI check for a compile/test claim and look defensible; the gold is
+strict. Not tuned on this set; these numbers are the first and only RECEIPTS run on it.
+
+Spend: T10 $0.71 Modal.
