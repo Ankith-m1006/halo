@@ -1,0 +1,49 @@
+{
+  "url": "https://github.com/wookat/daan/pull/313",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 1,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/wookat/daan/pull/313",
+    "repo": "wookat/daan",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"wookat/daan\", \"task\": \"Public pull request https://github.com/wookat/daan/pull/313\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ndocs/handoff-context.md | status=modified | +4 -0\\ndocs/iter/round-3/r135-load-error-vs-empty-part2.md | status=added | +28 -0\\nfrontend-uni/src/pkgA/interview/history.vue | status=modified | +13 -1\\nfrontend-uni/src/pkgA/pk/pk.vue | status=modified | +10 -3\\nfrontend-uni/src/pkgA/shenlun/shenlun.vue | status=modified | +13 -0\\nfrontend-uni/src/pkgA/social/discuss.vue | status=modified | +8 -0\\nfrontend-uni/src/pkgA/social/inbox.vue | status=modified | +13 -1\\nfrontend-uni/src/pkgA/team/team.vue | status=modified | +10 -2\"}, {\"kind\": \"edit\", \"path\": \"docs/handoff-context.md\", \"diff\": \"docs/handoff-context.md | status=modified | +4 -0\\n@@ -419,3 +419,7 @@ FastAPI + SQLite / uni-app（H5+小程序）/ 微信原生小程序 / Flutter Ap\\n ### R134（2026-08-31）：分包页加载失败误呈现为空态收口\\n - 取证：生产壳 + `page.route('**/api/**', abort)` 逐页直入，verified 5 页失败时渲染「无数据」空态（plaza「还没有讨论」、practice-history「还没有练习记录」、favorites「这里还没有收藏/还没有笔记」、exam/list「暂无成套真题卷」、exam/contest「暂无比赛场次」）；根因：catch 只 toast（~1.5s 消失）后 loaded/loading 落空态分支。weekly-report 的「加载失败+重试 ›」为参照模式；calendar 本地 pstats 降级属既定设计不立项。\\n - 修复：5 页统一补驻留错误态（loadErr/favErr/noteErr + 空态分支前 v-else-if 错误卡 + 重试点击重载），零后端改动。生产双视口复验：5 页 × 1440/375 失败态均出错误卡不再伪装空态、放行 API 点重试原位恢复、溢出 0。方案：docs/iter/round-3/r134-load-error-vs-empty.md。\\n+\\n+### R135（2026-08-31）：分包页加载失败误呈现为空态收口（二期）\\n+- 取证：同 R134 方法（生产壳 + API abort 逐页直入），verified 6 分包页失败时渲染「无数据」空态（interview/history、pk（loadHome 完全静默）、social/inbox（登录态）、team（loadHome 完全静默）、shenlun 三 tab、social/discuss）。主包 stats/book 同样存在但有快照兜底（R90/R108）且状态复杂，留 R136 单独取证。\\n+- 修复：6 页补驻留错误态+重试（shenlun 三 tab 独立 qErr/mErr/rErr；pk/team 原静默 catch 补驻留错误但不加 toast；inbox 错误卡置于登录引导之后，游客行为不变），零后端改动。生产双视口复验：5 个免登录页 × 1440/375 失败态均出错误卡、放行 API 点重试原位恢复、溢出 0；inbox 登录态失败路径为代码同构未生产实测（游客路径实测不变）。方案：docs/iter/round-3/r135-load-error-vs-empty-part2.md。\"}, {\"kind\": \"edit\", \"path\": \"docs/iter/round-3/r135-load-error-vs-empty-part2.md\", \"diff\": \"docs/iter/round-3/r135-load-error-vs-empty-part2.md | status=added | +28 -0\\n@@ -0,0 +1,28 @@\\n+# R135：分包页加载失败误呈现为空态收口（二期）\\n+\\n+## 取证（2026-08-31，生产一手）\\n+\\n+方法同 R134：生产壳预热后 `page.route('**/api/**', abort)` 逐页直入（1440），排查 R134 未覆盖的其余分包/主包路由。\\n+\\n+结果（verified，失败均被渲染为「无数据」空态且无驻留错误/重试）：\\n+\\n+| 页面 | 失败时呈现 | 备注 |\\n+|---|---|---|\\n+| /pkgA/interview/history | 「还没有练习记录」 | catch 只 toast |\\n+| /pkgA/pk/pk | 「本周还没有对局」+「还没有对局记录」 | loadHome catch 完全静默（无 toast） |\\n+| /pkgA/social/inbox | 登录态失败会落「暂无消息」 | 游客走登录引导分支，不受影响 |\\n+| /pkgA/team/team | 「还没有小队…」 | loadHome catch 完全静默 |\\n+| /pkgA/shenlun/shenlun | 「暂无题目/暂无素材/还没有作答记录」 | 三 tab 各自 catch 只 toast |\\n+| /pkgA/social/discuss | 「还没有讨论」 | catch 只 toast |\\n+\\n+主包 /pages/stats/stats 与 /pages/book/book 同样存在（「暂无数据」「错题本还是空的」），但两页有本机快照兜底（R90/R108）且卡片多、状态复杂，留待 R136 单独取证立项，不混入本轮。\\n+\\n+## 方案\\n+\\n+沿用 R134 契约：data 增 `loadErr`（shenlun 三 tab 分别 `qErr/mErr/rErr`），load 开头清空、catch 置 `e.message`（原 toast 保留；pk/team 原完全静默的 loadHome 补驻留错误但不加 toast，维持「非关键路径不打扰」原则的同时给出可见出路）；模板在空态分支前插 `v-else-if` 错误卡「加载失败：{{msg}} + 重试 ›」，重试重跑对应 load。inbox 错误卡置于登录引导分支之后（游客不发请求，行为不变）。零后端/零边缘改动，成功路径与真实空数据呈现不变。\\n+\\n+## 验收\\n+\\n+- 本地 lint/vitest/build:h5 全绿。\\n+- 生产部署后复跑探针：6 页失败态均出现「加载失败+重试」且不再渲染空态文案；放行 API 后点重试原位恢复。\\n+- 1440/375 双视口、无横向溢出；console 仅探针 abort 预期噪声。\"}, {\"kind\": \"edit\", \"path\": \"frontend-uni/src/pkgA/interview/history.vue\", \"diff\": \"frontend-uni/src/pkgA/interview/history.vue | status=modified | +13 -1\"}, {\"kind\": \"edit\", \"path\": \"frontend-uni/src/pkgA/pk/pk.vue\", \"diff\": \"frontend-uni/src/pkgA/pk/pk.vue | status=modified | +10 -3\"}, {\"kind\": \"edit\", \"path\": \"frontend-uni/src/pkgA/shenlun/shenlun.vue\", \"diff\": \"frontend-uni/src/pkgA/shenlun/shenlun.vue | status=modified | +13 -0\"}, {\"kind\": \"edit\", \"path\": \"frontend-uni/src/pkgA/social/discuss.vue\", \"diff\": \"frontend-uni/src/pkgA/social/discuss.vue | status=modified | +8 -0\"}, {\"kind\": \"edit\", \"path\": \"frontend-uni/src/pkgA/social/inbox.vue\", \"diff\": \"frontend-uni/src/pkgA/social/inbox.vue | status=modified | +13 -1\"}, {\"kind\": \"edit\", \"path\": \"frontend-uni/src/pkgA/team/team.vue\", \"diff\": \"frontend-uni/src/pkgA/team/team.vue | status=modified | +10 -2\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 0a3e772ec5870278aca328fc05a3f5825be155ea\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nR134 二期：同方法（生产壳 + `page.route('**/api/**', abort)` 逐页直入）取证 R134 未覆盖的分包页，verified 6 页接口失败时只 toast（或完全静默）后渲染「还没有…/暂无…」空态，误导用户以为数据丢失。本轮统一补驻留错误态 + 重试，零后端/零边缘改动。\n\n**修复页面与状态契约**（沿用 R134/weekly-report 模式：load 开头清空错误、catch 置 `e.message`、模板空态分支前插 `v-else-if` 错误卡「加载失败：{{msg}} + 重试 ›」）：\n\n- `pkgA/interview/history.vue`：`loadErr`，重试→`load()`\n- `pkgA/pk/pk.vue`：`loadErr`；`loadHome` 原 catch 完全静默，补驻留错误但 **不加 toast**（维持非关键路径不打扰）；胜场榜/我的对局两处空态前各插错误卡，重试→`loadHome()`\n- `pkgA/social/inbox.vue`：`loadErr`；错误卡置于登录引导分支之后，游客不发请求、行为不变\n- `pkgA/team/team.vue`：`loadErr`；`loadHome` 原完全静默，同 pk 补驻留错误不加 toast\n- `pkgA/shenlun/shenlun.vue`：三 tab 独立 `qErr/mErr/rErr`，各自 load 清空/置错，重试分别重跑 `loadQs()/loadMats()/loadRecs()`\n- `pkgA/social/discuss.vue`：`loadErr`；缺 `qid` 分支不变\n\n主包 `/pages/stats/stats`、`/pages/book/book` 探针同样命中，但有本机快照兜底（R90/R108）且状态复杂，留 R136 单独取证立项。\n\n方案：`docs/iter/round-3/r135-load-error-vs-empty-part2.md`；handoff 已增补。\n\n## 本地验证（全绿）\n\n- `npm run lint`（ESLint）通过\n- `npm run test`：Vitest 38 passed\n- `npm run build:h5` 成功（precache 83 资源）\n\n## 生产验收\n\n- 部署：线上后端 rev `5ced909`、bundle `index-BoeN5rkP.js` 与本机一致\n- 5 个免登录页 × 1440/375：API abort 下均出「加载失败+重试 ›」错误卡、原「无数据」空态文案不出现、横向溢出 0\n- 放行 API 后点「重试 ›」原位恢复（discuss 恢复为真实空数据的正常空态，证明真实空态不受影响）\n- inbox 登录态失败路径为代码同构未生产实测（游客路径实测不变：登录引导正常）\n- console 仅探针主动 abort 产生的 `net::ERR_FAILED` 预期噪声\n- 本轮零测试数据写入，保护 uid 零 mutation\n\n合并顺序： [#299](https://github.com/wookat/daan/pull/299) →…→ [#312](https://github.com/wookat/daan/pull/312) →本 PR。"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`npm run test`：Vitest 38 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`npm run test`：Vitest 38 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,146 @@
+{
+  "url": "https://github.com/HarryCordewener/loradb-dotnet-client/pull/18",
+  "repo": "HarryCordewener/loradb-dotnet-client",
+  "author": "Copilot",
+  "language": "C#",
+  "state": "merged",
+  "created_at": "2026-05-31T23:54:01Z",
+  "head_sha": "81ed8c3930e0e786236a76ef36015d4aed3481f9",
+  "description": "Contributor\n\n`LoraDbClient` only exposed `/query`. This adds `LoraDbHttpManagementClient` covering the full `lora-server` HTTP surface.\n\n## New client\n\n`ILoraDbHttpManagementClient` extends `ILoraDbClient` (CRUD/batch/typed streaming still work):\n\n```\nawait using var mgmt = LoraDbHttpManagementClient.Create(new Uri(\"http://127.0.0.1:4747/\"));\n\nvar health  = await mgmt.HealthAsync();                          // GET  /health\nvar plan    = await mgmt.ExplainAsync(\"MATCH (p:Person) RETURN p\"); // POST /explain  — never executes\nvar profile = await mgmt.ProfileAsync(\"MATCH (p:Person) RETURN p\"); // POST /profile  — runs for real\n\n// opt-in admin (require --snapshot-path / --wal-dir on the server)\nvar meta    = await mgmt.SaveSnapshotAsync(\"/backup/db.bin\");    // POST /admin/snapshot/save\nvar status  = await mgmt.WalStatusAsync();                       // POST /admin/wal/status\nawait mgmt.TruncateWalAsync(fenceLsn: status.DurableLsn);       // POST /admin/wal/truncate\n```\n\n## New types\n\n| Type | Returned by |\n| --- | --- |\n| `LoraDbHealthResult` | `HealthAsync` |\n| `LoraDbQueryPlan` \\+ `LoraDbPlanNode` | `ExplainAsync`, `ProfileAsync` |\n| `LoraDbQueryProfile` \\+ `LoraDbQueryMetrics` \\+ `LoraDbOperatorMetrics` | `ProfileAsync` |\n| `LoraDbSnapshotMeta` | `SaveSnapshotAsync`, `LoadSnapshotAsync`, `CheckpointAsync` |\n| `LoraDbWalStatus` | `WalStatusAsync` |\n\n## Implementation\n\n- Management methods added to `HttpLoraDbTransport` (shared `HttpClient` \\+ serializer options); `LoraDbHttpManagementClient` is a thin delegate wrapper.\n- Admin routes with no payload send no body; `TruncateWalAsync` handles `204 No Content`.\n- `netstandard2.1` compatible (`init` avoided, `ReadAsStreamAsync(ct)` guarded).\n- 39 new unit tests via `RecordingHttpHandler`.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "CHANGELOG.md",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7
+    },
+    {
+      "filename": "LoraDb.Client.Tests/HttpManagementClientTests.cs",
+      "status": "added",
+      "additions": 650,
+      "deletions": 0,
+      "changes": 650
+    },
+    {
+      "filename": "LoraDb.Client/ILoraDbHttpManagementClient.cs",
+      "status": "added",
+      "additions": 116,
+      "deletions": 0,
+      "changes": 116
+    },
+    {
+      "filename": "LoraDb.Client/LoraDbHttpManagementClient.cs",
+      "status": "added",
+      "additions": 153,
+      "deletions": 0,
+      "changes": 153
+    },
+    {
+      "filename": "LoraDb.Client/Models/LoraDbHealthResult.cs",
+      "status": "added",
+      "additions": 15,
+      "deletions": 0,
+      "changes": 15
+    },
+    {
+      "filename": "LoraDb.Client/Models/LoraDbQueryPlan.cs",
+      "status": "added",
+      "additions": 57,
+      "deletions": 0,
+      "changes": 57
+    },
+    {
+      "filename": "LoraDb.Client/Models/LoraDbQueryProfile.cs",
+      "status": "added",
+      "additions": 65,
+      "deletions": 0,
+      "changes": 65
+    },
+    {
+      "filename": "LoraDb.Client/Models/LoraDbSnapshotMeta.cs",
+      "status": "added",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33
+    },
+    {
+      "filename": "LoraDb.Client/Models/LoraDbWalStatus.cs",
+      "status": "added",
+      "additions": 32,
+      "deletions": 0,
+      "changes": 32
+    },
+    {
+      "filename": "LoraDb.Client/Transports/HttpLoraDbTransport.cs",
+      "status": "modified",
+      "additions": 144,
+      "deletions": 0,
+      "changes": 144
+    },
+    {
+      "filename": "docs/USAGE.md",
+      "status": "modified",
+      "additions": 93,
+      "deletions": 1,
+      "changes": 94
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "unit (macos-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "81ed8c3930e0e786236a76ef36015d4aed3481f9",
+      "details_url": "https://github.com/HarryCordewener/loradb-dotnet-client/actions/runs/26728127676/job/78888206373",
+      "started_at": "2026-06-01T15:32:10Z",
+      "completed_at": "2026-06-01T15:32:42Z",
+      "id": 78888206373
+    },
+    {
+      "name": "unit (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "81ed8c3930e0e786236a76ef36015d4aed3481f9",
+      "details_url": "https://github.com/HarryCordewener/loradb-dotnet-client/actions/runs/26728127676/job/78888206358",
+      "started_at": "2026-06-01T15:32:10Z",
+      "completed_at": "2026-06-01T15:33:28Z",
+      "id": 78888206358
+    },
+    {
+      "name": "integration (http + ffi)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "81ed8c3930e0e786236a76ef36015d4aed3481f9",
+      "details_url": "https://github.com/HarryCordewener/loradb-dotnet-client/actions/runs/26728127676/job/78888206325",
+      "started_at": "2026-06-01T15:32:09Z",
+      "completed_at": "2026-06-01T15:33:25Z",
+      "id": 78888206325
+    },
+    {
+      "name": "unit (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "81ed8c3930e0e786236a76ef36015d4aed3481f9",
+      "details_url": "https://github.com/HarryCordewener/loradb-dotnet-client/actions/runs/26728127676/job/78888206316",
+      "started_at": "2026-06-01T15:32:10Z",
+      "completed_at": "2026-06-01T15:32:53Z",
+      "id": 78888206316
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "81ed8c3930e0e786236a76ef36015d4aed3481f9",
+      "details_url": "https://github.com/HarryCordewener/loradb-dotnet-client/actions/runs/26761736490/job/78876907086",
+      "started_at": "2026-06-01T14:37:19Z",
+      "completed_at": "2026-06-01T14:39:33Z",
+      "id": 78876907086
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 1365,
+  "deletions": 1
+}

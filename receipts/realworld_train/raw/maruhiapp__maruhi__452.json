@@ -1,0 +1,134 @@
+{
+  "url": "https://github.com/maruhiapp/maruhi/pull/452",
+  "repo": "maruhiapp/maruhi",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-10-31T23:53:22Z",
+  "head_sha": "422efa4993270b5c666819d9b7bc47ec15b2aa20",
+  "description": "Contributor\n\n## Summary\n\n`bun audit` on `main` reports two moderate advisories that fail the CI audit step (`ci.yml` group A). This PR clears both with `package.json``overrides` pins, the same mechanism already used in this repo for `zod` / `undici` / `lodash-es`.\n\n## Advisories\n\n- **[GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4 \"GHSA-3g3m-2fjr-6pw4\")** — `glob` AbortSignal cancellation bypass allows post-timeout filesystem traversal (>=9.0.0 <=14.0.1). Reached via `apps/site > blume > @astrojs/vercel > @vercel/nft`, which pins `glob@^13.0.0`; the fix only exists on the 14.x line (14.0.2+), so an in-range bump cannot patch it.\n- **[GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249 \"GHSA-g3hv-75wg-m249\")** — `minimatch` globparts-amplification DoS (<11.0.1). Reached via `apps/web > react-doctor > eslint-plugin-react-hooks > eslint > @eslint/config-array` and `apps/site > blume > epub-gen-memory > ejs > jake > filelist`. Current `eslint@10.14.0` still requires `minimatch@^10.2.6` and `filelist` requires `^5.0.1`, so no in-range bump can reach the patched 11.x line either.\n\n## Fix\n\n```\n\"overrides\": {\n  \"glob\": \"14.0.3\",      // 13.0.6 -> 14.0.3 (patched >= 14.0.2)\n  \"minimatch\": \"11.0.3\", // 10.2.6 / 5.1.9 -> 11.0.3 (patched >= 11.0.1)\n}\n```\n\n## Why it is safe\n\nBoth packages are pulled in only by maintainer-side toolchains (docs-site build via blume, and eslint for react-doctor) — nothing on these paths ships in the deployed Worker/web/CLI artifacts. `minimatch` 11 keeps the same `minimatch()`/`match()`/`Minimatch` API used by eslint, glob, and filelist; `glob` 14 keeps the `glob`/`globSync` API used by `@vercel/nft`. Verified: `bun audit` is clean and the full `bun run check` gate passes (251 test files / 6504 tests).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "bun.lock",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 9,
+      "changes": 16
+    },
+    {
+      "filename": "package.json",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4,
+      "patch": "@@ -41,8 +41,10 @@\n     \"@scalar/json-magic>undici\": \"7.30.1\",\n     \"@types/node\": \"26.6.5\",\n     \"@vercel/cli-config>zod\": \"4.6.6\",\n+    \"glob\": \"14.0.3\",\n     \"lodash-es\": \"4.18.1\",\n-    \"miniflare>undici\": \"7.30.1\"\n+    \"miniflare>undici\": \"7.30.1\",\n+    \"minimatch\": \"11.0.3\"\n   },\n   \"engines\": {\n     \"bun\": \"1.4.4\""
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "install (linux-arm64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "422efa4993270b5c666819d9b7bc47ec15b2aa20",
+      "details_url": "https://github.com/maruhiapp/maruhi/actions/runs/41254379984/job/124694505487",
+      "started_at": "2026-10-31T23:54:32Z",
+      "completed_at": "2026-10-31T23:54:50Z",
+      "id": 124694505487
+    },
+    {
+      "name": "install (darwin-x64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "422efa4993270b5c666819d9b7bc47ec15b2aa20",
+      "details_url": "https://github.com/maruhiapp/maruhi/actions/runs/41254379984/job/124694505415",
+      "started_at": "2026-10-31T23:54:27Z",
+      "completed_at": "2026-10-31T23:55:28Z",
+      "id": 124694505415
+    },
+    {
+      "name": "install (linux-x64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "422efa4993270b5c666819d9b7bc47ec15b2aa20",
+      "details_url": "https://github.com/maruhiapp/maruhi/actions/runs/41254379984/job/124694505408",
+      "started_at": "2026-10-31T23:54:25Z",
+      "completed_at": "2026-10-31T23:54:41Z",
+      "id": 124694505408
+    },
+    {
+      "name": "install (darwin-arm64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "422efa4993270b5c666819d9b7bc47ec15b2aa20",
+      "details_url": "https://github.com/maruhiapp/maruhi/actions/runs/41254379984/job/124694505379",
+      "started_at": "2026-10-31T23:54:27Z",
+      "completed_at": "2026-10-31T23:55:01Z",
+      "id": 124694505379
+    },
+    {
+      "name": "action-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "422efa4993270b5c666819d9b7bc47ec15b2aa20",
+      "details_url": "https://github.com/maruhiapp/maruhi/actions/runs/41254379984/job/124694505355",
+      "started_at": "2026-10-31T23:54:26Z",
+      "completed_at": "2026-10-31T23:54:39Z",
+      "id": 124694505355
+    },
+    {
+      "name": "pullfrog",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "422efa4993270b5c666819d9b7bc47ec15b2aa20",
+      "details_url": "https://github.com/maruhiapp/maruhi/actions/runs/41254384603",
+      "started_at": "2026-10-31T23:53:29Z",
+      "completed_at": "2026-10-31T23:54:05Z",
+      "id": 124694332419
+    },
+    {
+      "name": "pr-text",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "422efa4993270b5c666819d9b7bc47ec15b2aa20",
+      "details_url": "https://github.com/maruhiapp/maruhi/actions/runs/41254379946/job/124694324803",
+      "started_at": "2026-10-31T23:53:29Z",
+      "completed_at": "2026-10-31T23:53:41Z",
+      "id": 124694324803
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "422efa4993270b5c666819d9b7bc47ec15b2aa20",
+      "details_url": "https://github.com/maruhiapp/maruhi/actions/runs/41254379984/job/124694324778",
+      "started_at": "2026-10-31T23:53:29Z",
+      "completed_at": "2026-10-31T23:54:23Z",
+      "id": 124694324778
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "422efa4993270b5c666819d9b7bc47ec15b2aa20",
+      "details_url": "https://github.com/maruhiapp/maruhi/actions/runs/41254379943/job/124694324722",
+      "started_at": "2026-10-31T23:53:29Z",
+      "completed_at": "2026-11-01T00:00:22Z",
+      "id": 124694324722
+    },
+    {
+      "name": "Cursor Security Agent: maruhi - Security Reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "422efa4993270b5c666819d9b7bc47ec15b2aa20",
+      "details_url": "https://cursor.com/agents/bc-99a51483-b207-483d-9dd4-a901e31f5179",
+      "started_at": "2026-10-31T23:53:25Z",
+      "completed_at": "2026-10-31T23:56:42Z",
+      "id": 124694321353
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 10,
+  "deletions": 10
+}

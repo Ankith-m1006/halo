@@ -1,0 +1,47 @@
+{
+  "url": "https://github.com/botirkhaltaev/ara/pull/33",
+  "repo": "botirkhaltaev/ara",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-04-30T23:07:19Z",
+  "head_sha": "a31b998f68fb1f13cf454fbaf1cdb6d65ebbc52c",
+  "description": "Contributor\n\n## Summary\n\nThe `reset-demo` endpoint catches errors when deleting from `pending_approvals`, but the `42P01` (undefined\\_table) check only inspected the top-level error's `code` property. Drizzle ORM wraps the underlying `NeonDbError` as `err.cause`, so the check never matched and the expected error was always logged to Vercel runtime logs as an error.\n\nThis adds `isPostgresError()` / `isUndefinedTableError()` helpers that walk both `err.code` and `err.cause.code`, so the silent suppression works as intended.\n\n## Review & Testing Checklist for Human\n\n- [ ]  Trigger `POST /api/invoices/inv-001/reset-demo` on the deployed preview and confirm no error-level log appears in Vercel runtime logs for the `pending_approvals` delete\n- [ ]  Verify the reset-demo endpoint still returns `{ success: true }` and resets the invoice status to `overdue`\n\n### Notes\n\nThe `pending_approvals` table is defined in the Drizzle schema but may not yet exist in the production database. Once `db:push` is run, the try/catch becomes a no-op, but having correct error handling is still valuable as a safety net.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/app/api/invoices/[id]/reset-demo/route.ts",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 3,
+      "changes": 21,
+      "patch": "@@ -44,9 +44,7 @@ export async function POST(\n       .delete(pendingApprovals)\n       .where(eq(pendingApprovals.invoiceId, id));\n   } catch (err: unknown) {\n-    const isUndefinedTable =\n-      err instanceof Error && \"code\" in err && (err as { code: string }).code === \"42P01\";\n-    if (!isUndefinedTable) {\n+    if (!isUndefinedTableError(err)) {\n       console.error(\"[reset-demo] Failed to delete pending approvals:\", err);\n     }\n   }\n@@ -67,3 +65,20 @@ export async function POST(\n \n   return Response.json({ success: true, invoiceId: id });\n }\n+\n+function isPostgresError(err: unknown, code: string): boolean {\n+  if (!(err instanceof Error)) return false;\n+  if (\"code\" in err && (err as Record<string, unknown>).code === code)\n+    return true;\n+  if (\n+    err.cause instanceof Error &&\n+    \"code\" in err.cause &&\n+    (err.cause as Record<string, unknown>).code === code\n+  )\n+    return true;\n+  return false;\n+}\n+\n+function isUndefinedTableError(err: unknown): boolean {\n+  return isPostgresError(err, \"42P01\");\n+}"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a31b998f68fb1f13cf454fbaf1cdb6d65ebbc52c",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-04-30T23:07:25Z",
+      "completed_at": "2026-04-30T23:07:25Z",
+      "id": 73869600154
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a31b998f68fb1f13cf454fbaf1cdb6d65ebbc52c",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-04-30T23:07:23Z",
+      "completed_at": "2026-04-30T23:07:24Z",
+      "id": 73869595996
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 18,
+  "deletions": 3
+}

@@ -1,0 +1,111 @@
+{
+  "url": "https://github.com/tobiashochguertel/taskbook/pull/9",
+  "repo": "tobiashochguertel/taskbook",
+  "author": "Copilot",
+  "language": "Rust",
+  "state": "merged",
+  "created_at": "2026-09-30T23:41:40Z",
+  "head_sha": "823f282bf53b2a7430b50b3e6f33a39b8492f9ee",
+  "description": "The CI run failed on Clippy’s denied lints and a rustfmt discrepancy. Update the flagged code while preserving existing behavior.\n\n- **Clippy:** Use checked division for task completion percentages and a match guard for resize-event delivery.\n- **Formatting:** Apply rustfmt’s expected layout to the username validation test.\n\n```\nlet percent = (complete * 100).checked_div(total).unwrap_or(0) as u32;\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "crates/taskbook-client/src/taskbook.rs",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 6,
+      "changes": 8,
+      "patch": "@@ -138,12 +138,8 @@ impl Taskbook {\n             }\n         }\n \n-        let total = complete + pending + in_progress;\n-        let percent = if total == 0 {\n-            0\n-        } else {\n-            (complete * 100 / total) as u32\n-        };\n+        let total: usize = complete + pending + in_progress;\n+        let percent = (complete * 100).checked_div(total).unwrap_or(0) as u32;\n \n         Stats {\n             percent,"
+    },
+    {
+      "filename": "crates/taskbook-client/src/tui/app.rs",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 6,
+      "changes": 8,
+      "patch": "@@ -302,12 +302,8 @@ impl App {\n             }\n         }\n \n-        let total = complete + pending + in_progress;\n-        let percent = if total == 0 {\n-            0\n-        } else {\n-            (complete * 100 / total) as u32\n-        };\n+        let total: usize = complete + pending + in_progress;\n+        let percent = (complete * 100).checked_div(total).unwrap_or(0) as u32;\n \n         self.cached_stats = Stats {\n             percent,"
+    },
+    {
+      "filename": "crates/taskbook-client/src/tui/event.rs",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "changes": 8,
+      "patch": "@@ -115,10 +115,10 @@ fn spawn_input_thread(sender: mpsc::Sender<Event>, tick_rate: u64) -> thread::Jo\n                         break;\n                     }\n                 }\n-                Ok(event::Event::Resize(width, height)) => {\n-                    if sender.send(Event::Resize(width, height)).is_err() {\n-                        break;\n-                    }\n+                Ok(event::Event::Resize(width, height))\n+                    if sender.send(Event::Resize(width, height)).is_err() =>\n+                {\n+                    break;\n                 }\n                 _ => {}\n             }"
+    },
+    {
+      "filename": "crates/taskbook-server/src/handlers/user.rs",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 6,
+      "changes": 7,
+      "patch": "@@ -481,12 +481,7 @@ mod tests {\n \n     #[test]\n     fn username_with_dot_is_accepted() {\n-        let usernames = [\n-            \"tobias.hochguertel\",\n-            \"first.last\",\n-            \"user.name_123\",\n-            \"a.b.c\",\n-        ];\n+        let usernames = [\"tobias.hochguertel\", \"first.last\", \"user.name_123\", \"a.b.c\"];\n         for u in &usernames {\n             let req = make_req(u, \"[email removed]\", \"ValidPass1!\");\n             assert!("
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "copilot-pull-request-reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "823f282bf53b2a7430b50b3e6f33a39b8492f9ee",
+      "details_url": "https://github.com/tobiashochguertel/taskbook/actions/runs/36793453113/job/110151396632",
+      "started_at": "2026-09-30T23:54:16Z",
+      "completed_at": "2026-09-30T23:55:28Z",
+      "id": 110151396632
+    },
+    {
+      "name": "snyk",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "823f282bf53b2a7430b50b3e6f33a39b8492f9ee",
+      "details_url": "https://github.com/tobiashochguertel/taskbook/actions/runs/36792938311/job/110150907813",
+      "started_at": "2026-09-30T23:52:18Z",
+      "completed_at": "2026-09-30T23:52:11Z",
+      "id": 110150907813
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "823f282bf53b2a7430b50b3e6f33a39b8492f9ee",
+      "details_url": "https://github.com/tobiashochguertel/taskbook/actions/runs/36792938329/job/110150880222",
+      "started_at": "2026-09-30T23:52:14Z",
+      "completed_at": "2026-09-30T23:52:37Z",
+      "id": 110150880222
+    },
+    {
+      "name": "mcp-server",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "823f282bf53b2a7430b50b3e6f33a39b8492f9ee",
+      "details_url": "https://github.com/tobiashochguertel/taskbook/actions/runs/36792938329/job/110150880133",
+      "started_at": "2026-09-30T23:52:14Z",
+      "completed_at": "2026-09-30T23:52:25Z",
+      "id": 110150880133
+    },
+    {
+      "name": "fmt",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "823f282bf53b2a7430b50b3e6f33a39b8492f9ee",
+      "details_url": "https://github.com/tobiashochguertel/taskbook/actions/runs/36792938329/job/110150880067",
+      "started_at": "2026-09-30T23:52:14Z",
+      "completed_at": "2026-09-30T23:52:20Z",
+      "id": 110150880067
+    },
+    {
+      "name": "clippy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "823f282bf53b2a7430b50b3e6f33a39b8492f9ee",
+      "details_url": "https://github.com/tobiashochguertel/taskbook/actions/runs/36792938329/job/110150879925",
+      "started_at": "2026-09-30T23:52:14Z",
+      "completed_at": "2026-09-30T23:52:51Z",
+      "id": 110150879925
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 9,
+  "deletions": 22
+}

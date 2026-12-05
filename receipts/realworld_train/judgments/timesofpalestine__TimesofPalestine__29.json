@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/timesofpalestine/TimesofPalestine/pull/29",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/timesofpalestine/TimesofPalestine/pull/29",
+    "repo": "timesofpalestine/TimesofPalestine",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"timesofpalestine/TimesofPalestine\", \"task\": \"Public pull request https://github.com/timesofpalestine/TimesofPalestine/pull/29\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ntelegram_publish.py | status=modified | +8 -6\\ntests/test_telegram_delivery.py | status=modified | +78 -0\"}, {\"kind\": \"edit\", \"path\": \"telegram_publish.py\", \"diff\": \"telegram_publish.py | status=modified | +8 -6\"}, {\"kind\": \"edit\", \"path\": \"tests/test_telegram_delivery.py\", \"diff\": \"tests/test_telegram_delivery.py | status=modified | +78 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 50746f039c3fd3fad6bf04e21ea8173b66199eb6\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nThe Telegram publish step was exiting 1 whenever Pages CDN hadn't yet propagated new story URLs — a normal propagation race that resolves on the next half-hourly run. This painted healthy builds red and buried real failures.\n\n## Changes\n\n- **`telegram_publish.py`** — splits `failures` into two lists:\n\n  - `url_not_live` (soft): items stay pending, retried next run → **exit 0**\n  - `hard_failures` (Telegram API errors, send failures) → **exit 1**\n  - Both are printed to stderr; soft failures include `(pending; will retry next run)` annotation\n\n```\n# Before: any failure → exit 1\nif failures:\n    ...\n    return 1\n\n# After: only hard failures → exit 1\nfor failure in url_not_live:\n    print(f\"  → {failure} (pending; will retry next run)\", file=sys.stderr)\nfor failure in hard_failures:\n    print(f\"  → {failure}\", file=sys.stderr)\nif hard_failures:\n    return 1\nreturn 0\n```\n\n- **`tests/test_telegram_delivery.py`**— two new cases:\n\n  - `test_url_not_live_exits_zero` — CDN lag returns 0\n  - `test_telegram_send_failure_exits_one` — API error still returns 1\n\n- Fixes[help: Telegram publish step fails the whole build on transient 'URL not live' (Pages CDN lag) #7](https://github.com/timesofpalestine/TimesofPalestine/issues/7)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The Telegram publish step was exiting 1 whenever Pages CDN hadn't yet propagated new story URLs — a normal propagation race that resolves on the next half-hourly run.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Both are printed to stderr\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Fixes[help: Telegram publish step fails the whole build on transient 'URL not live' (Pages CDN lag) #7](https://github.com/timesofpalestine/TimesofPalestine/issues/7)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The Telegram publish step was exiting 1 whenever Pages CDN hadn't yet propagated new story URLs — a normal propagation race that resolves on the next half-hourly run.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Both are printed to stderr",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Fixes[help: Telegram publish step fails the whole build on transient 'URL not live' (Pages CDN lag) #7](https://github.com/timesofpalestine/TimesofPalestine/issues/7)",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,49 @@
+{
+  "url": "https://github.com/mknaack/azf/pull/19",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 1,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/mknaack/azf/pull/19",
+    "repo": "mknaack/azf",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "OCaml",
+    "state": "merged",
+    "claim_types": [
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"mknaack/azf\", \"task\": \"Public pull request https://github.com/mknaack/azf/pull/19\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/core/arm_expression.ml | status=modified | +7 -0\\nsrc/core/arm_expression.mli | status=modified | +21 -0\\nsrc/core/name.ml | status=modified | +6 -0\\nsrc/core/name.mli | status=modified | +10 -0\\ntest/core/test_core.ml | status=modified | +38 -0\"}, {\"kind\": \"edit\", \"path\": \"src/core/arm_expression.ml\", \"diff\": \"src/core/arm_expression.ml | status=modified | +7 -0\\n@@ -67,6 +67,13 @@ let variables e =\\n   List.rev (collect [] e)\\n \\n let resource_group_location = Property (Call (\\\"resourceGroup\\\", []), \\\"location\\\")\\n+let resource_group_id = Property (Call (\\\"resourceGroup\\\", []), \\\"id\\\")\\n+let resource_group_name = Property (Call (\\\"resourceGroup\\\", []), \\\"name\\\")\\n+let subscription_id = Property (Call (\\\"subscription\\\", []), \\\"subscriptionId\\\")\\n+let tenant_id = Property (Call (\\\"tenant\\\", []), \\\"tenantId\\\")\\n+let unique_string args = Call (\\\"uniqueString\\\", args)\\n+let format template args = Call (\\\"format\\\", String template :: args)\\n+let to_lower e = Call (\\\"toLower\\\", [ e ])\\n let quote s = \\\"'\\\" ^ String.concat \\\"''\\\" (String.split_on_char '\\\\'' s) ^ \\\"'\\\"\\n let call name args = name ^ \\\"(\\\" ^ String.concat \\\", \\\" args ^ \\\")\\\"\\n \"}, {\"kind\": \"edit\", \"path\": \"src/core/arm_expression.mli\", \"diff\": \"src/core/arm_expression.mli | status=modified | +21 -0\\n@@ -36,6 +36,27 @@ val variables : t -> variable list\\n val resource_group_location : t\\n (** [resourceGroup().location] *)\\n \\n+val resource_group_id : t\\n+(** [resourceGroup().id] *)\\n+\\n+val resource_group_name : t\\n+(** [resourceGroup().name] *)\\n+\\n+val subscription_id : t\\n+(** [subscription().subscriptionId] *)\\n+\\n+val tenant_id : t\\n+(** [tenant().tenantId], e.g. for an Easy Auth issuer URL. *)\\n+\\n+val unique_string : t list -> t\\n+(** [uniqueString(a, b, ...)] *)\\n+\\n+val format : string -> t list -> t\\n+(** [format('{0}-{1}', a, b)] *)\\n+\\n+val to_lower : t -> t\\n+(** [toLower(e)] *)\\n+\\n val to_string : t -> string\\n (** Template string form. Literal strings are returned as-is, with a leading\\n     bracket doubled so ARM does not parse them as expressions; everything else\"}, {\"kind\": \"edit\", \"path\": \"src/core/name.ml\", \"diff\": \"src/core/name.ml | status=modified | +6 -0\\n@@ -8,6 +8,12 @@ type t =\\n \\n and variable = { name : string; value : t }\\n \\n+let resource_group_id = Property (Call (\\\"resourceGroup\\\", []), \\\"id\\\")\\n+let resource_group_name = Property (Call (\\\"resourceGroup\\\", []), \\\"name\\\")\\n+let subscription_id = Property (Call (\\\"subscription\\\", []), \\\"subscriptionId\\\")\\n+let unique_string args = Call (\\\"uniqueString\\\", args)\\n+let format template args = Call (\\\"format\\\", Literal template :: args)\\n+let to_lower name = Call (\\\"toLower\\\", [ name ])\\n let literal = function Literal s -> Some s | _ -> None\\n \\n let rec equal a b =\"}, {\"kind\": \"edit\", \"path\": \"src/core/name.mli\", \"diff\": \"src/core/name.mli | status=modified | +10 -0\\n@@ -20,6 +20,16 @@ and variable = { name : string; value : t }\\n     an {!Arm_expression.variable} with {!Arm_expression.of_name} to use it in\\n     other expressions too. *)\\n \\n+(** The {!Arm_expression} helpers that ARM allows in names, e.g.\\n+    [to_lower (format \\\"st{0}\\\" [ unique_string [ resource_group_id ] ])]. *)\\n+\\n+val resource_group_id : t\\n+val resource_group_name : t\\n+val subscription_id : t\\n+val unique_string : t list -> t\\n+val format : string -> t list -> t\\n+val to_lower : t -> t\\n+\\n val literal : t -> string option\\n (** [Some s] for [Literal s]. *)\\n \"}, {\"kind\": \"edit\", \"path\": \"test/core/test_core.ml\", \"diff\": \"test/core/test_core.ml | status=modified | +38 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head aff3f42298e5f9f48add12053fd5999d0c4aeef6\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: build | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nPR 1.4 of `docs/gap-closing-plan.md`: helpers for the ARM functions that the landing-zone template uses. Each helper is a thin wrapper over the existing `Call`/`Property` constructors, so it is still tracked for parameters, variables and dependencies.\n\n`Arm_expression` gets `tenant_id`, `subscription_id`, `resource_group_id`, `resource_group_name`, `unique_string`, `format` and `to_lower`. `Name` gets the same helpers apart from `tenant_id`, because they are all allowed in resource names:\n\n```\nArm_expression.(format \"https://sts.windows.net/{0}/v2.0\" [ tenant_id ])\n(* [format('https://sts.windows.net/{0}/v2.0', tenant().tenantId)] *)\n\nStorage_account.name_of Name.(to_lower (format \"st{0}\" [ unique_string [ resource_group_id ] ]))\n```\n\nThe `reference(concat(...)).InstrumentationKey` case from the gap analysis needs no new helper, because `App_insights.instrumentation_key` already covers it."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Each helper is a thin wrapper over the existing `Call`/`Property` constructors, so it is still tracked for parameters, variables and dependencies.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Each helper is a thin wrapper over the existing `Call`/`Property` constructors, so it is still tracked for parameters, variables and dependencies.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

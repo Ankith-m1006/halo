@@ -1,0 +1,159 @@
+{
+  "url": "https://github.com/pjfanning/jackson-core/pull/17",
+  "repo": "pjfanning/jackson-core",
+  "author": "Copilot",
+  "language": "Java",
+  "state": "open",
+  "created_at": "2026-04-30T21:46:49Z",
+  "head_sha": "8b3999672e5393d83448bdffaf7c7d50051dbf32",
+  "description": "Non-blocking JSON parsing was only available for byte-based input (`byte[]` / `ByteBuffer`). This adds parallel char-based variants so callers working with already-decoded `char[]` or `CharBuffer` data can use non-blocking parsing without a UTF-8 encode/decode round-trip.\n\n### New interfaces\n\n- `async/CharArrayFeeder` — mirrors `ByteArrayFeeder` for `char[]` input\n- `async/CharBufferFeeder` — mirrors `ByteBufferFeeder` for `CharBuffer` input\n\n### New parser classes\n\n- `NonBlockingJsonCharParserBase` — abstract base mirroring `NonBlockingUtf8JsonParserBase`; uses `CharsToNameCanonicalizer` for property names and tracks **char offsets** (byte offset reported as `-1`)\n- `NonBlockingCharArrayJsonParser` — concrete `char[]` implementation\n- `NonBlockingCharBufferJsonParser` — concrete `CharBuffer` implementation (copies into an internal `char[]` for random-access)\n\n### Factory wiring\n\n- `TokenStreamFactory` — added `createNonBlockingCharArrayParser()` / `createNonBlockingCharBufferParser()` with default `_unsupported()` fallback\n- `JsonFactory` — concrete implementations of both methods\n\n### Usage\n\n```\nJsonFactory f = new JsonFactory();\n\n// char[] variant\nJsonParser p = f.createNonBlockingCharArrayParser(ObjectReadContext.empty());\nCharArrayFeeder feeder = (CharArrayFeeder) p.nonBlockingInputFeeder();\nfeeder.feedInput(chars, 0, chars.length);\nfeeder.endOfInput();\n\n// CharBuffer variant\nJsonParser p2 = f.createNonBlockingCharBufferParser(ObjectReadContext.empty());\nCharBufferFeeder feeder2 = (CharBufferFeeder) p2.nonBlockingInputFeeder();\nfeeder2.feedInput(CharBuffer.wrap(chars));\nfeeder2.endOfInput();\n```\n\nNo existing byte-based classes were modified.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "char-nonblocking-parser-final.patch",
+      "status": "added",
+      "additions": 3203,
+      "deletions": 0,
+      "changes": 3203
+    },
+    {
+      "filename": "src/main/java/tools/jackson/core/TokenStreamFactory.java",
+      "status": "modified",
+      "additions": 42,
+      "deletions": 0,
+      "changes": 42
+    },
+    {
+      "filename": "src/main/java/tools/jackson/core/async/CharArrayFeeder.java",
+      "status": "added",
+      "additions": 25,
+      "deletions": 0,
+      "changes": 25
+    },
+    {
+      "filename": "src/main/java/tools/jackson/core/async/CharBufferFeeder.java",
+      "status": "added",
+      "additions": 23,
+      "deletions": 0,
+      "changes": 23
+    },
+    {
+      "filename": "src/main/java/tools/jackson/core/json/JsonFactory.java",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 0,
+      "changes": 24
+    },
+    {
+      "filename": "src/main/java/tools/jackson/core/json/async/NonBlockingCharArrayJsonParser.java",
+      "status": "added",
+      "additions": 100,
+      "deletions": 0,
+      "changes": 100
+    },
+    {
+      "filename": "src/main/java/tools/jackson/core/json/async/NonBlockingCharBufferJsonParser.java",
+      "status": "added",
+      "additions": 113,
+      "deletions": 0,
+      "changes": 113
+    },
+    {
+      "filename": "src/main/java/tools/jackson/core/json/async/NonBlockingJsonCharParserBase.java",
+      "status": "added",
+      "additions": 2403,
+      "deletions": 0,
+      "changes": 2403
+    },
+    {
+      "filename": "src/test/java/tools/jackson/core/unittest/json/async/AsyncCharParserTest.java",
+      "status": "added",
+      "additions": 282,
+      "deletions": 0,
+      "changes": 282
+    },
+    {
+      "filename": "src/test/java/tools/jackson/core/unittest/testutil/AsyncReaderWrapperForCharArray.java",
+      "status": "added",
+      "additions": 57,
+      "deletions": 0,
+      "changes": 57
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "8b3999672e5393d83448bdffaf7c7d50051dbf32",
+      "details_url": "https://github.com/pjfanning/jackson-core/actions/runs/25213939517/job/73930096186",
+      "started_at": "2026-05-01T12:16:13Z",
+      "completed_at": "2026-05-01T12:21:28Z",
+      "id": 73930096186
+    },
+    {
+      "name": "Trigger downstream builds for v3",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b3999672e5393d83448bdffaf7c7d50051dbf32",
+      "details_url": "https://github.com/pjfanning/jackson-core/actions/runs/25190944203/job/73860870636",
+      "started_at": "2026-04-30T21:49:52Z",
+      "completed_at": "2026-04-30T21:49:52Z",
+      "id": 73860870636
+    },
+    {
+      "name": "Trigger downstream builds for v2",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b3999672e5393d83448bdffaf7c7d50051dbf32",
+      "details_url": "https://github.com/pjfanning/jackson-core/actions/runs/25190944203/job/73860870613",
+      "started_at": "2026-04-30T21:49:52Z",
+      "completed_at": "2026-04-30T21:49:52Z",
+      "id": 73860870613
+    },
+    {
+      "name": "build (17, windows-latest, W)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b3999672e5393d83448bdffaf7c7d50051dbf32",
+      "details_url": "https://github.com/pjfanning/jackson-core/actions/runs/25190944203/job/73860606983",
+      "started_at": "2026-04-30T21:47:49Z",
+      "completed_at": "2026-04-30T21:49:31Z",
+      "id": 73860606983
+    },
+    {
+      "name": "build (17, ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b3999672e5393d83448bdffaf7c7d50051dbf32",
+      "details_url": "https://github.com/pjfanning/jackson-core/actions/runs/25190944203/job/73860606871",
+      "started_at": "2026-04-30T21:47:55Z",
+      "completed_at": "2026-04-30T21:48:59Z",
+      "id": 73860606871
+    },
+    {
+      "name": "build (25, ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b3999672e5393d83448bdffaf7c7d50051dbf32",
+      "details_url": "https://github.com/pjfanning/jackson-core/actions/runs/25190944203/job/73860606869",
+      "started_at": "2026-04-30T21:47:49Z",
+      "completed_at": "2026-04-30T21:48:45Z",
+      "id": 73860606869
+    },
+    {
+      "name": "build (21, ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b3999672e5393d83448bdffaf7c7d50051dbf32",
+      "details_url": "https://github.com/pjfanning/jackson-core/actions/runs/25190944203/job/73860606860",
+      "started_at": "2026-04-30T21:47:55Z",
+      "completed_at": "2026-04-30T21:49:52Z",
+      "id": 73860606860
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 6272,
+  "deletions": 0
+}

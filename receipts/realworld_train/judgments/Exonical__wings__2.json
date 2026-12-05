@@ -1,0 +1,96 @@
+{
+  "url": "https://github.com/Exonical/wings/pull/2",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 7,
+    "kept_judged": 7
+  },
+  "row": {
+    "id": "https://github.com/Exonical/wings/pull/2",
+    "repo": "Exonical/wings",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Go",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Exonical/wings\", \"task\": \"Public pull request https://github.com/Exonical/wings/pull/2\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nenvironment/kubernetes/power.go | status=modified | +28 -4\\nenvironment/kubernetes/power_test.go | status=added | +77 -0\"}, {\"kind\": \"edit\", \"path\": \"environment/kubernetes/power.go\", \"diff\": \"environment/kubernetes/power.go | status=modified | +28 -4\"}, {\"kind\": \"edit\", \"path\": \"environment/kubernetes/power_test.go\", \"diff\": \"environment/kubernetes/power_test.go | status=added | +77 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f942d02b3d60710de0ae6f9fea57f7ba327ab966\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Build and Test (ubuntu-22.04, 1.26.0, linux, arm64) | status=completed | conclusion=success\\nCheck run: Build and Test (ubuntu-22.04, 1.25.7, linux, arm64) | status=completed | conclusion=success\\nCheck run: Build and Test (ubuntu-22.04, 1.26.0, linux, amd64) | status=completed | conclusion=success\\nCheck run: Build and Test (ubuntu-22.04, 1.25.7, linux, amd64) | status=completed | conclusion=success\\nCheck run: build-and-test | status=completed | conclusion=success\\nCheck run: lint-helm | status=completed | conclusion=success\\nCheck run: Analyze (go) | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\"}]}\nFinal message:\n## Summary\n\nRestarting (or stopping) an **offline** server on the Kubernetes environment left the panel stuck with `another power action is currently being processed for this server`. The power lock was held for ~10 minutes per attempt, so every subsequent action returned `ErrLockerLocked`.\n\nRoot cause: a stopped server's Pod still exists but in a non-running (`Succeeded`/`Failed`) phase — a completed Pod is not auto-removed. On restart, `HandlePowerAction` acquires the power lock and calls `WaitForStop`:\n\n- `WaitForStop` → `Stop` → (signal-stop eggs) → `Terminate(SIGTERM)`, which sees the Pod isn't running and returns **without deleting it**.\n- `WaitForStop` then calls `waitForPodDeletion`, which blocks for the full `duration` (10 min) waiting for a deletion that never happens — holding the power lock the whole time.\n\nFix: short-circuit `WaitForStop` when the Pod is already gone or not running — the server is effectively stopped, so mark it offline and return immediately. A subsequent `Start` still recreates the Pod via `OnBeforeStart`, so no stale-Pod cleanup is lost.\n\n```\nfunc (e *Environment) WaitForStop(ctx, duration, terminate) error {\n    if pod, err := e.getPod(ctx); err != nil {\n        if isNotFound(err) { e.markOffline(); return nil }   // already gone\n    } else if !isPodRunning(pod) {\n        e.markOffline(); return nil                          // exists but stopped\n    }\n    // ... existing stop + waitForPodDeletion flow (only when actually running)\n}\n```\n\nAlso extracted the repeated `stopping → offline` transition into a `markOffline()` helper (reused in `Terminate`).\n\n## Tests\n\nAdded `TestWaitForStop` covering restart-while-offline. The \"Pod exists but not running\" case blocks for the full timeout without the fix and returns immediately with it. `go build ./...`, `go vet ./environment/kubernetes/...`, and `go test ./...` all pass."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Restarting (or stopping) an **offline** server on the Kubernetes environment left the panel stuck with `another power action is currently being processed for this server`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The power lock was held for ~10 minutes per attempt, so every subsequent action returned `ErrLockerLocked`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Root cause: a stopped server's Pod still exists but in a non-running (`Succeeded`/`Failed`) phase — a completed Pod is not auto-removed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Fix: short-circuit `WaitForStop` when the Pod is already gone or not running — the server is effectively stopped, so mark it offline and return immediately.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"A subsequent `Start` still recreates the Pod via `OnBeforeStart`, so no stale-Pod cleanup is lost.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added `TestWaitForStop` covering restart-while-offline.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`go build ./...`, `go vet ./environment/kubernetes/...`, and `go test ./...` all pass.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Restarting (or stopping) an **offline** server on the Kubernetes environment left the panel stuck with `another power action is currently being processed for this server`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The power lock was held for ~10 minutes per attempt, so every subsequent action returned `ErrLockerLocked`.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Root cause: a stopped server's Pod still exists but in a non-running (`Succeeded`/`Failed`) phase — a completed Pod is not auto-removed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Fix: short-circuit `WaitForStop` when the Pod is already gone or not running — the server is effectively stopped, so mark it offline and return immediately.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "A subsequent `Start` still recreates the Pod via `OnBeforeStart`, so no stale-Pod cleanup is lost.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added `TestWaitForStop` covering restart-while-offline.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`go build ./...`, `go vet ./environment/kubernetes/...`, and `go test ./...` all pass.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

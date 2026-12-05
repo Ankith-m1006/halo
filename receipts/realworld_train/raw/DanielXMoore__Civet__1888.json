@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/DanielXMoore/Civet/pull/1888",
+  "repo": "DanielXMoore/Civet",
+  "author": "Copilot",
+  "language": "C",
+  "state": "closed",
+  "created_at": "2026-03-31T23:49:42Z",
+  "head_sha": "ed5e8348e1c8a09af72378ede501c46b8ba4818e",
+  "description": "Contributor\n\nTwo related JSX parsing bugs with `>` angle child syntax (`>expr` → `{expr}`):\n\n1. Same-indented JSX siblings were incorrectly captured inside an implicit fragment created by a `>` code child expression (the primary issue was already resolved in source; adds regression tests).\n2. A parenthesized expression inside a `>` angle child failed to parse because `)` was consumed as JSX text. E.g.:\n\n```\nexport default function Joke(props)\n  <>>(props.setup && <p .setup>Setup: {props.setup})   # was: ParseError\n  <p .punchline>Punchline: {props.punchline}\n```\n\nPreviously emitted `ParseError: Expected CloseParen \")\"` because `<p .setup>` consumed the closing `)` as JSX text content.\n\n## Changes\n\n- **New parser state**: `insideJSXAngleChild` counter (incremented/decremented around same-line `JSXCodeChildExpression`) and `forbidJSXTextParenClose` stack.\n- **`ParenthesizedExpression`**: when `insideJSXAngleChild > 0`, conditionally pushes `ForbidJSXTextParenClose` around the inner expression — scoping the restriction to only `(...)` inside angle children, leaving all other JSX text behavior unchanged.\n- **`JSXText`**: two alternatives selected by the `forbidJSXTextParenClose` flag: `[^{}<>)\\r\\n]+` (excludes `)`) vs. `[^{}<>\\r\\n]+` (normal). `)` as JSX text in non-angle-child contexts (e.g., `<p>Click (here)</p>`) is unaffected.\n- **`JSXNestedChildren`**: adds `)` as a valid lookahead terminator so elements auto-close cleanly before a `)`.\n- **Tests**: three new test cases covering the primary sibling-grouping regression and both forms of the parenthesized expression fix.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "source/parser.hera",
+      "status": "modified",
+      "additions": 63,
+      "deletions": 9,
+      "changes": 72
+    },
+    {
+      "filename": "test/jsx/indent.civet",
+      "status": "modified",
+      "additions": 48,
+      "deletions": 0,
+      "changes": 48,
+      "patch": "@@ -741,6 +741,24 @@ describe \"Implicit JSX fragments\", ->\n     }\n   \"\"\"\n \n+  testCase \"\"\"\n+    no implicit fragment in > code child with sibling\n+    ---\n+    =>\n+      <>>x && <p .setup>Setup: {x}\n+      <p .other>Other\n+    ---\n+    () => {\n+      return <>\n+      <>{x && <p class=\"setup\">Setup: {x}\n+      </p>}\n+      </>\n+      <p class=\"other\">Other\n+      </p>\n+      </>\n+    }\n+  \"\"\"\n+\n describe \"> children instead of braces\", ->\n   testCase \"\"\"\n     single line\n@@ -819,3 +837,33 @@ describe \"> children instead of braces\", ->\n       <sibling />:void 0)}\n     </>\n   \"\"\"\n+\n+  testCase \"\"\"\n+    parenthesized expression in > child\n+    ---\n+    <div>\n+      >(x && <p>foo)\n+    ---\n+    <div>\n+      {(x && <p>foo\n+      </p>)}\n+    </div>\n+  \"\"\"\n+\n+  testCase \"\"\"\n+    parenthesized expression in <> > child\n+    ---\n+    =>\n+      <>>(props.setup && <p .setup>Setup: {props.setup})\n+      <p .punchline>Punchline: {props.punchline}\n+    ---\n+    () => {\n+      return <>\n+      <>{(props.setup && <p class=\"setup\">Setup: {props.setup}\n+      </p>)}\n+      </>\n+      <p class=\"punchline\">Punchline: {props.punchline}\n+      </p>\n+      </>\n+    }\n+  \"\"\""
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Self-Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ed5e8348e1c8a09af72378ede501c46b8ba4818e",
+      "details_url": "https://github.com/DanielXMoore/Civet/actions/runs/23826046600/job/70530154893",
+      "started_at": "2026-04-09T01:00:37Z",
+      "completed_at": "2026-04-09T01:01:38Z",
+      "id": 70530154893
+    },
+    {
+      "name": "Build Docs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ed5e8348e1c8a09af72378ede501c46b8ba4818e",
+      "details_url": "https://github.com/DanielXMoore/Civet/actions/runs/23826046600/job/70530154877",
+      "started_at": "2026-04-09T01:00:37Z",
+      "completed_at": "2026-04-09T01:01:30Z",
+      "id": 70530154877
+    },
+    {
+      "name": "Build and Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ed5e8348e1c8a09af72378ede501c46b8ba4818e",
+      "details_url": "https://github.com/DanielXMoore/Civet/actions/runs/23826046600/job/70530154861",
+      "started_at": "2026-04-09T01:00:37Z",
+      "completed_at": "2026-04-09T01:01:50Z",
+      "id": 70530154861
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 111,
+  "deletions": 9
+}

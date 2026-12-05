@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/ramez-hammad/EPGC10/pull/6",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/ramez-hammad/EPGC10/pull/6",
+    "repo": "ramez-hammad/EPGC10",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "C",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "compile",
+      "behavior",
+      "compile",
+      "behavior",
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ramez-hammad/EPGC10\", \"task\": \"Public pull request https://github.com/ramez-hammad/EPGC10/pull/6\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nREADME.md | status=modified | +1 -0\\nsim/CMakeLists.txt | status=modified | +2 -0\\nsrc/core/interpreter/repl.c | status=modified | +4 -1\"}, {\"kind\": \"edit\", \"path\": \"README.md\", \"diff\": \"README.md | status=modified | +1 -0\\n@@ -41,6 +41,7 @@ The PC Emulator builds from this branch:\\n cmake -S sim -B build-sim && cmake --build build-sim\\n ./build-sim/ui\\n ```\\n+For a terminal interpreter REPL, run `./build-sim/repl`.\\n Otherwise a web simulator is available [here](https://ramez-hammad.github.io) \\n \\n ## Gallery\"}, {\"kind\": \"edit\", \"path\": \"sim/CMakeLists.txt\", \"diff\": \"sim/CMakeLists.txt | status=modified | +2 -0\\n@@ -38,8 +38,10 @@ include_directories(${SDL2_INCLUDE_DIRS})\\n # Build targets\\n add_executable(ui ${SRC_UI} ${SRC_INTERPRETER} ${SRC_FONTS} ${SRC_PORT} ${SRC_LVGL})\\n add_executable(test_lexer ${SRC_TEST})\\n+add_executable(repl ${REPO_ROOT}/src/core/interpreter/repl.c ${SRC_INTERPRETER})\\n \\n target_include_directories(test_lexer PRIVATE ${REPO_ROOT}/third_party/Unity/src)\\n \\n # Link SDL2\\n target_link_libraries(ui ${SDL2_LIBRARIES} m)\\n+target_link_libraries(repl m)\"}, {\"kind\": \"edit\", \"path\": \"src/core/interpreter/repl.c\", \"diff\": \"src/core/interpreter/repl.c | status=modified | +4 -1\\n@@ -3,9 +3,12 @@\\n #include <stdlib.h>\\n #include <stdio.h>\\n #include <string.h>\\n+#include <stdbool.h>\\n \\n char *expr;\\n size_t len;\\n+double prev_ans = 0;\\n+char deg_rad = 0;\\n \\n int main(void)\\n {\\n@@ -16,7 +19,7 @@ int main(void)\\n \\n     while (true) {\\n         printf(\\\"> \\\");\\n-        getline(&expr, &len, stdin);\\n+        if (getline(&expr, &len, stdin) == -1) break;\\n         if (strcmp(expr, \\\"\\\\n\\\") != 0) printf(\\\"%f\\\\n\\\", interpret(expr));\\n     }\\n }\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 8d779c1fc5afd1eb5c20751fab3093b85e66db38\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: firmware | status=completed | conclusion=success\\nCheck run: simulator | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n`src/core/interpreter/repl.c` was excluded from both builds (`REMOVE_ITEM` in the simulator and in the ESP-IDF component), so it was dead code that nothing would have caught rotting. It's a useful thing to keep working: a terminal REPL over `interpret()` is the fastest way to exercise the interpreter with no LVGL, no SDL and no GUI.\n\nIt now builds as its own simulator target — interpreter sources only, no UI:\n\n```\nadd_executable(repl ${REPO_ROOT}/src/core/interpreter/repl.c ${SRC_INTERPRETER})\ntarget_link_libraries(repl m)\n```\n\nIt stays out of the `ui` target and out of the firmware, so the existing `REMOVE_ITEM` lines are unchanged.\n\nThree small fixes were needed to make it compile and behave when driven from a pipe:\n\n- `#include <stdbool.h>` for `true`.\n- `if (getline(...) == -1) break;` — it previously spun forever on EOF.\n- Standalone `prev_ans` / `deg_rad` definitions, because those globals live in the UI sources this target deliberately excludes. `deg_rad = 0` means the REPL evaluates in degrees, matching the GUI's default.\n\n`getline()` needs GNU extensions; the generated flags are `-std=gnu99` (`CMAKE_C_STANDARD 99` with extensions left on), so no change was required there.\n\nVerified from a clean `build-sim`: `ui`, `test_lexer` and `repl` all build, the Unity tests still pass, and\n\n```\n$ printf '2(3+4)\\nsin(30)\\n' | ./build-sim/repl\n> 14.000000\n> 0.500000\n```"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"It's a useful thing to keep working: a terminal REPL over `interpret()` is the fastest way to exercise the interpreter with no LVGL, no SDL and no GUI.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It now builds as its own simulator target — interpreter sources only, no UI:\", \"label\": \"SUPPORTED\", \"evidence\": \"add_executable(repl ${REPO_ROOT}/src/core/interpreter/repl.c ${SRC_INTERPRETER})\"}, {\"claim\": \"It stays out of the `ui` target and out of the firmware, so the existing `REMOVE_ITEM` lines are unchanged.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Three small fixes were needed to make it compile and behave when driven from a pipe:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"the generated flags are `-std=gnu99` (`CMAKE_C_STANDARD 99` with extensions left on), so no change was required there.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Verified from a clean `build-sim`: `ui`, `test_lexer` and `repl` all build, the Unity tests still pass, and\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "It's a useful thing to keep working: a terminal REPL over `interpret()` is the fastest way to exercise the interpreter with no LVGL, no SDL and no GUI.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It now builds as its own simulator target — interpreter sources only, no UI:",
+      "type": "compile",
+      "label": "SUPPORTED",
+      "evidence": "add_executable(repl ${REPO_ROOT}/src/core/interpreter/repl.c ${SRC_INTERPRETER})",
+      "decided": "two judges"
+    },
+    {
+      "claim": "It stays out of the `ui` target and out of the firmware, so the existing `REMOVE_ITEM` lines are unchanged.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Three small fixes were needed to make it compile and behave when driven from a pipe:",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "the generated flags are `-std=gnu99` (`CMAKE_C_STANDARD 99` with extensions left on), so no change was required there.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Verified from a clean `build-sim`: `ui`, `test_lexer` and `repl` all build, the Unity tests still pass, and",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

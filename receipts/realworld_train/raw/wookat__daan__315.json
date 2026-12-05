@@ -1,0 +1,74 @@
+{
+  "url": "https://github.com/wookat/daan/pull/315",
+  "repo": "wookat/daan",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-08-31T23:57:46Z",
+  "head_sha": "437919c61f8534a2f538eb8555367bbfe0bc8bab",
+  "description": "Contributor\n\n## Summary\n\nR134–R136 收口了 13 个列表页「加载失败伪装空数据」，本轮覆盖详情/报告类三页（生产 API abort 探针 + 源码核查 verified）：\n\n- `pkgA/exam/report.vue`：网络失败误呈现「暂无成绩报告：请从模考交卷或模考记录进入」引导空态，且无重试；\n- `pkgA/exam/contest-report.vue`：失败标题固定「暂无大赛报告」、副文案直出原始 `request:fail`——把网络失败与「报告不存在/已过期」混为一谈；\n- `pkgA/stats/mastery-map.vue`：已有驻留「加载失败：…」文案（不误导）但无重试出口，且 `load()` 不清空 `err`。\n\n与列表页不同，详情页存在真实的「资源不存在（404）」业务语义，不能把所有 catch 都当网络失败。因此导出 `api.js` 既有 `isNetErr`（R90 快照兜底同款判定：timeout/超时/网络错误/request:fail）并按其分流：\n\n```\n} catch (e) {\n  if (isNetErr(e)) this.loadErr = e.message;   // 网络层失败 → 错误卡「加载失败 + 重试 ›」\n  else this.err = e.message;                    // HTTP 业务错误 → 保持「暂无…」空态引导\n}\n```\n\n- report：`loadErr`/`aid` 入 data，错误卡重跑 `load(aid)`；缺参路径不变。\n- contest-report：`loadErr` 错误卡+重试；业务错误沿用既有 `err`「暂无大赛报告」语义；缺 event\\_id 路径不变。\n- mastery-map：错误分支补「重试 ›」+ `load()` 开头清空 `err`。\n\n零后端改动。方案：`docs/iter/round-3/r137-report-pages-error-state.md`。\n\n## 验证\n\n- 本地：eslint 全绿、vitest 38 passed、build:h5 成功。\n- 生产 1440/375 双视口：API abort 下三页均出「加载失败+重试 ›」且无「暂无…」误导、横向溢出 0；放行 API 后点重试：mastery-map 原位恢复正常内容，report/contest-report（不存在的 id）正确落回「暂无…」空态引导而非错误态。\n\n合并顺序： [#299](https://github.com/wookat/daan/pull/299) →…→ [#313](https://github.com/wookat/daan/pull/313) → [#314](https://github.com/wookat/daan/pull/314) →本 PR。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "docs/handoff-context.md",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4,
+      "patch": "@@ -427,3 +427,7 @@ FastAPI + SQLite / uni-app（H5+小程序）/ 微信原生小程序 / Flutter Ap\n ### R136（2026-08-31）：主包 stats/book 加载失败误呈现为空态收口（三期·终）\n - 取证：源码逐 catch 核查 + 生产 API abort 探针。verified：stats.load()（/api/stats+/api/mistakes）失败后「错题模块分布/高频错题型」渲染「暂无数据」（无本地降级）；book.load() 无缓存回退（新设备/首访）时渲染「错题本还是空的」。stats 热力图/成长/推荐等有 pstats 降级或属增强信息、book 有缓存时 offlineView 横幅，均属既定设计不立项。\n - 修复：两页补 loadErr 驻留错误态+重试（book 仅无缓存分支置错，offlineView 语义不变），零后端改动。生产双视口复验：2 页 × 1440/375 失败态出错误卡不再伪装空态、放行 API 点重试原位恢复、溢出 0。方案：docs/iter/round-3/r136-load-error-vs-empty-mainpkg.md。\n+\n+### R137（2026-08-31）：详情/报告页失败态收口（成绩报告/赛后报告/掌握度地图）\n+- 取证：生产 API abort 探针 + 源码核查。verified：report.vue 网络失败误呈现「暂无成绩报告」引导空态；contest-report.vue 失败标题固定「暂无大赛报告」且副文案直出 request:fail（网络失败与报告不存在混淆）；mastery-map.vue 已有驻留错误文案但无重试出口。\n+- 修复：导出 api.js 既有 isNetErr 分流——网络层失败置 loadErr 错误卡+重试 ›，HTTP 业务错误（404 报告不存在等）保持「暂无…」空态引导语义；mastery-map 补重试+load 清空 err。零后端改动。生产双视口复验：3 页 × 1440/375 abort 出错误卡、放行后重试 mastery-map 原位恢复、不存在 id 正确落回空态引导、溢出 0。方案：docs/iter/round-3/r137-report-pages-error-state.md。"
+    },
+    {
+      "filename": "docs/iter/round-3/r137-report-pages-error-state.md",
+      "status": "added",
+      "additions": 23,
+      "deletions": 0,
+      "changes": 23
+    },
+    {
+      "filename": "frontend-uni/src/api.js",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -263,7 +263,7 @@ function rawRequest(path, { method = 'GET', data, header = {}, timeout = 180000\n }\n \n const isTimeoutErr = (e) => /timeout|超时/i.test(String(e && e.message));\n-const isNetErr = (e) => isTimeoutErr(e) || /网络错误|request:fail/i.test(String(e && e.message));\n+export const isNetErr = (e) => isTimeoutErr(e) || /网络错误|request:fail/i.test(String(e && e.message));\n \n // ---------- GET 最近成功快照兜底 ----------\n // uid 专属/随机端点无法进边缘缓存，共享 origin 长尾下双超时后调用方只能拿错误态；"
+    },
+    {
+      "filename": "frontend-uni/src/pkgA/exam/contest-report.vue",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 3,
+      "changes": 18
+    },
+    {
+      "filename": "frontend-uni/src/pkgA/exam/report.vue",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 3,
+      "changes": 16
+    },
+    {
+      "filename": "frontend-uni/src/pkgA/stats/mastery-map.vue",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 1,
+      "changes": 7,
+      "patch": "@@ -85,7 +85,10 @@\n       </view>\n     </template>\n \n-    <view v-else class=\"card cold\"><view class=\"cold-s\">{{ err || '加载中…' }}</view></view>\n+    <view v-else class=\"card cold\">\n+      <view class=\"cold-s\">{{ err || '加载中…' }}</view>\n+      <view v-if=\"err\" class=\"retry\" @click=\"load\">重试 ›</view>\n+    </view>\n   </view>\n </template>\n \n@@ -111,6 +114,7 @@ export default {\n   },\n   methods: {\n     async load() {\n+      this.err = '';\n       try {\n         const d = await request('/api/mastery/map?uid=' + encodeURIComponent(anonUid()));\n         this.nTotal = d.n_total || 0;\n@@ -167,6 +171,7 @@ export default {\n   font-weight: 700;\n   color: var(--ink, #17181c);\n }\n+.retry { margin-top: 12rpx; color: var(--brand); font-size: 26rpx; font-weight: 500; }\n .cold-s {\n   font-size: 24rpx;\n   color: var(--ink-2, #5f6575);"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "437919c61f8534a2f538eb8555367bbfe0bc8bab",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-08-31T23:57:49Z",
+      "completed_at": "2026-08-31T23:57:50Z",
+      "id": 99686336821
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 62,
+  "deletions": 8
+}

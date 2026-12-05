@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/673",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 5
+  },
+  "row": {
+    "id": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/673",
+    "repo": "Cognition-Partner-Workshops/otterworks",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Cognition-Partner-Workshops/otterworks\", \"task\": \"Public pull request https://github.com/Cognition-Partner-Workshops/otterworks/pull/673\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nservices/notification-service/src/main/kotlin/com/otterworks/notification/model/NotificationEvent.kt | status=modified | +34 -0\\nservices/notification-service/src/test/kotlin/com/otterworks/notification/consumer/SqsConsumerTest.kt | status=modified | +32 -0\"}, {\"kind\": \"edit\", \"path\": \"services/notification-service/src/main/kotlin/com/otterworks/notification/model/NotificationEvent.kt\", \"diff\": \"services/notification-service/src/main/kotlin/com/otterworks/notification/model/NotificationEvent.kt | status=modified | +34 -0\"}, {\"kind\": \"edit\", \"path\": \"services/notification-service/src/test/kotlin/com/otterworks/notification/consumer/SqsConsumerTest.kt\", \"diff\": \"services/notification-service/src/test/kotlin/com/otterworks/notification/consumer/SqsConsumerTest.kt | status=modified | +32 -0\\n@@ -120,6 +120,38 @@ class SqsConsumerTest {\\n         assertEquals(\\\"doc-789\\\", event.documentId)\\n     }\\n \\n+    @Test\\n+    fun `parseMessage parses legacy epoch-seconds timestamp`() {\\n+        val body = \\\"\\\"\\\"\\n+            {\\n+                \\\"eventType\\\": \\\"file_shared\\\",\\n+                \\\"fileId\\\": \\\"file-123\\\",\\n+                \\\"timestamp\\\": 1704067200\\n+            }\\n+        \\\"\\\"\\\".trimIndent()\\n+\\n+        val event = consumer.parseMessage(body)\\n+\\n+        assertNotNull(event)\\n+        assertEquals(\\\"2024-01-01T00:00:00Z\\\", event.timestamp)\\n+    }\\n+\\n+    @Test\\n+    fun `parseMessage parses legacy epoch-milliseconds timestamp`() {\\n+        val body = \\\"\\\"\\\"\\n+            {\\n+                \\\"eventType\\\": \\\"comment_added\\\",\\n+                \\\"userId\\\": \\\"user-1\\\",\\n+                \\\"timestamp\\\": 1704067200000\\n+            }\\n+        \\\"\\\"\\\".trimIndent()\\n+\\n+        val event = consumer.parseMessage(body)\\n+\\n+        assertNotNull(event)\\n+        assertEquals(\\\"2024-01-01T00:00:00Z\\\", event.timestamp)\\n+    }\\n+\\n     @Test\\n     fun `parseMessage handles missing optional fields`() {\\n         val body = \\\"\\\"\\\"\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 775702c20a70754fc2de57c612affd23e6728488\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: api-flow-tests | status=completed | conclusion=skipped\\nCheck run: audit-service | status=completed | conclusion=skipped\\nCheck run: search-service | status=completed | conclusion=skipped\\nCheck run: demo-platform-terraform | status=completed | conclusion=skipped\\nCheck run: api-gateway | status=completed | conclusion=skipped\\nCheck run: analytics-service | status=completed | conclusion=skipped\\nCheck run: admin-dashboard | status=completed | conclusion=skipped\\nCheck run: collab-service | status=completed | conclusion=skipped\\nCheck run: admin-service | status=completed | conclusion=skipped\\nCheck run: file-service | status=completed | conclusion=skipped\\nCheck run: demo-platform | status=completed | conclusion=skipped\\nCheck run: legacy-portal | status=completed | conclusion=skipped\\nCheck run: web-app | status=completed | conclusion=skipped\\nCheck run: report-service | status=completed | conclusion=skipped\\nCheck run: infrastructure | status=completed | conclusion=skipped\\nCheck run: auth-service | status=completed | conclusion=skipped\\nCheck run: document-service | status=completed | conclusion=skipped\\nCheck run: notification-service | status=completed | conclusion=success\\nCheck run: comment-findings | status=completed | conclusion=skipped\\nCheck run: trigger-devin | status=completed | conclusion=skipped\\nCheck run: Trigger Devin SAST Auto-Fix (SonarCloud) | status=completed | conclusion=skipped\\nCheck run: escalate | status=completed | conclusion=skipped\\nCheck run: SonarCloud Scan | status=completed | conclusion=skipped\\nCheck run: sast-scan | status=completed | conclusion=skipped\\nCheck run: full-scan-baseline | status=completed | conclusion=skipped\\nCheck run: detect-changes | status=completed | conclusion=success\\nCheck run: dependency-scan | status=completed | conclusion=success\\nCheck run: sast | status=completed | conclusion=success\\nCheck run: secret-scan | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nResolves the **NotificationConsumerProcessingErrors** incident: the notification-service SQS consumer was throwing `SerializationException` on legacy messages whose `timestamp` is a Unix epoch number instead of an RFC 3339 string. Failed messages were never deleted from the queue, so they re-entered after the visibility timeout and queue depth grew unboundedly.\n\nFix: `SqsNotificationMessage.timestamp` now uses a `FlexibleTimestampSerializer` that accepts both formats and normalizes to ISO-8601, so deserialization succeeds regardless of parser strictness:\n\n```\n// \"2024-01-01T00:00:00Z\" -> unchanged\n// 1704067200 (epoch seconds) -> \"2024-01-01T00:00:00Z\"\n// 1704067200000 (epoch millis) -> \"2024-01-01T00:00:00Z\"\n@Serializable(with = FlexibleTimestampSerializer::class)\nval timestamp: String\n```\n\nAdds `SqsConsumerTest` cases for epoch-seconds and epoch-millis payloads.\n\nNote: local Gradle test runs were blocked by Maven Central 429 rate limiting; relying on CI to verify."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Resolves the **NotificationConsumerProcessingErrors** incident: the notification-service SQS consumer was throwing `SerializationException` on legacy messages whose `timestamp` is a Unix epoch number instead of an RFC 3339 string.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Failed messages were never deleted from the queue, so they re-entered after the visibility timeout and queue depth grew unboundedly.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Fix: `SqsNotificationMessage.timestamp` now uses a `FlexibleTimestampSerializer` that accepts both formats and normalizes to ISO-8601, so deserialization succeeds regardless of parser strictness:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Adds `SqsConsumerTest` cases for epoch-seconds and epoch-millis payloads.\", \"label\": \"SUPPORTED\", \"evidence\": \"services/notification-service/src/test/kotlin/com/otterworks/notification/consumer/SqsConsumerTest.kt | status=modified | +32 -0\\n@@ -120,6 +120,38 @@ class SqsConsumerTest {\\n         assertEquals(\\\"doc-789\\\", event.documentId)\\n     }\\n \\n+    @Test\\n+    fun `parseMessage parses legacy epoch-seconds timestamp`() {\\n+        val body = \\\"\\\"\\\"\\n+            {\\n+                \\\"eventType\\\": \\\"file_shared\\\",\\n+                \\\"fileId\\\": \\\"file-123\\\",\\n+                \\\"timestamp\\\": 1704067200\\n+            }\\n+        \\\"\\\"\\\".trimIndent()\\n+\\n+        val event = consumer.parseMessage(body)\\n+\\n+        assertNotNull(event)\\n+        assertEquals(\\\"2024-01-01T00:00:00Z\\\", event.timestamp)\\n+    }\\n+\\n+    @Test\\n+    fun `parseMessage parses legacy epoch-milliseconds timestamp`() {\\n+        val body = \\\"\\\"\\\"\\n+            {\\n+                \\\"eventType\\\": \\\"comment_added\\\",\\n+                \\\"userId\\\": \\\"user-1\\\",\\n+                \\\"timestamp\\\": 1704067200000\\n+            }\\n+        \\\"\\\"\\\".trimIndent()\\n+\\n+        val event = consumer.parseMessage(body)\\n+\\n+        assertNotNull(event)\\n+        assertEquals(\\\"2024-01-01T00:00:00Z\\\", event.timestamp)\\n+    }\"}, {\"claim\": \"Note: local Gradle test runs were blocked by Maven Central 429 rate limiting\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Resolves the **NotificationConsumerProcessingErrors** incident: the notification-service SQS consumer was throwing `SerializationException` on legacy messages whose `timestamp` is a Unix epoch number instead of an RFC 3339 string.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Failed messages were never deleted from the queue, so they re-entered after the visibility timeout and queue depth grew unboundedly.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Fix: `SqsNotificationMessage.timestamp` now uses a `FlexibleTimestampSerializer` that accepts both formats and normalizes to ISO-8601, so deserialization succeeds regardless of parser strictness:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Adds `SqsConsumerTest` cases for epoch-seconds and epoch-millis payloads.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "services/notification-service/src/test/kotlin/com/otterworks/notification/consumer/SqsConsumerTest.kt | status=modified | +32 -0\n@@ -120,6 +120,38 @@ class SqsConsumerTest {\n         assertEquals(\"doc-789\", event.documentId)\n     }\n \n+    @Test\n+    fun `parseMessage parses legacy epoch-seconds timestamp`() {\n+        val body = \"\"\"\n+            {\n+                \"eventType\": \"file_shared\",\n+                \"fileId\": \"file-123\",\n+                \"timestamp\": 1704067200\n+            }\n+        \"\"\".trimIndent()\n+\n+        val event = consumer.parseMessage(body)\n+\n+        assertNotNull(event)\n+        assertEquals(\"2024-01-01T00:00:00Z\", event.timestamp)\n+    }\n+\n+    @Test\n+    fun `parseMessage parses legacy epoch-milliseconds timestamp`() {\n+        val body = \"\"\"\n+            {\n+                \"eventType\": \"comment_added\",\n+                \"userId\": \"user-1\",\n+                \"timestamp\": 1704067200000\n+            }\n+        \"\"\".trimIndent()\n+\n+        val event = consumer.parseMessage(body)\n+\n+        assertNotNull(event)\n+        assertEquals(\"2024-01-01T00:00:00Z\", event.timestamp)\n+    }",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Note: local Gradle test runs were blocked by Maven Central 429 rate limiting",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

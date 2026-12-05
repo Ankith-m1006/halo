@@ -1,0 +1,74 @@
+{
+  "url": "https://github.com/royendo/devin-remediation-orchestrator/pull/2",
+  "repo": "royendo/devin-remediation-orchestrator",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-05-31T23:59:10Z",
+  "head_sha": "5853137857810513a9c6d8edda1b2daf47a67e6b",
+  "description": "Contributor\n\n## Summary\n\nPreviously the `environment:` block in `docker-compose.yml` **hard-coded**`SIMULATION_MODE: \"true\"`, and `environment:` takes precedence over `env_file:`, so a `.env` with `SIMULATION_MODE=false` was silently ignored — going LIVE required editing the compose file. This switches every value to `${VAR:-default}` interpolation (Compose substitutes from `.env`/shell), so:\n\n- Zero-config `docker compose up` still boots in **simulation** (defaults preserved).\n- Setting `SIMULATION_MODE=false` \\+ `DEVIN_*`/`GITHUB_*` in `.env` now runs **LIVE** with no edits to the compose file.\n\n```\n-      SIMULATION_MODE: \"true\"\n+      SIMULATION_MODE: \"${SIMULATION_MODE:-true}\"\n+      DEVIN_[credential removed]\n+      DEVIN_ORG_ID: \"${DEVIN_ORG_ID:-}\"\n+      GITHUB_REPO: \"${GITHUB_REPO:-royendo/superset-devin}\"\n+      GITHUB_[credential removed]\n+      ... (POLL/ISSUE_POLL/SIM_* and TRIGGER_LABELS likewise)\n```\n\n`DATABASE_PATH` stays pinned to `/app/data` (the mounted volume path). README \"Going LIVE\" updated to note LIVE works straight from `.env`, and that the `s` keyboard shortcut needs an attached terminal (use `make run` or `POST /poll/run` instead of `docker compose up`).\n\n## Verification\n\n- `docker compose config` with no `.env` → `SIMULATION_MODE: \"true\"`; with `.env``SIMULATION_MODE=false` → resolves to `false` (and `ISSUE_POLL_INTERVAL_SECONDS` override respected).\n- `docker compose up --build` boots the container: `/health` reports `simulation_mode=true, monitored_repo=royendo/superset-devin`; startup scan auto-created 5 simulated sessions.\n- `pytest` (9), `ruff`, `mypy` green.\n\n## Test plan\n\n```\ncp .env.example .env   # set SIMULATION_MODE=false + DEVIN_*/GITHUB_* for LIVE\ndocker compose up --build\ncurl -X POST localhost:8000/poll/run\nopen http://localhost:8000/dashboard\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11,
+      "patch": "@@ -180,6 +180,17 @@ the same trigger path the monitor uses.\n 3. Run the server. As a polling monitor it needs no inbound network access, so\n    it can run anywhere with outbound HTTPS to GitHub and the Devin API.\n \n+```bash\n+docker compose up --build   # reads .env; LIVE when SIMULATION_MODE=false\n+# or, locally:\n+make install && make run     # press 's' in the terminal to scan now\n+```\n+\n+`docker-compose.yml` reads every setting from `.env` (with simulation-friendly\n+defaults), so going LIVE needs no edits to the compose file. The `s` keyboard\n+shortcut needs an attached terminal, so use `make run` (or `POST /poll/run`)\n+rather than `docker compose up` if you want the key.\n+\n > Devin opens the actual pull requests through your Devin ↔ GitHub integration;\n > `GITHUB_TOKEN` is only used by this service to *read* issues.\n "
+    },
+    {
+      "filename": "docker-compose.yml",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 10,
+      "changes": 27
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "docker",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5853137857810513a9c6d8edda1b2daf47a67e6b",
+      "details_url": "https://github.com/royendo/devin-remediation-orchestrator/actions/runs/26728331041/job/78767406613",
+      "started_at": "2026-06-01T00:03:19Z",
+      "completed_at": "2026-06-01T00:03:33Z",
+      "id": 78767406613
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5853137857810513a9c6d8edda1b2daf47a67e6b",
+      "details_url": "https://github.com/royendo/devin-remediation-orchestrator/actions/runs/26728331041/job/78767406610",
+      "started_at": "2026-06-01T00:03:19Z",
+      "completed_at": "2026-06-01T00:03:37Z",
+      "id": 78767406610
+    },
+    {
+      "name": "docker",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5853137857810513a9c6d8edda1b2daf47a67e6b",
+      "details_url": "https://github.com/royendo/devin-remediation-orchestrator/actions/runs/26728236733/job/78767149156",
+      "started_at": "2026-05-31T23:59:15Z",
+      "completed_at": "2026-05-31T23:59:30Z",
+      "id": 78767149156
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5853137857810513a9c6d8edda1b2daf47a67e6b",
+      "details_url": "https://github.com/royendo/devin-remediation-orchestrator/actions/runs/26728236733/job/78767149152",
+      "started_at": "2026-05-31T23:59:15Z",
+      "completed_at": "2026-05-31T23:59:32Z",
+      "id": 78767149152
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 28,
+  "deletions": 10
+}

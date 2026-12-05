@@ -1,0 +1,66 @@
+{
+  "url": "https://github.com/sn-poc/PySNC/pull/10",
+  "repo": "sn-poc/PySNC",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-03-31T21:36:19Z",
+  "head_sha": "662b1ac2ca2f377307a7d2400c07c8be3e6f1cb2",
+  "description": "## Summary\n\nThree `GlideElement` fixes:\n\n1. **`__bool__`**: Only checked for `'False'` (capital F) when determining falsiness. ServiceNow boolean fields return lowercase `'false'`, so `bool(GlideElement('active', 'false'))` incorrectly evaluated to `True`. The fix adds `'false'` to the check: `self.get_value() in ('false', 'False')`.\n\n2. **`set_value`**: Was not properly clearing `_display_value` when the value changed. The old logic compared `_display_value` against the _new_`_value` (after assignment), so it almost never matched and the stale display value persisted. The fix unconditionally sets `_display_value = None` on any value change, matching the method's documented behavior.\n\n3. **`set_date_numeric_value`**: `strftime(TIMESTAMP_FORMAT)` with `%z` on a UTC datetime produces e.g. `\"2007-07-03 18:48:48+0000\"`. The old slice `[:-4]` only stripped `0000`, leaving a trailing `+` in the value. Changed to `[:-5]` to correctly strip the full `+0000` offset.\n\n\n### Updates since last revision\n\n- Added fix for `set_date_numeric_value` — the `[:-4]` → `[:-5]` change resolves the `test_time` failure (previously noted as pre-existing/unrelated, but now addressed in this PR).\n\n## Review & Testing Checklist for Human\n\n- [ ]  Verify no existing code depends on `_display_value` surviving a `set_value()` call — the old behavior conditionally preserved it; the new behavior always clears it (consistent with the docstring)\n- [ ]  Verify that no existing code depends on `bool(GlideElement('field', 'false'))` being `True` — this is a behavioral change for any field containing the literal string `'false'`\n- [ ]  Consider whether a case-insensitive check (e.g. `self.get_value().lower() == 'false'`) would be more robust for `__bool__` — this would also handle `'FALSE'` or other variants, but needs to be guarded against non-string values from `get_value()`\n- [ ]  Verify that `strftime('%z')` for `timezone.utc` produces exactly `+0000` (5 chars) on all target Python versions — the `[:-5]` slice assumes this format\n- [ ]  Run offline tests: `pytest test/test_snc_element.py -m offline -v`\n\n### Notes\n\n- `test_time`, `test_truefalse`, and `test_set_and_display` all pass locally with these changes.\n- The `install-test` CI job was skipped, so integration tests have not been validated.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "pysnc/record.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 5,
+      "changes": 8
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "prerelease",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "662b1ac2ca2f377307a7d2400c07c8be3e6f1cb2",
+      "details_url": "https://github.com/sn-poc/PySNC/actions/runs/23820812651/job/69432338519",
+      "started_at": "2026-03-31T21:43:05Z",
+      "completed_at": "2026-03-31T21:43:05Z",
+      "id": 69432338519
+    },
+    {
+      "name": "install-test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "662b1ac2ca2f377307a7d2400c07c8be3e6f1cb2",
+      "details_url": "https://github.com/sn-poc/PySNC/actions/runs/23820812651/job/69432338193",
+      "started_at": "2026-03-31T21:43:05Z",
+      "completed_at": "2026-03-31T21:43:05Z",
+      "id": 69432338193
+    },
+    {
+      "name": "test-and-fix",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "662b1ac2ca2f377307a7d2400c07c8be3e6f1cb2",
+      "details_url": "https://github.com/sn-poc/PySNC/actions/runs/23820812662/job/69432337676",
+      "started_at": "2026-03-31T21:43:08Z",
+      "completed_at": "2026-03-31T21:43:38Z",
+      "id": 69432337676
+    },
+    {
+      "name": "test-and-fix",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "662b1ac2ca2f377307a7d2400c07c8be3e6f1cb2",
+      "details_url": "https://github.com/sn-poc/PySNC/actions/runs/23820810616/job/69432331475",
+      "started_at": "2026-03-31T21:43:04Z",
+      "completed_at": "2026-03-31T21:43:33Z",
+      "id": 69432331475
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 3,
+  "deletions": 5
+}

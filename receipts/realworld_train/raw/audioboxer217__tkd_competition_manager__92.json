@@ -1,0 +1,43 @@
+{
+  "url": "https://github.com/audioboxer217/tkd_competition_manager/pull/92",
+  "repo": "audioboxer217/tkd_competition_manager",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-03-31T23:54:32Z",
+  "head_sha": "1d04a72afb8d708a9863b455b0cafeb3b6a280bf",
+  "description": "Contributor\n\nPhase 4 of the frontend/API compatibility effort. Audited all HTMX, JS, and form calls — all existing `/ui/...` fragment routes are left untouched. The sole actionable gap: bracket generation had no `/api/v1` equivalent, forcing external consumers to use the session-authenticated HTMX route.\n\n## API changes (`api.py`)\n\n- **New endpoint**: `POST /api/v1/divisions/<id>/generate_bracket` — generates or regenerates a single-elimination bracket from the division's competitors; returns JSON `{division_id, competitors, matches_created}` with status 201.\n- **Hook relaxed**: `enforce_json_content_type` now skips the Content-Type check when the request has no body (`content_length` absent or 0). Requests that do include a body still require `application/json`. This makes action endpoints that need no input ergonomic without weakening the guard on data-mutating calls.\n- `_get_round_name()` helper added to `api.py` (mirrors `app.py`; avoids circular import).\n\n```\nPOST /api/v1/divisions/3/generate_bracket\nAuthorization: ******\n\nHTTP/1.1 201 Created\n{\"data\": {\"division_id\": 3, \"competitors\": 4, \"matches_created\": 3}, \"error\": null}\n```\n\n## Test changes (`tests/test_app.py`)\n\n- `TestApiV1Bracket` and `TestApiV1MatchResult` setup helpers updated to use `/api/v1/competitors` \\+ the new generate endpoint instead of legacy/HTMX routes.\n- **`TestApiV1GenerateBracket`** (13 tests): covers 2/3/4/8-competitor cases, bye creation, division-not-found, too-few-competitors, unauthenticated, regeneration (old matches cleared), body-less POST allowed, non-JSON body → 415, response shape, and bracket immediately readable via `GET /api/v1/divisions/<id>/bracket`.\n- **`TestApiV1EndToEndWorkflow`** (3 tests): full tournament bracket workflow exclusively via `/api/v1` (create → competitors → generate → record semi-final results → verify advancement → record final), plus regression tests confirming the legacy HTMX `generate_bracket` and `schedule` routes are unchanged.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "api.py",
+      "status": "modified",
+      "additions": 117,
+      "deletions": 2,
+      "changes": 119
+    },
+    {
+      "filename": "tests/test_app.py",
+      "status": "modified",
+      "additions": 256,
+      "deletions": 8,
+      "changes": 264
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1d04a72afb8d708a9863b455b0cafeb3b6a280bf",
+      "details_url": "https://github.com/audioboxer217/tkd_competition_manager/actions/runs/23850568562/job/69529753865",
+      "started_at": "2026-04-01T13:20:21Z",
+      "completed_at": "2026-04-01T13:20:43Z",
+      "id": 69529753865
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 373,
+  "deletions": 10
+}

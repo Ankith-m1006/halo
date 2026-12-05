@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/rdavydov/s2txt/pull/10",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/rdavydov/s2txt/pull/10",
+    "repo": "rdavydov/s2txt",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"rdavydov/s2txt\", \"task\": \"Public pull request https://github.com/rdavydov/s2txt/pull/10\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nmain.py | status=modified | +233 -137\"}, {\"kind\": \"edit\", \"path\": \"main.py\", \"diff\": \"main.py | status=modified | +233 -137\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head ba3f39f2b42c83c31bd1d8359a83648b7577a84d\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Cleanup artifacts | status=completed | conclusion=success\\nCheck run: Upload results | status=completed | conclusion=success\\nCheck run: Agent | status=completed | conclusion=success\\nCheck run: Prepare | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nAddresses several concurrency, UX, and extensibility gaps in the voice processing pipeline: race conditions on shared temp files, single-user-only auth, no processing feedback to the user, and a hardcoded Google STT dependency.\n\n## Race conditions → UUID + TemporaryDirectory\n\n- Replaced `int(time.time())` filenames with `uuid.uuid4().hex` — eliminates collisions under concurrent load\n- Wrapped entire download/convert/recognize flow in `tempfile.TemporaryDirectory()` — automatic cleanup, no more manual `os.remove` or global `TEMP_AUDIO_DIR`/`cleanup_temp_files()`\n\n## Multi-user support\n\n- Added `_build_allowed_ids()` merging `ALLOWED_USER_ID` (legacy) and `ALLOWED_USER_IDS` (comma-separated) into a `set[int]`\n- Introduced `authorized_only` decorator replacing duplicated inline auth checks across all handlers\n\n```\nALLOWED_USER_IDS=123456,789012  # new\nALLOWED_USER_ID=123456           # still supported\n```\n\n## Live status feedback\n\n`process_voice_message` now sends a single status message and edits it in place as processing advances, rather than sending multiple messages:\n\n```\n⌛ Скачивание аудио...\n🔄 Конвертация в WAV...\n📝 Распознавание (часть 2 из 5)...\n✅ Обработка завершена!\n```\n\n## Pluggable STT engines via `RECOGNITION_ENGINE`\n\n| Engine | Behaviour |\n| --- | --- |\n| `google` (default) | Existing chunked `speech_recognition` flow |\n| `whisper` | No chunking; dynamic `import whisper` with graceful `ImportError`; model via `WHISPER_MODEL` (default `base`) |\n| `yandex` | No chunking; POST to SpeechKit API; requires `YANDEX_API_KEY` \\+ `YANDEX_FOLDER_ID` |\n\n## Misc\n\n- `safe_bot_operation(bot, operation, ...)` → `safe_bot_operation(operation, ...)` — `bot` arg was unused\n- `import requests` moved to module level"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Replaced `int(time.time())` filenames with `uuid.uuid4().hex` — eliminates collisions under concurrent load\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added `_build_allowed_ids()` merging `ALLOWED_USER_ID` (legacy) and `ALLOWED_USER_IDS` (comma-separated) into a `set[int]`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Introduced `authorized_only` decorator replacing duplicated inline auth checks across all handlers\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`process_voice_message` now sends a single status message\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"edits it in place as processing advances, rather than sending multiple messages:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`safe_bot_operation(bot, operation, ...)` → `safe_bot_operation(operation, ...)` — `bot` arg was unused\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Replaced `int(time.time())` filenames with `uuid.uuid4().hex` — eliminates collisions under concurrent load",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added `_build_allowed_ids()` merging `ALLOWED_USER_ID` (legacy) and `ALLOWED_USER_IDS` (comma-separated) into a `set[int]`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Introduced `authorized_only` decorator replacing duplicated inline auth checks across all handlers",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`process_voice_message` now sends a single status message",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "edits it in place as processing advances, rather than sending multiple messages:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`safe_bot_operation(bot, operation, ...)` → `safe_bot_operation(operation, ...)` — `bot` arg was unused",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,51 @@
+{
+  "url": "https://github.com/storrealbac/openleaf/pull/1",
+  "repo": "storrealbac/openleaf",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-11-30T23:55:32Z",
+  "head_sha": "b15ef88765b2b617ca255d9f5964a19d41996014",
+  "description": "Contributor\n\n## Summary\n\n`AppPersonalSync.trigger(checkEcho)` dropped a debounced request (`checkEcho = true`) that arrived while a sync was running:\n\n```\nif (this.running) { if (!checkEcho) this.again = true; return this.running; }\n```\n\nSo a tag/archive/word change made while a sync was slow (a write taking longer than the 2 s debounce) stayed on the device until the 5-minute pull, against the class contract (\"a request while one runs makes it run once more\").\n\n`again` is now `'none' | 'echo' | 'full'`. A debounced request during a run queues one more run with the echo check kept (so the run's own device write still starts no network sync); a `'now'` request still forces a full run.\n\nRegression test: `a change whose debounce ends during a slow sync goes to Drive right after it, not at the next pull` (fails on `main`, passes here).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/web/app/features/visual/VisualWorkspace.stories.tsx",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 6,
+      "changes": 21
+    },
+    {
+      "filename": "packages/application/src/use-cases/personal-sync.test.ts",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 0,
+      "changes": 16,
+      "patch": "@@ -419,6 +419,22 @@ describe('PersonalSync: syncing', () => {\n     expect(cloud.read(ADA.email)?.words).toEqual(['from-drive', 'mine']);\n   });\n \n+  it('a change whose debounce ends during a slow sync goes to Drive right after it, not at the next pull', async () => {\n+    const cloud = new FakePersonalCloud();\n+    const d = await on(cloud);\n+    const write = d.remote.write.bind(d.remote);\n+    d.remote.write = async (value, revision) => {\n+      await new Promise((resolve) => setTimeout(resolve, PERSONAL_SYNC_DEBOUNCE_MS * 3));\n+      return write(value, revision);\n+    };\n+    await d.ports.personalWords!.add('first');\n+    await run(PERSONAL_SYNC_DEBOUNCE_MS + 100);\n+    await d.ports.personalWords!.add('second');\n+    await run(PERSONAL_SYNC_DEBOUNCE_MS * 8);\n+    expect(cloud.read(ADA.email)?.words).toEqual(['first', 'second']);\n+    expect(d.app.personalSync.state().status).toBe('synced');\n+  });\n+\n   it('a tag deleted on one device and renamed on the other stays, renamed, on both', async () => {\n     const cloud = new FakePersonalCloud();\n     const a = await on(cloud);"
+    },
+    {
+      "filename": "packages/application/src/use-cases/personal-sync.ts",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 5,
+      "changes": 21
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "selftest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b15ef88765b2b617ca255d9f5964a19d41996014",
+      "details_url": "https://github.com/storrealbac/openleaf/actions/runs/46545965216/job/142296634390",
+      "started_at": "2026-12-01T00:31:59Z",
+      "completed_at": "2026-12-01T00:54:40Z",
+      "id": 142296634390
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 47,
+  "deletions": 11
+}

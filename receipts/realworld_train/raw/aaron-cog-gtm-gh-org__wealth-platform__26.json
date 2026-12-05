@@ -1,0 +1,52 @@
+{
+  "url": "https://github.com/aaron-cog-gtm-gh-org/wealth-platform/pull/26",
+  "repo": "aaron-cog-gtm-gh-org/wealth-platform",
+  "author": "devin-ai-integration[bot]",
+  "language": "JavaScript",
+  "state": "open",
+  "created_at": "2026-10-31T22:54:36Z",
+  "head_sha": "6592687c0fd3b228e4098043ac81c01c73d64d6e",
+  "description": "Contributor\n\n## Summary\n\n\n**Bug:** Clients -> select James Chen -> View portfolio (`?area=portfolio&client=C1002`) -\\> browser Back landed on `area=clients` with the first client (Eleanor Whitfield) selected. `ClientsArea` kept the selection only in local state, initialised from `?client=` or `data.clients[0]`, and the Clients history entry never carried `client=`.\n\n**Fix:** selecting a client now writes it into the current Clients URL with `replaceState` (no new history entry, so WM-GAP-002 area/tab Back/Forward is unchanged):\n\n```\nconst select = (id) => {\n  setSelectedId(id);\n  history.replaceState(history.state, '', withSearchParam(location.search, 'client', id));\n};\n```\n\nOn Back, `ClientsArea` remounts and its existing `params.get('client')` initialiser restores the selection.\n\n- New helper `withSearchParam(search, key, value)` in `src/workspace/model.ts`, with a unit test in `model.test.ts` (`npm run test:unit`) that failed before the fix.\n- No changes under `qa/`. `npm run lint`, `npm run typecheck`, `npm run test:unit` pass; `qa/tests/clients.spec.ts` passes 12/12 locally (WM-TC-001..008, WM-GAP-001..004).\n\nQA run `wm-qa-rehearsal-20261031` (synthetic data). Leave open; do not merge.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/workspace/areas/Clients.tsx",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 2,
+      "changes": 8
+    },
+    {
+      "filename": "src/workspace/model.test.ts",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 1,
+      "changes": 9,
+      "patch": "@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';\n import test from 'node:test';\n import type { Bootstrap } from './api';\n import {\n-  availableCash, heldQuantity, instruments, openSellQuantity, readArea,\n+  availableCash, heldQuantity, instruments, openSellQuantity, readArea, withSearchParam,\n   reservedCash, sortCurrencies, totalsByCurrency, workspaceHref,\n } from './model';\n \n@@ -60,6 +60,13 @@ test('workspace route parsing is explicit and defaults unknown areas safely', ()\n     '/?screen=workspace&area=portfolio&client=C1002');\n });\n \n+test('selection params are written into the current workspace URL', () => {\n+  assert.equal(withSearchParam('?screen=workspace&area=clients', 'client', 'C1002'),\n+    '?screen=workspace&area=clients&client=C1002');\n+  assert.equal(withSearchParam('?screen=workspace&area=clients&client=C1001', 'client', 'C1002'),\n+    '?screen=workspace&area=clients&client=C1002');\n+});\n+\n test('instrument choices are unique and stable', () => {\n   const data = fixture();\n   data.positions.push({ ...data.positions[0], id: 'P3', accountId: 'A1002' });"
+    },
+    {
+      "filename": "src/workspace/model.ts",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "patch": "@@ -34,6 +34,12 @@ export function readArea(search = window.location.search): Area {\n export const workspaceHref = (area: Area, extra: Record<string, string> = {}) =>\n   '/?' + new URLSearchParams({ screen: 'workspace', area, ...extra }).toString();\n \n+export function withSearchParam(search: string, key: string, value: string) {\n+  const q = new URLSearchParams(search);\n+  q.set(key, value);\n+  return '?' + q.toString();\n+}\n+\n export const isOpen = (o: Order) => o.status === 'Open';\n \n /** Cash held back for open buy orders on an account (quantity × price). */"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "application",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6592687c0fd3b228e4098043ac81c01c73d64d6e",
+      "details_url": "https://github.com/aaron-cog-gtm-gh-org/wealth-platform/actions/runs/41364523362/job/125021746602",
+      "started_at": "2026-11-01T23:56:28Z",
+      "completed_at": "2026-11-01T23:57:30Z",
+      "id": 125021746602
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 20,
+  "deletions": 3
+}

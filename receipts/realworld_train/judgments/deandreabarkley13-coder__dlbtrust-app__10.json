@@ -1,0 +1,104 @@
+{
+  "url": "https://github.com/deandreabarkley13-coder/dlbtrust-app/pull/10",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 8
+  },
+  "row": {
+    "id": "https://github.com/deandreabarkley13-coder/dlbtrust-app/pull/10",
+    "repo": "deandreabarkley13-coder/dlbtrust-app",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "JavaScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"deandreabarkley13-coder/dlbtrust-app\", \"task\": \"Public pull request https://github.com/deandreabarkley13-coder/dlbtrust-app/pull/10\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napp.js | status=modified | +3 -0\\nfrontend/app.js | status=modified | +213 -0\\nfrontend/index.html | status=modified | +87 -1\\nserver/db/migrations/external-transfers-schema.sql | status=added | +122 -0\\nserver/engines/external-transfer-engine.js | status=added | +147 -0\\nserver/routes/external-transfers.js | status=added | +655 -0\"}, {\"kind\": \"edit\", \"path\": \"app.js\", \"diff\": \"app.js | status=modified | +3 -0\"}, {\"kind\": \"edit\", \"path\": \"frontend/app.js\", \"diff\": \"frontend/app.js | status=modified | +213 -0\"}, {\"kind\": \"edit\", \"path\": \"frontend/index.html\", \"diff\": \"frontend/index.html | status=modified | +87 -1\"}, {\"kind\": \"edit\", \"path\": \"server/db/migrations/external-transfers-schema.sql\", \"diff\": \"server/db/migrations/external-transfers-schema.sql | status=added | +122 -0\"}, {\"kind\": \"edit\", \"path\": \"server/engines/external-transfer-engine.js\", \"diff\": \"server/engines/external-transfer-engine.js | status=added | +147 -0\"}, {\"kind\": \"edit\", \"path\": \"server/routes/external-transfers.js\", \"diff\": \"server/routes/external-transfers.js | status=added | +655 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 32c9db56ee4fe21a2b9e5feef7029bd4b52044bc\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: validate | status=completed | conclusion=success\\nCheck run: insert | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\n## Summary\n\nAdds outbound payment capability to the wealth management platform — external transfers from trust accounts to CRM contacts (vendors, beneficiaries, trustees) using their stored payment methods.\n\n**New files:**\n\n- `server/db/migrations/external-transfers-schema.sql` — 3 tables: `external_transfers`, `external_transfer_approvals`, `recurring_payment_schedules`\n- `server/engines/external-transfer-engine.js` — validation, fee calc, approval tier logic, ETA, state machine\n- `server/routes/external-transfers.js` — 16 endpoints under `/api/external-transfers/*`\n\n**Key design decisions:**\n\n- **CRM integration**: `contact_id` \\+ `payment_method_id` reference CRM tables. Auto-resolves default payment method if none specified. Validates contact is `active` before creating transfer.\n- **Approval tiers**: `auto` (<$1K), `single` ($1K–$50K), `dual` (>$50K). Dual requires two different approvers — same-person second approval is rejected.\n- **Fee schedule**: `{ ach: 0, wire: 2500, check: 500, zelle: 0 }` — `total_cents = amount_cents + fee_cents`\n- **Balance enforcement**: checks `available_cents` (not `balance_cents`) before debit. Funds debited atomically on `/process`, refunded on `/cancel` or `/fail`.\n- **State machine**: `draft → pending_approval → approved → processing → sent → completed` with `failed/returned → draft` retry path.\n- **Recurring schedules**: CRUD for scheduled payments (weekly through annual) with `next_run_date` tracking.\n\n**Frontend**: New \"Payments\" nav view with metrics dashboard (total paid, pending approval, in-transit, fees), filterable payments table, create payment modal with contact/account dropdowns, and full lifecycle action buttons (approve/reject/process/complete/cancel/retry).\n\n**Bug fix**: Routing number `pattern=\"\\\\d{9}\"` → `pattern=\"\\d{9}\"` (double-escaped regex was blocking valid input).\n\n**Verified locally**: 7 test scenarios — auto-approve, single/dual approval, same-approver rejection, insufficient funds, inactive contact, summary metrics."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Adds outbound payment capability to the wealth management platform — external transfers from trust accounts to CRM contacts (vendors, beneficiaries, trustees) using their stored payment methods.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Auto-resolves default payment method if none specified.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Validates contact is `active` before creating transfer.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Dual requires two different approvers — same-person second approval is rejected.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Funds debited atomically on `/process`, refunded on `/cancel` or `/fail`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**State machine**: `draft → pending_approval → approved → processing → sent → completed` with `failed/returned → draft` retry path.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Bug fix**: Routing number `pattern=\\\"\\\\\\\\d{9}\\\"` → `pattern=\\\"\\\\d{9}\\\"` (double-escaped regex was blocking valid input).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Verified locally**: 7 test scenarios — auto-approve, single/dual approval, same-approver rejection, insufficient funds, inactive contact, summary metrics.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Adds outbound payment capability to the wealth management platform — external transfers from trust accounts to CRM contacts (vendors, beneficiaries, trustees) using their stored payment methods.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Auto-resolves default payment method if none specified.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Validates contact is `active` before creating transfer.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Dual requires two different approvers — same-person second approval is rejected.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Funds debited atomically on `/process`, refunded on `/cancel` or `/fail`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**State machine**: `draft → pending_approval → approved → processing → sent → completed` with `failed/returned → draft` retry path.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Bug fix**: Routing number `pattern=\"\\\\d{9}\"` → `pattern=\"\\d{9}\"` (double-escaped regex was blocking valid input).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Verified locally**: 7 test scenarios — auto-approve, single/dual approval, same-approver rejection, insufficient funds, inactive contact, summary metrics.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

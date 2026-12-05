@@ -1,0 +1,101 @@
+{
+  "url": "https://github.com/MAGPIE-ICL/SLOTH/pull/13",
+  "repo": "MAGPIE-ICL/SLOTH",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-03-31T23:51:33Z",
+  "head_sha": "3d824b6b154d1bff9698c4ec7bcdbba03cba21ad",
+  "description": "Contributor\n\nConsolidates 86 tests across 3 files (~180s) into 24 tests in a single file (~60s), centered on the quadratic-trough end-to-end regression. Adds explicit per-ray amplitude weighting to `Diagnostic` for absorption-correct shadowgraphy/refractometry without touching propagator geometry.\n\n## Test consolidation\n\nDeleted `test_depth_saves.py` and `test_inv_brems.py`. Essential coverage absorbed into `test_quadratic_trough.py` as three new classes:\n\n- **`TestAPIContracts`** — output keys/shapes, depth spacing, `ValueError` on bad domain, `jones_components` partial selection, pickle round-trip, no `amplitude` key without `inv_brems`\n- **`TestAbsorptionFormula`** — analytic amplitude vs `exp(-κL/c)`, kappa Coulomb-log formula (parametrized over Te/Z), Te validation, overcritical density warning\n- **`TestDiagnosticWeighting`** — backward compat, weighted sum < count, bin edges unchanged by weights\n\nOriginal `TestQuadraticTroughNoBrems`, `TestQuadraticTroughWithBrems`, and `TestBenchmark` are unchanged.\n\n## Diagnostic amplitude weighting\n\n`Diagnostic.__init__` now accepts `weights=None`. When provided, `histogram()` passes the (NaN-filtered) per-ray weights directly to `np.histogram2d`, producing an intensity-weighted rather than count histogram. Geometry (ray positions, bin edges, lens matrix transforms) is unaffected — weights only enter at the final accumulation step.\n\n```\n# Count histogram — backward compatible, unchanged\ndiag = Shadowgraphy(result['jvec'][-1])\ndiag.two_lens_solve()\ndiag.histogram()\n\n# Absorption-weighted histogram — same geometry, attenuated intensity\ndiag = Shadowgraphy(result['jvec'][-1], weights=result['amplitude'][-1])\ndiag.two_lens_solve()\ndiag.histogram()\n```\n\nThis follows the legacy `full_solver` pattern exactly: `ray_p` (geometry) and `ray_J`/amplitude are always kept separate, with amplitude entering only at the point of field/intensity accumulation.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 14,
+      "changes": 16
+    },
+    {
+      "filename": "src/core/propagator.py",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 38,
+      "changes": 61
+    },
+    {
+      "filename": "src/processing/diagnostics.py",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 7,
+      "changes": 18
+    },
+    {
+      "filename": "tests/test_depth_saves.py",
+      "status": "removed",
+      "additions": 0,
+      "deletions": 596,
+      "changes": 596
+    },
+    {
+      "filename": "tests/test_inv_brems.py",
+      "status": "removed",
+      "additions": 0,
+      "deletions": 961,
+      "changes": 961
+    },
+    {
+      "filename": "tests/test_quadratic_trough.py",
+      "status": "modified",
+      "additions": 307,
+      "deletions": 15,
+      "changes": 322
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Run tests (Python 3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3d824b6b154d1bff9698c4ec7bcdbba03cba21ad",
+      "details_url": "https://github.com/MAGPIE-ICL/SLOTH/actions/runs/23841171941/job/69497475916",
+      "started_at": "2026-04-01T09:17:10Z",
+      "completed_at": "2026-04-01T09:18:45Z",
+      "id": 69497475916
+    },
+    {
+      "name": "Run tests (Python 3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3d824b6b154d1bff9698c4ec7bcdbba03cba21ad",
+      "details_url": "https://github.com/MAGPIE-ICL/SLOTH/actions/runs/23841171941/job/69497475914",
+      "started_at": "2026-04-01T09:17:10Z",
+      "completed_at": "2026-04-01T09:18:50Z",
+      "id": 69497475914
+    },
+    {
+      "name": "Run tests (Python 3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3d824b6b154d1bff9698c4ec7bcdbba03cba21ad",
+      "details_url": "https://github.com/MAGPIE-ICL/SLOTH/actions/runs/23841171839/job/69497475628",
+      "started_at": "2026-04-01T09:17:09Z",
+      "completed_at": "2026-04-01T09:18:45Z",
+      "id": 69497475628
+    },
+    {
+      "name": "Run tests (Python 3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3d824b6b154d1bff9698c4ec7bcdbba03cba21ad",
+      "details_url": "https://github.com/MAGPIE-ICL/SLOTH/actions/runs/23841171839/job/69497475457",
+      "started_at": "2026-04-01T09:17:09Z",
+      "completed_at": "2026-04-01T09:18:49Z",
+      "id": 69497475457
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 343,
+  "deletions": 1631
+}

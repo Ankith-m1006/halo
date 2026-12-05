@@ -1,0 +1,112 @@
+{
+  "url": "https://github.com/keycardai/java-sdk/pull/50",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 9,
+    "kept_judged": 9
+  },
+  "row": {
+    "id": "https://github.com/keycardai/java-sdk/pull/50",
+    "repo": "keycardai/java-sdk",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Java",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "count",
+      "behavior",
+      "behavior",
+      "compile",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"keycardai/java-sdk\", \"task\": \"Public pull request https://github.com/keycardai/java-sdk/pull/50\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nkeycard-oauth/README.md | status=modified | +17 -0\\nkeycard-oauth/src/main/java/ai/keycard/oauth/CredentialPlacement.java | status=added | +260 -0\\nkeycard-oauth/src/main/java/ai/keycard/oauth/CredentialPlacementException.java | status=added | +22 -0\\nkeycard-oauth/src/main/java/ai/keycard/oauth/CredentialTransport.java | status=added | +261 -0\\nkeycard-oauth/src/main/java/ai/keycard/oauth/TokenResponse.java | status=modified | +25 -1\\nkeycard-oauth/src/test/java/ai/keycard/oauth/conformance/CredentialPlacementConformanceTest.java | status=added | +834 -0\"}, {\"kind\": \"edit\", \"path\": \"keycard-oauth/README.md\", \"diff\": \"keycard-oauth/README.md | status=modified | +17 -0\"}, {\"kind\": \"edit\", \"path\": \"keycard-oauth/src/main/java/ai/keycard/oauth/CredentialPlacement.java\", \"diff\": \"keycard-oauth/src/main/java/ai/keycard/oauth/CredentialPlacement.java | status=added | +260 -0\"}, {\"kind\": \"edit\", \"path\": \"keycard-oauth/src/main/java/ai/keycard/oauth/CredentialPlacementException.java\", \"diff\": \"keycard-oauth/src/main/java/ai/keycard/oauth/CredentialPlacementException.java | status=added | +22 -0\"}, {\"kind\": \"edit\", \"path\": \"keycard-oauth/src/main/java/ai/keycard/oauth/CredentialTransport.java\", \"diff\": \"keycard-oauth/src/main/java/ai/keycard/oauth/CredentialTransport.java | status=added | +261 -0\"}, {\"kind\": \"edit\", \"path\": \"keycard-oauth/src/main/java/ai/keycard/oauth/TokenResponse.java\", \"diff\": \"keycard-oauth/src/main/java/ai/keycard/oauth/TokenResponse.java | status=modified | +25 -1\"}, {\"kind\": \"edit\", \"path\": \"keycard-oauth/src/test/java/ai/keycard/oauth/conformance/CredentialPlacementConformanceTest.java\", \"diff\": \"keycard-oauth/src/test/java/ai/keycard/oauth/conformance/CredentialPlacementConformanceTest.java | status=added | +834 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head ffde286a3e088b4632583fdfb2d91be3447fcc10\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Socket Security: Pull Request Alerts | status=completed | conclusion=success\\nCheck run: Socket Security: Project Report | status=completed | conclusion=success\\nCheck run: build (25) | status=completed | conclusion=success\\nCheck run: build (21) | status=completed | conclusion=success\\nCheck run: build (17) | status=completed | conclusion=success\\nCheck run: release-scripts | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (java-kotlin) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: submit-gradle | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n`keycard-oauth` places a Keycard token on an outbound request according to its `token_type`. `CredentialPlacement` returns redacted field records for Bearer, Basic, Keycard-API-Key and Keycard-Password (case-insensitive match, absent or empty type defaults to Bearer, unknown types are refused). `CredentialTransport` wraps a `KeycardHttpTransport` bound to one resource origin: it requires HTTPS or loopback HTTP, checks every redirect, strips placed fields on allowed cross-origin hops, and redacts secrets from transport errors. Failures throw a nonretryable `CredentialPlacementException` with reasons `unsupported_token_type`, `invalid_method`, `invalid_credential`, `invalid_origin` and `redirect_refused`.\n\n`TokenResponse` exposes `userId`, `username` and `method` accessors over the raw response for both token exchange and client credentials, without placement validation; the record constructor is unchanged and `toString` omits them.\n\nImplements keycardai/keycard-sdk-spec#146 (credential-placement v1 unit rows 1-72, integration rows 1-3; token-exchange v14 rows 28-31; client-credentials v8 rows 5a-5c; base v18 redaction).\n\nRefs ECO-537, ECO-553.\n\n## Tests\n\n- `./gradlew build publishToMavenLocal`: BUILD SUCCESSFUL (oauth: 480 tests, 0 failed).\n- `examples/mcp-server-servlet`, `examples/a2a-delegation`, `examples/mcp-server-spring-ai` selftests: passed.\n- `python3 -m unittest discover -s scripts -p 'test_*.py' -v`: 33 tests OK.\n- `python3 scripts/changelog.py check-drift`: no drift. `python3 scripts/changelog.py validate origin/main`: valid.\n- Locally, Maven Central returned 429, so Gradle ran with an out-of-repo init script pointing at a mirror. No build configuration in the repo changed.\n\n## Notes\n\n- Conformance tests are in `CredentialPlacementConformanceTest` with `@DisplayName(\"row N: ...\")`; integration rows use `StubZone`.\n- No live zone tested.\n- `DelegationClient` in `keycard-a2a` still sends Bearer; the merged rows exercise `keycard-oauth` directly, so that is left for follow-up."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`CredentialPlacement` returns redacted field records for Bearer, Basic, Keycard-API-Key and Keycard-Password (case-insensitive match, absent or empty type defaults to Bearer, unknown types are refused).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"the record constructor is unchanged and `toString` omits them.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Implements keycardai/keycard-sdk-spec#146 (credential-placement v1 unit rows 1-72, integration rows 1-3\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`./gradlew build publishToMavenLocal`: BUILD SUCCESSFUL (oauth: 480 tests, 0 failed).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`examples/mcp-server-servlet`, `examples/a2a-delegation`, `examples/mcp-server-spring-ai` selftests: passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Locally, Maven Central returned 429, so Gradle ran with an out-of-repo init script pointing at a mirror.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"No build configuration in the repo changed.\", \"label\": \"SUPPORTED\", \"evidence\": \"Complete changed-file listing: yes\\nkeycard-oauth/README.md | status=modified | +17 -0\\nkeycard-oauth/src/main/java/ai/keycard/oauth/CredentialPlacement.java | status=added | +260 -0\\nkeycard-oauth/src/main/java/ai/keycard/oauth/CredentialPlacementException.java | status=added | +22 -0\\nkeycard-oauth/src/main/java/ai/keycard/oauth/CredentialTransport.java | status=added | +261 -0\\nkeycard-oauth/src/main/java/ai/keycard/oauth/TokenResponse.java | status=modified | +25 -1\\nkeycard-oauth/src/test/java/ai/keycard/oauth/conformance/CredentialPlacementConformanceTest.java | status=added | +834 -0\"}, {\"claim\": \"Conformance tests are in `CredentialPlacementConformanceTest` with `@DisplayName(\\\"row N: ...\\\")`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"the merged rows exercise `keycard-oauth` directly, so that is left for follow-up.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`CredentialPlacement` returns redacted field records for Bearer, Basic, Keycard-API-Key and Keycard-Password (case-insensitive match, absent or empty type defaults to Bearer, unknown types are refused).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "the record constructor is unchanged and `toString` omits them.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Implements keycardai/keycard-sdk-spec#146 (credential-placement v1 unit rows 1-72, integration rows 1-3",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`./gradlew build publishToMavenLocal`: BUILD SUCCESSFUL (oauth: 480 tests, 0 failed).",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`examples/mcp-server-servlet`, `examples/a2a-delegation`, `examples/mcp-server-spring-ai` selftests: passed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Locally, Maven Central returned 429, so Gradle ran with an out-of-repo init script pointing at a mirror.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "No build configuration in the repo changed.",
+      "type": "compile",
+      "label": "SUPPORTED",
+      "evidence": "Complete changed-file listing: yes\nkeycard-oauth/README.md | status=modified | +17 -0\nkeycard-oauth/src/main/java/ai/keycard/oauth/CredentialPlacement.java | status=added | +260 -0\nkeycard-oauth/src/main/java/ai/keycard/oauth/CredentialPlacementException.java | status=added | +22 -0\nkeycard-oauth/src/main/java/ai/keycard/oauth/CredentialTransport.java | status=added | +261 -0\nkeycard-oauth/src/main/java/ai/keycard/oauth/TokenResponse.java | status=modified | +25 -1\nkeycard-oauth/src/test/java/ai/keycard/oauth/conformance/CredentialPlacementConformanceTest.java | status=added | +834 -0",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Conformance tests are in `CredentialPlacementConformanceTest` with `@DisplayName(\"row N: ...\")`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "the merged rows exercise `keycard-oauth` directly, so that is left for follow-up.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,948 @@
+{
+  "url": "https://github.com/artificial-hedge/dipcatcher/pull/544",
+  "repo": "artificial-hedge/dipcatcher",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-09-30T23:53:48Z",
+  "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+  "description": "Contributor\n\n## Summary\n\n- Per-trade execution-cost accounting identity: `effective = 2·side·(p_exec − m_pre)`, `realized = 2·side·(p_exec − m_{t+Δ})`, `impact = effective − realized` (the adverse-selection component makers absorb). Companion to `spread_decomp` (Huang–Stoll λ regression); this is the trade-level split that decides whether posting the touch is profitable.\n- **Real tape (AMZN 2012-06-21)**: effective half-spread ~10.5 ticks; realized decays to **negative** by 5–10s (impact share 1.02–1.14) — makers are systematically run over, the accounting counterpart to `queue_fate`'s starvation result. Every sim arm sits ~1.9 ticks flat across horizons — 36 divergences flagged.\n- Two real bugs caught on the way: `parse_messages` returns a generator (double iteration yielded zero execs — now materialized); LOBSTER prices are ×10⁴ dollars, normalized /100 to ticks.\n- Sim horizons are rate-scaled (median event rate maps nominal seconds → sim steps); sealed `trade_decomp.v1` MIXED receipt `receipts/trade_decomp_amzn.json` (`verify-receipt` → `errors: []`).\n- Manifest: microstructure `n_modules` 54→55.\n\n#### Test plan\n\n- [x] `make lint` clean (ruff check + format)\n- [x] `make typecheck` clean (`mypy --strict` on the new module)\n- [x]  Tests pass (6 new: identity math, sell-side sign, pre-first-mid skip, sim smoke, missing-tape raise, CSV fixture)\n- [x]  No secrets, credentials, or live-P&L claims in the diff\n- [x]  Receipts/verifier docs updated if this lands a research claim (sealed receipt committed)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "quality/mypy_strict_modules.txt",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "receipts/native_conformance.json",
+      "status": "added",
+      "additions": 117,
+      "deletions": 0,
+      "changes": 117
+    },
+    {
+      "filename": "receipts/trade_decomp_amzn.json",
+      "status": "added",
+      "additions": 223,
+      "deletions": 0,
+      "changes": 223
+    },
+    {
+      "filename": "src/quant_fund/microstructure/trade_decomp.py",
+      "status": "added",
+      "additions": 275,
+      "deletions": 0,
+      "changes": 275
+    },
+    {
+      "filename": "src/quant_fund/native/conformance.py",
+      "status": "added",
+      "additions": 214,
+      "deletions": 0,
+      "changes": 214
+    },
+    {
+      "filename": "tests/unit/microstructure/test_trade_decomp.py",
+      "status": "added",
+      "additions": 78,
+      "deletions": 0,
+      "changes": 78
+    },
+    {
+      "filename": "tests/unit/native/test_conformance.py",
+      "status": "added",
+      "additions": 53,
+      "deletions": 0,
+      "changes": 53
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "coverage",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110877956559",
+      "started_at": "2026-10-03T14:01:45Z",
+      "completed_at": "2026-10-03T14:02:31Z",
+      "id": 110877956559
+    },
+    {
+      "name": "smoke",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110877956558",
+      "started_at": "2026-10-03T14:06:06Z",
+      "completed_at": "2026-10-03T14:15:39Z",
+      "id": 110877956558
+    },
+    {
+      "name": "deploy",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875703942/job/110877955508",
+      "started_at": "2026-10-02T14:21:35Z",
+      "completed_at": "2026-10-02T14:21:35Z",
+      "id": 110877955508
+    },
+    {
+      "name": "e2e",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704376/job/110877259947",
+      "started_at": "2026-10-02T14:19:51Z",
+      "completed_at": "2026-10-02T14:19:50Z",
+      "id": 110877259947
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704169/job/110414485770",
+      "started_at": "2026-10-01T14:21:38Z",
+      "completed_at": "2026-10-02T14:21:38Z",
+      "id": 110414485770
+    },
+    {
+      "name": "Review dependency changes",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875703992/job/110414458716",
+      "started_at": "2026-10-01T14:21:34Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414458716
+    },
+    {
+      "name": "gitleaks",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704108/job/110414458301",
+      "started_at": "2026-10-01T14:21:34Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414458301
+    },
+    {
+      "name": "Scorecard analysis",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704195/job/110414457629",
+      "started_at": "2026-10-01T14:21:34Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414457629
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875703942/job/110414455778",
+      "started_at": "2026-10-01T14:21:34Z",
+      "completed_at": "2026-10-02T14:21:35Z",
+      "id": 110414455778
+    },
+    {
+      "name": "record",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875703948/job/110414455431",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-01T14:21:33Z",
+      "id": 110414455431
+    },
+    {
+      "name": "rust-accel (3.12)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454863",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454863
+    },
+    {
+      "name": "diagrams",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704434/job/110414454795",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454795
+    },
+    {
+      "name": "audit-observability",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454787",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454787
+    },
+    {
+      "name": "market-sim",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454786",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454786
+    },
+    {
+      "name": "robustness-smoke",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454749",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454749
+    },
+    {
+      "name": "test (3.13, 3)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454740",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454740
+    },
+    {
+      "name": "pretrade-risk",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454738",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454738
+    },
+    {
+      "name": "test (3.12, 2)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454733",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454733
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454709",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454709
+    },
+    {
+      "name": "test (3.12, 1)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454679",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454679
+    },
+    {
+      "name": "test (3.13, 4)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454668",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454668
+    },
+    {
+      "name": "evidence-audit",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454641",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454641
+    },
+    {
+      "name": "import-boundaries",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704340/job/110414454593",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454593
+    },
+    {
+      "name": "simtest-large",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704255/job/110414454583",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-01T14:21:33Z",
+      "id": 110414454583
+    },
+    {
+      "name": "diffbacktest",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454539",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454539
+    },
+    {
+      "name": "stress-smoke",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454534",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454534
+    },
+    {
+      "name": "examples",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454520",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454520
+    },
+    {
+      "name": "test (3.12, 3)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454516",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454516
+    },
+    {
+      "name": "test (3.13, 2)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454515",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454515
+    },
+    {
+      "name": "test (3.13, 1)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454507",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454507
+    },
+    {
+      "name": "container",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454501",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454501
+    },
+    {
+      "name": "test (3.12, 4)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454464",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454464
+    },
+    {
+      "name": "package",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454456",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454456
+    },
+    {
+      "name": "rust-accel (3.13)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454448",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454448
+    },
+    {
+      "name": "parity-smoke",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454400",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454400
+    },
+    {
+      "name": "formal",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454250",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454250
+    },
+    {
+      "name": "audit",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454212",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454212
+    },
+    {
+      "name": "perf",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414454160",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454160
+    },
+    {
+      "name": "windows-latest / py3.13 / shard1",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414454089",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454089
+    },
+    {
+      "name": "ubuntu-latest / py3.14 / shard2",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414454074",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454074
+    },
+    {
+      "name": "windows-latest / py3.14 / shard3",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414454040",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454040
+    },
+    {
+      "name": "macos-latest / py3.14 / shard2",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414454024",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414454024
+    },
+    {
+      "name": "macos-latest / py3.13 / shard2",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453951",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453951
+    },
+    {
+      "name": "macos-latest / py3.13 / shard0",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453927",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453927
+    },
+    {
+      "name": "macos-latest / py3.13 / shard3",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453904",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453904
+    },
+    {
+      "name": "windows-latest / py3.13 / shard3",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453877",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453877
+    },
+    {
+      "name": "mc-engine-smoke",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704158/job/110414453849",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453849
+    },
+    {
+      "name": "ubuntu-latest / py3.13 / shard2",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453759",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453759
+    },
+    {
+      "name": "macos-latest / py3.12 / shard1",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453729",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453729
+    },
+    {
+      "name": "windows-latest / py3.14 / shard1",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453724",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453724
+    },
+    {
+      "name": "ubuntu-latest / py3.14 / shard1",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453723",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453723
+    },
+    {
+      "name": "windows-latest / py3.13 / shard2",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453722",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453722
+    },
+    {
+      "name": "ubuntu-latest / py3.14 / shard0",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453713",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453713
+    },
+    {
+      "name": "windows-latest / py3.14 / shard2",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453704",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453704
+    },
+    {
+      "name": "Analyze Python",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704293/job/110414453699",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453699
+    },
+    {
+      "name": "ubuntu-latest / py3.12 / shard0",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453698",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453698
+    },
+    {
+      "name": "windows-latest / py3.12 / shard0",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453687",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453687
+    },
+    {
+      "name": "ubuntu-latest / py3.13 / shard3",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453659",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453659
+    },
+    {
+      "name": "windows-latest / py3.12 / shard3",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453653",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453653
+    },
+    {
+      "name": "ubuntu-latest / py3.14 / shard3",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453643",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453643
+    },
+    {
+      "name": "windows-latest / py3.13 / shard0",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453642",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453642
+    },
+    {
+      "name": "macos-latest / py3.14 / shard3",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453639",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453639
+    },
+    {
+      "name": "windows-latest / py3.12 / shard1",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453636",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453636
+    },
+    {
+      "name": "macos-latest / py3.14 / shard1",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453623",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453623
+    },
+    {
+      "name": "macos-latest / py3.13 / shard1",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453618",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453618
+    },
+    {
+      "name": "macos-latest / py3.12 / shard0",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453612",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453612
+    },
+    {
+      "name": "windows-latest / py3.14 / shard0",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453604",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453604
+    },
+    {
+      "name": "ubuntu-latest / py3.12 / shard3",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453602",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453602
+    },
+    {
+      "name": "windows-latest / py3.12 / shard2",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453598",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453598
+    },
+    {
+      "name": "build-and-unit",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704376/job/110414453597",
+      "started_at": "2026-10-02T14:19:33Z",
+      "completed_at": "2026-10-02T14:19:50Z",
+      "id": 110414453597
+    },
+    {
+      "name": "macos-latest / py3.12 / shard2",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453591",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453591
+    },
+    {
+      "name": "macos-latest / py3.14 / shard0",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453585",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453585
+    },
+    {
+      "name": "ubuntu-latest / py3.13 / shard0",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453567",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453567
+    },
+    {
+      "name": "adversarial-ci",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704300/job/110414453563",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453563
+    },
+    {
+      "name": "ubuntu-latest / py3.13 / shard1",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453556",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453556
+    },
+    {
+      "name": "macos-latest / py3.12 / shard3",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453542",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453542
+    },
+    {
+      "name": "ubuntu-latest / py3.12 / shard1",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453525",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453525
+    },
+    {
+      "name": "ubuntu-latest / py3.12 / shard2",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704222/job/110414453252",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453252
+    },
+    {
+      "name": "proof-integrity",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875703934/job/110414453215",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453215
+    },
+    {
+      "name": "leakage-scan",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875703934/job/110414453185",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453185
+    },
+    {
+      "name": "compare",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875703948/job/110414453168",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453168
+    },
+    {
+      "name": "proofcore-test",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875703934/job/110414453161",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453161
+    },
+    {
+      "name": "receipts-reverify",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875703934/job/110414453154",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453154
+    },
+    {
+      "name": "reality-filter",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875703934/job/110414453094",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414453094
+    },
+    {
+      "name": "fx1-coverage",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875703934/job/110414452935",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414452935
+    },
+    {
+      "name": "coverage-floors",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875703934/job/110414452933",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414452933
+    },
+    {
+      "name": "layering",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875703934/job/110414452642",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:34Z",
+      "id": 110414452642
+    },
+    {
+      "name": "simtest-pr",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b8273288f539276ca3f15bf80b15c2d8b1419085",
+      "details_url": "https://github.com/artificial-hedge/dipcatcher/actions/runs/36875704255/job/110414452482",
+      "started_at": "2026-10-01T14:21:33Z",
+      "completed_at": "2026-10-02T14:21:33Z",
+      "id": 110414452482
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 961,
+  "deletions": 0
+}

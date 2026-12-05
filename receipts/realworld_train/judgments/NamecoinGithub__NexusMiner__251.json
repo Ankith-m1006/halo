@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/NamecoinGithub/NexusMiner/pull/251",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2
+  },
+  "row": {
+    "id": "https://github.com/NamecoinGithub/NexusMiner/pull/251",
+    "repo": "NamecoinGithub/NexusMiner",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "C++",
+    "state": "merged",
+    "claim_types": [
+      "files",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"NamecoinGithub/NexusMiner\", \"task\": \"Public pull request https://github.com/NamecoinGithub/NexusMiner/pull/251\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/protocol/inc/protocol/solo.hpp | status=modified | +3 -1\\nsrc/protocol/src/protocol/solo.cpp | status=modified | +19 -8\"}, {\"kind\": \"edit\", \"path\": \"src/protocol/inc/protocol/solo.hpp\", \"diff\": \"src/protocol/inc/protocol/solo.hpp | status=modified | +3 -1\\n@@ -427,10 +427,12 @@ class Solo : public Protocol {\\n     std::chrono::steady_clock::time_point m_last_session_status_ack_time{};\\n \\n     // ── TEMPLATE_ANCHOR debounce ─────────────────────────────────────────────\\n-    // Suppress re-push to workers if the last template feed was < ANCHOR_REPUSH_DEBOUNCE_MS ago.\\n+    // Suppress re-push to workers if the last template feed was < ANCHOR_REPUSH_DEBOUNCE_MS ago\\n+    // AND it was for the same block height.\\n     // Prevents double-distribution when read_template() fires the template_feed_handler\\n     // AND the BLOCK_DATA path also calls m_set_block_handler() directly.\\n     std::chrono::steady_clock::time_point m_last_template_feed_tp{};\\n+    uint32_t m_last_template_feed_height{0};\\n     static constexpr int64_t ANCHOR_REPUSH_DEBOUNCE_MS = 1500;\\n     \\n     // ═══════════════════════════════════════════════════════════════════════\"}, {\"kind\": \"edit\", \"path\": \"src/protocol/src/protocol/solo.cpp\", \"diff\": \"src/protocol/src/protocol/solo.cpp | status=modified | +19 -8\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head b13c92a600b988f1f19bef50e14a7b6c48667f96\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Cleanup artifacts | status=completed | conclusion=success\\nCheck run: Upload results | status=completed | conclusion=success\\nCheck run: Agent | status=completed | conclusion=success\\nCheck run: Prepare | status=completed | conclusion=success\"}]}\nFinal message:\nWhen `tip_changed == true`, the TEMPLATE\\_ANCHOR debounce was unconditionally bypassed, causing workers to reinitialize for the same block height twice in rapid succession — once via the `set_template_feed_handler` callback (Path 1) and again via the direct `m_set_block_handler` call in the BLOCK\\_DATA handler (Path 2).\n\n## Root cause\n\nThe suppression condition `ms_since_last < ANCHOR_REPUSH_DEBOUNCE_MS && !tip_changed` short-circuits to `false` whenever `tip_changed == true`, regardless of whether Path 1 already distributed the same template 0ms earlier.\n\n## Changes\n\n- **`solo.hpp`** — Add `uint32_t m_last_template_feed_height{0}` alongside `m_last_template_feed_tp`; update comment to reflect height guard semantics.\n\n- **`solo.cpp` (Path 1 / feed handler)** — Stamp `m_last_template_feed_height = tmpl.block.nHeight` when Path 1 distributes a template.\n\n- **`solo.cpp` (Path 2 / TEMPLATE\\_ANCHOR debounce)** — Replace the `tip_changed` bypass with a height guard. Suppress Path 2 only when debounce window is active **and** the same height was already fed:\n\n\n```\n// Before (buggy):\nif (ms_since_last < ANCHOR_REPUSH_DEBOUNCE_MS && !tip_changed) { /* suppress */ }\n\n// After (fixed):\nbool debounce_active = (ms_since_last < ANCHOR_REPUSH_DEBOUNCE_MS);\nbool same_height_as_last_feed = (tmpl->block.nHeight == m_last_template_feed_height);\n\nif (debounce_active && same_height_as_last_feed) { /* suppress */ }\nelse {\n    m_last_template_feed_height = tmpl->block.nHeight; // stamp on dispatch\n    m_set_block_handler(tmpl->block, tmpl->nBits);\n}\n```\n\n**Behaviour matrix after fix:**\n\n| Scenario | Result |\n| --- | --- |\n| Same height, tip changed, Path 1 just ran (`ms ≈ 0`) | Suppressed ✅ |\n| New height (next block) | Allowed ✅ |\n| Same height, debounce window expired | Allowed ✅ |"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**`solo.hpp`** — Add `uint32_t m_last_template_feed_height{0}` alongside `m_last_template_feed_tp`\", \"label\": \"SUPPORTED\", \"evidence\": \"+    uint32_t m_last_template_feed_height{0};\"}, {\"claim\": \"Suppress Path 2 only when debounce window is active **and** the same height was already fed:\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**`solo.hpp`** — Add `uint32_t m_last_template_feed_height{0}` alongside `m_last_template_feed_tp`",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "+    uint32_t m_last_template_feed_height{0};",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Suppress Path 2 only when debounce window is active **and** the same height was already fed:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

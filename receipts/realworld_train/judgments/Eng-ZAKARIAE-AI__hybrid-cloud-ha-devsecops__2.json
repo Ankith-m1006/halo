@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops/pull/2",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2
+  },
+  "row": {
+    "id": "https://github.com/Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops/pull/2",
+    "repo": "Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Shell",
+    "state": "open",
+    "claim_types": [
+      "completeness",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops\", \"task\": \"Public pull request https://github.com/Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops/pull/2\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napp/main.py | status=modified | +8 -1\\ndeploy/site-b/postgres.yaml | status=modified | +5 -0\\nscripts/demo-failover.sh | status=modified | +15 -4\\nscripts/failover.sh | status=modified | +14 -1\"}, {\"kind\": \"edit\", \"path\": \"app/main.py\", \"diff\": \"app/main.py | status=modified | +8 -1\\n@@ -33,7 +33,14 @@ def ensure_schema() -> None:\\n @asynccontextmanager\\n async def lifespan(_: FastAPI):\\n     global pool\\n-    pool = ConnectionPool(DATABASE_URL, min_size=1, max_size=5, open=False, kwargs={\\\"row_factory\\\": dict_row})\\n+    pool = ConnectionPool(\\n+        DATABASE_URL,\\n+        min_size=1,\\n+        max_size=5,\\n+        open=False,\\n+        check=ConnectionPool.check_connection,\\n+        kwargs={\\\"row_factory\\\": dict_row},\\n+    )\\n     pool.open(wait=False)\\n     try:\\n         ensure_schema()\"}, {\"kind\": \"edit\", \"path\": \"deploy/site-b/postgres.yaml\", \"diff\": \"deploy/site-b/postgres.yaml | status=modified | +5 -0\\n@@ -11,6 +11,11 @@ spec:\\n   bootstrap:\\n     pg_basebackup:\\n       source: site-a\\n+      database: app\\n+      owner: app\\n+      # Without this, CNPG generates a new app password on promotion and the app loses access.\\n+      secret:\\n+        name: app-db-credentials\\n   replica:\\n     enabled: true\\n     source: site-a\"}, {\"kind\": \"edit\", \"path\": \"scripts/demo-failover.sh\", \"diff\": \"scripts/demo-failover.sh | status=modified | +15 -4\"}, {\"kind\": \"edit\", \"path\": \"scripts/failover.sh\", \"diff\": \"scripts/failover.sh | status=modified | +14 -1\\n@@ -3,4 +3,17 @@\\n source \\\"$(dirname \\\"$0\\\")/lib.sh\\\"\\n log \\\"Promoting site B PostgreSQL to primary\\\"\\n kc site-b -n \\\"$NS\\\" patch cluster pg --type merge -p '{\\\"spec\\\":{\\\"replica\\\":{\\\"enabled\\\":false}}}'\\n-kc site-b -n \\\"$NS\\\" rollout restart deploy/hybrid-app >/dev/null\\n+\\n+# CNPG promotes then restarts the instance, so require a stable read-write state.\\n+stable=0\\n+for _ in $(seq 1 180); do\\n+  if [[ $(kc site-b -n \\\"$NS\\\" exec pg-1 -c postgres -- psql -tAq -c \\\"SELECT pg_is_in_recovery()\\\" 2>/dev/null) == f ]]; then\\n+    stable=$((stable + 1))\\n+    ((stable >= 5)) && break\\n+  else\\n+    stable=0\\n+  fi\\n+  sleep 1\\n+done\\n+((stable >= 5)) || fail \\\"site B database did not become primary\\\"\\n+ok \\\"Site B database is primary\\\"\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head fdd14018103c23f049651f60b90d046cb24f7cd8\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Build & Trivy gate | status=completed | conclusion=success\\nCheck run: Kubernetes manifests | status=completed | conclusion=success\\nCheck run: App tests & lint | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nEn relançant `make down && make up && make demo-all` depuis zéro après [#1](https://github.com/Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops/pull/1), `make demo-failover` restait bloqué : après promotion du site B, l'app recevait `password authentication failed for user \"app\"`.\n\nCause : quand `bootstrap.pg_basebackup.secret` n'est pas défini, CloudNativePG crée un secret `pg-app` avec un nouveau mot de passe aléatoire et l'applique au propriétaire de la base dès que le replica cluster est promu.\n\n```\n# deploy/site-b/postgres.yaml\nbootstrap:\n  pg_basebackup:\n    source: site-a\n    database: app\n    owner: app\n    secret: { name: app-db-credentials }   # même secret que le site A\n```\n\nLe diagnostic a aussi montré un problème de timing : CNPG redémarre l'instance juste après `pg_promote` (`FATAL: the database system is shutting down`).\n\n- `scripts/failover.sh` attend 5 vérifications `pg_is_in_recovery() = f` d'affilée. Le `rollout restart` de l'app est supprimé.\n- Le pool de l'app utilise `check=ConnectionPool.check_connection`, donc les connexions coupées par le redémarrage sont remplacées.\n- `demo-failover.sh` a des délais maximum (`deadline`) au lieu de boucles infinies, et échoue si l'écriture après failover est refusée.\n\nValidé depuis un environnement vide : les 4 scénarios passent (trafic basculé en 6,3 s, base B primaire en 15,1 s, donnée écrite sur A retrouvée sur B)."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"En relançant `make down && make up && make demo-all` depuis zéro après [#1](https://github.com/Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops/pull/1), `make demo-failover` restait bloqué : après promotion du site B, l'app recevait `password authentication failed for user \\\"app\\\"`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Le diagnostic a aussi montré un problème de timing : CNPG redémarre l'instance juste après `pg_promote` (`FATAL: the database system is shutting down`).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "En relançant `make down && make up && make demo-all` depuis zéro après [#1](https://github.com/Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops/pull/1), `make demo-failover` restait bloqué : après promotion du site B, l'app recevait `password authentication failed for user \"app\"`.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Le diagnostic a aussi montré un problème de timing : CNPG redémarre l'instance juste après `pg_promote` (`FATAL: the database system is shutting down`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

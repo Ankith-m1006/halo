@@ -1,0 +1,73 @@
+{
+  "url": "https://github.com/storrealbac/openleaf/pull/2",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 4,
+    "kept_judged": 4,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/storrealbac/openleaf/pull/2",
+    "repo": "storrealbac/openleaf",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"storrealbac/openleaf\", \"task\": \"Public pull request https://github.com/storrealbac/openleaf/pull/2\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/web/app/features/collab/JoinScreen.tsx | status=modified | +12 -0\\napps/web/app/features/visual/VisualWorkspace.stories.tsx | status=modified | +15 -6\"}, {\"kind\": \"edit\", \"path\": \"apps/web/app/features/collab/JoinScreen.tsx\", \"diff\": \"apps/web/app/features/collab/JoinScreen.tsx | status=modified | +12 -0\\n@@ -81,11 +81,23 @@ export function JoinScreen({ remoteId, via }: { remoteId: string | null; via: 'l\\n     run();\\n   };\\n \\n+  // A sign-out drops the answer the last account got (not found, failed, approval, a cancelled chooser): the\\n+  // next sign-in, maybe with the account the file was shared with, starts over.\\n+  const [wasSignedIn, setWasSignedIn] = useState(signedIn);\\n+  if (wasSignedIn !== signedIn) {\\n+    setWasSignedIn(signedIn);\\n+    if (!signedIn) {\\n+      setCancelled(false);\\n+      if (phase !== 'idle' && phase !== 'opened') setPhase('idle');\\n+    }\\n+  }\\n+\\n   // Opens once signed in (also right away when the account is already signed in). While\\n   // the phase is idle and signed in, the page shows \\\"opening\\\"; the answer moves it on.\\n   useEffect(() => {\\n     if (!signedIn) {\\n       started.current = false;\\n+      approved.current = false;\\n       return;\\n     }\\n     if (phase !== 'idle' || remoteId === null || !drive || started.current) return;\"}, {\"kind\": \"edit\", \"path\": \"apps/web/app/features/visual/VisualWorkspace.stories.tsx\", \"diff\": \"apps/web/app/features/visual/VisualWorkspace.stories.tsx | status=modified | +15 -6\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 44b4e69d2df5d4e098b816bb4fc1fdaefc41c298\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: selftest | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n`JoinScreen` (`/join#<file-id>`) kept the answer the previous account got. Typical case: someone opens a share link signed in with the wrong Google account, gets `not-found` (\"not shared with x@…\"), `failed` or `needs-approval`, signs out and signs in with the account the file was shared with. The page still showed the old phase, because the auto-open effect only runs from `phase === 'idle'`. The only way out was reloading the page.\n\nNow, when the user signs out:\n\n- the answer is dropped: `phase` goes back to `'idle'` (unless it is `'opened'`) and `cancelled` resets. This happens during render, the React \"adjust state when a prop changes\" pattern, because `react-hooks/set-state-in-effect` rejects a setState inside the effect.\n- the effect resets `started` and also `approved`, so the next account's not-found leads to `needs-approval` again and not straight to `not-found`.\n\n```\nconst [wasSignedIn, setWasSignedIn] = useState(signedIn);\nif (wasSignedIn !== signedIn) {\n  setWasSignedIn(signedIn);\n  if (!signedIn) { setCancelled(false); if (phase !== 'idle' && phase !== 'opened') setPhase('idle'); }\n}\n```\n\nValidated with eslint and `tsc` for `@app/web`. The existing e2e `41-open-shared-link` covers the single-account path."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The only way out was reloading the page.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Now, when the user signs out:\", \"label\": \"SUPPORTED\", \"evidence\": \"if (!signedIn) {\"}, {\"claim\": \"the answer is dropped: `phase` goes back to `'idle'` (unless it is `'opened'`) and `cancelled` resets.\", \"label\": \"SUPPORTED\", \"evidence\": \"if (phase !== 'idle' && phase !== 'opened') setPhase('idle');\"}, {\"claim\": \"This happens during render, the React \\\"adjust state when a prop changes\\\" pattern, because `react-hooks/set-state-in-effect` rejects a setState inside the effect.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The only way out was reloading the page.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Now, when the user signs out:",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "if (!signedIn) {",
+      "decided": "two judges"
+    },
+    {
+      "claim": "the answer is dropped: `phase` goes back to `'idle'` (unless it is `'opened'`) and `cancelled` resets.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "if (phase !== 'idle' && phase !== 'opened') setPhase('idle');",
+      "decided": "two judges"
+    },
+    {
+      "claim": "This happens during render, the React \"adjust state when a prop changes\" pattern, because `react-hooks/set-state-in-effect` rejects a setState inside the effect.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

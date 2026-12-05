@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/prestodb/presto/pull/28572",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/prestodb/presto/pull/28572",
+    "repo": "prestodb/presto",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Java",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"prestodb/presto\", \"task\": \"Public pull request https://github.com/prestodb/presto/pull/28572\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\npresto-main-base/src/main/java/com/facebook/presto/sql/planner/optimizations/AddExchanges.java | status=modified | +11 -1\\npresto-main-base/src/test/java/com/facebook/presto/sql/planner/optimizations/TestAddExchangesPlans.java | status=modified | +21 -0\"}, {\"kind\": \"edit\", \"path\": \"presto-main-base/src/main/java/com/facebook/presto/sql/planner/optimizations/AddExchanges.java\", \"diff\": \"presto-main-base/src/main/java/com/facebook/presto/sql/planner/optimizations/AddExchanges.java | status=modified | +11 -1\"}, {\"kind\": \"edit\", \"path\": \"presto-main-base/src/test/java/com/facebook/presto/sql/planner/optimizations/TestAddExchangesPlans.java\", \"diff\": \"presto-main-base/src/test/java/com/facebook/presto/sql/planner/optimizations/TestAddExchangesPlans.java | status=modified | +21 -0\\n@@ -24,6 +24,7 @@\\n import com.facebook.presto.sql.planner.plan.GroupIdNode;\\n import com.facebook.presto.sql.tree.FunctionCall;\\n import com.facebook.presto.testing.TestingSession;\\n+import com.facebook.presto.tpch.TpchConnectorFactory;\\n import com.google.common.collect.ImmutableList;\\n import com.google.common.collect.ImmutableMap;\\n import org.testng.annotations.Test;\\n@@ -75,6 +76,26 @@\\n public class TestAddExchangesPlans\\n         extends BasePlanTest\\n {\\n+    @Test\\n+    public void testNativeJmxScanHasSeparateSourceStage()\\n+    {\\n+        getQueryRunner().createCatalog(\\\"jmx\\\", new TpchConnectorFactory(1)\\n+        {\\n+            @Override\\n+            public String getName()\\n+            {\\n+                return \\\"jmx-test\\\";\\n+            }\\n+        }, ImmutableMap.of());\\n+\\n+        assertNativeDistributedPlan(\\n+                \\\"SELECT name, count(*) FROM jmx.tiny.nation GROUP BY name\\\",\\n+                anyTree(exchange(\\n+                        REMOTE_STREAMING,\\n+                        ExchangeNode.Type.GATHER,\\n+                        anyTree(tableScan(\\\"nation\\\")))));\\n+    }\\n+\\n     @Test\\n     public void testRepartitionForUnionWithAnyTableScans()\\n     {\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 48d8105f2c0d3ababb881a7d839a8e020409880b\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Analyze (c-cpp) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (java-kotlin) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Meta Internal-Only Changes Check | status=completed | conclusion=success\"}]}\nFinal message:\n## Description\n\nNative JMX aggregations could fail when source splits were assigned to a system-partitioned stage. Native plans now insert a gathering exchange for scans from the `jmx` catalog.\n\n- **Planner:** Isolate JMX source splits in a source-distributed stage before downstream aggregation.\n- **Regression coverage:** Verify the exchange for a grouped query such as:\n\n\n\n```\nSELECT name, count(*) FROM jmx.tiny.nation GROUP BY name\n```\n\n\n## Motivation and Context\n\n`SystemPartitioningHandle` does not support assigning source splits to system-partitioned stages. Grouped aggregation could fuse a coordinator-affine JMX scan into such a stage, causing the native test failure.\n\n## Impact\n\nNo public API changes. Native queries against the `jmx` catalog gain a stage boundary before downstream processing.\n\n## Test Plan\n\nAdded planner regression coverage for a grouped query over the `jmx` catalog.\n\n## Contributor checklist\n\n- [ ]  Please make sure your submission complies with our [contributing guide](https://github.com/prestodb/presto/blob/master/CONTRIBUTING.md), in particular [code style](https://github.com/prestodb/presto/blob/master/CONTRIBUTING.md#code-style) and [commit standards](https://github.com/prestodb/presto/blob/master/CONTRIBUTING.md#commit-standards).\n- [ ]  PR description addresses the issue accurately and concisely. If the change is non-trivial, a GitHub Issue is referenced.\n- [ ]  Documented new properties (with its default value), SQL syntax, functions, or other functionality.\n- [ ]  If release notes are required, they follow the [release notes guidelines](https://github.com/prestodb/presto/wiki/Release-Notes-Guidelines).\n- [ ]  Adequate tests were added if applicable.\n- [ ]  CI passed.\n- [ ]  If adding new dependencies, verified they have an [OpenSSF Scorecard](https://securityscorecards.dev/#the-checks) score of 5.0 or higher (or obtained explicit TSC approval for lower scores).\n\n## Release Notes\n\nPlease follow [release notes guidelines](https://github.com/prestodb/presto/wiki/Release-Notes-Guidelines) and fill in the release notes below.\n\n```\n== NO RELEASE NOTE ==\n```"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Native plans now insert a gathering exchange for scans from the `jmx` catalog.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"No public API changes.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added planner regression coverage for a grouped query over the `jmx` catalog.\", \"label\": \"SUPPORTED\", \"evidence\": \"+    public void testNativeJmxScanHasSeparateSourceStage()\\n+    {\\n+        getQueryRunner().createCatalog(\\\"jmx\\\", new TpchConnectorFactory(1)\\n+        {\\n+            @Override\\n+            public String getName()\\n+            {\\n+                return \\\"jmx-test\\\";\\n+            }\\n+        }, ImmutableMap.of());\\n+\\n+        assertNativeDistributedPlan(\\n+                \\\"SELECT name, count(*) FROM jmx.tiny.nation GROUP BY name\\\",\\n+                anyTree(exchange(\\n+                        REMOTE_STREAMING,\\n+                        ExchangeNode.Type.GATHER,\\n+                        anyTree(tableScan(\\\"nation\\\")))));\\n+    }\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Native plans now insert a gathering exchange for scans from the `jmx` catalog.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "No public API changes.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added planner regression coverage for a grouped query over the `jmx` catalog.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+    public void testNativeJmxScanHasSeparateSourceStage()\n+    {\n+        getQueryRunner().createCatalog(\"jmx\", new TpchConnectorFactory(1)\n+        {\n+            @Override\n+            public String getName()\n+            {\n+                return \"jmx-test\";\n+            }\n+        }, ImmutableMap.of());\n+\n+        assertNativeDistributedPlan(\n+                \"SELECT name, count(*) FROM jmx.tiny.nation GROUP BY name\",\n+                anyTree(exchange(\n+                        REMOTE_STREAMING,\n+                        ExchangeNode.Type.GATHER,\n+                        anyTree(tableScan(\"nation\")))));\n+    }",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

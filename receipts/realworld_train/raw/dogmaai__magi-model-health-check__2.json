@@ -1,0 +1,37 @@
+{
+  "url": "https://github.com/dogmaai/magi-model-health-check/pull/2",
+  "repo": "dogmaai/magi-model-health-check",
+  "author": "devin-ai-integration[bot]",
+  "language": "JavaScript",
+  "state": "merged",
+  "created_at": "2026-05-31T22:42:20Z",
+  "head_sha": "5a68e14ab6accc07f9edb3e02cab8258e32e6d78",
+  "description": "Contributor\n\n## Summary\n\nThis repo (`magi-model-health-check`) is the actual emitter of the Telegram alert:\n\n```\n[DEEPSEEK] CASPER: MODEL NOT FOUND   Expected: deepseek-chat\n[XAI] BALTHASAR: MODEL NOT FOUND     Expected: grok-4-1-fast\n```\n\nThe monitor checks each provider's **`/models` listing** for membership (`available.some(m => m.includes(model) || model.includes(m))`), so it fires when a configured model ID disappears from `/models` — even if that ID still _works_ via chat as a legacy alias.\n\nDeepSeek and xAI dropped the old IDs from their `/models` listing:\n\n- DeepSeek `/models` now returns only `deepseek-v4-flash`, `deepseek-v4-pro` → `deepseek-chat` not listed.\n- xAI `/models` now returns `grok-4.20-0309-non-reasoning`, `-reasoning`, `-multi-agent-0309`, `grok-4.3`, … → `grok-4-1-fast` not listed.\n\nThis updates `MAGI_MODELS` to mirror what magi-core actually uses (see magi-core#154), which are present in the listings:\n\n```\n- deepseek:  { model: \"deepseek-chat\",   unit: \"CASPER\" },\n+ deepseek:  { model: \"deepseek-v4-flash\", unit: \"CASPER\" },\n- xai:       { model: \"grok-4-1-fast\",   unit: \"BALTHASAR\" },\n+ xai:       { model: \"grok-4.20-0309-non-reasoning\", unit: \"BALTHASAR\" },\n```\n\nAfter this change the monitor reports OK for CASPER + BALTHASAR (verified: both new IDs are present in the live `/models` listings via the same membership check this monitor uses). The other 5 providers are unchanged (they were not flagged).\n\nCompanion change in magi-core (actual trade/health-monitor code paths): dogmaai/magi-core#154.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "index.js",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -8,10 +8,10 @@ const MAGI_MODELS = {\n   mistral:   { model: \"mistral-small-latest\",                          unit: \"SOPHIA-5\" },\n   gemini:    { model: \"gemini-3-flash-preview\",                        unit: \"MELCHIOR-1\" },\n   groq:      { model: \"llama-3.3-70b-versatile\",                       unit: \"ANIMA\" },\n-  deepseek:  { model: \"deepseek-chat\",                                 unit: \"CASPER\" },\n+  deepseek:  { model: \"deepseek-v4-flash\",                            unit: \"CASPER\" },\n   together:  { model: \"meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8\", unit: \"ORACLE\" },\n   qwen:      { model: \"qwen-plus\",                                     unit: \"QWEN\" },\n-  xai:       { model: \"grok-4-1-fast\",                                 unit: \"BALTHASAR\" },\n+  xai:       { model: \"grok-4.20-0309-non-reasoning\",                 unit: \"BALTHASAR\" },\n };\n \n async function sendTelegram(message) {"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5a68e14ab6accc07f9edb3e02cab8258e32e6d78",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-05-31T22:42:24Z",
+      "completed_at": "2026-05-31T22:42:24Z",
+      "id": 78762863919
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 2,
+  "deletions": 2
+}

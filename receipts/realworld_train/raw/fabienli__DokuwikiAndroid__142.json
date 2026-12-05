@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/fabienli/DokuwikiAndroid/pull/142",
+  "repo": "fabienli/DokuwikiAndroid",
+  "author": "devin-ai-integration[bot]",
+  "language": "Java",
+  "state": "closed",
+  "created_at": "2026-11-30T20:10:12Z",
+  "head_sha": "658e3d7012d870135a5d713bb277bbc403538dd4",
+  "description": "Contributor\n\n## Summary\n\n\nWith `userewrite=1` \\+ `useslash=1`, DokuWiki renders `[[topic:home]]` as `href=\"/wiki/topic/home\"`. The old `WIKILINKPATTERN_NICEURL` regex can't tell the wiki's sub folder from namespaces, so it kept only the last segment: the link opened page `home` instead of `topic:home`. That's why links didn't work and \"display online page\" went to `doku.php?id=home`.\n\n`UrlConverter` now gets the server url (new constructor `UrlConverter(cacheDir, cssFile, serverUrl)`, used by `WikiCacheUiOrchestrator.loadPage`). From it, `convertPageLinksFromWikiBase` reads the wiki's base path (e.g. `/wiki/`) and host. It then converts every `href` under that base, relative or absolute (`canonical`):\n\n| DokuWiki options | rendered href | converted page |\n| --- | --- | --- |\n| userewrite=0 | `/wiki/doku.php?id=topic:home&amp;do=edit` | `topic:home&amp;do=edit` |\n| userewrite=1 | `/wiki/topic:home#sec` | `topic:home#sec` |\n| userewrite=1, useslash=1 | `/wiki/topic/home?do=edit` | `topic:home&amp;do=edit` |\n| userewrite=2, useslash=1 | `/wiki/doku.php/topic/home` | `topic:home` |\n\nThe converter skips `lib/`, `_media/`, `_detail/`, `_export/` and `*.php`. The old heuristics still run afterwards, so behaviour is unchanged when the server url is unknown.\n\nAlso:\n\n- Nice-URL image ids are normalized from `/` to `:` (`_media/topic/img.png` → `topic:img.png`), so the media download uses the real media id.\n- `getPageName` also strips `&...` parameters, not just `#anchor`.\n\nThe hrefs in the new unit tests were copied from `wiki.getPageHTML` output of a real DokuWiki (stable) running in `/wiki/` with each option combination. 5 of the 8 new tests fail on master.\n\nNot changed: image `_detail` links (an existing TODO). Search is local-DB only and doesn't depend on the URL format.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "app/src/main/java/com/fabienli/dokuwiki/WikiCacheUiOrchestrator.java",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "app/src/main/java/com/fabienli/dokuwiki/usecase/UrlConverter.java",
+      "status": "modified",
+      "additions": 71,
+      "deletions": 3,
+      "changes": 74
+    },
+    {
+      "filename": "app/src/test/java/com/fabienli/dokuwiki/usecase/UrlConverterUnitTest.java",
+      "status": "modified",
+      "additions": 97,
+      "deletions": 0,
+      "changes": 97
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "658e3d7012d870135a5d713bb277bbc403538dd4",
+      "details_url": "https://github.com/fabienli/DokuwikiAndroid/runs/142148381385",
+      "started_at": "2026-11-30T20:13:24Z",
+      "completed_at": "2026-11-30T20:13:27Z",
+      "id": 142148381385
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "658e3d7012d870135a5d713bb277bbc403538dd4",
+      "details_url": "https://github.com/fabienli/DokuwikiAndroid/actions/runs/46503684999/job/142148152457",
+      "started_at": "2026-11-30T20:13:04Z",
+      "completed_at": "2026-11-30T20:14:33Z",
+      "id": 142148152457
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "658e3d7012d870135a5d713bb277bbc403538dd4",
+      "details_url": "https://github.com/fabienli/DokuwikiAndroid/actions/runs/46503678553/job/142148140144",
+      "started_at": "2026-11-30T20:13:03Z",
+      "completed_at": "2026-11-30T20:13:33Z",
+      "id": 142148140144
+    },
+    {
+      "name": "Analyze (java)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "658e3d7012d870135a5d713bb277bbc403538dd4",
+      "details_url": "https://github.com/fabienli/DokuwikiAndroid/actions/runs/46503678553/job/142148139284",
+      "started_at": "2026-11-30T20:13:04Z",
+      "completed_at": "2026-11-30T20:15:52Z",
+      "id": 142148139284
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 169,
+  "deletions": 4
+}

@@ -1,0 +1,96 @@
+{
+  "url": "https://github.com/lunarmodules/luasocket/pull/475",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 7,
+    "kept_judged": 7
+  },
+  "row": {
+    "id": "https://github.com/lunarmodules/luasocket/pull/475",
+    "repo": "lunarmodules/luasocket",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "HTML",
+    "state": "closed",
+    "claim_types": [
+      "suite",
+      "files",
+      "completeness",
+      "tests_added",
+      "suite",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"lunarmodules/luasocket\", \"task\": \"Public pull request https://github.com/lunarmodules/luasocket/pull/475\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ntest/urltest.lua | status=modified | +22 -35\"}, {\"kind\": \"edit\", \"path\": \"test/urltest.lua\", \"diff\": \"test/urltest.lua | status=modified | +22 -35\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head becc486626475f7c7d8297fbfca7c81fe4ec0b11\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: build | status=completed | conclusion=skipped\\nCheck run: upload | status=completed | conclusion=skipped\\nCheck run: luacheck | status=completed | conclusion=success\\nCheck run: Test luajit-openresty on windows-2022 | status=completed | conclusion=failure\\nCheck run: Test 5.5 on macos-14 | status=completed | conclusion=failure\\nCheck run: Test luajit on windows-2022 | status=completed | conclusion=failure\\nCheck run: Test luajit-openresty on ubuntu-22.04 | status=completed | conclusion=failure\\nCheck run: Test 5.1 on ubuntu-22.04 | status=completed | conclusion=failure\\nCheck run: Test luajit on macos-14 | status=completed | conclusion=failure\\nCheck run: Test 5.2 on windows-2022 | status=completed | conclusion=failure\\nCheck run: Test luajit on ubuntu-22.04 | status=completed | conclusion=failure\\nCheck run: Test 5.3 on windows-2022 | status=completed | conclusion=failure\\nCheck run: Test 5.2 on ubuntu-22.04 | status=completed | conclusion=failure\\nCheck run: Test 5.4 on macos-14 | status=completed | conclusion=failure\\nCheck run: Test 5.1 on windows-2022 | status=completed | conclusion=failure\\nCheck run: Test 5.1 on macos-14 | status=completed | conclusion=failure\\nCheck run: Test 5.4 on windows-2022 | status=completed | conclusion=failure\\nCheck run: Test 5.3 on ubuntu-22.04 | status=completed | conclusion=failure\\nCheck run: Test 5.5 on windows-2022 | status=completed | conclusion=failure\\nCheck run: Test 5.3 on macos-14 | status=completed | conclusion=failure\\nCheck run: Test 5.5 on ubuntu-22.04 | status=completed | conclusion=failure\\nCheck run: Test 5.2 on macos-14 | status=completed | conclusion=failure\\nCheck run: Test luajit-openresty on macos-14 | status=completed | conclusion=failure\\nCheck run: Test 5.4 on ubuntu-22.04 | status=completed | conclusion=failure\\nCheck run: affected / Find edited rockspecs | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n`test/urltest.lua` used bare `os.exit()` on every assertion-failure path. In Lua, `os.exit()` with no argument exits with status `0`, so a failing test was reported as a passing run — a real risk for CI, which relies on the process exit code.\n\n## Changes\n\n- Added a local `fail(...)` helper that prints the diagnostic message(s) and calls `os.exit(1)`.\n- Replaced all failure-path `os.exit()` calls with `fail(...)`, preserving each existing diagnostic message.\n\n```\nlocal function fail(...)\n    io.write(\"FAIL: \")\n    print(...)\n    os.exit(1)\nend\n```\n\n```\n-- before\nif built ~= parsed.url then\n    print(\"built is different from expected\")\n    print(built)\n    print(expected)\n    os.exit()\nend\n\n-- after\nif built ~= parsed.url then\n    fail(\"built is different from expected\", built, parsed.url)\nend\n```\n\nChanges are scoped entirely to `test/urltest.lua`; the successful-completion path (`print(\"the library passed all tests\")`) is unchanged.\n\n## Note for reviewers\n\nWhile validating this fix by building luasocket locally, one pre-existing `check_parse_url` assertion (a URL with `#`/`?` characters embedded in userinfo before the `@`) was found to actually fail against the current `socket.url.parse` implementation. This was previously masked by the `os.exit()` bug fixed here, so CI will now surface it as a real failure. Fixing `socket.url.parse` itself is out of scope for this change but likely warrants a follow-up."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"In Lua, `os.exit()` with no argument exits with status `0`, so a failing test was reported as a passing run — a real risk for CI, which relies on the process exit code.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added a local `fail(...)` helper that prints the diagnostic message(s) and calls `os.exit(1)`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Replaced all failure-path `os.exit()` calls with `fail(...)`, preserving each existing diagnostic message.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Changes are scoped entirely to `test/urltest.lua`\", \"label\": \"SUPPORTED\", \"evidence\": \"Complete changed-file listing: yes\\ntest/urltest.lua | status=modified | +22 -35\"}, {\"claim\": \"the successful-completion path (`print(\\\"the library passed all tests\\\")`) is unchanged.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"While validating this fix by building luasocket locally, one pre-existing `check_parse_url` assertion (a URL with `#`/`?` characters embedded in userinfo before the `@`) was found to actually fail against the current `socket.url.parse` implementation.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Fixing `socket.url.parse` itself is out of scope for this change but likely warrants a follow-up.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "In Lua, `os.exit()` with no argument exits with status `0`, so a failing test was reported as a passing run — a real risk for CI, which relies on the process exit code.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added a local `fail(...)` helper that prints the diagnostic message(s) and calls `os.exit(1)`.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Replaced all failure-path `os.exit()` calls with `fail(...)`, preserving each existing diagnostic message.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Changes are scoped entirely to `test/urltest.lua`",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "Complete changed-file listing: yes\ntest/urltest.lua | status=modified | +22 -35",
+      "decided": "two judges"
+    },
+    {
+      "claim": "the successful-completion path (`print(\"the library passed all tests\")`) is unchanged.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "While validating this fix by building luasocket locally, one pre-existing `check_parse_url` assertion (a URL with `#`/`?` characters embedded in userinfo before the `@`) was found to actually fail against the current `socket.url.parse` implementation.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Fixing `socket.url.parse` itself is out of scope for this change but likely warrants a follow-up.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,91 @@
+{
+  "url": "https://github.com/abrahamkoloboe27/python-and-gen-ai-data-science-growup-ai/pull/8",
+  "repo": "abrahamkoloboe27/python-and-gen-ai-data-science-growup-ai",
+  "author": "Copilot",
+  "language": "Jupyter Notebook",
+  "state": "open",
+  "created_at": "2026-02-28T23:41:04Z",
+  "head_sha": "240ed182641138ccbd108260ff17bc71d93f36a9",
+  "description": "Contributor\n\nLangChain ≥ 0.3 removed several submodules (`langchain.prompts`, `langchain.schema`, `langchain.chains`, `langchain.memory`, `langchain.chat_models`, `langchain.retrievers`), causing `ModuleNotFoundError` at startup across the s11 notebook and s13/s14/s15 app files.\n\n## Import path changes\n\n| Removed path | Replacement |\n| --- | --- |\n| `langchain.prompts` | `langchain_core.prompts` |\n| `langchain.schema` (messages) | `langchain_core.messages` |\n| `langchain.chat_models.ChatOpenAI` | `langchain_openai.ChatOpenAI` |\n| `langchain.chains` (`LLMChain`, `SequentialChain`, `ConversationChain`) | `langchain_classic.chains` |\n| `langchain.memory` (`ConversationBufferMemory`, `ConversationBufferWindowMemory`) | `langchain_classic.memory` |\n| `langchain.retrievers.multi_query.MultiQueryRetriever` | `langchain_classic.retrievers.multi_query` |\n| `langchain.llms.OpenAI` | `langchain_community.llms.OpenAI` |\n\n`langchain-classic` is the official backward-compatibility package for removed legacy classes — no logic rewrites required.\n\n## Files changed\n\n- **`s13_langchain/app.py`** — 5 broken import lines (prompts, chains, memory, schema, chat\\_models)\n- **`s14_langgraph/flow.py`** — 3 broken import lines; dead try/except fallback removed\n- **`s15_agents/agent.py`** — 2 broken import lines (chat\\_models, schema)\n- **`s13_langchain/tests/test_memory.py`** — 8 broken in-method imports\n- **`s11_rag_demo/s11_rag_demo.ipynb`** — cell 38 `MultiQueryRetriever` import; `langchain-classic` added to cell 8 `pip install`\n- **`s13/s14/s15 requirements.txt`** — version pins updated (`>=0.3.0`), `langchain-classic` and `langchain-openai` added",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "s11_rag_demo/s11_rag_demo.ipynb",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 6,
+      "changes": 10
+    },
+    {
+      "filename": "s13_langchain/app.py",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 10,
+      "changes": 15,
+      "patch": "@@ -8,16 +8,11 @@\n \n import os\n from dotenv import load_dotenv\n-try:\n-    from langchain_openai import ChatOpenAI\n-except ImportError:\n-    # Fallback pour anciennes versions de LangChain\n-    from langchain.chat_models import ChatOpenAI\n-from langchain.prompts import PromptTemplate, ChatPromptTemplate\n-from langchain.chains import LLMChain, SequentialChain, SimpleSequentialChain\n-from langchain.memory import ConversationBufferMemory, ConversationBufferWindowMemory\n-from langchain.chains import ConversationChain\n-from langchain.schema import HumanMessage, SystemMessage\n+from langchain_openai import ChatOpenAI\n+from langchain_core.prompts import PromptTemplate, ChatPromptTemplate\n+from langchain_classic.chains import LLMChain, SequentialChain, SimpleSequentialChain, ConversationChain\n+from langchain_classic.memory import ConversationBufferMemory, ConversationBufferWindowMemory\n+from langchain_core.messages import HumanMessage, SystemMessage\n import logging\n \n # Configuration du logging"
+    },
+    {
+      "filename": "s13_langchain/requirements.txt",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4,
+      "patch": "@@ -1,3 +1,5 @@\n-langchain>=0.1.0,<0.2.0\n+langchain>=0.3.0\n+langchain-openai>=0.2.0\n+langchain-classic>=1.0.0\n openai>=1.0.0,<2.0.0\n python-dotenv>=1.0.0"
+    },
+    {
+      "filename": "s13_langchain/tests/test_memory.py",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 11,
+      "changes": 22
+    },
+    {
+      "filename": "s14_langgraph/flow.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 7,
+      "changes": 10,
+      "patch": "@@ -6,13 +6,9 @@\n import os\n from typing import TypedDict, List, Literal, Annotated\n from dotenv import load_dotenv\n-try:\n-    from langchain_openai import ChatOpenAI\n-except ImportError:\n-    # Fallback pour anciennes versions de LangChain\n-    from langchain.chat_models import ChatOpenAI\n-from langchain.prompts import ChatPromptTemplate\n-from langchain.schema import HumanMessage\n+from langchain_openai import ChatOpenAI\n+from langchain_core.prompts import ChatPromptTemplate\n+from langchain_core.messages import HumanMessage\n from langgraph.graph import StateGraph, END\n import random\n import logging"
+    },
+    {
+      "filename": "s14_langgraph/requirements.txt",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 2,
+      "changes": 5,
+      "patch": "@@ -1,4 +1,5 @@\n-langgraph>=0.0.20,<1.0.0\n-langchain>=0.1.0,<0.2.0\n+langgraph>=0.1.0\n+langchain>=0.3.0\n+langchain-openai>=0.2.0\n openai>=1.0.0,<2.0.0\n python-dotenv>=1.0.0"
+    },
+    {
+      "filename": "s15_agents/agent.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -8,8 +8,8 @@\n import json\n from typing import Dict, List, Optional, Tuple\n from dotenv import load_dotenv\n-from langchain.chat_models import ChatOpenAI\n-from langchain.schema import HumanMessage, SystemMessage\n+from langchain_openai import ChatOpenAI\n+from langchain_core.messages import HumanMessage, SystemMessage\n import logging\n \n from tools import get_tools, get_tools_description, Tool"
+    },
+    {
+      "filename": "s15_agents/requirements.txt",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 2,
+      "changes": 5,
+      "patch": "@@ -1,3 +1,4 @@\n-langchain>=0.1.0,<0.2.0\n+langchain>=0.3.0\n+langchain-openai>=0.2.0\n openai>=1.0.0,<2.0.0\n-python-dotenv>=1.0.0\n\\ No newline at end of file\n+python-dotenv>=1.0.0"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "240ed182641138ccbd108260ff17bc71d93f36a9",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-02-28T23:56:12Z",
+      "completed_at": "2026-02-28T23:56:12Z",
+      "id": 65272121858
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 34,
+  "deletions": 41
+}

@@ -1,0 +1,68 @@
+{
+  "url": "https://github.com/mknaack/azf/pull/19",
+  "repo": "mknaack/azf",
+  "author": "devin-ai-integration[bot]",
+  "language": "OCaml",
+  "state": "merged",
+  "created_at": "2026-12-04T23:21:04Z",
+  "head_sha": "aff3f42298e5f9f48add12053fd5999d0c4aeef6",
+  "description": "Contributor\n\n## Summary\n\nPR 1.4 of `docs/gap-closing-plan.md`: helpers for the ARM functions that the landing-zone template uses. Each helper is a thin wrapper over the existing `Call`/`Property` constructors, so it is still tracked for parameters, variables and dependencies.\n\n`Arm_expression` gets `tenant_id`, `subscription_id`, `resource_group_id`, `resource_group_name`, `unique_string`, `format` and `to_lower`. `Name` gets the same helpers apart from `tenant_id`, because they are all allowed in resource names:\n\n```\nArm_expression.(format \"https://sts.windows.net/{0}/v2.0\" [ tenant_id ])\n(* [format('https://sts.windows.net/{0}/v2.0', tenant().tenantId)] *)\n\nStorage_account.name_of Name.(to_lower (format \"st{0}\" [ unique_string [ resource_group_id ] ]))\n```\n\nThe `reference(concat(...)).InstrumentationKey` case from the gap analysis needs no new helper, because `App_insights.instrumentation_key` already covers it.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/core/arm_expression.ml",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7,
+      "patch": "@@ -67,6 +67,13 @@ let variables e =\n   List.rev (collect [] e)\n \n let resource_group_location = Property (Call (\"resourceGroup\", []), \"location\")\n+let resource_group_id = Property (Call (\"resourceGroup\", []), \"id\")\n+let resource_group_name = Property (Call (\"resourceGroup\", []), \"name\")\n+let subscription_id = Property (Call (\"subscription\", []), \"subscriptionId\")\n+let tenant_id = Property (Call (\"tenant\", []), \"tenantId\")\n+let unique_string args = Call (\"uniqueString\", args)\n+let format template args = Call (\"format\", String template :: args)\n+let to_lower e = Call (\"toLower\", [ e ])\n let quote s = \"'\" ^ String.concat \"''\" (String.split_on_char '\\'' s) ^ \"'\"\n let call name args = name ^ \"(\" ^ String.concat \", \" args ^ \")\"\n "
+    },
+    {
+      "filename": "src/core/arm_expression.mli",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 0,
+      "changes": 21,
+      "patch": "@@ -36,6 +36,27 @@ val variables : t -> variable list\n val resource_group_location : t\n (** [resourceGroup().location] *)\n \n+val resource_group_id : t\n+(** [resourceGroup().id] *)\n+\n+val resource_group_name : t\n+(** [resourceGroup().name] *)\n+\n+val subscription_id : t\n+(** [subscription().subscriptionId] *)\n+\n+val tenant_id : t\n+(** [tenant().tenantId], e.g. for an Easy Auth issuer URL. *)\n+\n+val unique_string : t list -> t\n+(** [uniqueString(a, b, ...)] *)\n+\n+val format : string -> t list -> t\n+(** [format('{0}-{1}', a, b)] *)\n+\n+val to_lower : t -> t\n+(** [toLower(e)] *)\n+\n val to_string : t -> string\n (** Template string form. Literal strings are returned as-is, with a leading\n     bracket doubled so ARM does not parse them as expressions; everything else"
+    },
+    {
+      "filename": "src/core/name.ml",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "patch": "@@ -8,6 +8,12 @@ type t =\n \n and variable = { name : string; value : t }\n \n+let resource_group_id = Property (Call (\"resourceGroup\", []), \"id\")\n+let resource_group_name = Property (Call (\"resourceGroup\", []), \"name\")\n+let subscription_id = Property (Call (\"subscription\", []), \"subscriptionId\")\n+let unique_string args = Call (\"uniqueString\", args)\n+let format template args = Call (\"format\", Literal template :: args)\n+let to_lower name = Call (\"toLower\", [ name ])\n let literal = function Literal s -> Some s | _ -> None\n \n let rec equal a b ="
+    },
+    {
+      "filename": "src/core/name.mli",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10,
+      "patch": "@@ -20,6 +20,16 @@ and variable = { name : string; value : t }\n     an {!Arm_expression.variable} with {!Arm_expression.of_name} to use it in\n     other expressions too. *)\n \n+(** The {!Arm_expression} helpers that ARM allows in names, e.g.\n+    [to_lower (format \"st{0}\" [ unique_string [ resource_group_id ] ])]. *)\n+\n+val resource_group_id : t\n+val resource_group_name : t\n+val subscription_id : t\n+val unique_string : t list -> t\n+val format : string -> t list -> t\n+val to_lower : t -> t\n+\n val literal : t -> string option\n (** [Some s] for [Literal s]. *)\n "
+    },
+    {
+      "filename": "test/core/test_core.ml",
+      "status": "modified",
+      "additions": 38,
+      "deletions": 0,
+      "changes": 38
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "aff3f42298e5f9f48add12053fd5999d0c4aeef6",
+      "details_url": "https://github.com/mknaack/azf/actions/runs/47446023126/job/145435562942",
+      "started_at": "2026-12-04T23:21:10Z",
+      "completed_at": "2026-12-04T23:24:01Z",
+      "id": 145435562942
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 82,
+  "deletions": 0
+}

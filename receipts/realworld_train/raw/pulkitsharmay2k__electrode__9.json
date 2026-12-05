@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/pulkitsharmay2k/electrode/pull/9",
+  "repo": "pulkitsharmay2k/electrode",
+  "author": "devin-ai-integration[bot]",
+  "language": "Unknown",
+  "state": "open",
+  "created_at": "2026-08-31T20:47:32Z",
+  "head_sha": "b4523e9ecceb65637c8c9f9ff8711c9ff11250d5",
+  "description": "## Summary\n\n`packages/xarc-webpack/src/partials/entry.ts` had no tests: every function in it (`writeFile`, `generateChunkName`, `generateHmrCode`, `generateReducerHmrCode`, `writeDevEntry`, `writeProdEntry`, `genSubAppHmrEntry`, `genSubAppProdEntry`, `searchEntryConfig`, `searchSubApps`, `appEntry`, `shouldPolyfill`, `makeEntry`, `makeEntryPartial`) was uncovered.\n\nOnly `makeEntryPartial` is exported (`module.exports = makeEntryPartial`), and no production code was changed, so the new spec drives everything through it: each test writes a temp app dir with `.etmp/xarc-options.json`, points `XARC_CWD` at it, drops the cached `entry.ts` / `load-xarc-options.ts` from `require.cache` (the options loader memoizes), then asserts on the returned partial and on the entry files written to disk.\n\n```\nloadMakeEntryPartial(appDir, { cwd, AppMode: { src, subApps }, webpack, babel, options })\n  -> makeEntryPartial() -> { context, entry }\n```\n\nCovered paths: custom `entry.config.js`; single app entry resolution (`app.js` \\> `app.jsx` \\> `app.tsx`, fallback under `AppMode.src.dir`, default `./app.jsx`); `options.subapp === false`; babel polyfill injection incl. the `envTargets`/`babel.target` branches; subapp prod entries (plain `require` vs `MFE_STANDALONE_ENABLED` bootstrap chunk, `module: true`); and dev/HMR entries (`.gitignore` creation, redux reducer HMR code, standalone dynamic import, `hmrSelfAccept`).\n\nThe spec imports from `src/` rather than `lib/` so nyc (which excludes `lib`) actually attributes coverage.\n\nCoverage for `src/partials/entry.ts` (`npm run coverage` in `packages/xarc-webpack`):\n\n|  | % Stmts | % Branch | % Funcs | % Lines |\n| --- | --- | --- | --- | --- |\n| before | 0 | 0 | 0 | 0 |\n| after | 98.26 | 93.1 | 94.73 | 98.21 |\n\nRemaining uncovered lines are the `process.exit(1)` path when a custom `entry.config.js` fails to load.\n\n`rush build --to @xarc/webpack`, `npm test` (21 passing, including the pre-existing spec), and `npm run lint` (0 errors) all pass.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "packages/xarc-webpack/test/spec/partials-entry.spec.ts",
+      "status": "added",
+      "additions": 361,
+      "deletions": 0,
+      "changes": 361
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build (20.x)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b4523e9ecceb65637c8c9f9ff8711c9ff11250d5",
+      "details_url": "https://github.com/pulkitsharmay2k/electrode/actions/runs/33438903953/job/99642012182",
+      "started_at": "2026-08-31T20:58:41Z",
+      "completed_at": "2026-08-31T21:03:10Z",
+      "id": 99642012182
+    },
+    {
+      "name": "build (18.x)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b4523e9ecceb65637c8c9f9ff8711c9ff11250d5",
+      "details_url": "https://github.com/pulkitsharmay2k/electrode/actions/runs/33438903953/job/99642012034",
+      "started_at": "2026-08-31T20:58:41Z",
+      "completed_at": "2026-08-31T21:03:30Z",
+      "id": 99642012034
+    },
+    {
+      "name": "build (22.x)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b4523e9ecceb65637c8c9f9ff8711c9ff11250d5",
+      "details_url": "https://github.com/pulkitsharmay2k/electrode/actions/runs/33438903953/job/99642011771",
+      "started_at": "2026-08-31T20:58:42Z",
+      "completed_at": "2026-08-31T21:02:47Z",
+      "id": 99642011771
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 361,
+  "deletions": 0
+}

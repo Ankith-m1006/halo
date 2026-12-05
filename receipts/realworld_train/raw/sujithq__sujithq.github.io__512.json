@@ -1,0 +1,52 @@
+{
+  "url": "https://github.com/sujithq/sujithq.github.io/pull/512",
+  "repo": "sujithq/sujithq.github.io",
+  "author": "Copilot",
+  "language": "Markdown",
+  "state": "open",
+  "created_at": "2026-09-30T22:14:19Z",
+  "head_sha": "267003d6b6cfa1e8fa17ce211088dc949cbe5c1a",
+  "description": "Contributor\n\n- [x]  Identify the failing step and root cause from GitHub Actions logs.\n- [x]  Update only the vulnerable dependencies and add focused regression coverage.\n- [ ]  Validate clean installation, audit, unit tests, and dependency browser tests.\n- [ ]  Scan changes for secrets and complete automated review.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "package-lock.json",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 6,
+      "changes": 12
+    },
+    {
+      "filename": "package.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -57,7 +57,7 @@\n     \"swiper\": \"^14.2.0\"\n   },\n   \"overrides\": {\n-    \"dompurify\": \"^3.4.14\",\n+    \"dompurify\": \"^3.4.16\",\n     \"js-yaml\": \"^4.3.2\"\n   }\n }"
+    },
+    {
+      "filename": "tests/unit/dependency-versions.test.js",
+      "status": "added",
+      "additions": 28,
+      "deletions": 0,
+      "changes": 28,
+      "patch": "@@ -0,0 +1,28 @@\n+'use strict';\n+\n+const test = require('node:test');\n+const assert = require('node:assert/strict');\n+const lockfile = require('../../package-lock.json');\n+\n+for (const [name, minimum] of [\n+  ['brace-expansion', '5.0.12'],\n+  ['dompurify', '3.4.16'],\n+]) {\n+  test(`all locked ${name} copies include the security fixes in ${minimum}`, () => {\n+    const entries = Object.entries(lockfile.packages)\n+      .filter(([location]) => location.endsWith(`/node_modules/${name}`) || location === `node_modules/${name}`);\n+\n+    assert.ok(entries.length > 0, `${name} must be present in the lockfile`);\n+    const required = minimum.split('.').map(Number);\n+\n+    for (const [location, { version }] of entries) {\n+      assert.match(version, /^\\d+\\.\\d+\\.\\d+$/, `${location} must use a stable release`);\n+      const actual = version.split('.').map(Number);\n+      const difference = actual.findIndex((part, index) => part !== required[index]);\n+      assert.ok(\n+        difference === -1 || actual[difference] > required[difference],\n+        `${location}@${version} must be at least ${minimum}`,\n+      );\n+    }\n+  });\n+}"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "submit-nuget",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "267003d6b6cfa1e8fa17ce211088dc949cbe5c1a",
+      "details_url": "https://github.com/sujithq/sujithq.github.io/actions/runs/36784826241/job/110123618895",
+      "started_at": "2026-09-30T22:18:52Z",
+      "completed_at": "2026-09-30T22:19:20Z",
+      "id": 110123618895
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 35,
+  "deletions": 7
+}

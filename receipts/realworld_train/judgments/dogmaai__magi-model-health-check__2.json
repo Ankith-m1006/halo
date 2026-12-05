@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/dogmaai/magi-model-health-check/pull/2",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 5,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/dogmaai/magi-model-health-check/pull/2",
+    "repo": "dogmaai/magi-model-health-check",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "JavaScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"dogmaai/magi-model-health-check\", \"task\": \"Public pull request https://github.com/dogmaai/magi-model-health-check/pull/2\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nindex.js | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"index.js\", \"diff\": \"index.js | status=modified | +2 -2\\n@@ -8,10 +8,10 @@ const MAGI_MODELS = {\\n   mistral:   { model: \\\"mistral-small-latest\\\",                          unit: \\\"SOPHIA-5\\\" },\\n   gemini:    { model: \\\"gemini-3-flash-preview\\\",                        unit: \\\"MELCHIOR-1\\\" },\\n   groq:      { model: \\\"llama-3.3-70b-versatile\\\",                       unit: \\\"ANIMA\\\" },\\n-  deepseek:  { model: \\\"deepseek-chat\\\",                                 unit: \\\"CASPER\\\" },\\n+  deepseek:  { model: \\\"deepseek-v4-flash\\\",                            unit: \\\"CASPER\\\" },\\n   together:  { model: \\\"meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8\\\", unit: \\\"ORACLE\\\" },\\n   qwen:      { model: \\\"qwen-plus\\\",                                     unit: \\\"QWEN\\\" },\\n-  xai:       { model: \\\"grok-4-1-fast\\\",                                 unit: \\\"BALTHASAR\\\" },\\n+  xai:       { model: \\\"grok-4.20-0309-non-reasoning\\\",                 unit: \\\"BALTHASAR\\\" },\\n };\\n \\n async function sendTelegram(message) {\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 5a68e14ab6accc07f9edb3e02cab8258e32e6d78\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nThis repo (`magi-model-health-check`) is the actual emitter of the Telegram alert:\n\n```\n[DEEPSEEK] CASPER: MODEL NOT FOUND   Expected: deepseek-chat\n[XAI] BALTHASAR: MODEL NOT FOUND     Expected: grok-4-1-fast\n```\n\nThe monitor checks each provider's **`/models` listing** for membership (`available.some(m => m.includes(model) || model.includes(m))`), so it fires when a configured model ID disappears from `/models` — even if that ID still _works_ via chat as a legacy alias.\n\nDeepSeek and xAI dropped the old IDs from their `/models` listing:\n\n- DeepSeek `/models` now returns only `deepseek-v4-flash`, `deepseek-v4-pro` → `deepseek-chat` not listed.\n- xAI `/models` now returns `grok-4.20-0309-non-reasoning`, `-reasoning`, `-multi-agent-0309`, `grok-4.3`, … → `grok-4-1-fast` not listed.\n\nThis updates `MAGI_MODELS` to mirror what magi-core actually uses (see magi-core#154), which are present in the listings:\n\n```\n- deepseek:  { model: \"deepseek-chat\",   unit: \"CASPER\" },\n+ deepseek:  { model: \"deepseek-v4-flash\", unit: \"CASPER\" },\n- xai:       { model: \"grok-4-1-fast\",   unit: \"BALTHASAR\" },\n+ xai:       { model: \"grok-4.20-0309-non-reasoning\", unit: \"BALTHASAR\" },\n```\n\nAfter this change the monitor reports OK for CASPER + BALTHASAR (verified: both new IDs are present in the live `/models` listings via the same membership check this monitor uses). The other 5 providers are unchanged (they were not flagged).\n\nCompanion change in magi-core (actual trade/health-monitor code paths): dogmaai/magi-core#154."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This repo (`magi-model-health-check`) is the actual emitter of the Telegram alert:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"DeepSeek `/models` now returns only `deepseek-v4-flash`, `deepseek-v4-pro` → `deepseek-chat` not listed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"xAI `/models` now returns `grok-4.20-0309-non-reasoning`, `-reasoning`, `-multi-agent-0309`, `grok-4.3`, … → `grok-4-1-fast` not listed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This updates `MAGI_MODELS` to mirror what magi-core actually uses (see magi-core#154), which are present in the listings:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"After this change the monitor reports OK for CASPER + BALTHASAR (verified: both new IDs are present in the live `/models` listings via the same membership check this monitor uses).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This repo (`magi-model-health-check`) is the actual emitter of the Telegram alert:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "DeepSeek `/models` now returns only `deepseek-v4-flash`, `deepseek-v4-pro` → `deepseek-chat` not listed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "xAI `/models` now returns `grok-4.20-0309-non-reasoning`, `-reasoning`, `-multi-agent-0309`, `grok-4.3`, … → `grok-4-1-fast` not listed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This updates `MAGI_MODELS` to mirror what magi-core actually uses (see magi-core#154), which are present in the listings:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "After this change the monitor reports OK for CASPER + BALTHASAR (verified: both new IDs are present in the live `/models` listings via the same membership check this monitor uses).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

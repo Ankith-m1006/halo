@@ -1,0 +1,104 @@
+{
+  "url": "https://github.com/pakbaz/github-sdlc-e2e-demo/pull/65",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 8
+  },
+  "row": {
+    "id": "https://github.com/pakbaz/github-sdlc-e2e-demo/pull/65",
+    "repo": "pakbaz/github-sdlc-e2e-demo",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"pakbaz/github-sdlc-e2e-demo\", \"task\": \"Public pull request https://github.com/pakbaz/github-sdlc-e2e-demo/pull/65\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/features/auth/session.ts | status=modified | +30 -17\\ntests/unit/session.test.ts | status=modified | +40 -7\"}, {\"kind\": \"edit\", \"path\": \"src/features/auth/session.ts\", \"diff\": \"src/features/auth/session.ts | status=modified | +30 -17\"}, {\"kind\": \"edit\", \"path\": \"tests/unit/session.test.ts\", \"diff\": \"tests/unit/session.test.ts | status=modified | +40 -7\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 82e0a753c7b21833d6ab57fe19cfe2037e09a888\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: conclusion | status=completed | conclusion=success\\nCheck run: safe_outputs | status=completed | conclusion=success\\nCheck run: detection | status=completed | conclusion=success\\nCheck run: agent | status=completed | conclusion=success\\nCheck run: activation | status=completed | conclusion=success\\nCheck run: pre_activation | status=completed | conclusion=success\\nCheck run: classify | status=completed | conclusion=success\\nCheck run: mark finished agent PRs ready | status=completed | conclusion=success\\nCheck run: verify | status=completed | conclusion=success\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n`isSessionValid` never compared `expiresAt` against the clock, so a session that expired days ago still authorised requests and `hasScope` inherited the same hole. Separately, `parseSession` cast `JSON.parse(raw)` directly to `Session`, letting hand-edited or corrupted storage through untouched.\n\n```\nconst s = createSession('user-1', NOW);\nisSessionValid(s, NOW + 5 * DAY);   // was true, now false\nparseSession('{\"userId\": 123}');    // was {userId: 123}, now null\n```\n\n### Changes\n\n- **`isSessionValid`** — returns `false` unless `millisUntilExpiry(session, now) > 0`. The placeholder `_now` parameter becomes `now`, keeping the clock injectable so expiry is testable without moving system time. Valid up to the last millisecond before `expiresAt`, invalid from `expiresAt` on. `hasScope` inherits this for free.\n- **`parseSession`** — parses into `unknown` and runs a new `isSessionShape` type guard before returning: `userId`/`token` strings, finite `expiresAt`/`issuedAt` numbers, `scopes` an array of strings. Anything else yields `null`.\n- **`tests/unit/session.test.ts`** — regression coverage for the expiry boundary (`expiresAt - 1` / `expiresAt` / `expiresAt + 1` / days later), scope denial after expiry, and shape rejection of non-objects, arrays, missing fields, and mistyped fields. Written to fail against the old implementation first.\n\n`SESSION_TTL_MS` and the issued scope set are unchanged. The stale `DEMO NOTE` explaining why expiry was previously unasserted is reworded rather than removed.\n\nThe diff is confined to `src/features/auth/` and `tests/`, so this lands on the human-gate lane and needs code-owner approval.\n\n- Fixes[Expired sessions are still accepted #57](https://github.com/pakbaz/github-sdlc-e2e-demo/issues/57)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Separately, `parseSession` cast `JSON.parse(raw)` directly to `Session`, letting hand-edited or corrupted storage through untouched.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`isSessionValid`** — returns `false` unless `millisUntilExpiry(session, now) > 0`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The placeholder `_now` parameter becomes `now`, keeping the clock injectable so expiry is testable without moving system time.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Written to fail against the old implementation first.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`SESSION_TTL_MS` and the issued scope set are unchanged.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The stale `DEMO NOTE` explaining why expiry was previously unasserted is reworded rather than removed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The diff is confined to `src/features/auth/` and `tests/`, so this lands on the human-gate lane and needs code-owner approval.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Fixes[Expired sessions are still accepted #57](https://github.com/pakbaz/github-sdlc-e2e-demo/issues/57)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Separately, `parseSession` cast `JSON.parse(raw)` directly to `Session`, letting hand-edited or corrupted storage through untouched.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`isSessionValid`** — returns `false` unless `millisUntilExpiry(session, now) > 0`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The placeholder `_now` parameter becomes `now`, keeping the clock injectable so expiry is testable without moving system time.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Written to fail against the old implementation first.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`SESSION_TTL_MS` and the issued scope set are unchanged.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The stale `DEMO NOTE` explaining why expiry was previously unasserted is reworded rather than removed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The diff is confined to `src/features/auth/` and `tests/`, so this lands on the human-gate lane and needs code-owner approval.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Fixes[Expired sessions are still accepted #57](https://github.com/pakbaz/github-sdlc-e2e-demo/issues/57)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

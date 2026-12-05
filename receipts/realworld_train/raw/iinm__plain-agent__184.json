@@ -1,0 +1,86 @@
+{
+  "url": "https://github.com/iinm/plain-agent/pull/184",
+  "repo": "iinm/plain-agent",
+  "author": "devin-ai-integration[bot]",
+  "language": "JavaScript",
+  "state": "closed",
+  "created_at": "2026-07-31T22:47:41Z",
+  "head_sha": "d1871dafbb5a1949e345f2cad89f907f0dcc1f2f",
+  "description": "Contributor\n\nWarning\n\n**マージせずクローズしました。** この変更は「Azure が実際に請求している額」に合わせるものですが、その請求自体が Azure 側の二重計上（バグ）の疑いが濃厚です。Microsoft サポートに照会中（TrackingID#2607210030000743）で、Azure 側が是正されればこの単価は不要になります。以下は「実請求がどうなっていたか」の記録として残します。\n\n## Summary\n\nAzure gpt-5.6 の `input_tokens` 単価が実請求と乖離していた（7月分: config での見積り $9.90 に対し Azure ポータルの実請求は ¥8,805.63 ≒ $54.4）。\n\nCost analysis のエクスポートから各メーターの課金トークン数を逆算すると（gpt-5.6-terra, 7月分）:\n\n| メーター | CostUSD | 単価/1M | 逆算トークン数 |\n| --- | --: | --: | --: |\n| Inp | 44.3053 | $2.50 | 17,722,106 |\n| Cd Inp | 4.0933 | $0.25 | 16,373,248 |\n| Cd Wr | 4.2152 | $3.125 | 1,348,858 |\n| Opt | 1.7811 | $15 | 118,737 |\n\n`Inp` の数量が期間の全 input token（Foundry Monitor の 17.72M と一致）で、かつ `Cd Inp + Cd Wr = Inp`。つまり全 input token が base で1回、さらに cache read か cache write でもう1回課金されている:\n\n```\n実請求 = input_tokens * 2.50                     # cached 分も含む全 input\n       + cached_tokens * 0.25\n       + (input_tokens - cached_tokens) * 3.125  # cache write token 数は API が返さない\n       + output_tokens * 15\n```\n\nこれを既存スキーマで表すと `input_tokens` 単価に cache write を畳み込む形になり、`3.125 -> 5.625`（sol `6.25 -> 11.25`、luna `1.25 -> 2.25`）。cached 側の負の単価は変更不要で整合する（uncached $5.625 / cached $2.75 per 1M）。\n\n## クローズ理由\n\nOpenAI 公式では cache read / cache write の単価は input 単価を **置き換える**（ [https://developers.openai.com/api/docs/guides/prompt-caching）。Azure](https://developers.openai.com/api/docs/guides/prompt-caching%EF%BC%89%E3%80%82Azure) の料金ページにも prompt caching の docs にも、base が全 input に上乗せされるとは書かれていない。OpenAI と同じ方式なら7月分は $10.11 で、差額 $44.31 がちょうど全 input への base 二重計上分にあたる。仕様ではなく課金側の不具合の可能性が高いため、サポートの回答を待って対応する。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "config/config.predefined.json",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 6,
+      "changes": 12
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d1871dafbb5a1949e345f2cad89f907f0dcc1f2f",
+      "details_url": "https://github.com/iinm/plain-agent/runs/91288705659",
+      "started_at": "2026-07-31T22:48:15Z",
+      "completed_at": "2026-07-31T22:48:18Z",
+      "id": 91288705659
+    },
+    {
+      "name": "Socket Security: Pull Request Alerts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d1871dafbb5a1949e345f2cad89f907f0dcc1f2f",
+      "details_url": "https://socket.dev",
+      "started_at": "2026-07-31T22:47:45Z",
+      "completed_at": "2026-07-31T22:47:48Z",
+      "id": 91288638750
+    },
+    {
+      "name": "Socket Security: Project Report",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d1871dafbb5a1949e345f2cad89f907f0dcc1f2f",
+      "details_url": "https://socket.dev/dashboard/org/iinm/sbom/87e0ea51-322c-4053-b726-fde1f8b1f678",
+      "started_at": "2026-07-31T22:47:45Z",
+      "completed_at": "2026-07-31T22:47:51Z",
+      "id": 91288635028
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d1871dafbb5a1949e345f2cad89f907f0dcc1f2f",
+      "details_url": "https://github.com/iinm/plain-agent/actions/runs/30671040515/job/91288631633",
+      "started_at": "2026-07-31T22:47:47Z",
+      "completed_at": "2026-07-31T22:48:04Z",
+      "id": 91288631633
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d1871dafbb5a1949e345f2cad89f907f0dcc1f2f",
+      "details_url": "https://github.com/iinm/plain-agent/actions/runs/30671038831/job/91288628963",
+      "started_at": "2026-07-31T22:47:46Z",
+      "completed_at": "2026-07-31T22:48:24Z",
+      "id": 91288628963
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d1871dafbb5a1949e345f2cad89f907f0dcc1f2f",
+      "details_url": "https://github.com/iinm/plain-agent/actions/runs/30671038831/job/91288628956",
+      "started_at": "2026-07-31T22:47:46Z",
+      "completed_at": "2026-07-31T22:48:40Z",
+      "id": 91288628956
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 6,
+  "deletions": 6
+}

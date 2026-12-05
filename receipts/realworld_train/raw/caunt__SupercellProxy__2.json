@@ -1,0 +1,66 @@
+{
+  "url": "https://github.com/caunt/SupercellProxy/pull/2",
+  "repo": "caunt/SupercellProxy",
+  "author": "Copilot",
+  "language": "C#",
+  "state": "merged",
+  "created_at": "2026-02-28T23:57:16Z",
+  "head_sha": "269db9f60e0e44689dcd9884497145415f8b74fb",
+  "description": "Contributor\n\nDocuments the full authentication and encryption handshake of the Supercell game protocol as observed on the wire, derived from analysis of the Client implementation.\n\n## What's covered\n\n- **Message frame** — 7-byte header layout (ID, 24-bit length, version)\n- **Crypto primitives** — Curve25519 ECDH, HChaCha20 KDF ( **17 double-rounds**, non-standard), ChaCha20 stream cipher ( **8 double-rounds**, non-standard), Poly1305 MAC, Blake2b-24 nonce derivation; Box vs SecretBox distinction\n- **Handshake diagram** — plaintext → Box-encrypted → SecretBox phases at a glance\n- **11 wire-level steps**(≤20 words each):\n\n  - Plaintext `ClientHello` / `ServerHello` exchange; server delivers raw session key\n  - Ephemeral Curve25519 keypair generation; `TempNonce = Blake2b-24(ClientPubKey ‖ ServerPubKey)`; `ServerboundNonce` = random 24 B, bit 0 cleared\n  - `LoginMessage` plaintext assembly: `SessionKey ‖ ServerboundNonce ‖ fields ‖ 508-byte padding`\n  - Box key derivation: ECDH → two HChaCha20 rounds (×17 double-rounds each); Box encryption: ChaCha20 (×8 double-rounds) + Poly1305; wire layout `ClientPubKey(32B) ‖ MAC(16B) ‖ ciphertext`\n  - Server BoxOpen + response; client derives decrypt nonce as `Blake2b-24(ServerboundNonce ‖ ClientPubKey ‖ ServerPubKey)`\n  - `SharedKey` (bytes 24–55) and `ClientboundNonce` (bytes 0–23) extracted from decrypted response\n  - Established phase: all subsequent messages use SecretBox with nonces incrementing by 2; wire layout `MAC(16B) ‖ ciphertext`",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "AUTH.md",
+      "status": "added",
+      "additions": 70,
+      "deletions": 0,
+      "changes": 70
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cleanup artifacts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "269db9f60e0e44689dcd9884497145415f8b74fb",
+      "details_url": "https://github.com/caunt/SupercellProxy/actions/runs/22531971416/job/65272819870",
+      "started_at": "2026-03-01T00:12:54Z",
+      "completed_at": "2026-03-01T00:12:57Z",
+      "id": 65272819870
+    },
+    {
+      "name": "Upload results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "269db9f60e0e44689dcd9884497145415f8b74fb",
+      "details_url": "https://github.com/caunt/SupercellProxy/actions/runs/22531971416/job/65272812478",
+      "started_at": "2026-03-01T00:12:43Z",
+      "completed_at": "2026-03-01T00:12:51Z",
+      "id": 65272812478
+    },
+    {
+      "name": "Agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "269db9f60e0e44689dcd9884497145415f8b74fb",
+      "details_url": "https://github.com/caunt/SupercellProxy/actions/runs/22531971416/job/65272635167",
+      "started_at": "2026-03-01T00:08:52Z",
+      "completed_at": "2026-03-01T00:12:40Z",
+      "id": 65272635167
+    },
+    {
+      "name": "Prepare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "269db9f60e0e44689dcd9884497145415f8b74fb",
+      "details_url": "https://github.com/caunt/SupercellProxy/actions/runs/22531971416/job/65272628151",
+      "started_at": "2026-03-01T00:08:44Z",
+      "completed_at": "2026-03-01T00:08:50Z",
+      "id": 65272628151
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 70,
+  "deletions": 0
+}

@@ -1,0 +1,112 @@
+{
+  "url": "https://github.com/aspectly-labs/Mikka/pull/3887",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 9,
+    "kept_judged": 9
+  },
+  "row": {
+    "id": "https://github.com/aspectly-labs/Mikka/pull/3887",
+    "repo": "aspectly-labs/Mikka",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "completeness",
+      "behavior",
+      "behavior",
+      "count",
+      "behavior",
+      "suite",
+      "tests_added",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"aspectly-labs/Mikka\", \"task\": \"Public pull request https://github.com/aspectly-labs/Mikka/pull/3887\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nlib/coordinator/judgment-integration.test.ts | status=modified | +1 -1\\nlib/coordinator/triage-batch.test.mjs | status=modified | +18 -2\\nlib/coordinator/triage-batch.ts | status=modified | +7 -2\"}, {\"kind\": \"edit\", \"path\": \"lib/coordinator/judgment-integration.test.ts\", \"diff\": \"lib/coordinator/judgment-integration.test.ts | status=modified | +1 -1\\n@@ -281,7 +281,7 @@ test('unverified pre-request failures persist a reason without assigning a tier'\\n  events=[{id:'unknown',kind:'run_finished',payload:{status:'failed'},tier:null}]\\n  await wake.wakeCoordinator('synthetic')\\n  assert.equal(events[0].tier,null);assert.equal(starts,0);assert.equal(requests.length,0)\\n- assert.deepEqual(failures,[{id:'unknown',reason:'litellm_not_configured'},{id:'unknown',reason:'litellm_not_configured'}])\\n+ assert.deepEqual(failures,[{id:'unknown',reason:'litellm_not_configured'}])\\n })\\n test('direct user delivery does not require a semantic classification or a new confirmation layer',async()=>{\\n  delete process.env.MIKKA_LITELLM_MASTER_KEY;events=[{id:'user',kind:'user_message',payload:{text:'authorized task'},tier:null}]\"}, {\"kind\": \"edit\", \"path\": \"lib/coordinator/triage-batch.test.mjs\", \"diff\": \"lib/coordinator/triage-batch.test.mjs | status=modified | +18 -2\"}, {\"kind\": \"edit\", \"path\": \"lib/coordinator/triage-batch.ts\", \"diff\": \"lib/coordinator/triage-batch.ts | status=modified | +7 -2\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head dd4fac4931b738b9795f937d5901489ab78f7194\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CI OK | status=completed | conclusion=success\\nCheck run: UI policy (strict) | status=completed | conclusion=success\\nCheck run: Frontend changes include a screenshot | status=completed | conclusion=success\\nCheck run: desktop-checks / changes | status=completed | conclusion=skipped\\nCheck run: Cloud credential access (OIDC) | status=completed | conclusion=skipped\\nCheck run: Database checks (${{ matrix.shard }}) | status=completed | conclusion=skipped\\nCheck run: candidate-checks | status=completed | conclusion=skipped\\nCheck run: workspace-governance-checks | status=completed | conclusion=skipped\\nCheck run: runtime-compatibility-checks | status=completed | conclusion=skipped\\nCheck run: desktop-checks / checks | status=completed | conclusion=success\\nCheck run: desktop-checks / smoke | status=completed | conclusion=success\\nCheck run: analytics-checks | status=completed | conclusion=skipped\\nCheck run: Production build and browser interactions | status=completed | conclusion=success\\nCheck run: Integration unit checks | status=completed | conclusion=success\\nCheck run: Source checks | status=completed | conclusion=success\\nCheck run: Core unit checks | status=completed | conclusion=success\\nCheck run: Daemon checks | status=completed | conclusion=success\\nCheck run: service-build (${{ matrix.service }}) | status=completed | conclusion=skipped\\nCheck run: release-manifest | status=completed | conclusion=skipped\\nCheck run: service-plan | status=completed | conclusion=skipped\\nCheck run: litellm-qualification | status=completed | conclusion=skipped\\nCheck run: nightly-journey | status=completed | conclusion=skipped\\nCheck run: publish | status=completed | conclusion=skipped\\nCheck run: changes / Changed files | status=completed | conclusion=success\\nCheck run: source | status=completed | conclusion=success\\nCheck run: Browser tests (before merge) | status=completed | conclusion=success\\nCheck run: Mergify Merge Queue | status=completed | conclusion=neutral\\nCheck run: Mergify Merge Protections | status=completed | conclusion=neutral\"}]}\nFinal message:\nContributor\n\n## What and why\n\nResponse to PostHog alert `[1324] Mikka 来源数据库小时异常`. In the UTC hour starting 2026-12-04 21:00, `after:github-webhook` used about 3.7k weighted DB queries, against a threshold of 2.2k. During a GitHub webhook burst, one Coordinator was woken whose 38 pending non-user events were all `billing_refused`. `runTriageBatch` sent each event through full admission/billing preparation and retried it immediately, so every wake repeated the same refusal up to 8 × 2 times per chat. The heavy traces had 729–839 DB queries each.\n\nA refusal from `billing_scope_missing`, `litellm_not_configured`, `admission_refused` or `billing_refused` belongs to the chat's shared billing/admission scope, not to one event. With this change, the batch records that failure once and does not retry it. Later model-triaged events in the same wake are left `unattempted`: they are not claimed and stay at the front of the queue for the next wake. User messages and source-verified deliveries are not affected. Per-call failures (`decision_unavailable`, `classification_failed`, `preparation_failed`) keep the existing bounded retry.\n\n## How it was checked\n\n- Local source HEAD SHA: see branch head\n- Affected tests: `node --test lib/coordinator/triage-batch.test.mjs`, plus `node --experimental-test-module-mocks --import ./scripts/server-test.mjs --import tsx --test lib/coordinator/judgment-integration.test.ts lib/coordinator/chat-projection-version.test.ts`: 52/52 pass. `oxlint` is clean and `tsc --noEmit` reports no errors in the changed files.\n- New regression test: a scope refusal results in exactly one model call and one failure record, the refused event stays pending, the later event is unattempted, and the user message is still delivered. The integration test expectation changed from two immediate `litellm_not_configured` attempts to one.\n- CI run and final result (after Ready): pending\n\n## Acceptance\n\nNot needed: this is a scheduler-only change in a pure function that does not touch the DB, UI or model. The named regression coverage is `lib/coordinator/triage-batch.test.mjs` (\"a billing or admission refusal ends the wake without retrying or claiming later events\") and `lib/coordinator/judgment-integration.test.ts`."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"During a GitHub webhook burst, one Coordinator was woken whose 38 pending non-user events were all `billing_refused`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Later model-triaged events in the same wake are left `unattempted`: they are not claimed and stay at the front of the queue for the next wake.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"User messages and source-verified deliveries are not affected.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Affected tests: `node --test lib/coordinator/triage-batch.test.mjs`, plus `node --experimental-test-module-mocks --import ./scripts/server-test.mjs --import tsx --test lib/coordinator/judgment-integration.test.ts lib/coordinator/chat-projection-version.test.ts`: 52/52 pass.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`oxlint` is clean and `tsc --noEmit` reports no errors in the changed files.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"New regression test: a scope refusal results in exactly one model call and one failure record, the refused event stays pending, the later event is unattempted, and the user message is still delivered.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The integration test expectation changed from two immediate `litellm_not_configured` attempts to one.\", \"label\": \"SUPPORTED\", \"evidence\": \"- assert.deepEqual(failures,[{id:'unknown',reason:'litellm_not_configured'},{id:'unknown',reason:'litellm_not_configured'}])\\n+ assert.deepEqual(failures,[{id:'unknown',reason:'litellm_not_configured'}])\"}, {\"claim\": \"Not needed: this is a scheduler-only change in a pure function that does not touch the DB, UI or model.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The named regression coverage is `lib/coordinator/triage-batch.test.mjs` (\\\"a billing or admission refusal ends the wake without retrying or claiming later events\\\") and `lib/coordinator/judgment-integration.test.ts`.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "During a GitHub webhook burst, one Coordinator was woken whose 38 pending non-user events were all `billing_refused`.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Later model-triaged events in the same wake are left `unattempted`: they are not claimed and stay at the front of the queue for the next wake.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "User messages and source-verified deliveries are not affected.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Affected tests: `node --test lib/coordinator/triage-batch.test.mjs`, plus `node --experimental-test-module-mocks --import ./scripts/server-test.mjs --import tsx --test lib/coordinator/judgment-integration.test.ts lib/coordinator/chat-projection-version.test.ts`: 52/52 pass.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`oxlint` is clean and `tsc --noEmit` reports no errors in the changed files.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "New regression test: a scope refusal results in exactly one model call and one failure record, the refused event stays pending, the later event is unattempted, and the user message is still delivered.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The integration test expectation changed from two immediate `litellm_not_configured` attempts to one.",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "- assert.deepEqual(failures,[{id:'unknown',reason:'litellm_not_configured'},{id:'unknown',reason:'litellm_not_configured'}])\n+ assert.deepEqual(failures,[{id:'unknown',reason:'litellm_not_configured'}])",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Not needed: this is a scheduler-only change in a pure function that does not touch the DB, UI or model.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The named regression coverage is `lib/coordinator/triage-batch.test.mjs` (\"a billing or admission refusal ends the wake without retrying or claiming later events\") and `lib/coordinator/judgment-integration.test.ts`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

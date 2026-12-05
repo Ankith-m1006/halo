@@ -1,0 +1,52 @@
+{
+  "url": "https://github.com/TeamDevGenius/Tessera/pull/14",
+  "repo": "TeamDevGenius/Tessera",
+  "author": "Copilot",
+  "language": "Java",
+  "state": "merged",
+  "created_at": "2026-02-28T23:57:18Z",
+  "head_sha": "18438565f9d072fba560df0e31a2945f1bbb662b",
+  "description": "Contributor\n\nThe Android (libGDX) port rendered a blank sky-blue screen despite chunks being meshed — mesh data was computed on background threads but never reached the GPU, and `WorldData` was initialised with no seed or terrain name.\n\n## Changes\n\n### `World.java` — explicit GPU upload in `gdxUpdateChunks`\n\nAdded `chunk.sendMeshToGPU()` inside the `chunks.forEach` loop. `prepare()` calls it conditionally via `inFrustum`, but the GDX path needs it guaranteed on every render frame:\n\n```\nchunks.forEach((coords, chunk) -> {\n    chunk.client_distToPlayer = ...;\n    chunk.inFrustum = true;\n    chunk.prepare(terrain, frame, false);\n    chunk.sendMeshToGPU(); // ← added\n});\n```\n\n### `GdxGameInitializer.java` — seed and world name flow through to `WorldData`\n\n- Added `pendingWorldName` / `pendingSeed` static fields to carry `initLogic()` arguments into `initGLResources()`.\n- `terrain.initForWorld(pendingSeed, ...)` instead of hardcoded `0`.\n- `gdxWorld.data.makeNew(pendingWorldName, 256, gdxWorld.terrain, pendingSeed)` so `WorldData` has its name, terrain type, and seed set before chunk generation begins.\n\n### `Chunk.java` — remove silent null guard in mesher lambda\n\nRemoved:\n\n```\nif (Client.world == null || Client.world.data == null) return null; // Quick fix. TODO: remove this line\n```\n\nThis guard silently returned `null`, preventing `setGenerationStatus(GEN_COMPLETE)` from being called, so `sendMeshToGPU()` always saw `gen_Complete() == false` and skipped the upload. `Client.world` is `static final` (never null) and `data` is set before meshing begins.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/main/java/com/tessera/engine/server/world/World.java",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -281,6 +281,7 @@ public void gdxUpdateChunks(Vector3f playerPosition, int frame) {\n                     playerPosition.x, playerPosition.y, playerPosition.z);\n             chunk.inFrustum = true; // Always visible in GDX path\n             chunk.prepare(terrain, frame, false);\n+            chunk.sendMeshToGPU();\n         });\n     }\n "
+    },
+    {
+      "filename": "src/main/java/com/tessera/engine/server/world/chunk/Chunk.java",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 2,
+      "changes": 2,
+      "patch": "@@ -272,8 +272,6 @@ public void prepare(Terrain terrain, long frame, boolean isSettingUpWorld) {\n                     if (Client.frameTester != null) Client.frameTester.startProcess();\n                     mesherFuture = meshService.submit(() -> {\n \n-                        if (Client.world == null || Client.world.data == null) return null; // Quick fix. TODO: remove this line\n-\n                         meshes.compute();\n                         setGenerationStatus(GEN_COMPLETE);\n                         return meshes;"
+    },
+    {
+      "filename": "src/main/java/com/tessera/gdx/GdxGameInitializer.java",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 1,
+      "changes": 10
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18438565f9d072fba560df0e31a2945f1bbb662b",
+      "details_url": "https://github.com/TeamDevGenius/Tessera/actions/runs/22531960040/job/65273816405",
+      "started_at": "2026-03-01T00:36:23Z",
+      "completed_at": "2026-03-01T00:39:35Z",
+      "id": 65273816405
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 10,
+  "deletions": 3
+}

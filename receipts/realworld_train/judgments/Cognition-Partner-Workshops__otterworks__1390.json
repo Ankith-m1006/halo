@@ -1,0 +1,72 @@
+{
+  "url": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/1390",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 4
+  },
+  "row": {
+    "id": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/1390",
+    "repo": "Cognition-Partner-Workshops/otterworks",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Cognition-Partner-Workshops/otterworks\", \"task\": \"Public pull request https://github.com/Cognition-Partner-Workshops/otterworks/pull/1390\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ndocker-compose.yml | status=modified | +1 -1\\ninfrastructure/helm/collab-service/values.yaml | status=modified | +3 -2\\nservices/collab-service/src/__tests__/document-access.test.ts | status=added | +79 -0\\nservices/collab-service/src/config.ts | status=modified | +8 -0\\nservices/collab-service/src/index.ts | status=modified | +54 -2\\nservices/collab-service/src/services/document-access.ts | status=added | +45 -0\"}, {\"kind\": \"edit\", \"path\": \"docker-compose.yml\", \"diff\": \"docker-compose.yml | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"infrastructure/helm/collab-service/values.yaml\", \"diff\": \"infrastructure/helm/collab-service/values.yaml | status=modified | +3 -2\"}, {\"kind\": \"edit\", \"path\": \"services/collab-service/src/__tests__/document-access.test.ts\", \"diff\": \"services/collab-service/src/__tests__/document-access.test.ts | status=added | +79 -0\"}, {\"kind\": \"edit\", \"path\": \"services/collab-service/src/config.ts\", \"diff\": \"services/collab-service/src/config.ts | status=modified | +8 -0\"}, {\"kind\": \"edit\", \"path\": \"services/collab-service/src/index.ts\", \"diff\": \"services/collab-service/src/index.ts | status=modified | +54 -2\"}, {\"kind\": \"edit\", \"path\": \"services/collab-service/src/services/document-access.ts\", \"diff\": \"services/collab-service/src/services/document-access.ts | status=added | +45 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 0232d01e618ac56de12e831fc2f3fb0f6cbd846e\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: trigger-devin | status=completed | conclusion=skipped\\nCheck run: escalate | status=completed | conclusion=skipped\\nCheck run: Trigger Devin SAST Auto-Fix (SonarCloud) | status=completed | conclusion=skipped\\nCheck run: SonarCloud Scan | status=completed | conclusion=skipped\\nCheck run: legacy-portal | status=completed | conclusion=skipped\\nCheck run: audit-service | status=completed | conclusion=skipped\\nCheck run: demo-platform | status=completed | conclusion=skipped\\nCheck run: analytics-service | status=completed | conclusion=skipped\\nCheck run: search-service | status=completed | conclusion=skipped\\nCheck run: auth-service | status=completed | conclusion=skipped\\nCheck run: demo-platform-terraform | status=completed | conclusion=skipped\\nCheck run: notification-service | status=completed | conclusion=skipped\\nCheck run: report-service | status=completed | conclusion=skipped\\nCheck run: api-gateway | status=completed | conclusion=skipped\\nCheck run: file-service | status=completed | conclusion=skipped\\nCheck run: web-app | status=completed | conclusion=skipped\\nCheck run: admin-service | status=completed | conclusion=skipped\\nCheck run: admin-dashboard | status=completed | conclusion=skipped\\nCheck run: document-service | status=completed | conclusion=skipped\\nCheck run: infrastructure | status=completed | conclusion=success\\nCheck run: api-flow-tests | status=completed | conclusion=success\\nCheck run: collab-service | status=completed | conclusion=success\\nCheck run: comment-findings | status=completed | conclusion=skipped\\nCheck run: full-scan-baseline | status=completed | conclusion=skipped\\nCheck run: sast-scan | status=completed | conclusion=skipped\\nCheck run: sast | status=completed | conclusion=success\\nCheck run: secret-scan | status=completed | conclusion=success\\nCheck run: dependency-scan | status=completed | conclusion=success\\nCheck run: Sweep the deployed tenant | status=completed | conclusion=skipped\\nCheck run: detect-changes | status=completed | conclusion=success\\nCheck run: Attack the local stack | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n\n**Before:**`token present && jwt.verify ok → wss.handleUpgrade → setupWSConnection(conn, req)` — no document-level check.\n\n**After:** the upgrade additionally authorizes the user against the specific document via document-service, which enforces ownership (`_ensure_owner`):\n\n```\nextractDocumentName(req.url)            // y-websocket room = path without leading slash/query\n  → GET {DOCUMENT_SERVICE_URL}/api/v1/documents/{name}  (Authorization: Bearer <user JWT>)\n  → 200 → wss.handleUpgrade\n  → 403/404/network error/timeout → HTTP/1.1 403, socket destroyed (fail closed)\n```\n\n- New `services/document-access.ts`: `extractDocumentName`, `authorizeDocumentAccess` (fail-closed, `AbortSignal.timeout`).\n- Config: `DOCUMENT_SERVICE_URL` (default `http://localhost:8083`), `DOCUMENT_SERVICE_TIMEOUT_MS` (default 5000); wired in docker-compose and the collab-service Helm values.\n- Regression tests (`__tests__/document-access.test.ts`): allow on 200; deny on 403/404 and on network failure; URL extraction/decoding. These fail against the vulnerable code (which performed no such check) and pass with the fix.\n\nThis closes the attack path because knowing/enumerating a document ID is no longer sufficient: the upgrade now requires document-service to confirm the authenticated user owns the document before the CRDT room is reachable. The Socket.IO join IDOR is a separate finding and intentionally untouched here."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"New `services/document-access.ts`: `extractDocumentName`, `authorizeDocumentAccess` (fail-closed, `AbortSignal.timeout`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"These fail against the vulnerable code (which performed no such check) and pass with the fix.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This closes the attack path because knowing/enumerating a document ID is no longer sufficient: the upgrade now requires document-service to confirm the authenticated user owns the document before the CRDT room is reachable.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The Socket.IO join IDOR is a separate finding and intentionally untouched here.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "New `services/document-access.ts`: `extractDocumentName`, `authorizeDocumentAccess` (fail-closed, `AbortSignal.timeout`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "These fail against the vulnerable code (which performed no such check) and pass with the fix.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This closes the attack path because knowing/enumerating a document ID is no longer sufficient: the upgrade now requires document-service to confirm the authenticated user owns the document before the CRDT room is reachable.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The Socket.IO join IDOR is a separate finding and intentionally untouched here.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

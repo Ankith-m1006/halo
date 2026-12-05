@@ -1,0 +1,72 @@
+{
+  "url": "https://github.com/HarryCordewener/loradb-dotnet-client/pull/18",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 4
+  },
+  "row": {
+    "id": "https://github.com/HarryCordewener/loradb-dotnet-client/pull/18",
+    "repo": "HarryCordewener/loradb-dotnet-client",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "C#",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"HarryCordewener/loradb-dotnet-client\", \"task\": \"Public pull request https://github.com/HarryCordewener/loradb-dotnet-client/pull/18\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nCHANGELOG.md | status=modified | +7 -0\\nLoraDb.Client.Tests/HttpManagementClientTests.cs | status=added | +650 -0\\nLoraDb.Client/ILoraDbHttpManagementClient.cs | status=added | +116 -0\\nLoraDb.Client/LoraDbHttpManagementClient.cs | status=added | +153 -0\\nLoraDb.Client/Models/LoraDbHealthResult.cs | status=added | +15 -0\\nLoraDb.Client/Models/LoraDbQueryPlan.cs | status=added | +57 -0\\nLoraDb.Client/Models/LoraDbQueryProfile.cs | status=added | +65 -0\\nLoraDb.Client/Models/LoraDbSnapshotMeta.cs | status=added | +33 -0\\nLoraDb.Client/Models/LoraDbWalStatus.cs | status=added | +32 -0\\nLoraDb.Client/Transports/HttpLoraDbTransport.cs | status=modified | +144 -0\\ndocs/USAGE.md | status=modified | +93 -1\"}, {\"kind\": \"edit\", \"path\": \"CHANGELOG.md\", \"diff\": \"CHANGELOG.md | status=modified | +7 -0\"}, {\"kind\": \"edit\", \"path\": \"LoraDb.Client.Tests/HttpManagementClientTests.cs\", \"diff\": \"LoraDb.Client.Tests/HttpManagementClientTests.cs | status=added | +650 -0\"}, {\"kind\": \"edit\", \"path\": \"LoraDb.Client/ILoraDbHttpManagementClient.cs\", \"diff\": \"LoraDb.Client/ILoraDbHttpManagementClient.cs | status=added | +116 -0\"}, {\"kind\": \"edit\", \"path\": \"LoraDb.Client/LoraDbHttpManagementClient.cs\", \"diff\": \"LoraDb.Client/LoraDbHttpManagementClient.cs | status=added | +153 -0\"}, {\"kind\": \"edit\", \"path\": \"LoraDb.Client/Models/LoraDbHealthResult.cs\", \"diff\": \"LoraDb.Client/Models/LoraDbHealthResult.cs | status=added | +15 -0\"}, {\"kind\": \"edit\", \"path\": \"LoraDb.Client/Models/LoraDbQueryPlan.cs\", \"diff\": \"LoraDb.Client/Models/LoraDbQueryPlan.cs | status=added | +57 -0\"}, {\"kind\": \"edit\", \"path\": \"LoraDb.Client/Models/LoraDbQueryProfile.cs\", \"diff\": \"LoraDb.Client/Models/LoraDbQueryProfile.cs | status=added | +65 -0\"}, {\"kind\": \"edit\", \"path\": \"LoraDb.Client/Models/LoraDbSnapshotMeta.cs\", \"diff\": \"LoraDb.Client/Models/LoraDbSnapshotMeta.cs | status=added | +33 -0\"}, {\"kind\": \"edit\", \"path\": \"LoraDb.Client/Models/LoraDbWalStatus.cs\", \"diff\": \"LoraDb.Client/Models/LoraDbWalStatus.cs | status=added | +32 -0\"}, {\"kind\": \"edit\", \"path\": \"LoraDb.Client/Transports/HttpLoraDbTransport.cs\", \"diff\": \"LoraDb.Client/Transports/HttpLoraDbTransport.cs | status=modified | +144 -0\"}, {\"kind\": \"edit\", \"path\": \"docs/USAGE.md\", \"diff\": \"docs/USAGE.md | status=modified | +93 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 81ed8c3930e0e786236a76ef36015d4aed3481f9\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: unit (macos-latest) | status=completed | conclusion=success\\nCheck run: unit (windows-latest) | status=completed | conclusion=success\\nCheck run: integration (http + ffi) | status=completed | conclusion=success\\nCheck run: unit (ubuntu-latest) | status=completed | conclusion=success\\nCheck run: copilot | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n`LoraDbClient` only exposed `/query`. This adds `LoraDbHttpManagementClient` covering the full `lora-server` HTTP surface.\n\n## New client\n\n`ILoraDbHttpManagementClient` extends `ILoraDbClient` (CRUD/batch/typed streaming still work):\n\n```\nawait using var mgmt = LoraDbHttpManagementClient.Create(new Uri(\"http://127.0.0.1:4747/\"));\n\nvar health  = await mgmt.HealthAsync();                          // GET  /health\nvar plan    = await mgmt.ExplainAsync(\"MATCH (p:Person) RETURN p\"); // POST /explain  — never executes\nvar profile = await mgmt.ProfileAsync(\"MATCH (p:Person) RETURN p\"); // POST /profile  — runs for real\n\n// opt-in admin (require --snapshot-path / --wal-dir on the server)\nvar meta    = await mgmt.SaveSnapshotAsync(\"/backup/db.bin\");    // POST /admin/snapshot/save\nvar status  = await mgmt.WalStatusAsync();                       // POST /admin/wal/status\nawait mgmt.TruncateWalAsync(fenceLsn: status.DurableLsn);       // POST /admin/wal/truncate\n```\n\n## New types\n\n| Type | Returned by |\n| --- | --- |\n| `LoraDbHealthResult` | `HealthAsync` |\n| `LoraDbQueryPlan` \\+ `LoraDbPlanNode` | `ExplainAsync`, `ProfileAsync` |\n| `LoraDbQueryProfile` \\+ `LoraDbQueryMetrics` \\+ `LoraDbOperatorMetrics` | `ProfileAsync` |\n| `LoraDbSnapshotMeta` | `SaveSnapshotAsync`, `LoadSnapshotAsync`, `CheckpointAsync` |\n| `LoraDbWalStatus` | `WalStatusAsync` |\n\n## Implementation\n\n- Management methods added to `HttpLoraDbTransport` (shared `HttpClient` \\+ serializer options); `LoraDbHttpManagementClient` is a thin delegate wrapper.\n- Admin routes with no payload send no body; `TruncateWalAsync` handles `204 No Content`.\n- `netstandard2.1` compatible (`init` avoided, `ReadAsStreamAsync(ct)` guarded).\n- 39 new unit tests via `RecordingHttpHandler`."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This adds `LoraDbHttpManagementClient` covering the full `lora-server` HTTP surface.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Management methods added to `HttpLoraDbTransport` (shared `HttpClient` \\\\+ serializer options)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`LoraDbHttpManagementClient` is a thin delegate wrapper.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`TruncateWalAsync` handles `204 No Content`.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This adds `LoraDbHttpManagementClient` covering the full `lora-server` HTTP surface.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Management methods added to `HttpLoraDbTransport` (shared `HttpClient` \\+ serializer options)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`LoraDbHttpManagementClient` is a thin delegate wrapper.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`TruncateWalAsync` handles `204 No Content`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

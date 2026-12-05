@@ -1,0 +1,73 @@
+{
+  "url": "https://github.com/usestrix/strix/pull/1911",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 4,
+    "kept_judged": 4,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/usestrix/strix/pull/1911",
+    "repo": "usestrix/strix",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "completeness",
+      "completeness",
+      "completeness",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"usestrix/strix\", \"task\": \"Public pull request https://github.com/usestrix/strix/pull/1911\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nstrix/config/models.py | status=modified | +18 -2\\nstrix/core/runner.py | status=modified | +4 -2\\ntests/test_models.py | status=modified | +28 -0\\ntests/test_runner_root_prompt.py | status=modified | +1 -0\"}, {\"kind\": \"edit\", \"path\": \"strix/config/models.py\", \"diff\": \"strix/config/models.py | status=modified | +18 -2\"}, {\"kind\": \"edit\", \"path\": \"strix/core/runner.py\", \"diff\": \"strix/core/runner.py | status=modified | +4 -2\\n@@ -355,7 +355,7 @@ def report(phase: str) -> None:\\n         configure_sdk_api_route(resolved_model, settings)\\n     logger.info(\\\"LLM model resolved: %s\\\", resolved_model)\\n     chat_completions_tools = uses_chat_completions_tool_schema(resolved_model, settings)\\n-    strict_tool_schemas = supports_strict_tool_schemas(resolved_model)\\n+    strict_tool_schemas = supports_strict_tool_schemas(resolved_model, settings.llm.api_base)\\n     if not strict_tool_schemas:\\n         logger.info(\\\"Sending non-strict tool schemas: %s caps strict tools\\\", resolved_model)\\n     supports_images = model_supports_images(resolved_model)\\n@@ -674,7 +674,9 @@ def _emit_mcp_status() -> None:\\n                     chat_completions_tools=uses_chat_completions_tool_schema(\\n                         effort_model, settings\\n                     ),\\n-                    strict_tool_schemas=supports_strict_tool_schemas(effort_model),\\n+                    strict_tool_schemas=supports_strict_tool_schemas(\\n+                        effort_model, settings.llm.api_base\\n+                    ),\\n                     supports_images=effort_supports_images,\\n                 ),\\n                 run_config_for(effort_model),\"}, {\"kind\": \"edit\", \"path\": \"tests/test_models.py\", \"diff\": \"tests/test_models.py | status=modified | +28 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/test_runner_root_prompt.py\", \"diff\": \"tests/test_runner_root_prompt.py | status=modified | +1 -0\\n@@ -62,6 +62,7 @@ def _patch_engine_scaffold(\\n         action_approvals=ActionApprovalSettings(),\\n         llm=types.SimpleNamespace(\\n             model=\\\"openai/gpt-4o\\\",\\n+            api_base=None,\\n             effort_models=[],\\n             reasoning_effort=\\\"high\\\",\\n             force_required_tool_choice=False,\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head d68881cfaa7e4e1fc4700c0d12b1e2b26da17196\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: strix/supply-chain | status=completed | conclusion=success\\nCheck run: Greptile Review | status=completed | conclusion=success\\nCheck run: Arcanist review | status=completed | conclusion=success\\nCheck run: lint | status=completed | conclusion=success\\nCheck run: viewer | status=completed | conclusion=success\\nCheck run: pytest (3.12) | status=completed | conclusion=cancelled\\nCheck run: tui | status=completed | conclusion=success\\nCheck run: pytest (3.14) | status=completed | conclusion=cancelled\\nCheck run: wheel | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nAzure-hosted DeepSeek models reject any request that mixes strict and non-strict function tools:\n\n```\n400 Cannot use strict tool with non-strict tool in the same request\n```\n\nEvery Strix agent sends that mix (most tools are strict, while tools with open-object arguments such as `call_mcp` are not), so scans on these routes fail. The same model on other hosts accepts the mix, and Azure accepts a toolset that is all strict or all non-strict.\n\nAzure calls address a deployment name, which need not identify the deployed model, so `supports_strict_tool_schemas()` now returns `False` for every Azure route. This reuses the existing Claude path where `_with_strictness` drops strict from every tool:\n\n```\nsupports_strict_tool_schemas(model_name, api_base=None)\n# False when: Anthropic marker in name\n#          or azure/ | azure_ai/ route (also behind litellm/ or any-llm/)\n#          or api_base host ends with .openai.azure.com / .services.ai.azure.com / .models.ai.azure.com\n```\n\n`run_strix_scan` passes `settings.llm.api_base` for the root model and for `STRIX_EFFORT_LLMS` sub-agent models, which share the main model's base URL. Azure OpenAI deployments also lose strict schemas; tool arguments are still coerced and validated against each tool's schema before the tool runs.\n\nCloses STR-3257"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Every Strix agent sends that mix (most tools are strict, while tools with open-object arguments such as `call_mcp` are not), so scans on these routes fail.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The same model on other hosts accepts the mix, and Azure accepts a toolset that is all strict or all non-strict.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Azure calls address a deployment name, which need not identify the deployed model, so `supports_strict_tool_schemas()` now returns `False` for every Azure route.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"tool arguments are still coerced and validated against each tool's schema before the tool runs.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Every Strix agent sends that mix (most tools are strict, while tools with open-object arguments such as `call_mcp` are not), so scans on these routes fail.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The same model on other hosts accepts the mix, and Azure accepts a toolset that is all strict or all non-strict.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Azure calls address a deployment name, which need not identify the deployed model, so `supports_strict_tool_schemas()` now returns `False` for every Azure route.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "tool arguments are still coerced and validated against each tool's schema before the tool runs.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

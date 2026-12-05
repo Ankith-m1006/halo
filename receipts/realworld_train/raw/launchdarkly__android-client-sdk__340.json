@@ -1,0 +1,116 @@
+{
+  "url": "https://github.com/launchdarkly/android-client-sdk/pull/340",
+  "repo": "launchdarkly/android-client-sdk",
+  "author": "devin-ai-integration[bot]",
+  "language": "Java",
+  "state": "merged",
+  "created_at": "2026-03-31T22:41:34Z",
+  "head_sha": "bb26cd430f0b68a1c58730e7b89e949b08d3bc86",
+  "description": "Contributor\n\n**Requirements**\n\n- [x]  I have added test coverage for new or changed functionality\n- [x]  I have followed the repository's [pull request submission guidelines](https://github.com/launchdarkly/android-client-sdk/blob/main/CONTRIBUTING.md#submitting-pull-requests)\n- [ ]  I have validated my changes against all supported platform versions\n\n**Related issues**\n\n- [SDK-2111](https://launchdarkly.atlassian.net/browse/SDK-2111) — Flaky test: `FDv2StreamingSynchronizerTest.errorEventFromServer` intermittently returns `STATUS` instead of `CHANGE_SET`\n\n**Describe the solution you've provided**\n\nThe `errorEventFromServer` test previously called `sync.next()` exactly once and asserted the result was `CHANGE_SET`. Under resource contention (full test suite), the `EventSource` can experience a transient connection fault before the SSE events arrive, producing a `STATUS(INTERRUPTED)` that beats the expected `CHANGE_SET` into the result queue.\n\nThe fix replaces the single `next()` call with a drain loop (up to 10 iterations) that consumes and asserts on transient `STATUS` results until the expected `CHANGE_SET` arrives. This mirrors the existing pattern already used by `reconnectAfterPartialProtocolSequenceDeliversChangeset` in the same test class, and reflects real-world `SourceManager` behavior which calls `next()` in a loop.\n\nNo production code is changed.\n\n**Items for reviewer attention:**\n\n- The per-iteration timeout is 5 seconds, but the class-level `@Rule Timeout.seconds(10)` will kill the test well before 10 × 5s. Verify this interaction is acceptable.\n- Consider whether other tests in this file (e.g. `heartbeatEvent`, `shutdownAfterEventReceived`) could be similarly flaky and benefit from the same pattern.\n\n**Describe alternatives you've considered**\n\n- **Server-ready synchronization barrier** (Option B in the ticket): harder to implement reliably since the flakiness may be caused by thread scheduling delays, not connection failures.\n- **Suppress transient faults in production `handleError()`** (Option C): inappropriate since the current production behavior of reporting every interruption is correct.\n\n**Additional context**\n\nThe JIRA ticket description was also reformatted (escaped markdown from Cursor was rendering poorly in Jira).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "launchdarkly-android-client-sdk/src/test/java/com/launchdarkly/sdk/android/FDv2StreamingSynchronizerTest.java",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 6,
+      "changes": 23
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Require additional human oversight on bot PRs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb26cd430f0b68a1c58730e7b89e949b08d3bc86",
+      "details_url": "https://launchdarkly.atlassian.net/wiki/spaces/PD/pages/4527653121/Unified+Pull+Request+Assistant+UPRA#Bot-bouncer",
+      "started_at": "2026-04-01T20:41:06Z",
+      "completed_at": "2026-04-01T20:41:06Z",
+      "id": 69598623585
+    },
+    {
+      "name": "lint-pr-title / Verify the PR title matches conventional commit spec.",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb26cd430f0b68a1c58730e7b89e949b08d3bc86",
+      "details_url": "https://github.com/launchdarkly/android-client-sdk/actions/runs/23823074032/job/69439778833",
+      "started_at": "2026-03-31T22:48:53Z",
+      "completed_at": "2026-03-31T22:48:59Z",
+      "id": 69439778833
+    },
+    {
+      "name": "lint-pr-title / Verify the PR title matches conventional commit spec.",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb26cd430f0b68a1c58730e7b89e949b08d3bc86",
+      "details_url": "https://github.com/launchdarkly/android-client-sdk/actions/runs/23823066988/job/69439756088",
+      "started_at": "2026-03-31T22:48:38Z",
+      "completed_at": "2026-03-31T22:48:41Z",
+      "id": 69439756088
+    },
+    {
+      "name": "Cursor Bugbot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb26cd430f0b68a1c58730e7b89e949b08d3bc86",
+      "details_url": "https://cursor.com/docs/bugbot",
+      "started_at": "2026-03-31T22:48:31Z",
+      "completed_at": "2026-03-31T22:50:19Z",
+      "id": 69439748411
+    },
+    {
+      "name": "lint-pr-title / Verify the PR title matches conventional commit spec.",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb26cd430f0b68a1c58730e7b89e949b08d3bc86",
+      "details_url": "https://github.com/launchdarkly/android-client-sdk/actions/runs/23822854402/job/69439067942",
+      "started_at": "2026-03-31T22:41:44Z",
+      "completed_at": "2026-03-31T22:41:47Z",
+      "id": 69439067942
+    },
+    {
+      "name": "lint-pr-title / Verify the PR title matches conventional commit spec.",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb26cd430f0b68a1c58730e7b89e949b08d3bc86",
+      "details_url": "https://github.com/launchdarkly/android-client-sdk/actions/runs/23822852723/job/69439062372",
+      "started_at": "2026-03-31T22:41:41Z",
+      "completed_at": "2026-03-31T22:41:46Z",
+      "id": 69439062372
+    },
+    {
+      "name": "ci-build (25, 17)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb26cd430f0b68a1c58730e7b89e949b08d3bc86",
+      "details_url": "https://github.com/launchdarkly/android-client-sdk/actions/runs/23822852721/job/69439062371",
+      "started_at": "2026-03-31T22:41:41Z",
+      "completed_at": "2026-03-31T22:52:10Z",
+      "id": 69439062371
+    },
+    {
+      "name": "semgrep-cloud-platform/scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb26cd430f0b68a1c58730e7b89e949b08d3bc86",
+      "details_url": "https://semgrep.dev/orgs/launchdarkly/projects/3359240/scans/149643848",
+      "started_at": "2026-03-31T22:41:37Z",
+      "completed_at": "2026-03-31T22:43:46Z",
+      "id": 69439060514
+    },
+    {
+      "name": "Do Not Merge checker",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb26cd430f0b68a1c58730e7b89e949b08d3bc86",
+      "details_url": "https://launchdarkly.atlassian.net/wiki/spaces/PD/pages/4527653121/Unified+Pull+Request+Assistant+UPRA#Do-Not-Merge-checker",
+      "started_at": "2026-03-31T22:41:37Z",
+      "completed_at": "2026-03-31T22:41:37Z",
+      "id": 69439059975
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 17,
+  "deletions": 6
+}

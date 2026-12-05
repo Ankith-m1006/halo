@@ -1,0 +1,199 @@
+{
+  "url": "https://github.com/usestrix/strix/pull/1911",
+  "repo": "usestrix/strix",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-12-04T16:55:48Z",
+  "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+  "description": "Contributor\n\n## Summary\n\nAzure-hosted DeepSeek models reject any request that mixes strict and non-strict function tools:\n\n```\n400 Cannot use strict tool with non-strict tool in the same request\n```\n\nEvery Strix agent sends that mix (most tools are strict, while tools with open-object arguments such as `call_mcp` are not), so scans on these routes fail. The same model on other hosts accepts the mix, and Azure accepts a toolset that is all strict or all non-strict.\n\nAzure calls address a deployment name, which need not identify the deployed model, so `supports_strict_tool_schemas()` now returns `False` for every Azure route. This reuses the existing Claude path where `_with_strictness` drops strict from every tool:\n\n```\nsupports_strict_tool_schemas(model_name, api_base=None)\n# False when: Anthropic marker in name\n#          or azure/ | azure_ai/ route (also behind litellm/ or any-llm/)\n#          or api_base host ends with .openai.azure.com / .services.ai.azure.com / .models.ai.azure.com\n```\n\n`run_strix_scan` passes `settings.llm.api_base` for the root model and for `STRIX_EFFORT_LLMS` sub-agent models, which share the main model's base URL. Azure OpenAI deployments also lose strict schemas; tool arguments are still coerced and validated against each tool's schema before the tool runs.\n\nCloses STR-3257",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "strix/config/models.py",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 2,
+      "changes": 20
+    },
+    {
+      "filename": "strix/core/runner.py",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "changes": 6,
+      "patch": "@@ -355,7 +355,7 @@ def report(phase: str) -> None:\n         configure_sdk_api_route(resolved_model, settings)\n     logger.info(\"LLM model resolved: %s\", resolved_model)\n     chat_completions_tools = uses_chat_completions_tool_schema(resolved_model, settings)\n-    strict_tool_schemas = supports_strict_tool_schemas(resolved_model)\n+    strict_tool_schemas = supports_strict_tool_schemas(resolved_model, settings.llm.api_base)\n     if not strict_tool_schemas:\n         logger.info(\"Sending non-strict tool schemas: %s caps strict tools\", resolved_model)\n     supports_images = model_supports_images(resolved_model)\n@@ -674,7 +674,9 @@ def _emit_mcp_status() -> None:\n                     chat_completions_tools=uses_chat_completions_tool_schema(\n                         effort_model, settings\n                     ),\n-                    strict_tool_schemas=supports_strict_tool_schemas(effort_model),\n+                    strict_tool_schemas=supports_strict_tool_schemas(\n+                        effort_model, settings.llm.api_base\n+                    ),\n                     supports_images=effort_supports_images,\n                 ),\n                 run_config_for(effort_model),"
+    },
+    {
+      "filename": "tests/test_models.py",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 0,
+      "changes": 28
+    },
+    {
+      "filename": "tests/test_runner_root_prompt.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -62,6 +62,7 @@ def _patch_engine_scaffold(\n         action_approvals=ActionApprovalSettings(),\n         llm=types.SimpleNamespace(\n             model=\"openai/gpt-4o\",\n+            api_base=None,\n             effort_models=[],\n             reasoning_effort=\"high\",\n             force_required_tool_choice=False,"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "strix/supply-chain",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://app.strix.ai/repositories/ff3b0937-0eee-4391-bd46-dde7349df9ed?tab=supply-chain&supply_chain_job_id=75d33a60-a3ce-4d7d-afc4-a8906445c7e2",
+      "started_at": "2026-12-04T17:35:51Z",
+      "completed_at": "2026-12-04T17:36:06Z",
+      "id": 145235912669
+    },
+    {
+      "name": "Greptile Review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://app.greptile.com/-/switch-tenant?tenant=strix-org-3&next=%2Fusestrix%2Fstrix%2Fpull%2F1913",
+      "started_at": "2026-12-04T17:35:51Z",
+      "completed_at": "2026-12-04T17:37:46Z",
+      "id": 145235908333
+    },
+    {
+      "name": "Arcanist review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://app.tryarcanist.com",
+      "started_at": "2026-12-04T17:35:50Z",
+      "completed_at": "2026-12-04T17:38:49Z",
+      "id": 145235902265
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://github.com/usestrix/strix/actions/runs/47388697794/job/145235896303",
+      "started_at": "2026-12-04T17:35:51Z",
+      "completed_at": "2026-12-04T17:36:34Z",
+      "id": 145235896303
+    },
+    {
+      "name": "viewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://github.com/usestrix/strix/actions/runs/47388697794/job/145235896092",
+      "started_at": "2026-12-04T17:35:51Z",
+      "completed_at": "2026-12-04T17:36:04Z",
+      "id": 145235896092
+    },
+    {
+      "name": "pytest (3.12)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://github.com/usestrix/strix/actions/runs/47388697794/job/145235896010",
+      "started_at": "2026-12-04T17:35:51Z",
+      "completed_at": "2026-12-04T17:51:06Z",
+      "id": 145235896010
+    },
+    {
+      "name": "tui",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://github.com/usestrix/strix/actions/runs/47388697794/job/145235895996",
+      "started_at": "2026-12-04T17:35:51Z",
+      "completed_at": "2026-12-04T17:36:52Z",
+      "id": 145235895996
+    },
+    {
+      "name": "pytest (3.14)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://github.com/usestrix/strix/actions/runs/47388697794/job/145235895908",
+      "started_at": "2026-12-04T17:35:52Z",
+      "completed_at": "2026-12-04T17:51:07Z",
+      "id": 145235895908
+    },
+    {
+      "name": "wheel",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://github.com/usestrix/strix/actions/runs/47388697794/job/145235895542",
+      "started_at": "2026-12-04T17:35:51Z",
+      "completed_at": "2026-12-04T17:36:17Z",
+      "id": 145235895542
+    },
+    {
+      "name": "pytest (3.14)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://github.com/usestrix/strix/actions/runs/47387225039/job/145230691887",
+      "started_at": "2026-12-04T17:27:40Z",
+      "completed_at": "2026-12-04T17:42:55Z",
+      "id": 145230691887
+    },
+    {
+      "name": "pytest (3.12)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://github.com/usestrix/strix/actions/runs/47387225039/job/145230690666",
+      "started_at": "2026-12-04T17:27:39Z",
+      "completed_at": "2026-12-04T17:42:54Z",
+      "id": 145230690666
+    },
+    {
+      "name": "wheel",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://github.com/usestrix/strix/actions/runs/47387225039/job/145230690536",
+      "started_at": "2026-12-04T17:27:40Z",
+      "completed_at": "2026-12-04T17:28:03Z",
+      "id": 145230690536
+    },
+    {
+      "name": "viewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://github.com/usestrix/strix/actions/runs/47387225039/job/145230690422",
+      "started_at": "2026-12-04T17:27:40Z",
+      "completed_at": "2026-12-04T17:28:01Z",
+      "id": 145230690422
+    },
+    {
+      "name": "tui",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://github.com/usestrix/strix/actions/runs/47387225039/job/145230690372",
+      "started_at": "2026-12-04T17:27:40Z",
+      "completed_at": "2026-12-04T17:28:45Z",
+      "id": 145230690372
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d68881cfaa7e4e1fc4700c0d12b1e2b26da17196",
+      "details_url": "https://github.com/usestrix/strix/actions/runs/47387225039/job/145230689988",
+      "started_at": "2026-12-04T17:27:39Z",
+      "completed_at": "2026-12-04T17:28:29Z",
+      "id": 145230689988
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 51,
+  "deletions": 4
+}

@@ -1,0 +1,208 @@
+{
+  "url": "https://github.com/ItsJT5216/multi-mcp/pull/14",
+  "repo": "ItsJT5216/multi-mcp",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-03-31T23:55:05Z",
+  "head_sha": "c7a5d90bff6b634e87cb3bc508b339dff8b7489e",
+  "description": "Contributor\n\nPR [#13](https://github.com/ItsJT5216/multi-mcp/pull/13) added Kubernetes manifest hardening and Dockerfile security changes. The requirement is to remove all K8s-specific code entirely rather than harden it.\n\n## Deleted\n\n- `examples/k8s/multi-mcp.yaml` — K8s Deployment + Service manifest\n- `examples/config/mcp_k8s.json` — K8s-named config file\n\n## Reverted (Dockerfile)\n\nReverts PR [#13](https://github.com/ItsJT5216/multi-mcp/pull/13) additions: `--no-install-recommends`, non-root `appuser` creation, `USER appuser`, and `HEALTHCHECK`.\n\n## Source cleanup\n\n- **`retrieval/pipeline.py`** — removed `infra:kubernetes` from infra signal set; updated classification comment\n- **`retrieval/bmx_retriever.py`** — removed `kubectl` tool synonym entry\n- **`retrieval/static_categories.py`** — removed `kubectl`/`helm` from `infrastructure` category; removed `kubectl` from `TIER6_NAMESPACE_PRIORITY`\n- **`retrieval/telemetry/tokens.py`** — removed `kubernetes|k8s` from `_TECH_WORDS` regex\n\n## Test + docs\n\n- `tests/test_fallback_ladder.py` — replaced `infra:kubernetes` fixture token with `infra:terraform` (still exercises the infra classification path)\n- `CLAUDE.md` — removed Docker & Kubernetes section, K8s Kind commands, and K8s testing entry\n- `conftest.py` — removed stale `k8s_test.py` reference from module docstring",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "CLAUDE.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 9,
+      "changes": 11
+    },
+    {
+      "filename": "Dockerfile",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 10,
+      "changes": 11,
+      "patch": "@@ -4,10 +4,9 @@ WORKDIR /app\n \n # Install Node.js for MCP servers\n RUN apt-get update && apt-get install -y \\\n-    --no-install-recommends \\\n     curl \\\n     && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \\\n-    && apt-get install -y --no-install-recommends nodejs \\\n+    && apt-get install -y nodejs \\\n     && rm -rf /var/lib/apt/lists/*\n \n COPY . .\n@@ -22,14 +21,6 @@ ENV PYTHONPATH=/app\n # Copy production config file if it exists\n RUN test -f ./msc/mcp.json && cp ./msc/mcp.json /app/mcp.json || true\n \n-RUN addgroup --system appuser \\\n-    && adduser --system --ingroup appuser appuser \\\n-    && chown -R appuser:appuser /app\n-\n-USER appuser\n-\n-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD curl -f http://localhost:8083/health || exit 1\n-\n # Start app\n \n CMD [\"python\", \"main.py\", \"start\", \"--transport\", \"sse\", \"--config\", \"mcp.json\", \"--host\", \"0.0.0.0\"]"
+    },
+    {
+      "filename": "conftest.py",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 6,
+      "changes": 6,
+      "patch": "@@ -4,12 +4,6 @@\n Adds backward-compatible context-manager and connect_to_server() support to\n langchain-mcp-adapters >= 0.1.0, which removed these in that release.\n \n-k8s_test.py was written against the 0.0.x API:\n-\n-    async with MultiServerMCPClient() as client:\n-        await client.connect_to_server(\"server\", transport=\"sse\", url=url)\n-        tools = await client.get_tools()\n-\n In 0.2.x the constructor stores connections in self.connections dict and\n get_tools() creates sessions on-the-fly from that dict.  The shim simply:\n   1. Makes __aenter__/__aexit__ no-ops (return self / pass)."
+    },
+    {
+      "filename": "examples/config/mcp_k8s.json",
+      "status": "removed",
+      "additions": 0,
+      "deletions": 17,
+      "changes": 17,
+      "patch": "@@ -1,17 +0,0 @@\n-{\n-\"mcpServers\": {\n-    \"unit_convertor\":  {\n-      \"command\": \"python\",\n-      \"args\": [\n-    \"./tests/tools/unit_convertor.py\"\n-      ]\n-    },\n-    \"calculator\": {\n-      \"command\": \"python\",\n-      \"args\": [\n-     \"./tests/tools/calculator.py\"\n-      ]\n-    }\n-  }\n-}\n-"
+    },
+    {
+      "filename": "examples/k8s/multi-mcp.yaml",
+      "status": "removed",
+      "additions": 0,
+      "deletions": 55,
+      "changes": 55,
+      "patch": "@@ -1,55 +0,0 @@\n-apiVersion: apps/v1\n-kind: Deployment\n-metadata:\n-  name: multi-mcp\n-  namespace: multi-mcp\n-spec:\n-  replicas: 1\n-  selector:\n-    matchLabels:\n-      app: multi-mcp\n-  template:\n-    metadata:\n-      labels:\n-        app: multi-mcp\n-    spec:\n-      securityContext:\n-        runAsUser: 10001\n-        runAsGroup: 10001\n-        fsGroup: 10001\n-        runAsNonRoot: true\n-        seccompProfile:\n-          type: RuntimeDefault\n-      containers:\n-      - name: multi-mcp\n-        image: multi-mcp:1.0.0\n-        imagePullPolicy: IfNotPresent\n-        ports:\n-        - containerPort: 8083\n-        securityContext:\n-          allowPrivilegeEscalation: false\n-          readOnlyRootFilesystem: true\n-          capabilities:\n-            drop:\n-            - ALL\n-        resources:\n-          requests:\n-            cpu: 100m\n-            memory: 128Mi\n-          limits:\n-            cpu: 500m\n-            memory: 512Mi\n----\n-apiVersion: v1\n-kind: Service\n-metadata:\n-  name: multi-mcp-service\n-  namespace: multi-mcp\n-spec:\n-  type: NodePort\n-  selector:\n-    app: multi-mcp\n-  ports:\n-  - port: 8083\n-    targetPort: 8083\n-    nodePort: 30080"
+    },
+    {
+      "filename": "src/multimcp/retrieval/bmx_retriever.py",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 1,
+      "changes": 1,
+      "patch": "@@ -40,7 +40,6 @@\n     \"npm\": [\"package\", \"install\", \"node\", \"dependency\"],\n     \"pip\": [\"package\", \"install\", \"python\", \"dependency\"],\n     \"cargo\": [\"crate\", \"build\", \"rust\", \"compile\"],\n-    \"kubectl\": [\"kubernetes\", \"pod\", \"deployment\", \"service\", \"cluster\"],\n     \"terraform\": [\"infrastructure\", \"cloud\", \"provision\", \"iac\"],\n }\n "
+    },
+    {
+      "filename": "src/multimcp/retrieval/pipeline.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -247,7 +247,7 @@ def _classify_project_type(\n         \"\"\"Return (project_type, is_confident) based on telemetry tokens.\n \n         Classification precedence (first match wins):\n-        1. infrastructure — terraform/kubernetes/helm signals\n+        1. infrastructure — terraform/helm signals\n         2. rust_cli       — Cargo.toml or lang:rust\n         3. python_web     — pyproject.toml or lang:python\n         4. node_web       — package.json or lang:javascript/typescript\n@@ -260,7 +260,7 @@ def _classify_project_type(\n         tokens = evidence.merged_tokens\n         token_keys = set(tokens.keys())\n \n-        infra_signals = {\"infra:terraform\", \"infra:kubernetes\", \"manifest:Chart.yaml\"}\n+        infra_signals = {\"infra:terraform\", \"manifest:Chart.yaml\"}\n         if token_keys & infra_signals:\n             return \"infrastructure\", True\n "
+    },
+    {
+      "filename": "src/multimcp/retrieval/static_categories.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -20,7 +20,7 @@\n     },\n     \"infrastructure\": {\n         \"always\": [\"filesystem\", \"shell\", \"web_search\"],\n-        \"likely\": [\"terraform\", \"kubectl\", \"docker\", \"helm\"],\n+        \"likely\": [\"terraform\", \"docker\"],\n     },\n     \"generic\": {\n         \"always\": [\"filesystem\", \"shell\", \"web_search\", \"github\"],\n@@ -31,5 +31,5 @@\n TIER6_NAMESPACE_PRIORITY: list[str] = [\n     \"filesystem\", \"shell\", \"web_search\", \"github\",\n     \"docker\", \"npm\", \"pip\", \"cargo\",\n-    \"kubectl\", \"terraform\", \"slack\", \"context7\",\n+    \"terraform\", \"slack\", \"context7\",\n ]"
+    },
+    {
+      "filename": "src/multimcp/retrieval/telemetry/tokens.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -58,7 +58,7 @@\n MAX_README_TOKENS: int = 20            # Cap readme-derived tokens\n \n _TECH_WORDS = re.compile(\n-    r\"\\b(docker|kubernetes|k8s|postgres|mysql|redis|mongodb|react|vue|angular\"\n+    r\"\\b(docker|postgres|mysql|redis|mongodb|react|vue|angular\"\n     r\"|django|flask|fastapi|rails|spring|rust|golang|typescript|python|node)\\b\",\n     re.IGNORECASE,\n )"
+    },
+    {
+      "filename": "tests/test_fallback_ladder.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -301,7 +301,7 @@ def test_tier4_classification_precedence(self):\n         \"\"\"Full precedence order: infrastructure > rust > python > node > generic.\"\"\"\n         p = self._pipeline()\n         tests = [\n-            ({\"infra:kubernetes\": 1.0, \"lang:python\": 1.0, \"manifest:package.json\": 1.0}, \"infrastructure\"),\n+            ({\"infra:terraform\": 1.0, \"lang:python\": 1.0, \"manifest:package.json\": 1.0}, \"infrastructure\"),\n             ({\"manifest:Cargo.toml\": 1.0, \"lang:python\": 1.0}, \"rust_cli\"),\n             ({\"manifest:pyproject.toml\": 1.0, \"manifest:package.json\": 1.0}, \"python_web\"),\n             ({\"manifest:package.json\": 1.0}, \"node_web\"),"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cleanup artifacts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a5d90bff6b634e87cb3bc508b339dff8b7489e",
+      "details_url": "https://github.com/ItsJT5216/multi-mcp/actions/runs/23825542485/job/69447981088",
+      "started_at": "2026-04-01T00:21:23Z",
+      "completed_at": "2026-04-01T00:21:28Z",
+      "id": 69447981088
+    },
+    {
+      "name": "Upload results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a5d90bff6b634e87cb3bc508b339dff8b7489e",
+      "details_url": "https://github.com/ItsJT5216/multi-mcp/actions/runs/23825542485/job/69447959577",
+      "started_at": "2026-04-01T00:21:09Z",
+      "completed_at": "2026-04-01T00:21:20Z",
+      "id": 69447959577
+    },
+    {
+      "name": "Agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a5d90bff6b634e87cb3bc508b339dff8b7489e",
+      "details_url": "https://github.com/ItsJT5216/multi-mcp/actions/runs/23825542485/job/69447574254",
+      "started_at": "2026-04-01T00:16:48Z",
+      "completed_at": "2026-04-01T00:21:06Z",
+      "id": 69447574254
+    },
+    {
+      "name": "cubic · AI code reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a5d90bff6b634e87cb3bc508b339dff8b7489e",
+      "details_url": "https://www.cubic.dev/pr/itstanner5216/multi-mcp/pull/14",
+      "started_at": "2026-04-01T00:16:42Z",
+      "completed_at": "2026-04-01T00:18:19Z",
+      "id": 69447569786
+    },
+    {
+      "name": "Prepare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a5d90bff6b634e87cb3bc508b339dff8b7489e",
+      "details_url": "https://github.com/ItsJT5216/multi-mcp/actions/runs/23825542485/job/69447565949",
+      "started_at": "2026-04-01T00:16:41Z",
+      "completed_at": "2026-04-01T00:16:45Z",
+      "id": 69447565949
+    },
+    {
+      "name": "run-lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c7a5d90bff6b634e87cb3bc508b339dff8b7489e",
+      "details_url": "https://github.com/ItsJT5216/multi-mcp/actions/runs/23825225432/job/69447373467",
+      "started_at": "2026-04-01T00:14:30Z",
+      "completed_at": "2026-04-01T00:16:12Z",
+      "id": 69447373467
+    },
+    {
+      "name": "Codacy Static Code Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a5d90bff6b634e87cb3bc508b339dff8b7489e",
+      "details_url": "https://app.codacy.com/gh/itstanner5216/multi-mcp/pull-requests/14",
+      "started_at": "2026-04-01T00:06:14Z",
+      "completed_at": "2026-04-01T00:06:14Z",
+      "id": 69446644733
+    },
+    {
+      "name": "SonarCloud Code Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a5d90bff6b634e87cb3bc508b339dff8b7489e",
+      "details_url": "https://sonarcloud.io",
+      "started_at": "2026-04-01T00:05:05Z",
+      "completed_at": "2026-04-01T00:05:27Z",
+      "id": 69446579069
+    },
+    {
+      "name": "Socket Security: Pull Request Alerts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a5d90bff6b634e87cb3bc508b339dff8b7489e",
+      "details_url": "https://socket.dev",
+      "started_at": "2026-04-01T00:05:10Z",
+      "completed_at": "2026-04-01T00:05:12Z",
+      "id": 69446554308
+    },
+    {
+      "name": "Socket Security: Project Report",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a5d90bff6b634e87cb3bc508b339dff8b7489e",
+      "details_url": "https://socket.dev/dashboard/org/workspace/sbom/f97d79f0-540c-4354-ba16-95f42226b71a",
+      "started_at": "2026-04-01T00:05:07Z",
+      "completed_at": "2026-04-01T00:05:13Z",
+      "id": 69446550463
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a5d90bff6b634e87cb3bc508b339dff8b7489e",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-04-01T00:05:02Z",
+      "completed_at": "2026-04-01T00:05:02Z",
+      "id": 69446541972
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 9,
+  "deletions": 104
+}

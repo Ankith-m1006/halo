@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/Daniel-Demo-Account/datacompy/pull/2",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 5,
+    "kept_judged": 5,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/Daniel-Demo-Account/datacompy/pull/2",
+    "repo": "Daniel-Demo-Account/datacompy",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Unknown",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "files",
+      "behavior",
+      "behavior",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Daniel-Demo-Account/datacompy\", \"task\": \"Public pull request https://github.com/Daniel-Demo-Account/datacompy/pull/2\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ndatacompy/base.py | status=modified | +44 -3\\ndatacompy/snowflake.py | status=modified | +3 -0\\ndatacompy/spark.py | status=modified | +3 -0\"}, {\"kind\": \"edit\", \"path\": \"datacompy/base.py\", \"diff\": \"datacompy/base.py | status=modified | +44 -3\"}, {\"kind\": \"edit\", \"path\": \"datacompy/snowflake.py\", \"diff\": \"datacompy/snowflake.py | status=modified | +3 -0\\n@@ -62,6 +62,7 @@\\n     get_column_tolerance,\\n     render,\\n     save_html_report,\\n+    validate_sql_identifier,\\n     validate_tolerance_parameter,\\n )\\n from datacompy.comparator import (\\n@@ -209,6 +210,7 @@ def df1(self, df1: tuple[Union[str, \\\"sp.DataFrame\\\"], str | None]) -> None:\\n         else:\\n             self._df1 = df\\n             self.df1_name = df_name.upper() if df_name else \\\"DF1\\\"\\n+        validate_sql_identifier(self.df1_name, \\\"df1_name\\\")\\n         self._validate_dataframe(self.df1_name, \\\"df1\\\")\\n \\n     @property\\n@@ -230,6 +232,7 @@ def df2(self, df2: tuple[Union[str, \\\"sp.DataFrame\\\"], str | None]) -> None:\\n         else:\\n             self._df2 = df\\n             self.df2_name = df_name.upper() if df_name else \\\"DF2\\\"\\n+        validate_sql_identifier(self.df2_name, \\\"df2_name\\\")\\n         self._validate_dataframe(self.df2_name, \\\"df2\\\")\\n \\n     def _set_and_validate_sensitive_columns(\"}, {\"kind\": \"edit\", \"path\": \"datacompy/spark.py\", \"diff\": \"datacompy/spark.py | status=modified | +3 -0\\n@@ -39,6 +39,7 @@\\n     render,\\n     save_html_report,\\n     temp_column_name,\\n+    validate_sql_identifier,\\n     validate_tolerance_parameter,\\n )\\n from datacompy.comparator import (\\n@@ -178,6 +179,8 @@ def __init__(\\n         self.df2 = df2\\n         self.df1_name = df1_name\\n         self.df2_name = df2_name\\n+        validate_sql_identifier(self.df1_name, \\\"df1_name\\\")\\n+        validate_sql_identifier(self.df2_name, \\\"df2_name\\\")\\n         self.abs_tol = abs_tol\\n         self.rel_tol = rel_tol\\n         self.ignore_spaces = ignore_spaces\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head c9452d2747b425b0d6e51b1fdb61f985aaa1d181\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: test-with-spark-3-install (3.10, 3.5.7, 2.3.3) | status=completed | conclusion=success\\nCheck run: test-basic-install (3.12) | status=completed | conclusion=success\\nCheck run: test-with-spark-4-install (3.12, 4.0.1, 2.3.3) | status=completed | conclusion=success\\nCheck run: test-with-spark-4-install (3.11, 4.0.1, 2.3.3) | status=completed | conclusion=success\\nCheck run: test-with-spark-3-install (3.11, 3.5.7, 2.3.3) | status=completed | conclusion=success\\nCheck run: test-with-spark-3-install (3.11, 3.5.7, 3.0.3) | status=completed | conclusion=success\\nCheck run: test-basic-install (3.10) | status=completed | conclusion=success\\nCheck run: test-with-spark-4-install (3.10, 4.0.1, 2.3.3) | status=completed | conclusion=success\\nCheck run: test-with-spark-4-install (3.13, 4.0.1, 2.3.3) | status=completed | conclusion=success\\nCheck run: test-with-spark-4-install (3.13, 4.0.1, 3.0.3) | status=completed | conclusion=success\\nCheck run: test-basic-install (3.11) | status=completed | conclusion=success\\nCheck run: test-with-spark-4-install (3.12, 4.0.1, 3.0.3) | status=completed | conclusion=success\\nCheck run: test-basic-install (3.13) | status=completed | conclusion=success\\nCheck run: test-with-spark-4-install (3.11, 4.0.1, 3.0.3) | status=completed | conclusion=success\\nCheck run: lint-and-format | status=completed | conclusion=success\"}]}\nFinal message:\n## Summary\n\n\n**CRITICAL — SQL injection in `snowflake.py` and `spark.py`**\n\n`df1_name` / `df2_name` are user-controlled strings interpolated directly into raw SQL:\n\n```\n# snowflake.py — no quoting at all\nf\"EQUAL_NULL(df1.{c}_{self.df1_name}, df2.{c}_{self.df2_name})\"\n# spark.py — backticks can be escaped\nf\"df1.`{c}_{self.df1_name}` <=> df2.`{c}_{self.df2_name}`\"\n```\n\nA malicious `df1_name` like `x); DROP TABLE t; --` would execute arbitrary SQL on the Snowflake/Spark session.\n\n**Fix:** Added `validate_sql_identifier()` in `base.py` that rejects names containing anything other than `[A-Za-z0-9_]`. Called in both Snowflake and Spark constructors when `df1_name`/`df2_name` are set.\n\n**MEDIUM — XSS in `save_html_report`**\n\nReport content (containing user-controlled DataFrame column names/values) was embedded in `<pre>{report}</pre>` without HTML escaping.\n\n**Fix:**`html.escape()` applied to report content before embedding.\n\n**MEDIUM — Path traversal in `_resolve_template_path`**\n\nRelative template paths like `../../etc/passwd` could escape the templates directory. Absolute paths now resolve symlinks.\n\n**Fix:**`Path.resolve()` \\+ `is_relative_to()` boundary check for relative paths; symlink resolution for absolute paths.\n\nAll 320 existing tests pass (pandas, polars, base)."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`df1_name` / `df2_name` are user-controlled strings interpolated directly into raw SQL:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Fix:** Added `validate_sql_identifier()` in `base.py` that rejects names containing anything other than `[A-Za-z0-9_]`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Report content (containing user-controlled DataFrame column names/values) was embedded in `<pre>{report}</pre>` without HTML escaping.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Absolute paths now resolve symlinks.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"All 320 existing tests pass (pandas, polars, base).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`df1_name` / `df2_name` are user-controlled strings interpolated directly into raw SQL:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Fix:** Added `validate_sql_identifier()` in `base.py` that rejects names containing anything other than `[A-Za-z0-9_]`.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Report content (containing user-controlled DataFrame column names/values) was embedded in `<pre>{report}</pre>` without HTML escaping.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Absolute paths now resolve symlinks.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "All 320 existing tests pass (pandas, polars, base).",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

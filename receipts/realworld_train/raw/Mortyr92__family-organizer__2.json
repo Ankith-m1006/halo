@@ -1,0 +1,183 @@
+{
+  "url": "https://github.com/Mortyr92/family-organizer/pull/2",
+  "repo": "Mortyr92/family-organizer",
+  "author": "Copilot",
+  "language": "JavaScript",
+  "state": "closed",
+  "created_at": "2026-09-30T23:27:50Z",
+  "head_sha": "a92e3f28eab4cf3c324991cf1cdde49565744261",
+  "description": "Contributor\n\n- [ ]  Update manifest requirements, issue tracker, and config-entry-only schema\n- [ ]  Add required HACS brand assets and temporarily ignore repository topics in validation\n- [ ]  Add focused regression tests for manifest and assets\n- [ ]  Run pytest, frontend typecheck/build, and reproducible bundle diff\n- [ ]  Run security/quality validation\n- [ ]  Owner: add recommended GitHub repository topics, then remove the temporary topics ignore",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/validate.yml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -17,6 +17,8 @@ jobs:\n       - uses: hacs/action@main\n         with:\n           category: integration\n+          # Remove once the repository topics are configured by the owner.\n+          ignore: topics\n   frontend-reproducible:\n     runs-on: ubuntu-latest\n     steps:"
+    },
+    {
+      "filename": "custom_components/family_organizer/__init__.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -10,6 +10,7 @@\n from homeassistant.const import Platform\n from homeassistant.core import ServiceCall\n from homeassistant.exceptions import Unauthorized\n+from homeassistant.helpers import config_validation as cv\n \n from .const import DOMAIN, EVENT_UPDATED, PANEL_ICON, PANEL_TITLE, PANEL_URL\n from .permissions import capabilities_for, check_capability, person_for\n@@ -19,6 +20,7 @@\n from .websocket_api import async_register as async_register_websocket\n \n PLATFORMS = [Platform.CALENDAR, Platform.SENSOR, Platform.TODO]\n+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)\n \n \n async def async_setup(hass, config):"
+    },
+    {
+      "filename": "custom_components/family_organizer/brand/icon.png",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0,
+      "patch": ""
+    },
+    {
+      "filename": "[email removed]",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0,
+      "patch": ""
+    },
+    {
+      "filename": "custom_components/family_organizer/brand/logo.png",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0,
+      "patch": ""
+    },
+    {
+      "filename": "[email removed]",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0,
+      "patch": ""
+    },
+    {
+      "filename": "custom_components/family_organizer/manifest.json",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -5,8 +5,9 @@\n   \"config_flow\": true,\n   \"dependencies\": [\"http\", \"panel_custom\"],\n   \"documentation\": \"https://github.com/Mortyr92/family-organizer\",\n+  \"issue_tracker\": \"https://github.com/Mortyr92/family-organizer/issues\",\n   \"integration_type\": \"service\",\n   \"iot_class\": \"local_polling\",\n-  \"requirements\": [\"caldav==3.3.0a1\", \"icalendar==6.3.1\"],\n+  \"requirements\": [\"caldav>=3.3.0a1\", \"icalendar>=6.3.1\"],\n   \"version\": \"0.1.0\"\n }"
+    },
+    {
+      "filename": "tests/test_manifest.py",
+      "status": "added",
+      "additions": 35,
+      "deletions": 0,
+      "changes": 35,
+      "patch": "@@ -0,0 +1,35 @@\n+\"\"\"Tests for integration metadata and brand assets.\"\"\"\n+from __future__ import annotations\n+\n+import json\n+from pathlib import Path\n+import struct\n+\n+\n+ROOT = Path(__file__).parents[1]\n+INTEGRATION = ROOT / \"custom_components\" / \"family_organizer\"\n+\n+\n+def test_manifest_hacs_and_hassfest_metadata() -> None:\n+    \"\"\"Test metadata required by HACS and hassfest.\"\"\"\n+    manifest = json.loads((INTEGRATION / \"manifest.json\").read_text())\n+\n+    assert manifest[\"issue_tracker\"] == (\n+        \"https://github.com/Mortyr92/family-organizer/issues\"\n+    )\n+    assert manifest[\"requirements\"] == [\"caldav>=3.3.0a1\", \"icalendar>=6.3.1\"]\n+\n+\n+def test_brand_asset_dimensions() -> None:\n+    \"\"\"Test that brand assets have the expected PNG dimensions.\"\"\"\n+    expected = {\n+        \"icon.png\": (256, 256),\n+        \"[email removed]\": (512, 512),\n+        \"logo.png\": (256, 128),\n+        \"[email removed]\": (512, 256),\n+    }\n+\n+    for filename, dimensions in expected.items():\n+        data = (INTEGRATION / \"brand\" / filename).read_bytes()\n+        assert data[:8] == b\"\\x89PNG\\r\\n\\x1a\\n\"\n+        assert struct.unpack(\">II\", data[16:24]) == dimensions"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "frontend-reproducible",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92e3f28eab4cf3c324991cf1cdde49565744261",
+      "details_url": "https://github.com/Mortyr92/family-organizer/actions/runs/36791360018/job/110145318928",
+      "started_at": "2026-09-30T23:31:39Z",
+      "completed_at": "2026-09-30T23:31:48Z",
+      "id": 110145318928
+    },
+    {
+      "name": "hassfest",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a92e3f28eab4cf3c324991cf1cdde49565744261",
+      "details_url": "https://github.com/Mortyr92/family-organizer/actions/runs/36791360018/job/110145318918",
+      "started_at": "2026-09-30T23:31:38Z",
+      "completed_at": "2026-09-30T23:32:00Z",
+      "id": 110145318918
+    },
+    {
+      "name": "hacs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92e3f28eab4cf3c324991cf1cdde49565744261",
+      "details_url": "https://github.com/Mortyr92/family-organizer/actions/runs/36791360018/job/110145318789",
+      "started_at": "2026-09-30T23:31:39Z",
+      "completed_at": "2026-09-30T23:32:18Z",
+      "id": 110145318789
+    },
+    {
+      "name": "hassfest",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a92e3f28eab4cf3c324991cf1cdde49565744261",
+      "details_url": "https://github.com/Mortyr92/family-organizer/actions/runs/36791365566/job/110145318624",
+      "started_at": "2026-09-30T23:32:14Z",
+      "completed_at": "2026-09-30T23:32:34Z",
+      "id": 110145318624
+    },
+    {
+      "name": "hacs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92e3f28eab4cf3c324991cf1cdde49565744261",
+      "details_url": "https://github.com/Mortyr92/family-organizer/actions/runs/36791365566/job/110145318615",
+      "started_at": "2026-09-30T23:31:38Z",
+      "completed_at": "2026-09-30T23:32:20Z",
+      "id": 110145318615
+    },
+    {
+      "name": "frontend-reproducible",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92e3f28eab4cf3c324991cf1cdde49565744261",
+      "details_url": "https://github.com/Mortyr92/family-organizer/actions/runs/36791365566/job/110145318435",
+      "started_at": "2026-09-30T23:31:39Z",
+      "completed_at": "2026-09-30T23:31:48Z",
+      "id": 110145318435
+    },
+    {
+      "name": "frontend",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92e3f28eab4cf3c324991cf1cdde49565744261",
+      "details_url": "https://github.com/Mortyr92/family-organizer/actions/runs/36791365548/job/110145318414",
+      "started_at": "2026-09-30T23:31:39Z",
+      "completed_at": "2026-09-30T23:31:49Z",
+      "id": 110145318414
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92e3f28eab4cf3c324991cf1cdde49565744261",
+      "details_url": "https://github.com/Mortyr92/family-organizer/actions/runs/36791365548/job/110145318230",
+      "started_at": "2026-09-30T23:31:38Z",
+      "completed_at": "2026-09-30T23:31:47Z",
+      "id": 110145318230
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92e3f28eab4cf3c324991cf1cdde49565744261",
+      "details_url": "https://github.com/Mortyr92/family-organizer/actions/runs/36791359984/job/110145316496",
+      "started_at": "2026-09-30T23:31:38Z",
+      "completed_at": "2026-09-30T23:31:46Z",
+      "id": 110145316496
+    },
+    {
+      "name": "frontend",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a92e3f28eab4cf3c324991cf1cdde49565744261",
+      "details_url": "https://github.com/Mortyr92/family-organizer/actions/runs/36791359984/job/110145316129",
+      "started_at": "2026-09-30T23:31:37Z",
+      "completed_at": "2026-09-30T23:31:45Z",
+      "id": 110145316129
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 41,
+  "deletions": 1
+}

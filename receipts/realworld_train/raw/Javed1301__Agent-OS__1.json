@@ -1,0 +1,37 @@
+{
+  "url": "https://github.com/Javed1301/Agent-OS/pull/1",
+  "repo": "Javed1301/Agent-OS",
+  "author": "Copilot",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-08-31T21:29:11Z",
+  "head_sha": "eb336d54f4cc34f612d2fdf511ce595c2a43cf29",
+  "description": "The `Validate and Build` GitHub Actions job was failing in gateway unit tests because `metrics.test.ts` could initialize Prisma-bound services before test DB environment variables were applied, leading to queries against a DB without the `Execution` table.\n\n- **Root cause alignment**\n  - `metrics.test.ts` imported `executionService` directly from production code, bypassing the lifecycle test helper’s env-first setup (`TEST_ENV`, `DATABASE_URL`, `DATA_DIR`).\n- **Targeted change**\n  - Switched `executionService` import in `apps/gateway/tests/metrics.test.ts` to come from `tests/lifecycle/helpers.ts`, ensuring test env is configured before Prisma client/module initialization.\n- **Guardrail added**\n  - Added an assertion in the integration-style metrics test to verify execution artifacts resolve under the test data directory.\n\n```\nimport {\n  executionService,\n  TEST_DATA_DIR,\n  // ...\n} from \"./lifecycle/helpers.js\";\n\nconst terminalRecord = await waitForTerminalState(executionId);\nassert.ok(terminalRecord.runDir.startsWith(TEST_DATA_DIR));\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/gateway/tests/metrics.test.ts",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 2,
+      "changes": 12,
+      "patch": "@@ -1,8 +1,15 @@\n import test, { before, after, beforeEach, afterEach } from \"node:test\";\n import assert from \"node:assert\";\n import { metricsService } from \"../src/services/metrics.service.js\";\n-import { executionService } from \"../src/services/execution.service.js\";\n-import { FakeAdapter, makeTestAgent, setupTestEnv, teardownTestEnv, waitForTerminalState } from \"./lifecycle/helpers.js\";\n+import {\n+  FakeAdapter,\n+  makeTestAgent,\n+  setupTestEnv,\n+  teardownTestEnv,\n+  waitForTerminalState,\n+  executionService,\n+  TEST_DATA_DIR,\n+} from \"./lifecycle/helpers.js\";\n \n test.describe(\"Operational Metrics Service Unit Tests\", () => {\n   beforeEach(() => {\n@@ -180,6 +187,7 @@ test.describe(\"Metrics Integration & Double-Count Protection Tests\", () => {\n     const terminalRecord = await waitForTerminalState(executionId);\n \n     assert.strictEqual(terminalRecord.status, \"completed\");\n+    assert.ok(terminalRecord.runDir.startsWith(TEST_DATA_DIR));\n \n     const metricsAfterFirst = metricsService.getMetrics();\n     assert.strictEqual(metricsAfterFirst.executions_completed, 1);"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Validate and Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "eb336d54f4cc34f612d2fdf511ce595c2a43cf29",
+      "details_url": "https://github.com/Javed1301/Agent-OS/actions/runs/33441805343/job/99652921583",
+      "started_at": "2026-08-31T21:36:47Z",
+      "completed_at": "2026-08-31T21:37:47Z",
+      "id": 99652921583
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 10,
+  "deletions": 2
+}

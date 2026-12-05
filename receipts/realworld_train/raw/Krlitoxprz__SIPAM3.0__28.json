@@ -1,0 +1,73 @@
+{
+  "url": "https://github.com/Krlitoxprz/SIPAM3.0/pull/28",
+  "repo": "Krlitoxprz/SIPAM3.0",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-10-31T14:37:11Z",
+  "head_sha": "9b49ddc8b0db311dbd8fdb712921213e17ce1615",
+  "description": "Contributor\n\n## Summary\n\n`toggle_activo`, `toggle_sancionado` y `reset_password` aceptaban `jefe_programa`/`decano` pero no validaban el rol del usuario objetivo: un jefe podía resetear la contraseña de un admin (recibiendo la clave autogenerada en la respuesta) o desactivar cuentas admin/decano/jefe.\n\nSe añade una única comprobación de jerarquía, la misma regla que ya aplica `crear_usuario`:\n\n```\ndef _verificar_alcance_sobre_usuario(actor, objetivo):\n    if actor.rol != RolEnum.admin and objetivo.rol not in (estudiante, profesor):\n        raise HTTPException(403)\n```\n\nSe invoca en los tres endpoints justo después de cargar el usuario (en `toggle_activo`, después del chequeo \"no puedes desactivar tu propia cuenta\"). Admin no cambia.\n\nTests nuevos en `tests/test_auth.py`: jefe/decano reciben 403 sobre admin/decano/jefe en los tres endpoints (y el estado/hash no cambia); jefe sigue gestionando estudiantes; admin sigue reseteando a un decano. Sin el fix fallan 6 casos; con el fix pasa la suite completa (81 tests).\n\nRemedia el hallazgo de code scan `sfind-a023d5ce079643b2b6ac905b38862cb8`.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "backend/app/api/v1/endpoints/auth.py",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 0,
+      "changes": 15
+    },
+    {
+      "filename": "backend/tests/test_auth.py",
+      "status": "modified",
+      "additions": 61,
+      "deletions": 0,
+      "changes": 61
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Backend (pytest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b49ddc8b0db311dbd8fdb712921213e17ce1615",
+      "details_url": "https://github.com/Krlitoxprz/SIPAM3.0/actions/runs/41210981178/job/124565710828",
+      "started_at": "2026-10-31T14:37:18Z",
+      "completed_at": "2026-10-31T14:40:20Z",
+      "id": 124565710828
+    },
+    {
+      "name": "Frontend (lint + build)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b49ddc8b0db311dbd8fdb712921213e17ce1615",
+      "details_url": "https://github.com/Krlitoxprz/SIPAM3.0/actions/runs/41210981178/job/124565710537",
+      "started_at": "2026-10-31T14:37:18Z",
+      "completed_at": "2026-10-31T14:38:24Z",
+      "id": 124565710537
+    },
+    {
+      "name": "Frontend (lint + build)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b49ddc8b0db311dbd8fdb712921213e17ce1615",
+      "details_url": "https://github.com/Krlitoxprz/SIPAM3.0/actions/runs/41210961841/job/124565650498",
+      "started_at": "2026-10-31T14:37:03Z",
+      "completed_at": "2026-10-31T14:38:24Z",
+      "id": 124565650498
+    },
+    {
+      "name": "Backend (pytest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b49ddc8b0db311dbd8fdb712921213e17ce1615",
+      "details_url": "https://github.com/Krlitoxprz/SIPAM3.0/actions/runs/41210961841/job/124565650267",
+      "started_at": "2026-10-31T14:37:02Z",
+      "completed_at": "2026-10-31T14:39:57Z",
+      "id": 124565650267
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 76,
+  "deletions": 0
+}

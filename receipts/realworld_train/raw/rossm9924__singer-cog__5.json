@@ -1,0 +1,53 @@
+{
+  "url": "https://github.com/rossm9924/singer-cog/pull/5",
+  "repo": "rossm9924/singer-cog",
+  "author": "devin-ai-integration[bot]",
+  "language": "Unknown",
+  "state": "closed",
+  "created_at": "2026-05-31T19:55:51Z",
+  "head_sha": "886c601908ddddb61f82b9d1a993b569c25c0e33",
+  "description": "## Summary\n\nMigrates the CI workflow to Java 17 per [COG-20](https://linear.app/cog-test/issue/COG-20/update-ci-workflow-to-java-17).\n\n**Workflow changes** (`.github/workflows/maven.yml`):\n\n```\n- - uses: actions/checkout@v1\n+ - uses: actions/checkout@v4\n- - uses: actions/setup-java@v1\n+ - uses: actions/setup-java@v4\n    with:\n+     distribution: 'temurin'\n-     java-version: 1.8\n+     java-version: '17'\n```\n\n**Surefire `--add-opens` flags** (`singer/pom.xml`, `singer-commons/pom.xml`):\n\nTests using `junit-contrib-system``EnvironmentVariables` reflectively access `java.util.Collections` internals, which Java 17's module system blocks. Added `--add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED` to surefire `<argLine>`.\n\n**Known remaining failures**: 3 `TestPodAllowlist` tests fail due to timing/race conditions under Java 17 runtime (200ms `Thread.sleep` insufficient). These are pre-existing Java 17 compatibility issues in the test code and should be addressed in a follow-up ticket.\n\nResolves [COG-20](https://linear.app/cog-test/issue/COG-20/update-ci-workflow-to-java-17).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/maven.yml",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 4,
+      "changes": 9,
+      "patch": "@@ -8,10 +8,11 @@ jobs:\n     runs-on: ubuntu-latest\n \n     steps:\n-    - uses: actions/checkout@v1\n-    - name: Set up JDK 1.8\n-      uses: actions/setup-java@v1\n+    - uses: actions/checkout@v4\n+    - name: Set up JDK 17\n+      uses: actions/setup-java@v4\n       with:\n-        java-version: 1.8\n+        distribution: 'temurin'\n+        java-version: '17'\n     - name: Build with Maven\n       run: mvn -B package --file pom.xml"
+    },
+    {
+      "filename": "singer-commons/pom.xml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -224,7 +224,7 @@\n         <groupId>org.apache.maven.plugins</groupId>\n         <artifactId>maven-surefire-plugin</artifactId>\n         <configuration>\n-          <argLine>-Xmx4096m</argLine>\n+          <argLine>-Xmx4096m --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED</argLine>\n         </configuration>\n       </plugin>\n     </plugins>"
+    },
+    {
+      "filename": "singer/pom.xml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -356,7 +356,7 @@\n                 <artifactId>maven-surefire-plugin</artifactId>\n                 <version>2.12.4</version>\n                 <configuration>\n-                    <argLine>-Xmx4096m</argLine>\n+                    <argLine>-Xmx4096m --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED</argLine>\n                 </configuration>\n             </plugin>\n         </plugins>"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "886c601908ddddb61f82b9d1a993b569c25c0e33",
+      "details_url": "https://github.com/rossm9924/singer-cog/actions/runs/26723247276/job/78754001703",
+      "started_at": "2026-05-31T20:12:25Z",
+      "completed_at": "2026-05-31T20:17:55Z",
+      "id": 78754001703
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 7,
+  "deletions": 6
+}

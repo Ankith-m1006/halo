@@ -1,0 +1,62 @@
+{
+  "url": "https://github.com/troylith/Safewordmusic/pull/8",
+  "repo": "troylith/Safewordmusic",
+  "author": "devin-ai-integration[bot]",
+  "language": "HTML",
+  "state": "open",
+  "created_at": "2026-07-31T21:30:53Z",
+  "head_sha": "7579c6bac83c932f52650ab6b8b8ca4990397c14",
+  "description": "Contributor\n\n## Summary\n\nThe security hardening from [#3](https://github.com/troylith/Safewordmusic/pull/3) had two untested pieces: `next.config.js` (0% covered, not even in `collectCoverageFrom`) and the `clientKey`/window-expiry branches of the chat rate limiter. Both are silently-failing kinds of code — a dropped header or a mis-parsed `x-forwarded-for` looks fine at runtime.\n\n- `__tests__/next-config.test.js`: asserts `poweredByHeader === false`, `reactStrictMode === true`, and that `headers()` returns all five security headers on `/:path*` with exact values.\n- `__tests__/chat-api.test.js`: adds rate-limit cases for comma-list `x-forwarded-for` (first entry is the key), array-valued header (distinct client not limited), missing header falling back to `socket.remoteAddress`, and a client allowed through again after the 60s window elapses (via `Date.now` spy).\n- `jest.config.js`: include `next.config.js` in coverage collection.\n\nCoverage: 96.07% → 98.18% statements, 81.48% → 96.29% branches; `next.config.js` and `pages/api/chat.js` now 100% statements.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "__tests__/chat-api.test.js",
+      "status": "modified",
+      "additions": 54,
+      "deletions": 0,
+      "changes": 54
+    },
+    {
+      "filename": "__tests__/next-config.test.js",
+      "status": "added",
+      "additions": 29,
+      "deletions": 0,
+      "changes": 29,
+      "patch": "@@ -0,0 +1,29 @@\n+/**\n+ * @jest-environment node\n+ */\n+const nextConfig = require('../next.config')\n+\n+async function getHeaders() {\n+  const rules = await nextConfig.headers()\n+  expect(rules).toHaveLength(1)\n+  expect(rules[0].source).toBe('/:path*')\n+  return Object.fromEntries(rules[0].headers.map(({ key, value }) => [key, value]))\n+}\n+\n+describe('next.config security hardening', () => {\n+  it('does not advertise the framework and enables strict mode', () => {\n+    expect(nextConfig.poweredByHeader).toBe(false)\n+    expect(nextConfig.reactStrictMode).toBe(true)\n+  })\n+\n+  it.each([\n+    ['X-Content-Type-Options', 'nosniff'],\n+    ['X-Frame-Options', 'DENY'],\n+    ['Referrer-Policy', 'strict-origin-when-cross-origin'],\n+    ['Permissions-Policy', 'camera=(), microphone=(), geolocation=()'],\n+    ['Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload'],\n+  ])('sends %s on every route', async (key, value) => {\n+    const headers = await getHeaders()\n+    expect(headers[key]).toBe(value)\n+  })\n+})"
+    },
+    {
+      "filename": "jest.config.js",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -23,6 +23,6 @@ module.exports = {\n     '\\\\.(css|sass|scss)$': '<rootDir>/__mocks__/styleMock.js',\n     '\\\\.(jpg|jpeg|png|gif|svg|webp|avif)$': '<rootDir>/__mocks__/fileMock.js',\n   },\n-  collectCoverageFrom: ['pages/**/*.{js,jsx}', '!**/node_modules/**'],\n+  collectCoverageFrom: ['pages/**/*.{js,jsx}', 'next.config.js', '!**/node_modules/**'],\n   coverageReporters: ['text', 'lcov'],\n }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "7579c6bac83c932f52650ab6b8b8ca4990397c14",
+      "details_url": "https://github.com/troylith/Safewordmusic/actions/runs/30666949428/job/91276088221",
+      "started_at": "2026-07-31T21:32:50Z",
+      "completed_at": "2026-07-31T21:32:58Z",
+      "id": 91276088221
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7579c6bac83c932f52650ab6b8b8ca4990397c14",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-07-31T21:32:30Z",
+      "completed_at": "2026-07-31T21:32:30Z",
+      "id": 91276047940
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 84,
+  "deletions": 1
+}

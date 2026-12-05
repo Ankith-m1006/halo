@@ -1,0 +1,207 @@
+{
+  "url": "https://github.com/ramez-hammad/EPGC10/pull/7",
+  "repo": "ramez-hammad/EPGC10",
+  "author": "devin-ai-integration[bot]",
+  "language": "C",
+  "state": "merged",
+  "created_at": "2026-08-31T23:46:11Z",
+  "head_sha": "fee8d6ebdcbd1261315e8a237c26c074007e6350",
+  "description": "Contributor\n\n## Summary\n\n`src/` carried 124 `extern` declarations written directly into `.c` files — `current_screen` was redeclared 9 times, `input_area` 4, `deg_rad` 3\\. Each copy is a private restatement of a contract that no compiler ever checks against the definition, which is structurally what let the firmware and simulator trees drift apart before they were unified.\n\nEvery global is now declared exactly once, in the header belonging to the translation unit that defines it (`status_bar.c` → `status_bar.h`, `app.c` → `app.h`, …); consumers include that header instead. `grep -RIn --include='*.c' -E '^extern ' src` goes from 124 matches to 0. No definitions moved, no new headers, and defining `.c` files that didn't include their own header now do — so a declaration and its definition can never silently disagree again.\n\nTwo things the compiler immediately caught once the declarations were visible:\n\n- `error.h` declared `extern char error_message[16]` while `error.c` defines `char error_message[17]`. 17 is correct — `strcpy(error_message, \"Division by zero\")` writes 16 characters plus the terminator — so the header was the stale side. Nothing was overflowing (the allocation is the larger one); it was a trap waiting for someone to trust the header. `error.c` now includes `error.h`.\n- `lv_group_t *group_y` in `text.c` was declared and never defined or used anywhere in the repo. Deleted.\n\nOne consequence worth flagging rather than hiding: `evaluator.c` reads `prev_ans` and `deg_rad`, which are defined in `app.c` and `status_bar.c`, so core now includes UI headers (and through them `lvgl.h`). That dependency always existed — the scattered `extern`s were concealing it. The proper fix is to move those two definitions into core so the dependency points the other way, which is a follow-up; this PR deliberately moves no definitions.\n\nPure declaration move, so behaviour is unchanged. Verified both ways: clean simulator build plus `test_lexer` (4/4), and a firmware build in the `espressif/idf:v5.5.1` container (`0x984c0` bytes, 41% free). Warning output is byte-identical to the pre-change baseline apart from two `input_area.c` line numbers shifting where deleted `extern` lines sat above them — zero warnings added.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/core/interpreter/error.c",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "src/core/interpreter/error.h",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "src/core/interpreter/evaluator.c",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6
+    },
+    {
+      "filename": "src/core/interpreter/evaluator.h",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "src/ui/app.c",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 2,
+      "changes": 2
+    },
+    {
+      "filename": "src/ui/app.h",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 0,
+      "changes": 24
+    },
+    {
+      "filename": "src/ui/button_matrix.c",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 5,
+      "changes": 7
+    },
+    {
+      "filename": "src/ui/button_matrix_down_callback.c",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 30,
+      "changes": 33
+    },
+    {
+      "filename": "src/ui/button_matrix_down_callback.h",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "src/ui/button_matrix_mid_callback.c",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 12,
+      "changes": 16
+    },
+    {
+      "filename": "src/ui/button_matrix_nav_callback.c",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 19,
+      "changes": 20
+    },
+    {
+      "filename": "src/ui/button_matrix_nav_callback.h",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3
+    },
+    {
+      "filename": "src/ui/input_area.c",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 13,
+      "changes": 15
+    },
+    {
+      "filename": "src/ui/input_area.h",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7
+    },
+    {
+      "filename": "src/ui/screen_graph.c",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 20,
+      "changes": 26
+    },
+    {
+      "filename": "src/ui/screen_graph_input.c",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 4,
+      "changes": 6
+    },
+    {
+      "filename": "src/ui/screen_graph_input.h",
+      "status": "modified",
+      "additions": 27,
+      "deletions": 0,
+      "changes": 27
+    },
+    {
+      "filename": "src/ui/screen_menu.c",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 29,
+      "changes": 32
+    },
+    {
+      "filename": "src/ui/screen_menu.h",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "src/ui/screen_settings.c",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 2,
+      "changes": 3
+    },
+    {
+      "filename": "src/ui/screen_settings.h",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10
+    },
+    {
+      "filename": "src/ui/status_bar.c",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 4,
+      "changes": 7
+    },
+    {
+      "filename": "src/ui/status_bar.h",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7
+    },
+    {
+      "filename": "src/ui/text.c",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 36,
+      "changes": 37
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "firmware",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fee8d6ebdcbd1261315e8a237c26c074007e6350",
+      "details_url": "https://github.com/ramez-hammad/EPGC10/actions/runs/33452068810/job/99683972376",
+      "started_at": "2026-08-31T23:46:19Z",
+      "completed_at": "2026-08-31T23:49:41Z",
+      "id": 99683972376
+    },
+    {
+      "name": "simulator",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fee8d6ebdcbd1261315e8a237c26c074007e6350",
+      "details_url": "https://github.com/ramez-hammad/EPGC10/actions/runs/33452068810/job/99683972269",
+      "started_at": "2026-08-31T23:46:19Z",
+      "completed_at": "2026-08-31T23:47:05Z",
+      "id": 99683972269
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 117,
+  "deletions": 180
+}

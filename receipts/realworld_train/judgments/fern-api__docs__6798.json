@@ -1,0 +1,72 @@
+{
+  "url": "https://github.com/fern-api/docs/pull/6798",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 4
+  },
+  "row": {
+    "id": "https://github.com/fern-api/docs/pull/6798",
+    "repo": "fern-api/docs",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "MDX",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "files",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"fern-api/docs\", \"task\": \"Public pull request https://github.com/fern-api/docs/pull/6798\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nfern/products/docs/pages/api-references/api-explorer.mdx | status=modified | +1 -3\"}, {\"kind\": \"edit\", \"path\": \"fern/products/docs/pages/api-references/api-explorer.mdx\", \"diff\": \"fern/products/docs/pages/api-references/api-explorer.mdx | status=modified | +1 -3\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 5c48943fc301a506972391a02c2cdc5e7dae14d3\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: zizmor | status=completed | conclusion=success\\nCheck run: run | status=completed | conclusion=success\\nCheck run: Run zizmor | status=completed | conclusion=success\\nCheck run: vale | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nThe API Explorer page claimed credentials are \"only stored client-side using cookies\". They aren't: the Explorer writes the whole auth state (bearer tokens, basic auth, custom headers, OAuth client id/secret and access/refresh tokens) as unencrypted JSON into `sessionStorage` under the `playground-auth-state` key — `PLAYGROUND_AUTH_STATE_ATOM` in `packages/fern-docs/bundle/src/state/playground.ts` is created with `isSession: true`, and `atomWithStorageValidation` calls `window.sessionStorage.setItem(key, JSON.stringify(value))`. No cookie is involved. Verified on a live site: entering a token in the Explorer produces `sessionStorage[\"playground-auth-state\"] = {\"oauth\":{...,\"userSuppliedAccessToken\":\"DEMO-SECRET-TOKEN-12345\"}}`.\n\nThe replacement text states where credentials actually live, that the browser drops them when the tab closes, that Fern doesn't store them server-side, and that requests go through Fern's proxy by default (`executeProxyRest` sends the request — Authorization header included — to the proxy URL unless `disableProxy`), with a pointer to `disable-explorer-proxy` for teams that don't want credentials transiting the proxy.\n\nProse instead of the `<Info>` callout, per AGENTS.md: the information qualifies the sentence above it rather than being a standalone aside."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The API Explorer page claimed credentials are \\\"only stored client-side using cookies\\\".\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"They aren't: the Explorer writes the whole auth state (bearer tokens, basic auth, custom headers, OAuth client id/secret and access/refresh tokens) as unencrypted JSON into `sessionStorage` under the `playground-auth-state` key — `PLAYGROUND_AUTH_STATE_ATOM` in `packages/fern-docs/bundle/src/state/playground.ts` is created with `isSession: true`, and `atomWithStorageValidation` calls `window.sessionStorage.setItem(key, JSON.stringify(value))`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"No cookie is involved.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Verified on a live site: entering a token in the Explorer produces `sessionStorage[\\\"playground-auth-state\\\"] = {\\\"oauth\\\":{...,\\\"userSuppliedAccessToken\\\":\\\"DEMO-SECRET-TOKEN-12345\\\"}}`.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The API Explorer page claimed credentials are \"only stored client-side using cookies\".",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "They aren't: the Explorer writes the whole auth state (bearer tokens, basic auth, custom headers, OAuth client id/secret and access/refresh tokens) as unencrypted JSON into `sessionStorage` under the `playground-auth-state` key — `PLAYGROUND_AUTH_STATE_ATOM` in `packages/fern-docs/bundle/src/state/playground.ts` is created with `isSession: true`, and `atomWithStorageValidation` calls `window.sessionStorage.setItem(key, JSON.stringify(value))`.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "No cookie is involved.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Verified on a live site: entering a token in the Explorer produces `sessionStorage[\"playground-auth-state\"] = {\"oauth\":{...,\"userSuppliedAccessToken\":\"DEMO-SECRET-TOKEN-12345\"}}`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

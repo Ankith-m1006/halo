@@ -1,0 +1,94 @@
+{
+  "url": "https://github.com/quantam101/already-here-llc/pull/124",
+  "repo": "quantam101/already-here-llc",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-07-31T17:09:45Z",
+  "head_sha": "a86ac91141542e9633e7f21a5d33fcb981dd6842",
+  "description": "Contributor\n\n## Summary\n\nHardens the GINC network storage and rate limiting to support production traffic across multiple serverless instances.\n\n## What changed\n\n- `lib/ginc-store.ts` now stores members, listings, and jobs as separate Redis lists (`ginc:members`, `ginc:listings`, `ginc:jobs`) when `UPSTASH_REDIS_*` is configured, so concurrent requests append atomically instead of overwriting the same JSON blob.\n- Added `addMember`, `addListing`, and `addJob` helpers that use `RPUSH` in Redis and fall back to the existing file/memory store for local dev.\n- Added `isRateLimited` that uses Redis `INCR` \\+ `EXPIRE` for distributed rate limiting (60-second window, 5 requests) and falls back to an in-memory map when Redis is not available.\n- Updated `POST /api/ginc/members`, `/api/ginc/listings`, and `/api/ginc/jobs` to call `isRateLimited` and the new `add*` helpers, removing per-route in-memory `rateLimit` maps.\n- `GET /api/ginc/matches` now returns sanitized members.\n- `loadNetwork`/`saveNetwork` remain for reads and bulk seeding; writes go through `add*`.\n\n## Verification\n\n- `npm run lint` ✅\n- `npm run typecheck` ✅\n- `npm run build` ✅\n- `node scripts/a-plus-content-guard.mjs` ✅\n- `npm run test` under Node 22 ✅\n\n## Notes\n\nProduction persistence requires adding `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to Vercel environment variables. Without them the app still works on an in-memory/file fallback.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "app/api/ginc/jobs/route.ts",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 17,
+      "changes": 29
+    },
+    {
+      "filename": "app/api/ginc/listings/route.ts",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 17,
+      "changes": 29
+    },
+    {
+      "filename": "app/api/ginc/matches/route.ts",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 2,
+      "changes": 9
+    },
+    {
+      "filename": "app/api/ginc/members/route.ts",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 17,
+      "changes": 29
+    },
+    {
+      "filename": "lib/ginc-store.ts",
+      "status": "modified",
+      "additions": 118,
+      "deletions": 28,
+      "changes": 146
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a86ac91141542e9633e7f21a5d33fcb981dd6842",
+      "details_url": "https://github.com/quantam101/already-here-llc/runs/91240959810",
+      "started_at": "2026-07-31T18:41:36Z",
+      "completed_at": "2026-07-31T18:41:38Z",
+      "id": 91240959810
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a86ac91141542e9633e7f21a5d33fcb981dd6842",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-07-31T18:41:07Z",
+      "completed_at": "2026-07-31T18:41:07Z",
+      "id": 91240856389
+    },
+    {
+      "name": "validate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a86ac91141542e9633e7f21a5d33fcb981dd6842",
+      "details_url": "https://github.com/quantam101/already-here-llc/actions/runs/30656094418/job/91240731378",
+      "started_at": "2026-07-31T18:40:40Z",
+      "completed_at": "2026-07-31T18:41:59Z",
+      "id": 91240731378
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a86ac91141542e9633e7f21a5d33fcb981dd6842",
+      "details_url": "https://github.com/quantam101/already-here-llc/actions/runs/30656094362/job/91240731185",
+      "started_at": "2026-07-31T18:40:42Z",
+      "completed_at": "2026-07-31T18:41:45Z",
+      "id": 91240731185
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 161,
+  "deletions": 81
+}

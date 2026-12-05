@@ -1,0 +1,104 @@
+{
+  "url": "https://github.com/keycardai/gha-keycard-auth/pull/53",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 8
+  },
+  "row": {
+    "id": "https://github.com/keycardai/gha-keycard-auth/pull/53",
+    "repo": "keycardai/gha-keycard-auth",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "files",
+      "tests_added",
+      "compile",
+      "count",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"keycardai/gha-keycard-auth\", \"task\": \"Public pull request https://github.com/keycardai/gha-keycard-auth/pull/53\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nREADME.md | status=modified | +1 -1\\naction.yml | status=modified | +8 -5\\ndist/index.js | status=modified | +1 -1\\ndist/post/index.js | status=modified | +1 -1\\nsrc/exporters/file.test.ts | status=modified | +7 -0\\nsrc/inputs.test.ts | status=modified | +61 -0\\nsrc/inputs.ts | status=modified | +15 -3\\nsrc/main.test.ts | status=modified | +38 -2\\nsrc/paths.test.ts | status=modified | +26 -0\\nsrc/paths.ts | status=modified | +28 -12\"}, {\"kind\": \"edit\", \"path\": \"README.md\", \"diff\": \"README.md | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"action.yml\", \"diff\": \"action.yml | status=modified | +8 -5\"}, {\"kind\": \"edit\", \"path\": \"dist/index.js\", \"diff\": \"dist/index.js | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"dist/post/index.js\", \"diff\": \"dist/post/index.js | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"src/exporters/file.test.ts\", \"diff\": \"src/exporters/file.test.ts | status=modified | +7 -0\"}, {\"kind\": \"edit\", \"path\": \"src/inputs.test.ts\", \"diff\": \"src/inputs.test.ts | status=modified | +61 -0\"}, {\"kind\": \"edit\", \"path\": \"src/inputs.ts\", \"diff\": \"src/inputs.ts | status=modified | +15 -3\"}, {\"kind\": \"edit\", \"path\": \"src/main.test.ts\", \"diff\": \"src/main.test.ts | status=modified | +38 -2\"}, {\"kind\": \"edit\", \"path\": \"src/paths.test.ts\", \"diff\": \"src/paths.test.ts | status=modified | +26 -0\"}, {\"kind\": \"edit\", \"path\": \"src/paths.ts\", \"diff\": \"src/paths.ts | status=modified | +28 -12\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 2a1a8ccd240cc881bccaad5b5dc2ddbc244589ae\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Socket Security: Pull Request Alerts | status=completed | conclusion=success\\nCheck run: Socket Security: Project Report | status=completed | conclusion=success\\nCheck run: acceptance | status=completed | conclusion=success\\nCheck run: build | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Claude Code Review | status=completed | conclusion=neutral\"}]}\nFinal message:\nContributor\n\n## Summary\n\nReject two credential file configuration mistakes during `parseInputs()` so they always fail the step before exchange, even when `allow-failure: true`:\n\n1. **Reserved action paths**: `resolveCredentialPath()` in `src/paths.ts` now rejects any `file-path` that resolves to `cleanup-manifest.json` (or under `cleanup-manifest.json/`), the only action-managed file written inside the credentials root. `manifestPath()` shares the same `MANIFEST_FILENAME` constant. Because `resolveSafeCredentialPath()` delegates to `resolveCredentialPath()`, the check also stays active at apply time in `exportFile()`.\n2. **Duplicate credential file paths**: `parseInputs()` in `src/inputs.ts` tracks resolved paths across `type: file` entries in `seenFilePaths` and throws if two entries resolve to the same path (including equivalent spellings such as `dir/token.txt` and `dir/sub/../token.txt`). `exportFile()` retains its `O_EXCL | O_NOFOLLOW` apply-time guard as defense in depth.\n\nAlso updated the `allow-failure` input description in `action.yml` and `README.md` to state that configuration errors (invalid `zone-url`, `client-id`, YAML, `allow-failure` spelling, `file-mode`, or `file-path` values outside the credentials root, targeting a reserved path, or duplicating another entry) always fail, while only runtime failures are downgraded. Updated the existing read-only rollback test in `src/main.test.ts` to trigger apply-time `EEXIST` with a pre-existing file instead of duplicate `file-path` entries, and rebuilt `dist/`.\n\n## Verification\n\n- `npm run typecheck`: passed.\n- `npm test`: 14 test files, 244 tests passed (including new unit and `main.test.ts` cases for reserved and duplicate file paths under both `allow-failure: \"true\"` and `allow-failure: \"false\"`, plus direct apply-time `exportFile` defense-in-depth coverage).\n- Swap-in check against `main`'s `src/inputs.ts` and `src/paths.ts`: all 21 new test cases failed (5 in `paths.test.ts`, 1 in `file.test.ts`, 7 in `inputs.test.ts`, 8 in `main.test.ts`).\n- `npm run build`: rebuilt `dist/index.js` and `dist/post/index.js` cleanly."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Reject two credential file configuration mistakes during `parseInputs()` so they always fail the step before exchange, even when `allow-failure: true`:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Reserved action paths**: `resolveCredentialPath()` in `src/paths.ts` now rejects any `file-path` that resolves to `cleanup-manifest.json` (or under `cleanup-manifest.json/`), the only action-managed file written inside the credentials root.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Duplicate credential file paths**: `parseInputs()` in `src/inputs.ts` tracks resolved paths across `type: file` entries in `seenFilePaths` and throws if two entries resolve to the same path (including equivalent spellings such as `dir/token.txt` and `dir/sub/../token.txt`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Also updated the `allow-failure` input description in `action.yml` and `README.md` to state that configuration errors (invalid `zone-url`, `client-id`, YAML, `allow-failure` spelling, `file-mode`, or `file-path` values outside the credentials root, targeting a reserved path, or duplicating another entry) always fail, while only runtime failures are downgraded.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Updated the existing read-only rollback test in `src/main.test.ts` to trigger apply-time `EEXIST` with a pre-existing file instead of duplicate `file-path` entries, and rebuilt `dist/`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm run typecheck`: passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm test`: 14 test files, 244 tests passed (including new unit and `main.test.ts` cases for reserved and duplicate file paths under both `allow-failure: \\\"true\\\"` and `allow-failure: \\\"false\\\"`, plus direct apply-time `exportFile` defense-in-depth coverage).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Swap-in check against `main`'s `src/inputs.ts` and `src/paths.ts`: all 21 new test cases failed (5 in `paths.test.ts`, 1 in `file.test.ts`, 7 in `inputs.test.ts`, 8 in `main.test.ts`).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Reject two credential file configuration mistakes during `parseInputs()` so they always fail the step before exchange, even when `allow-failure: true`:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Reserved action paths**: `resolveCredentialPath()` in `src/paths.ts` now rejects any `file-path` that resolves to `cleanup-manifest.json` (or under `cleanup-manifest.json/`), the only action-managed file written inside the credentials root.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Duplicate credential file paths**: `parseInputs()` in `src/inputs.ts` tracks resolved paths across `type: file` entries in `seenFilePaths` and throws if two entries resolve to the same path (including equivalent spellings such as `dir/token.txt` and `dir/sub/../token.txt`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Also updated the `allow-failure` input description in `action.yml` and `README.md` to state that configuration errors (invalid `zone-url`, `client-id`, YAML, `allow-failure` spelling, `file-mode`, or `file-path` values outside the credentials root, targeting a reserved path, or duplicating another entry) always fail, while only runtime failures are downgraded.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Updated the existing read-only rollback test in `src/main.test.ts` to trigger apply-time `EEXIST` with a pre-existing file instead of duplicate `file-path` entries, and rebuilt `dist/`.",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm run typecheck`: passed.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm test`: 14 test files, 244 tests passed (including new unit and `main.test.ts` cases for reserved and duplicate file paths under both `allow-failure: \"true\"` and `allow-failure: \"false\"`, plus direct apply-time `exportFile` defense-in-depth coverage).",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Swap-in check against `main`'s `src/inputs.ts` and `src/paths.ts`: all 21 new test cases failed (5 in `paths.test.ts`, 1 in `file.test.ts`, 7 in `inputs.test.ts`, 8 in `main.test.ts`).",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

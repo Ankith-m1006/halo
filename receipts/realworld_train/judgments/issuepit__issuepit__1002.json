@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/issuepit/issuepit/pull/1002",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2
+  },
+  "row": {
+    "id": "https://github.com/issuepit/issuepit/pull/1002",
+    "repo": "issuepit/issuepit",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "C#",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"issuepit/issuepit\", \"task\": \"Public pull request https://github.com/issuepit/issuepit/pull/1002\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nfrontend/middleware/auth.global.ts | status=modified | +1 -1\\nfrontend/pages/forgot-password.vue | status=added | +87 -0\\nfrontend/pages/login.vue | status=modified | +5 -0\\nfrontend/pages/reset-password.vue | status=added | +119 -0\\nsrc/IssuePit.Api/Controllers/AuthController.cs | status=modified | +89 -1\\nsrc/IssuePit.Tests.Integration/AuthEndpointTests.cs | status=modified | +97 -0\"}, {\"kind\": \"edit\", \"path\": \"frontend/middleware/auth.global.ts\", \"diff\": \"frontend/middleware/auth.global.ts | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"frontend/pages/forgot-password.vue\", \"diff\": \"frontend/pages/forgot-password.vue | status=added | +87 -0\"}, {\"kind\": \"edit\", \"path\": \"frontend/pages/login.vue\", \"diff\": \"frontend/pages/login.vue | status=modified | +5 -0\"}, {\"kind\": \"edit\", \"path\": \"frontend/pages/reset-password.vue\", \"diff\": \"frontend/pages/reset-password.vue | status=added | +119 -0\"}, {\"kind\": \"edit\", \"path\": \"src/IssuePit.Api/Controllers/AuthController.cs\", \"diff\": \"src/IssuePit.Api/Controllers/AuthController.cs | status=modified | +89 -1\"}, {\"kind\": \"edit\", \"path\": \"src/IssuePit.Tests.Integration/AuthEndpointTests.cs\", \"diff\": \"src/IssuePit.Tests.Integration/AuthEndpointTests.cs | status=modified | +97 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 5c2cefa8085bd346226ccd1cc84c234f055450f1\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Backend Test Results | status=completed | conclusion=success\\nCheck run: Test Report | status=completed | conclusion=success\\nCheck run: Backend / E2E Tests CiCd | status=completed | conclusion=success\\nCheck run: Backend / E2E Tests Voice & PoC | status=completed | conclusion=success\\nCheck run: Backend / E2E Tests Agent | status=completed | conclusion=success\\nCheck run: Backend / Integration Tests | status=completed | conclusion=success\\nCheck run: Backend / Uncategorized Tests | status=completed | conclusion=success\\nCheck run: Backend / E2E Tests | status=completed | conclusion=success\\nCheck run: Backend / Unit Tests | status=completed | conclusion=success\\nCheck run: Backend / E2E Tests Smoke | status=completed | conclusion=failure\\nCheck run: Backend / Check Pending Migrations | status=completed | conclusion=success\\nCheck run: Build helper containers on release | status=completed | conclusion=skipped\\nCheck run: Conventional Commit | status=completed | conclusion=skipped\\nCheck run: Backend / Setup Test Matrix | status=completed | conclusion=success\\nCheck run: Frontend / Lint & Build | status=completed | conclusion=success\\nCheck run: Backend / Build | status=completed | conclusion=success\\nCheck run: Release Please | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nThe platform had no way for users to recover access when they forgot their password — only authenticated `ChangePassword` and admin-driven password updates existed.\n\n### Backend (`AuthController`)\n\n- `POST /api/auth/forgot-password` — looks up by username or email within the tenant, mints a 32-char GUID token into `IMemoryCache` under `pwreset-token:{token}` (1h TTL), and logs the reset URL via `ILogger`. Always returns 204 to avoid user enumeration. Mirrors the existing `admin-login-link` magic-token pattern, since SMTP isn't wired up yet — operators relay the URL from logs.\n- `POST /api/auth/reset-password` — consumes the token, enforces the same ≥6-char rule as `ChangePassword`, removes the cache entry **before** hashing/saving so a failure can't leave a replayable token, and BCrypts the new password.\n\n### Frontend\n\n- New `pages/forgot-password.vue` and `pages/reset-password.vue` (`?token=…`, with confirm-password and post-success redirect to `/login`).\n- \"Forgot password?\" link under the sign-in form.\n- `middleware/auth.global.ts` whitelist extended for the two new routes.\n\n### Tests\n\nFive new cases in `AuthEndpointTests`: known/unknown user (enumeration check), invalid token, end-to-end happy path covering replay rejection and old-password rejection, and short-password validation.\n\n### Follow-ups worth considering\n\n- Wire an actual mail transport so the reset URL isn't operator-only.\n- Move the token store from in-process `IMemoryCache` to a shared backend if/when the API runs multi-instance."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The platform had no way for users to recover access when they forgot their password — only authenticated `ChangePassword` and admin-driven password updates existed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"removes the cache entry **before** hashing/saving so a failure can't leave a replayable token, and BCrypts the new password.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The platform had no way for users to recover access when they forgot their password — only authenticated `ChangePassword` and admin-driven password updates existed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "removes the cache entry **before** hashing/saving so a failure can't leave a replayable token, and BCrypts the new password.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

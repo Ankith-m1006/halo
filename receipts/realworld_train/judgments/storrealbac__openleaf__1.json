@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/storrealbac/openleaf/pull/1",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/storrealbac/openleaf/pull/1",
+    "repo": "storrealbac/openleaf",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "suite",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"storrealbac/openleaf\", \"task\": \"Public pull request https://github.com/storrealbac/openleaf/pull/1\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/web/app/features/visual/VisualWorkspace.stories.tsx | status=modified | +15 -6\\npackages/application/src/use-cases/personal-sync.test.ts | status=modified | +16 -0\\npackages/application/src/use-cases/personal-sync.ts | status=modified | +16 -5\"}, {\"kind\": \"edit\", \"path\": \"apps/web/app/features/visual/VisualWorkspace.stories.tsx\", \"diff\": \"apps/web/app/features/visual/VisualWorkspace.stories.tsx | status=modified | +15 -6\"}, {\"kind\": \"edit\", \"path\": \"packages/application/src/use-cases/personal-sync.test.ts\", \"diff\": \"packages/application/src/use-cases/personal-sync.test.ts | status=modified | +16 -0\\n@@ -419,6 +419,22 @@ describe('PersonalSync: syncing', () => {\\n     expect(cloud.read(ADA.email)?.words).toEqual(['from-drive', 'mine']);\\n   });\\n \\n+  it('a change whose debounce ends during a slow sync goes to Drive right after it, not at the next pull', async () => {\\n+    const cloud = new FakePersonalCloud();\\n+    const d = await on(cloud);\\n+    const write = d.remote.write.bind(d.remote);\\n+    d.remote.write = async (value, revision) => {\\n+      await new Promise((resolve) => setTimeout(resolve, PERSONAL_SYNC_DEBOUNCE_MS * 3));\\n+      return write(value, revision);\\n+    };\\n+    await d.ports.personalWords!.add('first');\\n+    await run(PERSONAL_SYNC_DEBOUNCE_MS + 100);\\n+    await d.ports.personalWords!.add('second');\\n+    await run(PERSONAL_SYNC_DEBOUNCE_MS * 8);\\n+    expect(cloud.read(ADA.email)?.words).toEqual(['first', 'second']);\\n+    expect(d.app.personalSync.state().status).toBe('synced');\\n+  });\\n+\\n   it('a tag deleted on one device and renamed on the other stays, renamed, on both', async () => {\\n     const cloud = new FakePersonalCloud();\\n     const a = await on(cloud);\"}, {\"kind\": \"edit\", \"path\": \"packages/application/src/use-cases/personal-sync.ts\", \"diff\": \"packages/application/src/use-cases/personal-sync.ts | status=modified | +16 -5\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head b15ef88765b2b617ca255d9f5964a19d41996014\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: selftest | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n`AppPersonalSync.trigger(checkEcho)` dropped a debounced request (`checkEcho = true`) that arrived while a sync was running:\n\n```\nif (this.running) { if (!checkEcho) this.again = true; return this.running; }\n```\n\nSo a tag/archive/word change made while a sync was slow (a write taking longer than the 2 s debounce) stayed on the device until the 5-minute pull, against the class contract (\"a request while one runs makes it run once more\").\n\n`again` is now `'none' | 'echo' | 'full'`. A debounced request during a run queues one more run with the echo check kept (so the run's own device write still starts no network sync); a `'now'` request still forces a full run.\n\nRegression test: `a change whose debounce ends during a slow sync goes to Drive right after it, not at the next pull` (fails on `main`, passes here)."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`AppPersonalSync.trigger(checkEcho)` dropped a debounced request (`checkEcho = true`) that arrived while a sync was running:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"So a tag/archive/word change made while a sync was slow (a write taking longer than the 2 s debounce) stayed on the device until the 5-minute pull, against the class contract (\\\"a request while one runs makes it run once more\\\").\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`again` is now `'none' | 'echo' | 'full'`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"a `'now'` request still forces a full run.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Regression test: `a change whose debounce ends during a slow sync goes to Drive right after it, not at the next pull` (fails on `main`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"passes here).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`AppPersonalSync.trigger(checkEcho)` dropped a debounced request (`checkEcho = true`) that arrived while a sync was running:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "So a tag/archive/word change made while a sync was slow (a write taking longer than the 2 s debounce) stayed on the device until the 5-minute pull, against the class contract (\"a request while one runs makes it run once more\").",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`again` is now `'none' | 'echo' | 'full'`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "a `'now'` request still forces a full run.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Regression test: `a change whose debounce ends during a slow sync goes to Drive right after it, not at the next pull` (fails on `main`",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "passes here).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

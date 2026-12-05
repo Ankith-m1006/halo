@@ -1,0 +1,192 @@
+{
+  "url": "https://github.com/Daniel-Demo-Account/datacompy/pull/2",
+  "repo": "Daniel-Demo-Account/datacompy",
+  "author": "devin-ai-integration[bot]",
+  "language": "Unknown",
+  "state": "closed",
+  "created_at": "2026-05-31T20:34:00Z",
+  "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+  "description": "## Summary\n\n\n**CRITICAL — SQL injection in `snowflake.py` and `spark.py`**\n\n`df1_name` / `df2_name` are user-controlled strings interpolated directly into raw SQL:\n\n```\n# snowflake.py — no quoting at all\nf\"EQUAL_NULL(df1.{c}_{self.df1_name}, df2.{c}_{self.df2_name})\"\n# spark.py — backticks can be escaped\nf\"df1.`{c}_{self.df1_name}` <=> df2.`{c}_{self.df2_name}`\"\n```\n\nA malicious `df1_name` like `x); DROP TABLE t; --` would execute arbitrary SQL on the Snowflake/Spark session.\n\n**Fix:** Added `validate_sql_identifier()` in `base.py` that rejects names containing anything other than `[A-Za-z0-9_]`. Called in both Snowflake and Spark constructors when `df1_name`/`df2_name` are set.\n\n**MEDIUM — XSS in `save_html_report`**\n\nReport content (containing user-controlled DataFrame column names/values) was embedded in `<pre>{report}</pre>` without HTML escaping.\n\n**Fix:**`html.escape()` applied to report content before embedding.\n\n**MEDIUM — Path traversal in `_resolve_template_path`**\n\nRelative template paths like `../../etc/passwd` could escape the templates directory. Absolute paths now resolve symlinks.\n\n**Fix:**`Path.resolve()` \\+ `is_relative_to()` boundary check for relative paths; symlink resolution for absolute paths.\n\nAll 320 existing tests pass (pandas, polars, base).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "datacompy/base.py",
+      "status": "modified",
+      "additions": 44,
+      "deletions": 3,
+      "changes": 47
+    },
+    {
+      "filename": "datacompy/snowflake.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -62,6 +62,7 @@\n     get_column_tolerance,\n     render,\n     save_html_report,\n+    validate_sql_identifier,\n     validate_tolerance_parameter,\n )\n from datacompy.comparator import (\n@@ -209,6 +210,7 @@ def df1(self, df1: tuple[Union[str, \"sp.DataFrame\"], str | None]) -> None:\n         else:\n             self._df1 = df\n             self.df1_name = df_name.upper() if df_name else \"DF1\"\n+        validate_sql_identifier(self.df1_name, \"df1_name\")\n         self._validate_dataframe(self.df1_name, \"df1\")\n \n     @property\n@@ -230,6 +232,7 @@ def df2(self, df2: tuple[Union[str, \"sp.DataFrame\"], str | None]) -> None:\n         else:\n             self._df2 = df\n             self.df2_name = df_name.upper() if df_name else \"DF2\"\n+        validate_sql_identifier(self.df2_name, \"df2_name\")\n         self._validate_dataframe(self.df2_name, \"df2\")\n \n     def _set_and_validate_sensitive_columns("
+    },
+    {
+      "filename": "datacompy/spark.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -39,6 +39,7 @@\n     render,\n     save_html_report,\n     temp_column_name,\n+    validate_sql_identifier,\n     validate_tolerance_parameter,\n )\n from datacompy.comparator import (\n@@ -178,6 +179,8 @@ def __init__(\n         self.df2 = df2\n         self.df1_name = df1_name\n         self.df2_name = df2_name\n+        validate_sql_identifier(self.df1_name, \"df1_name\")\n+        validate_sql_identifier(self.df2_name, \"df2_name\")\n         self.abs_tol = abs_tol\n         self.rel_tol = rel_tol\n         self.ignore_spaces = ignore_spaces"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test-with-spark-3-install (3.10, 3.5.7, 2.3.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319356",
+      "started_at": "2026-05-31T21:03:53Z",
+      "completed_at": "2026-05-31T21:13:29Z",
+      "id": 78755319356
+    },
+    {
+      "name": "test-basic-install (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319310",
+      "started_at": "2026-05-31T20:53:34Z",
+      "completed_at": "2026-05-31T20:54:11Z",
+      "id": 78755319310
+    },
+    {
+      "name": "test-with-spark-4-install (3.12, 4.0.1, 2.3.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319307",
+      "started_at": "2026-05-31T20:59:13Z",
+      "completed_at": "2026-05-31T21:12:29Z",
+      "id": 78755319307
+    },
+    {
+      "name": "test-with-spark-4-install (3.11, 4.0.1, 2.3.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319306",
+      "started_at": "2026-05-31T20:54:14Z",
+      "completed_at": "2026-05-31T21:07:20Z",
+      "id": 78755319306
+    },
+    {
+      "name": "test-with-spark-3-install (3.11, 3.5.7, 2.3.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319302",
+      "started_at": "2026-05-31T20:52:57Z",
+      "completed_at": "2026-05-31T21:03:51Z",
+      "id": 78755319302
+    },
+    {
+      "name": "test-with-spark-3-install (3.11, 3.5.7, 3.0.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319301",
+      "started_at": "2026-05-31T21:03:54Z",
+      "completed_at": "2026-05-31T21:14:02Z",
+      "id": 78755319301
+    },
+    {
+      "name": "test-basic-install (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319297",
+      "started_at": "2026-05-31T20:52:57Z",
+      "completed_at": "2026-05-31T20:53:32Z",
+      "id": 78755319297
+    },
+    {
+      "name": "test-with-spark-4-install (3.10, 4.0.1, 2.3.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319292",
+      "started_at": "2026-05-31T20:56:57Z",
+      "completed_at": "2026-05-31T21:11:19Z",
+      "id": 78755319292
+    },
+    {
+      "name": "test-with-spark-4-install (3.13, 4.0.1, 2.3.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319291",
+      "started_at": "2026-05-31T20:50:21Z",
+      "completed_at": "2026-05-31T20:56:25Z",
+      "id": 78755319291
+    },
+    {
+      "name": "test-with-spark-4-install (3.13, 4.0.1, 3.0.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319289",
+      "started_at": "2026-05-31T21:01:06Z",
+      "completed_at": "2026-05-31T21:07:07Z",
+      "id": 78755319289
+    },
+    {
+      "name": "test-basic-install (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319288",
+      "started_at": "2026-05-31T20:48:03Z",
+      "completed_at": "2026-05-31T20:48:39Z",
+      "id": 78755319288
+    },
+    {
+      "name": "test-with-spark-4-install (3.12, 4.0.1, 3.0.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319284",
+      "started_at": "2026-05-31T20:48:42Z",
+      "completed_at": "2026-05-31T21:01:03Z",
+      "id": 78755319284
+    },
+    {
+      "name": "test-basic-install (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319280",
+      "started_at": "2026-05-31T20:44:58Z",
+      "completed_at": "2026-05-31T20:45:37Z",
+      "id": 78755319280
+    },
+    {
+      "name": "test-with-spark-4-install (3.11, 4.0.1, 3.0.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319277",
+      "started_at": "2026-05-31T20:46:08Z",
+      "completed_at": "2026-05-31T20:59:11Z",
+      "id": 78755319277
+    },
+    {
+      "name": "lint-and-format",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9452d2747b425b0d6e51b1fdb61f985aaa1d181",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723743763/job/78755319270",
+      "started_at": "2026-05-31T20:45:40Z",
+      "completed_at": "2026-05-31T20:46:05Z",
+      "id": 78755319270
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 50,
+  "deletions": 3
+}

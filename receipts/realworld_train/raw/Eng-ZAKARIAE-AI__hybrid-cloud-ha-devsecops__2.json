@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops/pull/2",
+  "repo": "Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops",
+  "author": "devin-ai-integration[bot]",
+  "language": "Shell",
+  "state": "open",
+  "created_at": "2026-11-30T21:39:01Z",
+  "head_sha": "fdd14018103c23f049651f60b90d046cb24f7cd8",
+  "description": "Contributor\n\n## Summary\n\nEn relançant `make down && make up && make demo-all` depuis zéro après [#1](https://github.com/Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops/pull/1), `make demo-failover` restait bloqué : après promotion du site B, l'app recevait `password authentication failed for user \"app\"`.\n\nCause : quand `bootstrap.pg_basebackup.secret` n'est pas défini, CloudNativePG crée un secret `pg-app` avec un nouveau mot de passe aléatoire et l'applique au propriétaire de la base dès que le replica cluster est promu.\n\n```\n# deploy/site-b/postgres.yaml\nbootstrap:\n  pg_basebackup:\n    source: site-a\n    database: app\n    owner: app\n    secret: { name: app-db-credentials }   # même secret que le site A\n```\n\nLe diagnostic a aussi montré un problème de timing : CNPG redémarre l'instance juste après `pg_promote` (`FATAL: the database system is shutting down`).\n\n- `scripts/failover.sh` attend 5 vérifications `pg_is_in_recovery() = f` d'affilée. Le `rollout restart` de l'app est supprimé.\n- Le pool de l'app utilise `check=ConnectionPool.check_connection`, donc les connexions coupées par le redémarrage sont remplacées.\n- `demo-failover.sh` a des délais maximum (`deadline`) au lieu de boucles infinies, et échoue si l'écriture après failover est refusée.\n\nValidé depuis un environnement vide : les 4 scénarios passent (trafic basculé en 6,3 s, base B primaire en 15,1 s, donnée écrite sur A retrouvée sur B).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "app/main.py",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 1,
+      "changes": 9,
+      "patch": "@@ -33,7 +33,14 @@ def ensure_schema() -> None:\n @asynccontextmanager\n async def lifespan(_: FastAPI):\n     global pool\n-    pool = ConnectionPool(DATABASE_URL, min_size=1, max_size=5, open=False, kwargs={\"row_factory\": dict_row})\n+    pool = ConnectionPool(\n+        DATABASE_URL,\n+        min_size=1,\n+        max_size=5,\n+        open=False,\n+        check=ConnectionPool.check_connection,\n+        kwargs={\"row_factory\": dict_row},\n+    )\n     pool.open(wait=False)\n     try:\n         ensure_schema()"
+    },
+    {
+      "filename": "deploy/site-b/postgres.yaml",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -11,6 +11,11 @@ spec:\n   bootstrap:\n     pg_basebackup:\n       source: site-a\n+      database: app\n+      owner: app\n+      # Without this, CNPG generates a new app password on promotion and the app loses access.\n+      secret:\n+        name: app-db-credentials\n   replica:\n     enabled: true\n     source: site-a"
+    },
+    {
+      "filename": "scripts/demo-failover.sh",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 4,
+      "changes": 19
+    },
+    {
+      "filename": "scripts/failover.sh",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 1,
+      "changes": 15,
+      "patch": "@@ -3,4 +3,17 @@\n source \"$(dirname \"$0\")/lib.sh\"\n log \"Promoting site B PostgreSQL to primary\"\n kc site-b -n \"$NS\" patch cluster pg --type merge -p '{\"spec\":{\"replica\":{\"enabled\":false}}}'\n-kc site-b -n \"$NS\" rollout restart deploy/hybrid-app >/dev/null\n+\n+# CNPG promotes then restarts the instance, so require a stable read-write state.\n+stable=0\n+for _ in $(seq 1 180); do\n+  if [[ $(kc site-b -n \"$NS\" exec pg-1 -c postgres -- psql -tAq -c \"SELECT pg_is_in_recovery()\" 2>/dev/null) == f ]]; then\n+    stable=$((stable + 1))\n+    ((stable >= 5)) && break\n+  else\n+    stable=0\n+  fi\n+  sleep 1\n+done\n+((stable >= 5)) || fail \"site B database did not become primary\"\n+ok \"Site B database is primary\""
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Build & Trivy gate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fdd14018103c23f049651f60b90d046cb24f7cd8",
+      "details_url": "https://github.com/Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops/actions/runs/46518963143/job/142202336769",
+      "started_at": "2026-11-30T21:39:23Z",
+      "completed_at": "2026-11-30T21:39:52Z",
+      "id": 142202336769
+    },
+    {
+      "name": "Kubernetes manifests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fdd14018103c23f049651f60b90d046cb24f7cd8",
+      "details_url": "https://github.com/Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops/actions/runs/46518963143/job/142202181841",
+      "started_at": "2026-11-30T21:39:07Z",
+      "completed_at": "2026-11-30T21:39:21Z",
+      "id": 142202181841
+    },
+    {
+      "name": "App tests & lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fdd14018103c23f049651f60b90d046cb24f7cd8",
+      "details_url": "https://github.com/Eng-ZAKARIAE-AI/hybrid-cloud-ha-devsecops/actions/runs/46518963143/job/142202181438",
+      "started_at": "2026-11-30T21:39:07Z",
+      "completed_at": "2026-11-30T21:39:21Z",
+      "id": 142202181438
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 42,
+  "deletions": 6
+}

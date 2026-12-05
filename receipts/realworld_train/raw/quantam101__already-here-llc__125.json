@@ -1,0 +1,115 @@
+{
+  "url": "https://github.com/quantam101/already-here-llc/pull/125",
+  "repo": "quantam101/already-here-llc",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-07-31T19:22:31Z",
+  "head_sha": "54d307bef2863e394e500d818ac51556d019746d",
+  "description": "Contributor\n\n## Summary\n\nCreated the `billings@[REDACTED SECRET]` mailbox (and `billing@` alias) in the existing Zoho Mail admin console, added the requested billing signature, and updated the site to publish the billing address on payment, vendor, and rental pages without removing `dispatch@`.\n\n- `lib/site.ts`: added `billingEmail` and `billingEmailNote`.\n- `app/capability-statement/page.tsx`: added billing email to the Contact block.\n- `app/government-contracting/page.tsx`: split procurement/billing and operations emails.\n- `app/dashboard/payments/page.tsx`: added a billing support section.\n- `app/scooter-rentals/page.tsx` and `app/scooter-rentals/terms/page.tsx`: added billing contact for invoices, deposits, and W-9 requests.\n\nZoho Mail is on the `Mail Free` plan, so admin-console email forwarding and transport/filter rules are unavailable; upgrading to a paid plan is required to enable automatic forwarding to `[email removed]` and dispatch routing for urgent payment/dispute/tax messages.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".env.example",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -12,6 +12,11 @@ RESEND_API_KEY=\n [email removed]\n # Temporary destination inbox for production dispatch testing.\n [email removed]\n+\n+# Billing (required for invoices, payment confirmations, W-9 requests, vendor setup)\n[email removed]\n[email removed]\n+\n # Optional fallback delivery provider.\n FORMSPREE_ENDPOINT=\n "
+    },
+    {
+      "filename": "app/capability-statement/page.tsx",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -86,6 +86,9 @@ export default function CapabilityStatementPage() {\n             <a href={`mailto:${siteConfig.email}`} className=\"block text-sm text-slate-600 hover:text-action transition-colors\">\n               {siteConfig.email}\n             </a>\n+            <a href={`mailto:${siteConfig.billingEmail}`} className=\"block text-sm text-slate-600 hover:text-action transition-colors\">\n+              {siteConfig.billingEmail} — {siteConfig.billingEmailNote}\n+            </a>\n             <a href={siteConfig.url} className=\"block text-sm text-slate-500 hover:text-action transition-colors\">\n               {siteConfig.url.replace('https://', '')}\n             </a>"
+    },
+    {
+      "filename": "app/dashboard/payments/page.tsx",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9,
+      "patch": "@@ -1,5 +1,6 @@\n import type { Metadata } from 'next';\n import Link from 'next/link';\n+import { siteConfig } from '@/lib/site';\n import { getCanonicalStore } from '@/lib/canonical-store';\n \n export const metadata: Metadata = {\n@@ -112,6 +113,14 @@ export default async function PaymentsPage() {\n         )}\n       </section>\n \n+      <section className=\"mt-10 rounded-2xl border border-borderBrand bg-soft p-5 text-sm leading-6 text-slate-700\">\n+        <strong>Billing support:</strong> For invoices, payment questions, W-9 requests, and vendor setup, contact{' '}\n+        <a href={`mailto:${siteConfig.billingEmail}`} className=\"text-action underline\">\n+          {siteConfig.billingEmail}\n+        </a>\n+        . Include invoice number, work-order number, client name, and service location when applicable.\n+      </section>\n+\n       <div className=\"mt-10\">\n         <Link href=\"/dashboard\" className=\"inline-flex rounded-full border border-action px-4 py-2 text-sm font-semibold text-action hover:bg-action/5\">\n           Back to dashboard"
+    },
+    {
+      "filename": "app/government-contracting/page.tsx",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4,
+      "patch": "@@ -70,7 +70,9 @@ export default function GovernmentContractingPage() {\n           <Link href=\"/capability-statement\" className=\"link-ring inline-flex items-center justify-center rounded-full bg-action px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-white hover:text-navy\">Capability Statement</Link>\n           <Link href=\"/rfq\" className=\"link-ring inline-flex items-center justify-center rounded-full border border-white/35 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-white/10\">Submit RFQ</Link>\n         </div>\n-        <p className=\"mt-6 text-sm font-semibold text-white/90\">Procurement email: {siteConfig.email}</p>\n+        <p className=\"mt-6 text-sm font-semibold text-white/90\">\n+          Procurement / billing email: {siteConfig.billingEmail} · Operations email: {siteConfig.email}\n+        </p>\n       </section>\n     </section>\n   );"
+    },
+    {
+      "filename": "app/scooter-rentals/page.tsx",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9,
+      "patch": "@@ -1,6 +1,7 @@\n import type { Metadata } from 'next';\n import { Suspense } from 'react';\n import Link from 'next/link';\n+import { siteConfig } from '@/lib/site';\n import { ScooterRentalForm } from '@/components/ScooterRentalForm';\n import { addOnItems, baseInclusions, fleetAvailability, fleetFinancials, ownerResponsibilities, proDeliveryKit, rentalPricing, renterResponsibilities } from '@/lib/scooter-rental';\n \n@@ -191,6 +192,14 @@ export default function ScooterRentalsPage() {\n           </Suspense>\n         </div>\n       </section>\n+\n+      <section className=\"mt-8 rounded-2xl border border-borderBrand bg-soft p-6 text-sm leading-6 text-slate-700\">\n+        <strong>Billing and payment questions:</strong> Contact{' '}\n+        <a href={`mailto:${siteConfig.billingEmail}`} className=\"text-action underline\">\n+          {siteConfig.billingEmail}\n+        </a>{' '}\n+        for invoices, deposits, W-9 requests, and vendor setup. Include invoice number, work-order number, client name, and service location when applicable.\n+      </section>\n     </div>\n   );\n }"
+    },
+    {
+      "filename": "app/scooter-rentals/terms/page.tsx",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9,
+      "patch": "@@ -1,5 +1,6 @@\n import type { Metadata } from 'next';\n import Link from 'next/link';\n+import { siteConfig } from '@/lib/site';\n import { addOnItems, baseInclusions, ownerResponsibilities, proDeliveryKit, rentalPricing, renterResponsibilities, replacementFees } from '@/lib/scooter-rental';\n \n export const metadata: Metadata = {\n@@ -160,6 +161,14 @@ export default function ScooterRentalTermsPage() {\n         </Link>{' '}\n         and we will contact you.\n       </section>\n+\n+      <section className=\"mt-8 rounded-2xl border border-borderBrand bg-soft p-6 text-sm leading-6 text-slate-700\">\n+        <strong>Billing and payment questions:</strong> Contact{' '}\n+        <a href={`mailto:${siteConfig.billingEmail}`} className=\"text-action underline\">\n+          {siteConfig.billingEmail}\n+        </a>{' '}\n+        for invoices, deposits, W-9 requests, and vendor setup.\n+      </section>\n     </div>\n   );\n }"
+    },
+    {
+      "filename": "lib/site.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -14,6 +14,8 @@ export const siteConfig = {\n   phoneDisplay: '(602) 882-2920',\n   phoneNote: 'Dispatch and infrastructure assessment',\n   email: '[email removed]',\n+  billingEmail: '[email removed]',\n+  billingEmailNote: 'Billing, invoices, W-9, and vendor administration',\n   city: 'Phoenix, Arizona',\n   address: {\n     street: '429 N 18th Dr',"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "54d307bef2863e394e500d818ac51556d019746d",
+      "details_url": "https://github.com/quantam101/already-here-llc/runs/95111370268",
+      "started_at": "2026-08-16T03:48:29Z",
+      "completed_at": "2026-08-16T03:48:33Z",
+      "id": 95111370268
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "54d307bef2863e394e500d818ac51556d019746d",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-08-16T03:48:17Z",
+      "completed_at": "2026-08-16T03:48:17Z",
+      "id": 95111352246
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "54d307bef2863e394e500d818ac51556d019746d",
+      "details_url": "https://github.com/quantam101/already-here-llc/actions/runs/31925078777/job/95111259550",
+      "started_at": "2026-08-16T03:47:28Z",
+      "completed_at": "2026-08-16T03:48:39Z",
+      "id": 95111259550
+    },
+    {
+      "name": "validate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "54d307bef2863e394e500d818ac51556d019746d",
+      "details_url": "https://github.com/quantam101/already-here-llc/actions/runs/31925078770/job/95111259399",
+      "started_at": "2026-08-16T03:47:26Z",
+      "completed_at": "2026-08-16T03:49:42Z",
+      "id": 95111259399
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 40,
+  "deletions": 1
+}

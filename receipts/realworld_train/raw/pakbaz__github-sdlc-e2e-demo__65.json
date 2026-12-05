@@ -1,0 +1,233 @@
+{
+  "url": "https://github.com/pakbaz/github-sdlc-e2e-demo/pull/65",
+  "repo": "pakbaz/github-sdlc-e2e-demo",
+  "author": "Copilot",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-08-31T23:41:33Z",
+  "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+  "description": "Contributor\n\n`isSessionValid` never compared `expiresAt` against the clock, so a session that expired days ago still authorised requests and `hasScope` inherited the same hole. Separately, `parseSession` cast `JSON.parse(raw)` directly to `Session`, letting hand-edited or corrupted storage through untouched.\n\n```\nconst s = createSession('user-1', NOW);\nisSessionValid(s, NOW + 5 * DAY);   // was true, now false\nparseSession('{\"userId\": 123}');    // was {userId: 123}, now null\n```\n\n### Changes\n\n- **`isSessionValid`** — returns `false` unless `millisUntilExpiry(session, now) > 0`. The placeholder `_now` parameter becomes `now`, keeping the clock injectable so expiry is testable without moving system time. Valid up to the last millisecond before `expiresAt`, invalid from `expiresAt` on. `hasScope` inherits this for free.\n- **`parseSession`** — parses into `unknown` and runs a new `isSessionShape` type guard before returning: `userId`/`token` strings, finite `expiresAt`/`issuedAt` numbers, `scopes` an array of strings. Anything else yields `null`.\n- **`tests/unit/session.test.ts`** — regression coverage for the expiry boundary (`expiresAt - 1` / `expiresAt` / `expiresAt + 1` / days later), scope denial after expiry, and shape rejection of non-objects, arrays, missing fields, and mistyped fields. Written to fail against the old implementation first.\n\n`SESSION_TTL_MS` and the issued scope set are unchanged. The stale `DEMO NOTE` explaining why expiry was previously unasserted is reworded rather than removed.\n\nThe diff is confined to `src/features/auth/` and `tests/`, so this lands on the human-gate lane and needs code-owner approval.\n\n- Fixes[Expired sessions are still accepted #57](https://github.com/pakbaz/github-sdlc-e2e-demo/issues/57)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/features/auth/session.ts",
+      "status": "modified",
+      "additions": 30,
+      "deletions": 17,
+      "changes": 47
+    },
+    {
+      "filename": "tests/unit/session.test.ts",
+      "status": "modified",
+      "additions": 40,
+      "deletions": 7,
+      "changes": 47
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "conclusion",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452283403/job/99685380253",
+      "started_at": "2026-08-31T23:53:08Z",
+      "completed_at": "2026-08-31T23:53:19Z",
+      "id": 99685380253
+    },
+    {
+      "name": "safe_outputs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452283403/job/99685334728",
+      "started_at": "2026-08-31T23:52:54Z",
+      "completed_at": "2026-08-31T23:53:04Z",
+      "id": 99685334728
+    },
+    {
+      "name": "detection",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452283403/job/99685132415",
+      "started_at": "2026-08-31T23:51:53Z",
+      "completed_at": "2026-08-31T23:52:51Z",
+      "id": 99685132415
+    },
+    {
+      "name": "agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452283403/job/99684782553",
+      "started_at": "2026-08-31T23:50:11Z",
+      "completed_at": "2026-08-31T23:51:50Z",
+      "id": 99684782553
+    },
+    {
+      "name": "activation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452283403/job/99684694676",
+      "started_at": "2026-08-31T23:49:46Z",
+      "completed_at": "2026-08-31T23:50:08Z",
+      "id": 99684694676
+    },
+    {
+      "name": "pre_activation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452283403/job/99684634415",
+      "started_at": "2026-08-31T23:49:31Z",
+      "completed_at": "2026-08-31T23:49:43Z",
+      "id": 99684634415
+    },
+    {
+      "name": "classify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452283422/job/99684634094",
+      "started_at": "2026-08-31T23:49:27Z",
+      "completed_at": "2026-08-31T23:49:47Z",
+      "id": 99684634094
+    },
+    {
+      "name": "mark finished agent PRs ready",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452275172/job/99684607663",
+      "started_at": "2026-08-31T23:49:19Z",
+      "completed_at": "2026-08-31T23:49:25Z",
+      "id": 99684607663
+    },
+    {
+      "name": "mark finished agent PRs ready",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452248806/job/99684530090",
+      "started_at": "2026-08-31T23:48:58Z",
+      "completed_at": "2026-08-31T23:49:02Z",
+      "id": 99684530090
+    },
+    {
+      "name": "conclusion",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452010743/job/99683840807",
+      "started_at": "2026-08-31T23:45:40Z",
+      "completed_at": "2026-08-31T23:45:40Z",
+      "id": 99683840807
+    },
+    {
+      "name": "safe_outputs",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452010743/job/99683840234",
+      "started_at": "2026-08-31T23:45:40Z",
+      "completed_at": "2026-08-31T23:45:40Z",
+      "id": 99683840234
+    },
+    {
+      "name": "detection",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452010743/job/99683839937",
+      "started_at": "2026-08-31T23:45:40Z",
+      "completed_at": "2026-08-31T23:45:40Z",
+      "id": 99683839937
+    },
+    {
+      "name": "agent",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452010743/job/99683839684",
+      "started_at": "2026-08-31T23:45:40Z",
+      "completed_at": "2026-08-31T23:45:39Z",
+      "id": 99683839684
+    },
+    {
+      "name": "activation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452010743/job/99683838957",
+      "started_at": "2026-08-31T23:45:40Z",
+      "completed_at": "2026-08-31T23:45:39Z",
+      "id": 99683838957
+    },
+    {
+      "name": "mark finished agent PRs ready",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452010993/job/99683818260",
+      "started_at": "2026-08-31T23:45:36Z",
+      "completed_at": "2026-08-31T23:45:39Z",
+      "id": 99683818260
+    },
+    {
+      "name": "pre_activation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452010743/job/99683793474",
+      "started_at": "2026-08-31T23:45:30Z",
+      "completed_at": "2026-08-31T23:45:39Z",
+      "id": 99683793474
+    },
+    {
+      "name": "classify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452010794/job/99683792946",
+      "started_at": "2026-08-31T23:45:29Z",
+      "completed_at": "2026-08-31T23:45:46Z",
+      "id": 99683792946
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452010761/job/99683792802",
+      "started_at": "2026-08-31T23:45:30Z",
+      "completed_at": "2026-08-31T23:46:27Z",
+      "id": 99683792802
+    },
+    {
+      "name": "mark finished agent PRs ready",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452010713/job/99683792388",
+      "started_at": "2026-08-31T23:45:30Z",
+      "completed_at": "2026-08-31T23:45:33Z",
+      "id": 99683792388
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "82e0a753c7b21833d6ab57fe19cfe2037e09a888",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-08-31T23:45:24Z",
+      "completed_at": "2026-08-31T23:45:27Z",
+      "id": 99683783336
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 70,
+  "deletions": 24
+}

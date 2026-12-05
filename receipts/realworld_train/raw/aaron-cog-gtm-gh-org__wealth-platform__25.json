@@ -1,0 +1,66 @@
+{
+  "url": "https://github.com/aaron-cog-gtm-gh-org/wealth-platform/pull/25",
+  "repo": "aaron-cog-gtm-gh-org/wealth-platform",
+  "author": "devin-ai-integration[bot]",
+  "language": "JavaScript",
+  "state": "open",
+  "created_at": "2026-10-31T22:54:24Z",
+  "head_sha": "398ea7d12bbea265646d974663257ac16eaf3eb5",
+  "description": "Contributor\n\n## Summary\n\n\n`createOrder` only compared a sell's quantity to the settled position, so with A1001 holding 100 RY and an open Sell 70, a second Sell 50/31 was accepted. Now, inside the same transaction and after the existing account/position locks:\n\n```\navailable = position.quantity - SUM(quantity of Open Sell orders for account+symbol)\nif (input.quantity > available) conflict(`... ${available} shares available to sell.`)\n```\n\nCancelled orders drop out of the sum, so cancelling releases the reservation. The existing error sentence is kept, with the available quantity appended.\n\n**Follow-up (frontend):** after a rejection, cancelling the open sell left the stale \"30 shares available\" alert in the New order ticket. The ticket now records `ticketAvailability(data, accountId, symbol, side)` when the order service rejects (Sell: `heldQuantity - openSellQuantity`; Buy: `availableCash`), and `orderTicketError` hides that API rejection only once the current availability value differs. Reloads with unchanged availability keep the rejection; local field-validation errors, ticket inputs and success notices are untouched.\n\nTests: `server/workflows/api.int.test.ts` (sequential reservations, exact/zero availability, release on cancel, parallel sells serialized) and `src/workspace/model.test.ts` (sell/buy ticket errors expire only when relevant availability changes).\n\nBranched from TESTS\\_SHA `d72bda0`. No changes under `qa/`.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "server/workflows/api.int.test.ts",
+      "status": "modified",
+      "additions": 36,
+      "deletions": 0,
+      "changes": 36
+    },
+    {
+      "filename": "server/workflows/repository.ts",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 2,
+      "changes": 11,
+      "patch": "@@ -114,8 +114,15 @@ export async function createOrder(input: { accountId: string; symbol: string; si\n          FROM wf_accounts a WHERE a.account_id = $1`,\n         [input.accountId, input.quantity, position.price]);\n       if (cashCheck.insufficient) conflict(`Insufficient available cash in account ${input.accountId}.`);\n-    } else if (input.quantity > position.quantity) {\n-      conflict(`Sell quantity ${input.quantity} exceeds the ${position.quantity} ${input.symbol} shares held in ${input.accountId}.`);\n+    } else {\n+      const [reservation] = await selected<{ quantity: number }>(client,\n+        `SELECT COALESCE(SUM(quantity), 0) AS quantity FROM wf_orders\n+         WHERE account_id = $1 AND symbol = $2 AND side = 'Sell' AND status = 'Open'`,\n+        [input.accountId, input.symbol]);\n+      const available = position.quantity - reservation.quantity;\n+      if (input.quantity > available) {\n+        conflict(`Sell quantity ${input.quantity} exceeds the ${position.quantity} ${input.symbol} shares held in ${input.accountId}. ${available} shares available to sell.`);\n+      }\n     }\n \n     const [order] = await selected<WorkflowOrder>(client,"
+    },
+    {
+      "filename": "src/workspace/areas/Orders.tsx",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 4,
+      "changes": 19
+    },
+    {
+      "filename": "src/workspace/model.test.ts",
+      "status": "modified",
+      "additions": 43,
+      "deletions": 1,
+      "changes": 44
+    },
+    {
+      "filename": "src/workspace/model.ts",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10,
+      "patch": "@@ -36,6 +36,16 @@ export const workspaceHref = (area: Area, extra: Record<string, string> = {}) =>\n \n export const isOpen = (o: Order) => o.status === 'Open';\n \n+export function ticketAvailability(data: Bootstrap, accountId: string, symbol: string, side: Order['side']) {\n+  const account = data.accounts.find(a => a.id === accountId);\n+  return { value: !account ? null : side === 'Buy' ? availableCash(data, account)\n+    : symbol ? heldQuantity(data, accountId, symbol) - openSellQuantity(data, accountId, symbol) : null };\n+}\n+\n+export function orderTicketError(error: string | null, errorAvailability: ReturnType<typeof ticketAvailability>, currentAvailability: ReturnType<typeof ticketAvailability>) {\n+  return errorAvailability.value === currentAvailability.value ? error : null;\n+}\n+\n /** Cash held back for open buy orders on an account (quantity × price). */\n export function reservedCash(data: Bootstrap, accountId: string) {\n   return data.orders"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "application",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "398ea7d12bbea265646d974663257ac16eaf3eb5",
+      "details_url": "https://github.com/aaron-cog-gtm-gh-org/wealth-platform/actions/runs/41364449177/job/125021528008",
+      "started_at": "2026-11-01T23:55:33Z",
+      "completed_at": "2026-11-01T23:56:34Z",
+      "id": 125021528008
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 113,
+  "deletions": 7
+}

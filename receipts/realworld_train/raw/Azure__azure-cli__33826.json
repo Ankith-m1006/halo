@@ -1,0 +1,1033 @@
+{
+  "url": "https://github.com/Azure/azure-cli/pull/33826",
+  "repo": "Azure/azure-cli",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-07-31T23:59:46Z",
+  "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+  "description": "Contributor\n\n`az webapp config set --generic-configurations 'webJobsEnabled=false'` exits 0 but never persists the value. Same silent failure occurs with JSON file input. The property is valid in the ARM API but was dropped before reaching the wire.\n\n**Root causes (two interacting bugs in `update_site_configs`)**\n\n- **JSON path**: `get_json_object()` converts all camelCase JSON keys to snake\\_case. `{\"webJobsEnabled\": false}` → `{'web_jobs_enabled': False}`. Since `web_jobs_enabled` is not a named property in the azure-mgmt-web 11.0.0 SDK model, the subsequent `setattr` is silently ignored.\n- **Key=value path**: `setattr(configs, 'webJobsEnabled', value)` creates a Python instance attribute, not an entry in the underlying `MutableMapping` dict. In azure-mgmt-web 11.0.0+, `SiteConfig` is a `MutableMapping` — the SDK serializes dict keys to the API body, not arbitrary Python attributes.\n\n**Fix**\n\n- Replace `get_json_object(s)` with `shell_safe_json_parse(s)` to preserve camelCase keys from JSON input.\n- In the processing loop, detect camelCase property names (any uppercase letter present) and use dict-style assignment `configs[config_name] = value` instead of `setattr`. Snake\\_case names continue using `setattr` so the SDK's property aliases correctly translate them (e.g. `request_tracing_enabled` → `requestTracingEnabled`).\n- Extend `ipSecurityRestrictions` detection to recognize the camelCase form in addition to `ip_security_restrictions`.\n\n**Testing Guide**\n\n```\n# Before fix: exits 0, value unchanged\naz webapp config set -g <rg> -n <app> --generic-configurations 'webJobsEnabled=false'\n\n# Verify (should now reflect the change)\naz rest --method get \\\n  --uri \"https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.Web/sites/<app>/config/web?api-version=2024-11-01\" \\\n  --query properties.webJobsEnabled\n```\n\nUnit tests added in `test_webapp_commands_thru_mock.py` covering both `key=value` and JSON input forms.\n\n**History Notes**\n\n\\[Appservice\\] `az webapp config set`: Fix `--generic-configurations` silently dropping camelCase site config properties (e.g. `webJobsEnabled`)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/azure-cli/azure/cli/command_modules/appservice/custom.py",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 5,
+      "changes": 25
+    },
+    {
+      "filename": "src/azure-cli/azure/cli/command_modules/appservice/tests/latest/test_webapp_commands_thru_mock.py",
+      "status": "modified",
+      "additions": 93,
+      "deletions": 0,
+      "changes": 93
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "block-merge",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/32696949672/job/97344806444",
+      "started_at": "2026-08-24T06:41:58Z",
+      "completed_at": "2026-08-24T06:42:02Z",
+      "id": 97344806444
+    },
+    {
+      "name": "azdev-style",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/32696949604/job/97344794099",
+      "started_at": "2026-08-24T06:41:57Z",
+      "completed_at": "2026-08-24T07:13:15Z",
+      "id": 97344794099
+    },
+    {
+      "name": "azdev-linter",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/32696949598/job/97344792332",
+      "started_at": "2026-08-24T06:41:57Z",
+      "completed_at": "2026-08-24T06:46:34Z",
+      "id": 97344792332
+    },
+    {
+      "name": "license/cla",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/apps/microsoft-github-policy-service",
+      "started_at": "2026-08-24T06:21:07Z",
+      "completed_at": "2026-08-24T06:21:07Z",
+      "id": 97340771652
+    },
+    {
+      "name": "Azure.azure-cli",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313",
+      "started_at": "2026-08-21T04:49:29Z",
+      "completed_at": "2026-08-21T04:58:39Z",
+      "id": 96673372942
+    },
+    {
+      "name": "Azure.azure-cli (Integration Test against Profiles Python312)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=d21a50b1-7e69-5887-9396-b19ffc4ce5fb",
+      "started_at": "2026-08-21T04:49:46Z",
+      "completed_at": "2026-08-21T04:58:28Z",
+      "id": 96673370571
+    },
+    {
+      "name": "Azure.azure-cli (Unit Test for Telemetry Python314)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=a17841e6-d67f-568a-0c45-715a241e5744",
+      "started_at": "2026-08-21T04:49:31Z",
+      "completed_at": "2026-08-21T04:55:24Z",
+      "id": 96672854470
+    },
+    {
+      "name": "azdev-linter",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/32251208486/job/96671056456",
+      "started_at": "2026-08-21T04:45:50Z",
+      "completed_at": "2026-08-21T04:50:05Z",
+      "id": 96671056456
+    },
+    {
+      "name": "block-merge",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/32251208222/job/96671056197",
+      "started_at": "2026-08-21T04:45:51Z",
+      "completed_at": "2026-08-21T04:45:55Z",
+      "id": 96671056197
+    },
+    {
+      "name": "azdev-style",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/32251208069/job/96671054477",
+      "started_at": "2026-08-21T04:45:50Z",
+      "completed_at": "2026-08-21T05:18:48Z",
+      "id": 96671054477
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/32256340961/job/96078805134",
+      "started_at": "2026-08-19T13:08:08Z",
+      "completed_at": "2026-08-19T13:21:56Z",
+      "id": 96078805134
+    },
+    {
+      "name": "azdev-style",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/32217616931/job/95962180679",
+      "started_at": "2026-08-19T04:58:36Z",
+      "completed_at": "2026-08-19T05:24:49Z",
+      "id": 95962180679
+    },
+    {
+      "name": "azdev-linter",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/31079795156/job/95962177903",
+      "started_at": "2026-08-19T04:58:35Z",
+      "completed_at": "2026-08-19T05:02:43Z",
+      "id": 95962177903
+    },
+    {
+      "name": "block-merge",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/32217616974/job/95962177450",
+      "started_at": "2026-08-19T04:58:34Z",
+      "completed_at": "2026-08-19T04:58:37Z",
+      "id": 95962177450
+    },
+    {
+      "name": "azdev-linter",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/32217617032/job/95962177449",
+      "started_at": "2026-08-19T04:58:34Z",
+      "completed_at": "2026-08-19T05:02:40Z",
+      "id": 95962177449
+    },
+    {
+      "name": "azdev-style",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/31079794537/job/95962176935",
+      "started_at": "2026-08-19T04:58:34Z",
+      "completed_at": "2026-08-19T05:26:42Z",
+      "id": 95962176935
+    },
+    {
+      "name": "block-merge",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/31079794636/job/95962176742",
+      "started_at": "2026-08-19T04:58:34Z",
+      "completed_at": "2026-08-19T04:58:38Z",
+      "id": 95962176742
+    },
+    {
+      "name": "azdev-linter",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/31079793433/job/95962176325",
+      "started_at": "2026-08-19T04:58:34Z",
+      "completed_at": "2026-08-19T05:03:02Z",
+      "id": 95962176325
+    },
+    {
+      "name": "azdev-style",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/31079793743/job/95962176180",
+      "started_at": "2026-08-19T04:58:33Z",
+      "completed_at": "2026-08-19T05:21:57Z",
+      "id": 95962176180
+    },
+    {
+      "name": "azdev-style",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/31076157084/job/95962175845",
+      "started_at": "2026-08-19T04:58:34Z",
+      "completed_at": "2026-08-19T05:30:00Z",
+      "id": 95962175845
+    },
+    {
+      "name": "block-merge",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/31079793351/job/95962175696",
+      "started_at": "2026-08-19T04:58:34Z",
+      "completed_at": "2026-08-19T04:58:38Z",
+      "id": 95962175696
+    },
+    {
+      "name": "azdev-linter",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/31076157169/job/95962175299",
+      "started_at": "2026-08-19T04:58:34Z",
+      "completed_at": "2026-08-19T05:02:56Z",
+      "id": 95962175299
+    },
+    {
+      "name": "block-merge",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/31076157043/job/95962174017",
+      "started_at": "2026-08-19T04:58:34Z",
+      "completed_at": "2026-08-19T04:58:38Z",
+      "id": 95962174017
+    },
+    {
+      "name": "Azure.azure-cli (Test Rpm Package Red Hat Universal Base Image 8 ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=1004f571-605c-5bb5-9b2d-14bd5181c380",
+      "started_at": "2026-08-04T19:58:03Z",
+      "completed_at": "2026-08-04T22:02:44Z",
+      "id": 92145400787
+    },
+    {
+      "name": "Azure.azure-cli (Test Rpm Package Red Hat Universal Base Image 8 AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=74d36958-28e1-5fa3-81f2-82247df9239c",
+      "started_at": "2026-08-04T19:58:21Z",
+      "completed_at": "2026-08-04T21:43:58Z",
+      "id": 92141265043
+    },
+    {
+      "name": "Azure.azure-cli (Test Deb Packages Bookworm ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=038813f6-b85b-5e37-acf4-30b28352865f",
+      "started_at": "2026-08-04T20:05:27Z",
+      "completed_at": "2026-08-04T21:35:03Z",
+      "id": 92139259033
+    },
+    {
+      "name": "Azure.azure-cli (Test Rpm Package Red Hat Universal Base Image 10 ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=00e69bfb-c032-5012-e85f-e3e5db7a24e9",
+      "started_at": "2026-08-04T19:58:10Z",
+      "completed_at": "2026-08-04T21:32:58Z",
+      "id": 92138760570
+    },
+    {
+      "name": "Azure.azure-cli (Test Rpm Package Red Hat Universal Base Image 10 AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=fce0fe10-dd1b-5814-f04b-ea25f95c49f0",
+      "started_at": "2026-08-04T19:58:38Z",
+      "completed_at": "2026-08-04T21:30:54Z",
+      "id": 92138297305
+    },
+    {
+      "name": "Azure.azure-cli (Test Deb Packages Bullseye ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=3b7e2699-5ae7-567c-abaf-cbf2ce9b02b8",
+      "started_at": "2026-08-04T20:05:27Z",
+      "completed_at": "2026-08-04T21:28:50Z",
+      "id": 92137795002
+    },
+    {
+      "name": "Azure.azure-cli (Test Rpm Package Azure Linux 3.0 ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=6e72cc3a-a00a-59be-9f4b-e33f56a1b1f5",
+      "started_at": "2026-08-04T19:36:47Z",
+      "completed_at": "2026-08-04T21:26:40Z",
+      "id": 92137323883
+    },
+    {
+      "name": "Azure.azure-cli (Test Deb Packages Bullseye AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=a92c0e78-c951-523a-85be-a933049bed50",
+      "started_at": "2026-08-04T20:05:39Z",
+      "completed_at": "2026-08-04T21:23:45Z",
+      "id": 92136614059
+    },
+    {
+      "name": "Azure.azure-cli (Test Rpm Package Red Hat Universal Base Image 9 ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=3b2caf34-ebfd-53cc-8555-80e32d7c7724",
+      "started_at": "2026-08-04T19:58:12Z",
+      "completed_at": "2026-08-04T21:22:48Z",
+      "id": 92136370908
+    },
+    {
+      "name": "Azure.azure-cli (Test Deb Packages Jammy ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=53b5e140-cff2-558f-049b-6067e7c3cd03",
+      "started_at": "2026-08-04T20:05:17Z",
+      "completed_at": "2026-08-04T21:21:49Z",
+      "id": 92136133981
+    },
+    {
+      "name": "Azure.azure-cli (Test Rpm Package Red Hat Universal Base Image 9 AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=d6f6a73f-9184-5752-3739-504f396b2f65",
+      "started_at": "2026-08-04T19:58:15Z",
+      "completed_at": "2026-08-04T21:21:32Z",
+      "id": 92136098937
+    },
+    {
+      "name": "Azure.azure-cli (Test Deb Packages Noble AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=f4c2d777-5db1-5ead-cfde-a2c873a07d00",
+      "started_at": "2026-08-04T20:05:47Z",
+      "completed_at": "2026-08-04T21:21:16Z",
+      "id": 92136011407
+    },
+    {
+      "name": "Azure.azure-cli (Test Deb Packages Noble ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=e3d58f38-f120-52d4-9d7a-9847591da328",
+      "started_at": "2026-08-04T20:05:40Z",
+      "completed_at": "2026-08-04T21:20:49Z",
+      "id": 92135908808
+    },
+    {
+      "name": "Azure.azure-cli (Test Deb Packages Bookworm AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=b01835bb-485f-549a-d6b3-5a6840f96074",
+      "started_at": "2026-08-04T20:05:30Z",
+      "completed_at": "2026-08-04T21:19:19Z",
+      "id": 92135584353
+    },
+    {
+      "name": "Azure.azure-cli (Test Deb Packages Jammy AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=76ded334-3544-5630-8508-787a6cf96d29",
+      "started_at": "2026-08-04T20:05:49Z",
+      "completed_at": "2026-08-04T21:01:57Z",
+      "id": 92131331213
+    },
+    {
+      "name": "Azure.azure-cli (Test Rpm Package Azure Linux 3.0 AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=176f2c7f-ce84-5d8e-0221-df7098ffc93b",
+      "started_at": "2026-08-04T19:34:42Z",
+      "completed_at": "2026-08-04T21:01:31Z",
+      "id": 92131226997
+    },
+    {
+      "name": "Azure.azure-cli (Test Docker Image Azure Linux Azure Linux 3.0 ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=3afe0aad-23a9-5b4b-546a-8987ed1df739",
+      "started_at": "2026-08-04T20:00:55Z",
+      "completed_at": "2026-08-04T20:29:42Z",
+      "id": 92123081646
+    },
+    {
+      "name": "Azure.azure-cli (Test Homebrew Formula)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=ebe8970d-a8af-5d7e-4086-8f4ce0be006b",
+      "started_at": "2026-08-04T19:45:24Z",
+      "completed_at": "2026-08-04T20:15:40Z",
+      "id": 92119494940
+    },
+    {
+      "name": "Azure.azure-cli (Test MSI Installation x86)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=a7791f1c-d419-59c2-be5e-c9307b2b57cf",
+      "started_at": "2026-08-04T19:42:24Z",
+      "completed_at": "2026-08-04T20:07:22Z",
+      "id": 92117379037
+    },
+    {
+      "name": "Azure.azure-cli (Test Extensions Loading Python314)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=e2f732ac-2c19-5c7d-b3eb-bbf48e0f6d6e",
+      "started_at": "2026-08-04T19:24:24Z",
+      "completed_at": "2026-08-04T20:06:52Z",
+      "id": 92117263262
+    },
+    {
+      "name": "Azure.azure-cli (Credential Scanner)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=9a50307c-53e6-51fa-ddad-d8767a4a0ece",
+      "started_at": "2026-08-04T19:23:29Z",
+      "completed_at": "2026-08-04T20:06:16Z",
+      "id": 92117123943
+    },
+    {
+      "name": "Azure.azure-cli (Test Docker Image Azure Linux Azure Linux 3.0 AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=541d08c5-1fcc-559d-44d3-bbd3b4924342",
+      "started_at": "2026-08-04T20:03:02Z",
+      "completed_at": "2026-08-04T20:05:28Z",
+      "id": 92116900235
+    },
+    {
+      "name": "Azure.azure-cli (Build Deb Packages Jammy ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=4ebdd4a8-2f84-5740-a801-574d08f1ddd8",
+      "started_at": "2026-08-04T19:23:25Z",
+      "completed_at": "2026-08-04T20:01:34Z",
+      "id": 92115904451
+    },
+    {
+      "name": "Azure.azure-cli (Check CLI Style)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=36dd4138-4d53-5e46-00d9-e5cd9744be05",
+      "started_at": "2026-08-04T19:23:26Z",
+      "completed_at": "2026-08-04T19:59:52Z",
+      "id": 92115426360
+    },
+    {
+      "name": "Azure.azure-cli (Test ZIP Installation x64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=9ff0f502-69f4-513c-3318-475e6dbd7db2",
+      "started_at": "2026-08-04T19:56:47Z",
+      "completed_at": "2026-08-04T19:59:19Z",
+      "id": 92115325049
+    },
+    {
+      "name": "Azure.azure-cli (Build Deb Packages Jammy AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=16cb3e0d-ba12-5160-f1b2-61a9ba2eda06",
+      "started_at": "2026-08-04T19:23:41Z",
+      "completed_at": "2026-08-04T19:58:00Z",
+      "id": 92114983264
+    },
+    {
+      "name": "Azure.azure-cli (Build Docker Image Azure Linux Azure Linux 3.0 ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=1c32d7c2-bec4-5351-7f59-1d376a697809",
+      "started_at": "2026-08-04T19:36:19Z",
+      "completed_at": "2026-08-04T19:56:57Z",
+      "id": 92114704339
+    },
+    {
+      "name": "Azure.azure-cli (Build Rpm Packages Red Hat Universal Base Image 8 ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=2dc16bbc-4609-5eb1-2e68-01f013aac4d5",
+      "started_at": "2026-08-04T19:23:13Z",
+      "completed_at": "2026-08-04T19:54:21Z",
+      "id": 92114028748
+    },
+    {
+      "name": "Azure.azure-cli (Codegen Coverage)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=9345cfb0-d7b9-509c-bf97-03248f55543a",
+      "started_at": "2026-08-04T19:24:40Z",
+      "completed_at": "2026-08-04T19:53:23Z",
+      "id": 92113816701
+    },
+    {
+      "name": "Azure.azure-cli (Build Windows ZIP x64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=3faf1a78-db59-59d9-5276-af5f3e50e6d0",
+      "started_at": "2026-08-04T19:27:37Z",
+      "completed_at": "2026-08-04T19:52:24Z",
+      "id": 92113535344
+    },
+    {
+      "name": "Azure.azure-cli (Test MSI Installation x64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=bc668853-2443-5e38-6f94-4ed63cf07cbe",
+      "started_at": "2026-08-04T19:42:49Z",
+      "completed_at": "2026-08-04T19:47:55Z",
+      "id": 92112431924
+    },
+    {
+      "name": "Azure.azure-cli (Integration Test against Profiles Python314)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=301ce8f5-b0fa-595c-03f9-97131f44c9d4",
+      "started_at": "2026-08-04T19:37:54Z",
+      "completed_at": "2026-08-04T19:46:49Z",
+      "id": 92112142015
+    },
+    {
+      "name": "Azure.azure-cli (Build Homebrew Formula)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=7e6acb96-5470-50bb-ee22-8de131001953",
+      "started_at": "2026-08-04T19:37:56Z",
+      "completed_at": "2026-08-04T19:45:02Z",
+      "id": 92111710116
+    },
+    {
+      "name": "Azure.azure-cli (Test Python Wheels Python314)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=1a895fea-fcc2-5afc-c365-eb7343c88239",
+      "started_at": "2026-08-04T19:38:04Z",
+      "completed_at": "2026-08-04T19:44:01Z",
+      "id": 92111440182
+    },
+    {
+      "name": "Azure.azure-cli (Test Python Wheels Python312)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=f7b76c8d-951e-5365-6f05-e7e02f845ae8",
+      "started_at": "2026-08-04T19:38:01Z",
+      "completed_at": "2026-08-04T19:43:15Z",
+      "id": 92111232481
+    },
+    {
+      "name": "Azure.azure-cli (Check CLI Linter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=168ccbe3-da49-5c0b-6478-08f7016e4bf5",
+      "started_at": "2026-08-04T19:23:36Z",
+      "completed_at": "2026-08-04T19:42:56Z",
+      "id": 92111172144
+    },
+    {
+      "name": "Azure.azure-cli (Build Deb Packages Bullseye ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=a3a379b0-9eed-5214-d6de-1c77b1ebe572",
+      "started_at": "2026-08-04T19:23:25Z",
+      "completed_at": "2026-08-04T19:41:36Z",
+      "id": 92110799377
+    },
+    {
+      "name": "Azure.azure-cli (Build Deb Packages Noble ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=08788da6-2012-5326-c229-329cadca6b1f",
+      "started_at": "2026-08-04T19:23:15Z",
+      "completed_at": "2026-08-04T19:41:16Z",
+      "id": 92110722139
+    },
+    {
+      "name": "Azure.azure-cli (Build Deb Packages Bookworm ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=7b18b59f-97f7-5c10-4777-946f71efb5a3",
+      "started_at": "2026-08-04T19:23:22Z",
+      "completed_at": "2026-08-04T19:40:50Z",
+      "id": 92110613228
+    },
+    {
+      "name": "Azure.azure-cli (Build Docker Image Azure Linux Azure Linux 3.0 AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=090cc0b6-633c-5987-0ee2-659996624814",
+      "started_at": "2026-08-04T19:37:49Z",
+      "completed_at": "2026-08-04T19:40:24Z",
+      "id": 92110522333
+    },
+    {
+      "name": "Azure.azure-cli (Verify src/azure-cli/requirements.*.Linux.txt)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=395b2d9f-87e6-5eac-cd7f-c98d4384f77c",
+      "started_at": "2026-08-04T19:20:02Z",
+      "completed_at": "2026-08-04T19:39:53Z",
+      "id": 92110346225
+    },
+    {
+      "name": "Azure.azure-cli (Build Windows MSI x86)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=cc450d3b-3730-5e93-ae49-fca8cec7e4c0",
+      "started_at": "2026-08-04T19:27:47Z",
+      "completed_at": "2026-08-04T19:38:37Z",
+      "id": 92110045242
+    },
+    {
+      "name": "Azure.azure-cli (Build Windows MSI x64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=30a3a6e8-88fe-5104-4c66-32abc937b621",
+      "started_at": "2026-08-04T19:27:52Z",
+      "completed_at": "2026-08-04T19:38:29Z",
+      "id": 92109991670
+    },
+    {
+      "name": "Azure.azure-cli (Build Deb Packages Noble AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=eb02f1c3-60c9-53a0-bf8e-1053edde95f5",
+      "started_at": "2026-08-04T19:23:48Z",
+      "completed_at": "2026-08-04T19:37:29Z",
+      "id": 92109775792
+    },
+    {
+      "name": "Azure.azure-cli (Build Deb Packages Bullseye AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=59c81953-dcee-5b11-4295-9d1f9f972f7b",
+      "started_at": "2026-08-04T19:23:57Z",
+      "completed_at": "2026-08-04T19:37:25Z",
+      "id": 92109715866
+    },
+    {
+      "name": "Azure.azure-cli (Build Deb Packages Bookworm AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=bc88b567-a18f-591c-ab02-f8ae2aae5855",
+      "started_at": "2026-08-04T19:23:51Z",
+      "completed_at": "2026-08-04T19:37:13Z",
+      "id": 92109701350
+    },
+    {
+      "name": "Azure.azure-cli (Build Rpm Packages Red Hat Universal Base Image 8 AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=b26595c1-d39c-5e53-ff20-fbb1a5852a3c",
+      "started_at": "2026-08-04T19:23:32Z",
+      "completed_at": "2026-08-04T19:36:26Z",
+      "id": 92109468394
+    },
+    {
+      "name": "Azure.azure-cli (Build Rpm Packages Red Hat Universal Base Image 9 ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=b1ea4b61-649c-5539-c775-defe9f4206e9",
+      "started_at": "2026-08-04T19:23:23Z",
+      "completed_at": "2026-08-04T19:35:29Z",
+      "id": 92109225754
+    },
+    {
+      "name": "Azure.azure-cli (Build Rpm Packages Red Hat Universal Base Image 10 ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=927dffbd-3c74-5575-9553-039fdf74bc57",
+      "started_at": "2026-08-04T19:23:19Z",
+      "completed_at": "2026-08-04T19:34:38Z",
+      "id": 92109017267
+    },
+    {
+      "name": "Azure.azure-cli (Build Python Wheels)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=e725b3e9-648f-510f-a0a1-f18bdc151d12",
+      "started_at": "2026-08-04T19:28:51Z",
+      "completed_at": "2026-08-04T19:32:43Z",
+      "id": 92108492129
+    },
+    {
+      "name": "Azure.azure-cli (Build Rpm Package Azure Linux 3.0 ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=8f7149e3-0661-5a2f-aa34-d71892e68407",
+      "started_at": "2026-08-04T19:23:09Z",
+      "completed_at": "2026-08-04T19:32:33Z",
+      "id": 92108459055
+    },
+    {
+      "name": "Azure.azure-cli (Build Rpm Packages Red Hat Universal Base Image 9 AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=1ef531ff-da39-56ef-4b6e-e80dda062c0a",
+      "started_at": "2026-08-04T19:23:45Z",
+      "completed_at": "2026-08-04T19:32:11Z",
+      "id": 92108345689
+    },
+    {
+      "name": "Azure.azure-cli (Build Rpm Packages Red Hat Universal Base Image 10 AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=79805cbc-d6bc-524a-5c0d-efbe629e0304",
+      "started_at": "2026-08-04T19:23:37Z",
+      "completed_at": "2026-08-04T19:31:10Z",
+      "id": 92108115051
+    },
+    {
+      "name": "Azure.azure-cli (Verify src/azure-cli/requirements.*.Darwin.txt)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=537f1e04-c6d5-53b2-3a1f-f7387cc6e02d",
+      "started_at": "2026-08-04T19:19:42Z",
+      "completed_at": "2026-08-04T19:30:56Z",
+      "id": 92108026121
+    },
+    {
+      "name": "Azure.azure-cli (macOS | Verify CLI Intel)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=de079dec-e84e-591b-c623-83cd679e4644",
+      "started_at": "2026-08-04T19:29:59Z",
+      "completed_at": "2026-08-04T19:30:53Z",
+      "id": 92108012054
+    },
+    {
+      "name": "Azure.azure-cli (macOS | Verify CLI ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=ec158504-3472-5a3b-594e-7dbff929f5a5",
+      "started_at": "2026-08-04T19:29:55Z",
+      "completed_at": "2026-08-04T19:30:19Z",
+      "id": 92107872189
+    },
+    {
+      "name": "Azure.azure-cli (PerformanceCheck Python312)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=e0c1a72c-f488-5b4e-af7c-beedcc6a56ce",
+      "started_at": "2026-08-04T19:24:42Z",
+      "completed_at": "2026-08-04T19:30:19Z",
+      "id": 92107860109
+    },
+    {
+      "name": "Azure.azure-cli (PerformanceCheck Python314)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=c82fece6-434e-5058-bbab-bf77cb6cfefb",
+      "started_at": "2026-08-04T19:24:44Z",
+      "completed_at": "2026-08-04T19:30:14Z",
+      "id": 92107854327
+    },
+    {
+      "name": "Azure.azure-cli (Unit Test for Telemetry Python312)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=8260571e-1d2f-5efc-86c2-bc562f24af80",
+      "started_at": "2026-08-04T19:24:33Z",
+      "completed_at": "2026-08-04T19:30:12Z",
+      "id": 92107845429
+    },
+    {
+      "name": "Azure.azure-cli (Verify latest index assets)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=03d92d3b-65d7-5619-cd82-536de0531d3a",
+      "started_at": "2026-08-04T19:24:33Z",
+      "completed_at": "2026-08-04T19:30:15Z",
+      "id": 92107841241
+    },
+    {
+      "name": "Azure.azure-cli (Check License, History, and DocMap)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=7ffdf850-6b0f-5f98-bfad-b3afb8452a4d",
+      "started_at": "2026-08-04T19:24:38Z",
+      "completed_at": "2026-08-04T19:30:09Z",
+      "id": 92107827137
+    },
+    {
+      "name": "Azure.azure-cli (macOS | Build CLI Intel)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=3369adb0-f510-5070-aedf-0c6a83c28ef0",
+      "started_at": "2026-08-04T19:24:06Z",
+      "completed_at": "2026-08-04T19:29:36Z",
+      "id": 92107676380
+    },
+    {
+      "name": "Azure.azure-cli (macOS | Build CLI ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=52a7967f-05e2-524b-1a33-05931d82219b",
+      "started_at": "2026-08-04T19:24:03Z",
+      "completed_at": "2026-08-04T19:28:44Z",
+      "id": 92107439014
+    },
+    {
+      "name": "Azure.azure-cli (Verify src/azure-cli/requirements.*.Windows.txt)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=796343fd-f04d-59ce-7e73-c4eab21e4249",
+      "started_at": "2026-08-04T19:23:25Z",
+      "completed_at": "2026-08-04T19:28:39Z",
+      "id": 92107410890
+    },
+    {
+      "name": "Azure.azure-cli (Build Rpm Package Azure Linux 3.0 AMD64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=4ba98bd3-22e3-513f-d055-3a6f67c9317c",
+      "started_at": "2026-08-04T19:23:19Z",
+      "completed_at": "2026-08-04T19:27:53Z",
+      "id": 92107216482
+    },
+    {
+      "name": "Azure.azure-cli (Unit Test for Core Python314)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=a446dbcc-b667-53e2-1fca-9ff276bd7cdb",
+      "started_at": "2026-08-04T19:19:46Z",
+      "completed_at": "2026-08-04T19:27:33Z",
+      "id": 92107148889
+    },
+    {
+      "name": "Azure.azure-cli (Unit Test for Core Python312)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=86666e57-faf2-5483-a4de-72294e0f6880",
+      "started_at": "2026-08-04T19:19:48Z",
+      "completed_at": "2026-08-04T19:26:25Z",
+      "id": 92106854011
+    },
+    {
+      "name": "Azure.azure-cli (Policy Check)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=1bc46c18-bd90-5291-2d53-12dac3c767e2",
+      "started_at": "2026-08-04T19:23:23Z",
+      "completed_at": "2026-08-04T19:26:03Z",
+      "id": 92106752531
+    },
+    {
+      "name": "Azure.azure-cli (Extract Metadata)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335313&view=logs&jobId=6477ff70-cc1e-5684-10b2-95ca7625f33c",
+      "started_at": "2026-08-04T19:19:48Z",
+      "completed_at": "2026-08-04T19:23:46Z",
+      "id": 92106169427
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/30938284087/job/92089873890",
+      "started_at": "2026-08-04T18:22:22Z",
+      "completed_at": "2026-08-04T18:24:14Z",
+      "id": 92089873890
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/30935513538/job/92080541151",
+      "started_at": "2026-08-04T17:47:31Z",
+      "completed_at": "2026-08-04T17:49:46Z",
+      "id": 92080541151
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://github.com/Azure/azure-cli/actions/runs/30933647642/job/92074230907",
+      "started_at": "2026-08-04T17:23:13Z",
+      "completed_at": "2026-08-04T17:26:14Z",
+      "id": 92074230907
+    },
+    {
+      "name": "Azure.azure-cli Full Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335286",
+      "started_at": "2026-08-04T16:19:54Z",
+      "completed_at": "2026-08-04T17:14:04Z",
+      "id": 92071892791
+    },
+    {
+      "name": "Azure.azure-cli Full Test (Automation Full Test Python314 Profile Latest instance1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335286&view=logs&jobId=fdac1234-9d37-5380-13bf-b84c124b98b5",
+      "started_at": "2026-08-04T16:20:20Z",
+      "completed_at": "2026-08-04T17:13:51Z",
+      "id": 92071887277
+    },
+    {
+      "name": "Azure.azure-cli Full Test (Automation Full Test Python314 Profile Latest instance6)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335286&view=logs&jobId=98aaf3fa-add0-52e7-bfff-11520f4690a2",
+      "started_at": "2026-08-04T16:20:21Z",
+      "completed_at": "2026-08-04T17:05:02Z",
+      "id": 92069543919
+    },
+    {
+      "name": "Azure.azure-cli Full Test (Automation Full Test Python312 Profile Latest instance2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335286&view=logs&jobId=c2322915-ca0d-5dd0-b94a-383d9b2059d1",
+      "started_at": "2026-08-04T16:20:06Z",
+      "completed_at": "2026-08-04T17:03:58Z",
+      "id": 92069226899
+    },
+    {
+      "name": "Azure.azure-cli Full Test (Automation Full Test Python312 Profile Latest instance7)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f5596aa66704fec5e61ba2b364bbeffbddaee17",
+      "details_url": "https://dev.azure.com/azclitools/5147fa83-336e-44ef-bbe0-c86b8ae86cbb/_build/results?buildId=335286&view=logs&jobId=3ca057a6-4d0e-57e1-0e6b-06c1cb3c315e",
+      "started_at": "2026-08-04T16:20:05Z",
+      "completed_at": "2026-08-04T17:01:30Z",
+      "id": 92068590164
+    }
+  ],
+  "check_runs_complete": false,
+  "additions": 113,
+  "deletions": 5
+}

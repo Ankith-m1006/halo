@@ -1,0 +1,256 @@
+{
+  "url": "https://github.com/avinhas/pagseguro-sdk-java/pull/1",
+  "repo": "avinhas/pagseguro-sdk-java",
+  "author": "devin-ai-integration[bot]",
+  "language": "Unknown",
+  "state": "closed",
+  "created_at": "2026-08-31T23:49:14Z",
+  "head_sha": "667328cb25d56f716078c7853f78c0ce8e2e6b47",
+  "description": "## Summary\n\nBrings the `source/` SDK module (Gradle 4.10.3, Java 6 source level, JUnit 4 + Mockito 1.10.19 + PowerMock 1.6.6 — unchanged) from ~55% to **96.0% line coverage** on the gated class set, and enforces it in `check` and CI. `integration_test/` (Maven) is untouched and outside the gate.\n\nTwo build details worth knowing:\n\n1. PowerMock's on-the-fly instrumentation of `@PrepareForTest` classes makes their JaCoCo execution data unusable (\"Execution data for class ... does not match\"), so those 8 classes are kept out of the gate instead of silently counting as 0%.\n2. On this Gradle version the built-in `jacocoTestCoverageVerification` ignores a customised `classDirectories` (it re-analyses the whole class dir, so any exclusion is a no-op — verified by narrowing the includes to a single class and still getting the full-bundle ratio). The gate is therefore a dedicated `JacocoCoverageVerification` task over a filtered _copy_ of the classes:\n\n```\ntask gatedClasses(type: Copy) {\n    from(sourceSets.main.output.classesDirs) { exclude powerMockInstrumentedClasses }\n    into \"${buildDir}/classes/gated\"\n}\ntask jacocoCoverageGate(type: JacocoCoverageVerification) {\n    executionData test\n    classDirectories = files(\"${buildDir}/classes/gated\")\n    violationRules { rule { limit { counter = 'LINE'; value = 'COVEREDRATIO'; minimum = 0.95 } } }\n}\ncheck.dependsOn jacocoCoverageGate\n```\n\n`test` also pins `user.timezone = America/Sao_Paulo`: existing assertions on PagSeguro timestamps (fixed `-03:00` offsets) fail under UTC.\n\nTests: 383 total (up from ~120), all offline — `HttpClient` is mocked and responses are synthetic XML/JSON, no live endpoints. Coverage was added for resources (transactions, checkout, installments, sessions, authorizations, direct pre-approval, pre-approval search), builders, converters, XML DTOs, `RequestMap`/`RequestJson`/`RequestXML`, HTTP response/error handling and logging. Assertions document existing behaviour as-is, including the odd bits (e.g. `RequestJson` trims only the last character when closing nested objects, `TransactionSearchResponseXML.getCurrentPage()` returns `null`); no production code was changed.\n\nCI: new `.github/workflows/test.yml` installs JDK 8 + Gradle 4.10.3, runs `gradle --no-daemon check` in `source/`, and uploads `source/build/reports/jacoco/**` and `source/build/test-results/test/**`.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/test.yml",
+      "status": "added",
+      "additions": 38,
+      "deletions": 0,
+      "changes": 38
+    },
+    {
+      "filename": "source/build.gradle",
+      "status": "modified",
+      "additions": 65,
+      "deletions": 1,
+      "changes": 66
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/PagSeguroTest.java",
+      "status": "added",
+      "additions": 84,
+      "deletions": 0,
+      "changes": 84
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/application/authorization/AuthorizationV2XMLConvertersTest.java",
+      "status": "added",
+      "additions": 248,
+      "deletions": 0,
+      "changes": 248
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/application/authorization/AuthorizationsResourceTest.java",
+      "status": "modified",
+      "additions": 212,
+      "deletions": 55,
+      "changes": 267
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/application/authorization/RegisteredAuthorizationResponseXMLTest.java",
+      "status": "added",
+      "additions": 80,
+      "deletions": 0,
+      "changes": 80
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/application/authorization/search/AuthorizationDetailXMLTest.java",
+      "status": "added",
+      "additions": 95,
+      "deletions": 0,
+      "changes": 95
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/checkout/CheckoutsResourceTest.java",
+      "status": "modified",
+      "additions": 75,
+      "deletions": 150,
+      "changes": 225
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/common/domain/builder/CommonBuildersTest.java",
+      "status": "added",
+      "additions": 617,
+      "deletions": 0,
+      "changes": 617
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/common/domain/builder/RequestBuildersTest.java",
+      "status": "added",
+      "additions": 145,
+      "deletions": 0,
+      "changes": 145
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/common/domain/enums/EnumsTest.java",
+      "status": "added",
+      "additions": 144,
+      "deletions": 0,
+      "changes": 144
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/common/domain/xml/CommonXMLDomainTest.java",
+      "status": "added",
+      "additions": 59,
+      "deletions": 0,
+      "changes": 59
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/direct/preapproval/DirectPreApprovalBuildersTest.java",
+      "status": "added",
+      "additions": 292,
+      "deletions": 0,
+      "changes": 292
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/direct/preapproval/DirectPreApprovalConvertersTest.java",
+      "status": "added",
+      "additions": 228,
+      "deletions": 0,
+      "changes": 228
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/direct/preapproval/DirectPreApprovalsResourceTest.java",
+      "status": "added",
+      "additions": 430,
+      "deletions": 0,
+      "changes": 430
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/direct/preapproval/TransactionXMLTest.java",
+      "status": "added",
+      "additions": 52,
+      "deletions": 0,
+      "changes": 52
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/http/HttpRequestBodiesTest.java",
+      "status": "added",
+      "additions": 74,
+      "deletions": 0,
+      "changes": 74
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/http/HttpResponseNoBodyTest.java",
+      "status": "added",
+      "additions": 93,
+      "deletions": 0,
+      "changes": 93
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/installment/InstallmentsListResourceTest.java",
+      "status": "modified",
+      "additions": 58,
+      "deletions": 107,
+      "changes": 165
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/preapproval/search/PreApprovalSearchResourceTest.java",
+      "status": "added",
+      "additions": 149,
+      "deletions": 0,
+      "changes": 149
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/session/SessionResourceTest.java",
+      "status": "modified",
+      "additions": 40,
+      "deletions": 73,
+      "changes": 113
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/transaction/TransactionsResourceTest.java",
+      "status": "modified",
+      "additions": 319,
+      "deletions": 97,
+      "changes": 416
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/utils/RequestJsonEdgeCasesTest.java",
+      "status": "added",
+      "additions": 80,
+      "deletions": 0,
+      "changes": 80
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/utils/RequestJsonTest.java",
+      "status": "added",
+      "additions": 207,
+      "deletions": 0,
+      "changes": 207
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/utils/RequestMapEdgeCasesTest.java",
+      "status": "added",
+      "additions": 103,
+      "deletions": 0,
+      "changes": 103
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/utils/RequestXMLTest.java",
+      "status": "added",
+      "additions": 37,
+      "deletions": 0,
+      "changes": 37
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/utils/logging/CommonsLogTest.java",
+      "status": "added",
+      "additions": 80,
+      "deletions": 0,
+      "changes": 80
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/utils/logging/LoggerFactoryTest.java",
+      "status": "added",
+      "additions": 77,
+      "deletions": 0,
+      "changes": 77
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/utils/logging/PagSeguroFormatterTest.java",
+      "status": "added",
+      "additions": 24,
+      "deletions": 0,
+      "changes": 24
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/utils/logging/SimpleLogTest.java",
+      "status": "added",
+      "additions": 90,
+      "deletions": 0,
+      "changes": 90
+    },
+    {
+      "filename": "source/src/test/java/br/com/uol/pagseguro/api/utils/logging/Slf4jLogTest.java",
+      "status": "added",
+      "additions": 90,
+      "deletions": 0,
+      "changes": 90
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "667328cb25d56f716078c7853f78c0ce8e2e6b47",
+      "details_url": "https://github.com/avinhas/pagseguro-sdk-java/actions/runs/33452276761/job/99684612075",
+      "started_at": "2026-08-31T23:49:20Z",
+      "completed_at": "2026-08-31T23:50:05Z",
+      "id": 99684612075
+    },
+    {
+      "name": "Analyze (java)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "667328cb25d56f716078c7853f78c0ce8e2e6b47",
+      "details_url": "https://github.com/avinhas/pagseguro-sdk-java/actions/runs/33452276696/job/99684611916",
+      "started_at": "2026-08-31T23:49:20Z",
+      "completed_at": "2026-08-31T23:49:44Z",
+      "id": 99684611916
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 4385,
+  "deletions": 483
+}

@@ -1,0 +1,240 @@
+{
+  "url": "https://github.com/opentibiabr/canary/pull/3917",
+  "repo": "opentibiabr/canary",
+  "author": "Copilot",
+  "language": "Lua",
+  "state": "merged",
+  "created_at": "2026-04-30T23:59:18Z",
+  "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+  "description": "Contributor\n\nAfter PR [#3222](https://github.com/opentibiabr/canary/pull/3222), the highscore window stopped paginating — it always showed `1 / 1` regardless of total player count, effectively capping visible results to a single page of 20 rows.\n\n## Root cause\n\n`processHighscoreResults` derived total page count from the SQL column `entries`, which is aliased from `rn` — the **per-row sequential number** in the result set, not the total matching count. For page 1 with 20 entries/page, the first result row has `rn = 1`, so:\n\n```\npages = (1 + 19) / 20 = 1   // always equals current page number\n```\n\n## Fix\n\nThe inner subquery already tracks total matching rows via the `@row` MySQL session variable (`(@row := @row + 1) AS rn`). After that subquery fully executes, `@row` holds the true total — the outer page-filtering `WHERE` doesn't touch it.\n\n- **`generateHighscoreQuery`** — add `@row AS \\`total\\``to the outer`SELECT\\` to expose the total count.\n- **`processHighscoreResults`** — read `\"total\"` instead of `\"entries\"` for the pages calculation.\n\n```\n-- Before\nSELECT `id`, ..., `rn` AS `entries`, ...\n\n-- After\nSELECT `id`, ..., `rn` AS `entries`, @row AS `total`, ...\n```\n\n```\n// Before\nauto pages = result->getNumber<uint32_t>(\"entries\");\n\n// After\nauto pages = result->getNumber<uint32_t>(\"total\");\n```\n\n## Summary by CodeRabbit\n\n- **Bug Fixes**\n  - Fixed pagination for highscores so total pages are computed and displayed correctly.\n- **New Features**\n  - Improved vocation-based filtering for highscore queries to handle multiple matches and configurable condition prefixes.\n- **Tests**\n  - Added unit tests validating highscore pagination calculations and boundary cases.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/game/game.cpp",
+      "status": "modified",
+      "additions": 44,
+      "deletions": 12,
+      "changes": 56
+    },
+    {
+      "filename": "src/game/game.hpp",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -289,6 +289,7 @@ class Game {\n \tvoid playerCyclopediaCharacterInfo(const std::shared_ptr<Player> &player, uint32_t characterID, CyclopediaCharacterInfoType_t characterInfoType, uint16_t entriesPerPage, uint16_t page);\n \n \tvoid playerHighscores(const std::shared_ptr<Player> &player, HighscoreType_t type, uint8_t category, uint32_t vocation, const std::string &worldName, uint16_t page, uint8_t entriesPerPage);\n+\t[[nodiscard]] static uint16_t calculateHighscorePages(uint32_t totalEntries, uint8_t entriesPerPage);\n \tstatic std::string getSkillNameById(uint8_t &skill);\n \n \t// House Auction\n@@ -934,7 +935,7 @@ class Game {\n \tvoid cacheQueryHighscore(const std::string &key, const std::string &query, uint32_t page, uint8_t entriesPerPage);\n \tvoid processHighscoreResults(const DBResult_ptr &result, uint32_t playerID, uint8_t category, uint32_t vocation, uint8_t entriesPerPage);\n \n-\tstd::string generateVocationConditionHighscore(uint32_t vocation);\n+\tstd::string generateVocationConditionHighscore(uint32_t vocation, const std::string &conditionPrefix = \" WHERE \");\n \tstd::string generateHighscoreQuery(\n \t\tconst std::string &categoryName,\n \t\tuint32_t page,"
+    },
+    {
+      "filename": "tests/unit/game/CMakeLists.txt",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,4 +1,4 @@\n target_sources(\n     canary_ut\n-    PRIVATE events_scheduler_test.cpp\n+    PRIVATE events_scheduler_test.cpp highscores_test.cpp\n )"
+    },
+    {
+      "filename": "tests/unit/game/highscores_test.cpp",
+      "status": "added",
+      "additions": 32,
+      "deletions": 0,
+      "changes": 32,
+      "patch": "@@ -0,0 +1,32 @@\n+/**\n+ * Canary - A free and open-source MMORPG server emulator\n+ * Copyright (©) 2019–present OpenTibiaBR <[email removed]>\n+ * Repository: https://github.com/opentibiabr/canary\n+ * License: https://github.com/opentibiabr/canary/blob/main/LICENSE\n+ * Contributors: https://github.com/opentibiabr/canary/graphs/contributors\n+ * Website: https://docs.opentibiabr.com/\n+ */\n+\n+#include \"game/game.hpp\"\n+\n+#include \"game/game_definitions.hpp\"\n+\n+namespace {\n+\tconstexpr uint8_t entriesPerPage = 20;\n+\tconstexpr uint32_t entriesAcrossThreePages = 41;\n+} // namespace\n+\n+TEST(HighscoresMultiPageRegressionTest, CalculatesTotalPagesForHighscoreRequestTypes) {\n+\tfor (const auto requestType : { HIGHSCORE_GETENTRIES, HIGHSCORE_OURRANK }) {\n+\t\t(void)requestType;\n+\t\tEXPECT_EQ(3, Game::calculateHighscorePages(entriesAcrossThreePages, entriesPerPage));\n+\t}\n+}\n+\n+TEST(HighscoresMultiPageRegressionTest, RoundsExactPageBoundaries) {\n+\tEXPECT_EQ(2, Game::calculateHighscorePages(40, entriesPerPage));\n+}\n+\n+TEST(HighscoresMultiPageRegressionTest, HandlesEmptyResults) {\n+\tEXPECT_EQ(0, Game::calculateHighscorePages(0, entriesPerPage));\n+}"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "cleanup",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/actions/runs/25316494722/job/74215099257",
+      "started_at": "2026-05-04T11:30:42Z",
+      "completed_at": "2026-05-04T11:30:57Z",
+      "id": 74215099257
+    },
+    {
+      "name": "Build - Linux / Compile (linux-debug)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/actions/runs/25201796247/job/73894297501",
+      "started_at": "2026-05-01T04:11:25Z",
+      "completed_at": "2026-05-01T04:19:20Z",
+      "id": 73894297501
+    },
+    {
+      "name": "Build - Windows / Compile (CMake)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/actions/runs/25201796247/job/73894297494",
+      "started_at": "2026-05-01T04:11:26Z",
+      "completed_at": "2026-05-01T04:17:30Z",
+      "id": 73894297494
+    },
+    {
+      "name": "Build - Linux / Compile (linux-release)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/actions/runs/25201796247/job/73894297493",
+      "started_at": "2026-05-01T04:11:25Z",
+      "completed_at": "2026-05-01T04:16:28Z",
+      "id": 73894297493
+    },
+    {
+      "name": "Build - Docker / Image Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/actions/runs/25201796247/job/73894297491",
+      "started_at": "2026-05-01T04:11:25Z",
+      "completed_at": "2026-05-01T04:17:05Z",
+      "id": 73894297491
+    },
+    {
+      "name": "Build - Windows / Compile (Solution)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/actions/runs/25201796247/job/73894297490",
+      "started_at": "2026-05-01T04:11:26Z",
+      "completed_at": "2026-05-01T04:17:34Z",
+      "id": 73894297490
+    },
+    {
+      "name": "Build - macOS / Compile (macOS)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/actions/runs/25201796247/job/73894297477",
+      "started_at": "2026-05-01T04:11:25Z",
+      "completed_at": "2026-05-01T04:16:08Z",
+      "id": 73894297477
+    },
+    {
+      "name": "SonarCloud Code Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://sonarcloud.io",
+      "started_at": "2026-05-01T04:09:41Z",
+      "completed_at": "2026-05-01T04:11:20Z",
+      "id": 73894295147
+    },
+    {
+      "name": "SonarCloud",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/runs/73894295069",
+      "started_at": "2026-05-01T04:11:21Z",
+      "completed_at": "2026-05-01T04:11:23Z",
+      "id": 73894295069
+    },
+    {
+      "name": "yamllint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/runs/73894294894",
+      "started_at": "2026-05-01T04:11:21Z",
+      "completed_at": "2026-05-01T04:11:21Z",
+      "id": 73894294894
+    },
+    {
+      "name": "cppcheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/runs/73894292804",
+      "started_at": "2026-05-01T04:11:19Z",
+      "completed_at": "2026-05-01T04:11:20Z",
+      "id": 73894292804
+    },
+    {
+      "name": "xmllint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/runs/73894272847",
+      "started_at": "2026-05-01T04:11:02Z",
+      "completed_at": "2026-05-01T04:11:02Z",
+      "id": 73894272847
+    },
+    {
+      "name": "luacheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/runs/73894272000",
+      "started_at": "2026-05-01T04:11:01Z",
+      "completed_at": "2026-05-01T04:11:01Z",
+      "id": 73894272000
+    },
+    {
+      "name": "luac",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/runs/73894268162",
+      "started_at": "2026-05-01T04:10:58Z",
+      "completed_at": "2026-05-01T04:10:58Z",
+      "id": 73894268162
+    },
+    {
+      "name": "Lua Tests / Run Lua Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/actions/runs/25201796247/job/73894190495",
+      "started_at": "2026-05-01T04:09:53Z",
+      "completed_at": "2026-05-01T04:10:13Z",
+      "id": 73894190495
+    },
+    {
+      "name": "Fast Checks / run-checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/actions/runs/25201796247/job/73894190492",
+      "started_at": "2026-05-01T04:09:53Z",
+      "completed_at": "2026-05-01T04:11:23Z",
+      "id": 73894190492
+    },
+    {
+      "name": "Detect Build Scope",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/actions/runs/25201796247/job/73894190482",
+      "started_at": "2026-05-01T04:09:53Z",
+      "completed_at": "2026-05-01T04:10:07Z",
+      "id": 73894190482
+    },
+    {
+      "name": "format",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/actions/runs/25201796197/job/73894172319",
+      "started_at": "2026-05-01T04:09:41Z",
+      "completed_at": "2026-05-01T04:10:18Z",
+      "id": 73894172319
+    },
+    {
+      "name": "triage",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45568d1fb9e6e0ed4bbcf775ac439ba0df33a215",
+      "details_url": "https://github.com/opentibiabr/canary/actions/runs/25201795654/job/73894170621",
+      "started_at": "2026-05-01T04:09:34Z",
+      "completed_at": "2026-05-01T04:09:39Z",
+      "id": 73894170621
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 79,
+  "deletions": 14
+}

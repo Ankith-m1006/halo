@@ -1,0 +1,212 @@
+{
+  "url": "https://github.com/domwhewell-sage/terraform-provider-ghostwriter/pull/66",
+  "repo": "domwhewell-sage/terraform-provider-ghostwriter",
+  "author": "Copilot",
+  "language": "Go",
+  "state": "open",
+  "created_at": "2026-06-30T21:47:38Z",
+  "head_sha": "0bff94252582159de0f87b82dd7aa511b0251c33",
+  "description": "Three bugs in the PR [#63](https://github.com/domwhewell-sage/terraform-provider-ghostwriter/pull/63) branch caused all CI acceptance tests to fail at the \"Obtain ghostwriter API key\" step.\n\n## Root causes & fixes\n\n- **Container restart loop** — `Start the hasura console` step called `containers down/up --mode local-dev` _after_`install` completed, destroying DB state and preventing Django/Hasura from recovering within the 150 s retry window. Step removed entirely (Hasura console UI is irrelevant to tests).\n\n- **Wrong test endpoint** — `provider_test.go` was changed to `https://localhost/v1/graphql`; local-dev exposes only HTTP on ports 8000 (nginx) and 8080 (Hasura direct). Reverted to `http://localhost:8080/v1/graphql`.\n\n- **Stale field name in test data setup** — `InsertDomain` and `InsertServer` returning clauses still referenced `note`; Ghostwriter renamed this to `description`. Updated to match.\n\n\n## Additional improvement\n\nRetry loop now captures and logs the full API response on each failure instead of discarding it silently.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/test.yml",
+      "status": "modified",
+      "additions": 33,
+      "deletions": 9,
+      "changes": 42
+    },
+    {
+      "filename": "internal/provider/cloud_server_resource.go",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 5,
+      "changes": 10
+    },
+    {
+      "filename": "internal/provider/cloud_server_resource_test.go",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "changes": 6
+    },
+    {
+      "filename": "internal/provider/domain_checkout_resource.go",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 5,
+      "changes": 10
+    },
+    {
+      "filename": "internal/provider/domain_checkout_resource_test.go",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -19,6 +19,7 @@ resource \"ghostwriter_domain_checkout\" \"test\" {\n   start_date       = \"2024-01-01\"\n   end_date         = \"2025-01-01\"\n   activity_type_id = 1\n+  note             = \"initial test note\"\n   force_delete = true\n }\n `,\n@@ -28,7 +29,7 @@ resource \"ghostwriter_domain_checkout\" \"test\" {\n \t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain_checkout.test\", \"start_date\", \"2024-01-01\"),\n \t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain_checkout.test\", \"end_date\", \"2025-01-01\"),\n \t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain_checkout.test\", \"activity_type_id\", \"1\"),\n-\t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain_checkout.test\", \"note\", \"\"),\n+\t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain_checkout.test\", \"note\", \"initial test note\"),\n \t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain_checkout.test\", \"force_delete\", \"true\"),\n \t\t\t\t\tresource.TestCheckResourceAttrSet(\"ghostwriter_domain_checkout.test\", \"id\"),\n \t\t\t\t\tresource.TestCheckResourceAttrSet(\"ghostwriter_domain_checkout.test\", \"last_updated\"),"
+    },
+    {
+      "filename": "internal/provider/domain_resource.go",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 5,
+      "changes": 10
+    },
+    {
+      "filename": "internal/provider/domain_resource_test.go",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -17,6 +17,7 @@ resource \"ghostwriter_domain\" \"test\" {\n   name = \"test.com\"\n   creation = \"2024-01-01\"\n   expiration = \"2025-01-01\"\n+  note = \"initial test note\"\n   force_delete = true\n }\n `,\n@@ -26,7 +27,7 @@ resource \"ghostwriter_domain\" \"test\" {\n \t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain.test\", \"creation\", \"2024-01-01\"),\n \t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain.test\", \"expiration\", \"2025-01-01\"),\n \t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain.test\", \"auto_renew\", \"false\"),\n-\t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain.test\", \"note\", \"\"),\n+\t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain.test\", \"note\", \"initial test note\"),\n \t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain.test\", \"burned_explanation\", \"\"),\n \t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain.test\", \"vt_permalink\", \"\"),\n \t\t\t\t\tresource.TestCheckResourceAttr(\"ghostwriter_domain.test\", \"force_delete\", \"true\"),"
+    },
+    {
+      "filename": "internal/provider/project_data_source.go",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -157,7 +157,7 @@ func (d *projectDataSource) Read(ctx context.Context, req datasource.ReadRequest\n \t\t\tendDate\n \t\t\tendTime\n \t\t\ttimezone\n-\t\t\tnote\n+\t\t\tnote: description\n \t\t\tslackChannel\n \t\t}\n \t}`"
+    },
+    {
+      "filename": "internal/provider/static_server_checkout_resource.go",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 5,
+      "changes": 10
+    },
+    {
+      "filename": "internal/provider/static_server_resource.go",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 5,
+      "changes": 10
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Matrix Test (1.0.*)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0bff94252582159de0f87b82dd7aa511b0251c33",
+      "details_url": "https://github.com/domwhewell-sage/terraform-provider-ghostwriter/actions/runs/28532881670/job/84588043975",
+      "started_at": "2026-07-01T16:44:06Z",
+      "completed_at": "2026-07-01T16:50:46Z",
+      "id": 84588043975
+    },
+    {
+      "name": "Matrix Test (1.1.*)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0bff94252582159de0f87b82dd7aa511b0251c33",
+      "details_url": "https://github.com/domwhewell-sage/terraform-provider-ghostwriter/actions/runs/28532881670/job/84588043960",
+      "started_at": "2026-07-01T16:44:06Z",
+      "completed_at": "2026-07-01T16:50:40Z",
+      "id": 84588043960
+    },
+    {
+      "name": "Matrix Test (1.2.*)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0bff94252582159de0f87b82dd7aa511b0251c33",
+      "details_url": "https://github.com/domwhewell-sage/terraform-provider-ghostwriter/actions/runs/28532881670/job/84588043955",
+      "started_at": "2026-07-01T16:44:06Z",
+      "completed_at": "2026-07-01T16:50:57Z",
+      "id": 84588043955
+    },
+    {
+      "name": "Matrix Test (0.15.*)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0bff94252582159de0f87b82dd7aa511b0251c33",
+      "details_url": "https://github.com/domwhewell-sage/terraform-provider-ghostwriter/actions/runs/28532881670/job/84588043953",
+      "started_at": "2026-07-01T16:44:07Z",
+      "completed_at": "2026-07-01T16:50:50Z",
+      "id": 84588043953
+    },
+    {
+      "name": "Matrix Test (1.0.*)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0bff94252582159de0f87b82dd7aa511b0251c33",
+      "details_url": "https://github.com/domwhewell-sage/terraform-provider-ghostwriter/actions/runs/28532883859/job/84588031196",
+      "started_at": "2026-07-01T16:44:03Z",
+      "completed_at": "2026-07-01T16:50:45Z",
+      "id": 84588031196
+    },
+    {
+      "name": "Matrix Test (1.1.*)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0bff94252582159de0f87b82dd7aa511b0251c33",
+      "details_url": "https://github.com/domwhewell-sage/terraform-provider-ghostwriter/actions/runs/28532883859/job/84588031191",
+      "started_at": "2026-07-01T16:44:02Z",
+      "completed_at": "2026-07-01T16:49:45Z",
+      "id": 84588031191
+    },
+    {
+      "name": "Matrix Test (1.2.*)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0bff94252582159de0f87b82dd7aa511b0251c33",
+      "details_url": "https://github.com/domwhewell-sage/terraform-provider-ghostwriter/actions/runs/28532883859/job/84588031109",
+      "started_at": "2026-07-01T16:44:03Z",
+      "completed_at": "2026-07-01T16:51:01Z",
+      "id": 84588031109
+    },
+    {
+      "name": "Matrix Test (0.15.*)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0bff94252582159de0f87b82dd7aa511b0251c33",
+      "details_url": "https://github.com/domwhewell-sage/terraform-provider-ghostwriter/actions/runs/28532883859/job/84588031099",
+      "started_at": "2026-07-01T16:44:02Z",
+      "completed_at": "2026-07-01T16:50:23Z",
+      "id": 84588031099
+    },
+    {
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0bff94252582159de0f87b82dd7aa511b0251c33",
+      "details_url": "https://github.com/domwhewell-sage/terraform-provider-ghostwriter/actions/runs/28532883859/job/84587914331",
+      "started_at": "2026-07-01T16:43:26Z",
+      "completed_at": "2026-07-01T16:44:00Z",
+      "id": 84587914331
+    },
+    {
+      "name": "generate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0bff94252582159de0f87b82dd7aa511b0251c33",
+      "details_url": "https://github.com/domwhewell-sage/terraform-provider-ghostwriter/actions/runs/28532883859/job/84587914314",
+      "started_at": "2026-07-01T16:43:27Z",
+      "completed_at": "2026-07-01T16:44:10Z",
+      "id": 84587914314
+    },
+    {
+      "name": "generate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0bff94252582159de0f87b82dd7aa511b0251c33",
+      "details_url": "https://github.com/domwhewell-sage/terraform-provider-ghostwriter/actions/runs/28532881670/job/84587913670",
+      "started_at": "2026-07-01T16:43:27Z",
+      "completed_at": "2026-07-01T16:44:16Z",
+      "id": 84587913670
+    },
+    {
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0bff94252582159de0f87b82dd7aa511b0251c33",
+      "details_url": "https://github.com/domwhewell-sage/terraform-provider-ghostwriter/actions/runs/28532881670/job/84587913458",
+      "started_at": "2026-07-01T16:43:27Z",
+      "completed_at": "2026-07-01T16:44:04Z",
+      "id": 84587913458
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 67,
+  "deletions": 39
+}

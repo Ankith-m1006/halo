@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/pulkitsharmay2k/electrode/pull/11",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/pulkitsharmay2k/electrode/pull/11",
+    "repo": "pulkitsharmay2k/electrode",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Unknown",
+    "state": "closed",
+    "claim_types": [
+      "files",
+      "behavior",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"pulkitsharmay2k/electrode\", \"task\": \"Public pull request https://github.com/pulkitsharmay2k/electrode/pull/11\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ncommon/changes/subapp-web/fix-shared-assets-mutation_2026-08-31-20-50.json | status=added | +10 -0\\npackages/subapp-web/lib/load.js | status=modified | +1 -9\\npackages/subapp-web/lib/util.js | status=modified | +21 -9\\npackages/subapp-web/test/spec/load.spec.js | status=modified | +33 -0\\npackages/subapp-web/test/spec/util.spec.js | status=modified | +45 -0\"}, {\"kind\": \"edit\", \"path\": \"common/changes/subapp-web/fix-shared-assets-mutation_2026-08-31-20-50.json\", \"diff\": \"common/changes/subapp-web/fix-shared-assets-mutation_2026-08-31-20-50.json | status=added | +10 -0\"}, {\"kind\": \"edit\", \"path\": \"packages/subapp-web/lib/load.js\", \"diff\": \"packages/subapp-web/lib/load.js | status=modified | +1 -9\"}, {\"kind\": \"edit\", \"path\": \"packages/subapp-web/lib/util.js\", \"diff\": \"packages/subapp-web/lib/util.js | status=modified | +21 -9\"}, {\"kind\": \"edit\", \"path\": \"packages/subapp-web/test/spec/load.spec.js\", \"diff\": \"packages/subapp-web/test/spec/load.spec.js | status=modified | +33 -0\"}, {\"kind\": \"edit\", \"path\": \"packages/subapp-web/test/spec/util.spec.js\", \"diff\": \"packages/subapp-web/test/spec/util.spec.js | status=modified | +45 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head dd6853ade638f35814fafdda4880136adace501c\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: build (18.x) | status=completed | conclusion=success\\nCheck run: build (22.x) | status=completed | conclusion=success\\nCheck run: build (20.x) | status=completed | conclusion=success\"}]}\nFinal message:\n## Summary\n\nThe async bootstrap chunk lookup added in [electrode-io#2034](https://github.com/electrode-io/electrode/pull/2034) (Micro Frontend enhancements) pushes onto `assets.entryPoints[entryName]`, which is the webpack stats data loaded once per route in `init.js` and shared by every SSR request (`context.user.assets = assets`). Both `util.getSubAppBundle()` and `load.js`'s `prepareSubAppSplitBundles()` do this, so each render appends the same chunk id twice — the array grows without bound for the life of the process.\n\nEffects: `window.xarcV1.markBundlesLoaded([...])` in every response carries an ever-growing list of duplicate ids (payload grows request over request), the per-request `entryPoints.filter(...)`/`map(...)` work grows linearly, and the retained arrays leak memory.\n\n```\n// before (in two places), assets is shared across requests\nconst entryPoints = assets.entryPoints[entryName];\nif (asyncChunk) entryPoints.push(asyncChunk.id);   // mutates shared state\n\n// after: one helper, returns a new array\nconst entryPoints = util.getSubAppEntryPoints(assets, entryName);\n```\n\n`getSubAppEntryPoints(assets, entryName)` returns `entryPoints.concat(asyncChunk.id)` when a `<entryName>~.bootstrap` chunk exists and a copy otherwise, so behavior for a single render is unchanged.\n\nTests: unit tests for the helper, plus a `load` regression test that renders twice and asserts the bootstrap id appears once per render and `assets.entryPoints` is untouched (fails on master with `expected 2 to equal 1`)."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The async bootstrap chunk lookup added in [electrode-io#2034](https://github.com/electrode-io/electrode/pull/2034) (Micro Frontend enhancements) pushes onto `assets.entryPoints[entryName]`, which is the webpack stats data loaded once per route in `init.js` and shared by every SSR request (`context.user.assets = assets`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`getSubAppEntryPoints(assets, entryName)` returns `entryPoints.concat(asyncChunk.id)` when a `<entryName>~.bootstrap` chunk exists and a copy otherwise, so behavior for a single render is unchanged.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Tests: unit tests for the helper, plus a `load` regression test that renders twice and asserts the bootstrap id appears once per render and `assets.entryPoints` is untouched (fails on master with `expected 2 to equal 1`).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The async bootstrap chunk lookup added in [electrode-io#2034](https://github.com/electrode-io/electrode/pull/2034) (Micro Frontend enhancements) pushes onto `assets.entryPoints[entryName]`, which is the webpack stats data loaded once per route in `init.js` and shared by every SSR request (`context.user.assets = assets`).",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`getSubAppEntryPoints(assets, entryName)` returns `entryPoints.concat(asyncChunk.id)` when a `<entryName>~.bootstrap` chunk exists and a copy otherwise, so behavior for a single render is unchanged.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Tests: unit tests for the helper, plus a `load` regression test that renders twice and asserts the bootstrap id appears once per render and `assets.entryPoints` is untouched (fails on master with `expected 2 to equal 1`).",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

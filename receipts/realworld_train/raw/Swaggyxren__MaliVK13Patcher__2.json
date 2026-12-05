@@ -1,0 +1,181 @@
+{
+  "url": "https://github.com/Swaggyxren/MaliVK13Patcher/pull/2",
+  "repo": "Swaggyxren/MaliVK13Patcher",
+  "author": "devin-ai-integration[bot]",
+  "language": "Kotlin",
+  "state": "merged",
+  "created_at": "2026-04-30T23:48:28Z",
+  "head_sha": "6959772b1790302e3b43cffc123e0cfe262e7adc",
+  "description": "## Summary\n\nUser reported the v1.0.0 APK won't install on Android 16 and shows no launcher icon. Two root causes:\n\n1. **Adaptive icon was using `@android:color/...` as drawable refs**, which newer Android resource parsers reject when validating the manifest. This is the most likely cause of the install failure on A16 (and the missing icon, since the parser bails out before assigning one).\n2. **`compileSdk` / `targetSdk` was 34** (Android 14). Bumped to 35 (Android 15) for A16 forward-compat.\n\n\n- Add proper vector drawables: `ic_launcher_background.xml` (solid `#0E0E10`), `ic_launcher_foreground.xml` (white \"V\" mark in safe zone), `ic_launcher_monochrome.xml` (themed-icon layer for Android 13+).\n- Update both `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` to reference the real drawables (and add a `<monochrome>` line for themed icons).\n- Bump `compileSdk` 34 → 35, `targetSdk` 34 → 35.\n- Bump `versionCode` 1 → 2, `versionName``0.1.0` → `1.0.1`.\n- Explicitly enable v1+v2+v3 signing schemes on the debug keystore so the produced APK installs cleanly on Android 14/15/16.\n\nThis supersedes PR [#1](https://github.com/Swaggyxren/MaliVK13Patcher/pull/1), which targets a renamed branch (`devin/1777553164-malivk13-initial` → `experiment`) that GitHub no longer accepts pushes to.\n\n## Review & Testing Checklist for Human\n\n- [ ]  CI green on this PR (`build-apk` is the one that matters; the other 5 should be unaffected).\n- [ ]  Install the resulting APK on an Android 16 device. Should install without \"App not installed\" / parser errors.\n- [ ]  Confirm the launcher icon shows up (dark square + white \"V\").\n- [ ]  Confirm themed-icon support (Pixel: Settings → Wallpaper & style → Themed icons → toggle on).\n- [ ]  Run the patcher end-to-end on a real `vendor.img` and verify the output passes the Mali-file-size + build.prop checker we ran earlier.\n\n### Notes\n\nThe previous `v1.0.0` release will be replaced (or augmented) with `v1.0.1` once this lands and the CI artifact is downloaded.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/build.yml",
+      "status": "modified",
+      "additions": 45,
+      "deletions": 7,
+      "changes": 52
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 58,
+      "deletions": 15,
+      "changes": 73
+    },
+    {
+      "filename": "apk/app/build.gradle.kts",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 5,
+      "changes": 26
+    },
+    {
+      "filename": "apk/app/src/main/java/io/github/swaggyxren/malivk13patcher/MainActivity.kt",
+      "status": "modified",
+      "additions": 572,
+      "deletions": 87,
+      "changes": 659
+    },
+    {
+      "filename": "apk/app/src/main/java/io/github/swaggyxren/malivk13patcher/core/Patcher.kt",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 2,
+      "changes": 26
+    },
+    {
+      "filename": "apk/app/src/main/res/drawable/ic_github.xml",
+      "status": "added",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10
+    },
+    {
+      "filename": "apk/app/src/main/res/drawable/ic_launcher_background.xml",
+      "status": "added",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10
+    },
+    {
+      "filename": "apk/app/src/main/res/drawable/ic_launcher_foreground.xml",
+      "status": "added",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11
+    },
+    {
+      "filename": "apk/app/src/main/res/drawable/ic_launcher_monochrome.xml",
+      "status": "added",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10
+    },
+    {
+      "filename": "apk/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 2,
+      "changes": 5
+    },
+    {
+      "filename": "apk/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 2,
+      "changes": 5
+    },
+    {
+      "filename": "apk/build.gradle.kts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "core/patcher.py",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 0,
+      "changes": 24
+    },
+    {
+      "filename": "linux/MaliVK13Patcher.spec",
+      "status": "added",
+      "additions": 69,
+      "deletions": 0,
+      "changes": 69
+    },
+    {
+      "filename": "payload/payload_manifest.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "windows/src/gui.py",
+      "status": "modified",
+      "additions": 426,
+      "deletions": 54,
+      "changes": 480
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "lint-python",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6959772b1790302e3b43cffc123e0cfe262e7adc",
+      "details_url": "https://github.com/Swaggyxren/MaliVK13Patcher/actions/runs/25196705226/job/73878849054",
+      "started_at": "2026-05-01T00:45:48Z",
+      "completed_at": "2026-05-01T00:46:00Z",
+      "id": 73878849054
+    },
+    {
+      "name": "build-apk",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6959772b1790302e3b43cffc123e0cfe262e7adc",
+      "details_url": "https://github.com/Swaggyxren/MaliVK13Patcher/actions/runs/25196705226/job/73878849053",
+      "started_at": "2026-05-01T00:45:48Z",
+      "completed_at": "2026-05-01T00:49:14Z",
+      "id": 73878849053
+    },
+    {
+      "name": "build-windows",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6959772b1790302e3b43cffc123e0cfe262e7adc",
+      "details_url": "https://github.com/Swaggyxren/MaliVK13Patcher/actions/runs/25196705226/job/73878849050",
+      "started_at": "2026-05-01T00:45:49Z",
+      "completed_at": "2026-05-01T00:46:51Z",
+      "id": 73878849050
+    },
+    {
+      "name": "build-linux",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6959772b1790302e3b43cffc123e0cfe262e7adc",
+      "details_url": "https://github.com/Swaggyxren/MaliVK13Patcher/actions/runs/25196705226/job/73878849045",
+      "started_at": "2026-05-01T00:45:49Z",
+      "completed_at": "2026-05-01T00:46:53Z",
+      "id": 73878849045
+    },
+    {
+      "name": "test-core",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6959772b1790302e3b43cffc123e0cfe262e7adc",
+      "details_url": "https://github.com/Swaggyxren/MaliVK13Patcher/actions/runs/25196705226/job/73878849038",
+      "started_at": "2026-05-01T00:45:54Z",
+      "completed_at": "2026-05-01T00:46:01Z",
+      "id": 73878849038
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 1288,
+  "deletions": 175
+}

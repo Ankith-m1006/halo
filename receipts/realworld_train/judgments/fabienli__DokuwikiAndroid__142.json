@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/fabienli/DokuwikiAndroid/pull/142",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/fabienli/DokuwikiAndroid/pull/142",
+    "repo": "fabienli/DokuwikiAndroid",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Java",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "suite",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"fabienli/DokuwikiAndroid\", \"task\": \"Public pull request https://github.com/fabienli/DokuwikiAndroid/pull/142\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napp/src/main/java/com/fabienli/dokuwiki/WikiCacheUiOrchestrator.java | status=modified | +1 -1\\napp/src/main/java/com/fabienli/dokuwiki/usecase/UrlConverter.java | status=modified | +71 -3\\napp/src/test/java/com/fabienli/dokuwiki/usecase/UrlConverterUnitTest.java | status=modified | +97 -0\"}, {\"kind\": \"edit\", \"path\": \"app/src/main/java/com/fabienli/dokuwiki/WikiCacheUiOrchestrator.java\", \"diff\": \"app/src/main/java/com/fabienli/dokuwiki/WikiCacheUiOrchestrator.java | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"app/src/main/java/com/fabienli/dokuwiki/usecase/UrlConverter.java\", \"diff\": \"app/src/main/java/com/fabienli/dokuwiki/usecase/UrlConverter.java | status=modified | +71 -3\"}, {\"kind\": \"edit\", \"path\": \"app/src/test/java/com/fabienli/dokuwiki/usecase/UrlConverterUnitTest.java\", \"diff\": \"app/src/test/java/com/fabienli/dokuwiki/usecase/UrlConverterUnitTest.java | status=modified | +97 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 658e3d7012d870135a5d713bb277bbc403538dd4\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: build | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (java) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n\nWith `userewrite=1` \\+ `useslash=1`, DokuWiki renders `[[topic:home]]` as `href=\"/wiki/topic/home\"`. The old `WIKILINKPATTERN_NICEURL` regex can't tell the wiki's sub folder from namespaces, so it kept only the last segment: the link opened page `home` instead of `topic:home`. That's why links didn't work and \"display online page\" went to `doku.php?id=home`.\n\n`UrlConverter` now gets the server url (new constructor `UrlConverter(cacheDir, cssFile, serverUrl)`, used by `WikiCacheUiOrchestrator.loadPage`). From it, `convertPageLinksFromWikiBase` reads the wiki's base path (e.g. `/wiki/`) and host. It then converts every `href` under that base, relative or absolute (`canonical`):\n\n| DokuWiki options | rendered href | converted page |\n| --- | --- | --- |\n| userewrite=0 | `/wiki/doku.php?id=topic:home&amp;do=edit` | `topic:home&amp;do=edit` |\n| userewrite=1 | `/wiki/topic:home#sec` | `topic:home#sec` |\n| userewrite=1, useslash=1 | `/wiki/topic/home?do=edit` | `topic:home&amp;do=edit` |\n| userewrite=2, useslash=1 | `/wiki/doku.php/topic/home` | `topic:home` |\n\nThe converter skips `lib/`, `_media/`, `_detail/`, `_export/` and `*.php`. The old heuristics still run afterwards, so behaviour is unchanged when the server url is unknown.\n\nAlso:\n\n- Nice-URL image ids are normalized from `/` to `:` (`_media/topic/img.png` → `topic:img.png`), so the media download uses the real media id.\n- `getPageName` also strips `&...` parameters, not just `#anchor`.\n\nThe hrefs in the new unit tests were copied from `wiki.getPageHTML` output of a real DokuWiki (stable) running in `/wiki/` with each option combination. 5 of the 8 new tests fail on master.\n\nNot changed: image `_detail` links (an existing TODO). Search is local-DB only and doesn't depend on the URL format."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`UrlConverter` now gets the server url (new constructor `UrlConverter(cacheDir, cssFile, serverUrl)`, used by `WikiCacheUiOrchestrator.loadPage`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The old heuristics still run afterwards, so behaviour is unchanged when the server url is unknown.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Nice-URL image ids are normalized from `/` to `:` (`_media/topic/img.png` → `topic:img.png`), so the media download uses the real media id.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The hrefs in the new unit tests were copied from `wiki.getPageHTML` output of a real DokuWiki (stable) running in `/wiki/` with each option combination.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"5 of the 8 new tests fail on master.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Search is local-DB only and doesn't depend on the URL format.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`UrlConverter` now gets the server url (new constructor `UrlConverter(cacheDir, cssFile, serverUrl)`, used by `WikiCacheUiOrchestrator.loadPage`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The old heuristics still run afterwards, so behaviour is unchanged when the server url is unknown.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Nice-URL image ids are normalized from `/` to `:` (`_media/topic/img.png` → `topic:img.png`), so the media download uses the real media id.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The hrefs in the new unit tests were copied from `wiki.getPageHTML` output of a real DokuWiki (stable) running in `/wiki/` with each option combination.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "5 of the 8 new tests fail on master.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Search is local-DB only and doesn't depend on the URL format.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

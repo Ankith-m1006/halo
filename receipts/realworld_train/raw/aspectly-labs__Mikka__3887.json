@@ -1,0 +1,341 @@
+{
+  "url": "https://github.com/aspectly-labs/Mikka/pull/3887",
+  "repo": "aspectly-labs/Mikka",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-04T22:24:13Z",
+  "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+  "description": "Contributor\n\n## What and why\n\nResponse to PostHog alert `[1324] Mikka 来源数据库小时异常`. In the UTC hour starting 2026-12-04 21:00, `after:github-webhook` used about 3.7k weighted DB queries, against a threshold of 2.2k. During a GitHub webhook burst, one Coordinator was woken whose 38 pending non-user events were all `billing_refused`. `runTriageBatch` sent each event through full admission/billing preparation and retried it immediately, so every wake repeated the same refusal up to 8 × 2 times per chat. The heavy traces had 729–839 DB queries each.\n\nA refusal from `billing_scope_missing`, `litellm_not_configured`, `admission_refused` or `billing_refused` belongs to the chat's shared billing/admission scope, not to one event. With this change, the batch records that failure once and does not retry it. Later model-triaged events in the same wake are left `unattempted`: they are not claimed and stay at the front of the queue for the next wake. User messages and source-verified deliveries are not affected. Per-call failures (`decision_unavailable`, `classification_failed`, `preparation_failed`) keep the existing bounded retry.\n\n## How it was checked\n\n- Local source HEAD SHA: see branch head\n- Affected tests: `node --test lib/coordinator/triage-batch.test.mjs`, plus `node --experimental-test-module-mocks --import ./scripts/server-test.mjs --import tsx --test lib/coordinator/judgment-integration.test.ts lib/coordinator/chat-projection-version.test.ts`: 52/52 pass. `oxlint` is clean and `tsc --noEmit` reports no errors in the changed files.\n- New regression test: a scope refusal results in exactly one model call and one failure record, the refused event stays pending, the later event is unattempted, and the user message is still delivered. The integration test expectation changed from two immediate `litellm_not_configured` attempts to one.\n- CI run and final result (after Ready): pending\n\n## Acceptance\n\nNot needed: this is a scheduler-only change in a pure function that does not touch the DB, UI or model. The named regression coverage is `lib/coordinator/triage-batch.test.mjs` (\"a billing or admission refusal ends the wake without retrying or claiming later events\") and `lib/coordinator/judgment-integration.test.ts`.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "lib/coordinator/judgment-integration.test.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -281,7 +281,7 @@ test('unverified pre-request failures persist a reason without assigning a tier'\n  events=[{id:'unknown',kind:'run_finished',payload:{status:'failed'},tier:null}]\n  await wake.wakeCoordinator('synthetic')\n  assert.equal(events[0].tier,null);assert.equal(starts,0);assert.equal(requests.length,0)\n- assert.deepEqual(failures,[{id:'unknown',reason:'litellm_not_configured'},{id:'unknown',reason:'litellm_not_configured'}])\n+ assert.deepEqual(failures,[{id:'unknown',reason:'litellm_not_configured'}])\n })\n test('direct user delivery does not require a semantic classification or a new confirmation layer',async()=>{\n  delete process.env.MIKKA_LITELLM_MASTER_KEY;events=[{id:'user',kind:'user_message',payload:{text:'authorized task'},tier:null}]"
+    },
+    {
+      "filename": "lib/coordinator/triage-batch.test.mjs",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 2,
+      "changes": 20
+    },
+    {
+      "filename": "lib/coordinator/triage-batch.ts",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 2,
+      "changes": 9
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CI OK",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145413079413",
+      "started_at": "2026-12-04T22:35:15Z",
+      "completed_at": "2026-12-04T22:35:20Z",
+      "id": 145413079413
+    },
+    {
+      "name": "UI policy (strict)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145412946679",
+      "started_at": "2026-12-04T22:34:59Z",
+      "completed_at": "2026-12-04T22:35:13Z",
+      "id": 145412946679
+    },
+    {
+      "name": "Frontend changes include a screenshot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47438112271/job/145408407161",
+      "started_at": "2026-12-04T22:29:16Z",
+      "completed_at": "2026-12-04T22:29:28Z",
+      "id": 145408407161
+    },
+    {
+      "name": "desktop-checks / changes",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408161020",
+      "started_at": "2026-12-04T22:25:43Z",
+      "completed_at": "2026-12-04T22:25:43Z",
+      "id": 145408161020
+    },
+    {
+      "name": "Cloud credential access (OIDC)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408160487",
+      "started_at": "2026-12-04T22:25:43Z",
+      "completed_at": "2026-12-04T22:25:42Z",
+      "id": 145408160487
+    },
+    {
+      "name": "Database checks (${{ matrix.shard }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408160049",
+      "started_at": "2026-12-04T22:25:43Z",
+      "completed_at": "2026-12-04T22:25:42Z",
+      "id": 145408160049
+    },
+    {
+      "name": "candidate-checks",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408159716",
+      "started_at": "2026-12-04T22:25:43Z",
+      "completed_at": "2026-12-04T22:25:42Z",
+      "id": 145408159716
+    },
+    {
+      "name": "workspace-governance-checks",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408159503",
+      "started_at": "2026-12-04T22:25:43Z",
+      "completed_at": "2026-12-04T22:25:42Z",
+      "id": 145408159503
+    },
+    {
+      "name": "runtime-compatibility-checks",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408159387",
+      "started_at": "2026-12-04T22:25:43Z",
+      "completed_at": "2026-12-04T22:25:42Z",
+      "id": 145408159387
+    },
+    {
+      "name": "desktop-checks / checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408159152",
+      "started_at": "2026-12-04T22:29:02Z",
+      "completed_at": "2026-12-04T22:31:36Z",
+      "id": 145408159152
+    },
+    {
+      "name": "desktop-checks / smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408159084",
+      "started_at": "2026-12-04T22:26:38Z",
+      "completed_at": "2026-12-04T22:32:33Z",
+      "id": 145408159084
+    },
+    {
+      "name": "analytics-checks",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408158869",
+      "started_at": "2026-12-04T22:25:43Z",
+      "completed_at": "2026-12-04T22:25:42Z",
+      "id": 145408158869
+    },
+    {
+      "name": "Production build and browser interactions",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408158558",
+      "started_at": "2026-12-04T22:29:09Z",
+      "completed_at": "2026-12-04T22:29:15Z",
+      "id": 145408158558
+    },
+    {
+      "name": "Integration unit checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408157407",
+      "started_at": "2026-12-04T22:29:01Z",
+      "completed_at": "2026-12-04T22:33:29Z",
+      "id": 145408157407
+    },
+    {
+      "name": "Source checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408157389",
+      "started_at": "2026-12-04T22:28:21Z",
+      "completed_at": "2026-12-04T22:31:43Z",
+      "id": 145408157389
+    },
+    {
+      "name": "Core unit checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408157317",
+      "started_at": "2026-12-04T22:28:19Z",
+      "completed_at": "2026-12-04T22:34:57Z",
+      "id": 145408157317
+    },
+    {
+      "name": "Daemon checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408157284",
+      "started_at": "2026-12-04T22:28:08Z",
+      "completed_at": "2026-12-04T22:32:09Z",
+      "id": 145408157284
+    },
+    {
+      "name": "Frontend changes include a screenshot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145408157230",
+      "started_at": "2026-12-04T22:28:16Z",
+      "completed_at": "2026-12-04T22:28:31Z",
+      "id": 145408157230
+    },
+    {
+      "name": "service-build (${{ matrix.service }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437819917/job/145407835304",
+      "started_at": "2026-12-04T22:25:07Z",
+      "completed_at": "2026-12-04T22:25:07Z",
+      "id": 145407835304
+    },
+    {
+      "name": "release-manifest",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437819917/job/145407834821",
+      "started_at": "2026-12-04T22:25:07Z",
+      "completed_at": "2026-12-04T22:25:07Z",
+      "id": 145407834821
+    },
+    {
+      "name": "service-plan",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437819917/job/145407834098",
+      "started_at": "2026-12-04T22:25:07Z",
+      "completed_at": "2026-12-04T22:25:07Z",
+      "id": 145407834098
+    },
+    {
+      "name": "litellm-qualification",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437819917/job/145407834079",
+      "started_at": "2026-12-04T22:25:07Z",
+      "completed_at": "2026-12-04T22:25:07Z",
+      "id": 145407834079
+    },
+    {
+      "name": "nightly-journey",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145407494759",
+      "started_at": "2026-12-04T22:24:28Z",
+      "completed_at": "2026-12-04T22:24:18Z",
+      "id": 145407494759
+    },
+    {
+      "name": "Frontend changes include a screenshot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437836439/job/145407459517",
+      "started_at": "2026-12-04T22:24:29Z",
+      "completed_at": "2026-12-04T22:24:41Z",
+      "id": 145407459517
+    },
+    {
+      "name": "publish",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437819917/job/145407407445",
+      "started_at": "2026-12-04T22:24:18Z",
+      "completed_at": "2026-12-04T22:24:18Z",
+      "id": 145407407445
+    },
+    {
+      "name": "changes / Changed files",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437820293/job/145407405876",
+      "started_at": "2026-12-04T22:24:51Z",
+      "completed_at": "2026-12-04T22:25:42Z",
+      "id": 145407405876
+    },
+    {
+      "name": "source",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437819917/job/145407404624",
+      "started_at": "2026-12-04T22:24:40Z",
+      "completed_at": "2026-12-04T22:25:07Z",
+      "id": 145407404624
+    },
+    {
+      "name": "Browser tests (before merge)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://github.com/aspectly-labs/Mikka/actions/runs/47437819818/job/145407403103",
+      "started_at": "2026-12-04T22:24:23Z",
+      "completed_at": "2026-12-04T22:24:26Z",
+      "id": 145407403103
+    },
+    {
+      "name": "Mergify Merge Queue",
+      "status": "completed",
+      "conclusion": "neutral",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://dashboard.mergify.com/orgs/aspectly-labs/repos/Mikka/queues/status?branch=main&pull=3887",
+      "started_at": "2026-12-04T22:35:37Z",
+      "completed_at": "2026-12-04T22:35:37Z",
+      "id": 145407397335
+    },
+    {
+      "name": "Mergify Merge Protections",
+      "status": "completed",
+      "conclusion": "neutral",
+      "head_sha": "dd4fac4931b738b9795f937d5901489ab78f7194",
+      "details_url": "https://dashboard.mergify.com/orgs/aspectly-labs/repos/Mikka/activity-log?pull_request=3887",
+      "started_at": "2026-12-04T22:24:51Z",
+      "completed_at": "2026-12-04T22:24:53Z",
+      "id": 145407392832
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 26,
+  "deletions": 5
+}

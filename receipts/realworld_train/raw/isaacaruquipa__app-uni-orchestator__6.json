@@ -1,0 +1,94 @@
+{
+  "url": "https://github.com/isaacaruquipa/app-uni-orchestator/pull/6",
+  "repo": "isaacaruquipa/app-uni-orchestator",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-03-31T23:58:20Z",
+  "head_sha": "95f19c54af43c644f7ab4ae1969b10092a0d279e",
+  "description": "Contributor\n\nSe reforzó la base de seguridad del orquestador para cubrir autenticación de terceros (OAuth/OIDC) y autorización por permisos en funcionalidades sensibles. El cambio introduce una capa de autenticación extensible (Google/Microsoft + proveedores adicionales) y aplica controles ACL explícitos sobre operaciones clave.\n\n- **Authn: OAuth/OIDC contextual y extensible**\n  - Se agregó `backend/shared/security.py` con:\n\n    - `AuthContext` (principal, provider, permissions)\n    - `authenticate_oauth(provider, token_claims)` para construir contexto autenticado\n  - Validación de `iss` confiable para proveedores conocidos:\n\n    - Google: `https://accounts.google.com`\n    - Microsoft: `https://login.microsoftonline.com/common/v2.0`\n  - Soporte para proveedores adicionales con validación de issuer HTTPS.\n  - Mapeo de `scope` y `roles` a permisos internos normalizados.\n- **Authz: ACL por permiso en endpoints relevantes**\n  - `backend/sistema_integral/api.py`\n    - `run_operation(...)` ahora evalúa ACL para `(\"academic\", \"create_enrollment\") -> academic:enrollment:create`.\n  - `backend/sistema_ia/api.py`\n    - `register_agent(...)` requiere `ia:agent:register`.\n    - `store_context(...)` requiere `ia:context:write`.\n  - Respuestas de acceso denegado consistentes vía `OperationResult` (`autenticación requerida` / `permiso denegado`).\n- **Cobertura funcional de seguridad**\n  - Se actualizaron pruebas en `tests/test_backend_modules.py` para cubrir:\n\n    - autorización exitosa con rol/scope válidos,\n    - denegación por permisos insuficientes,\n    - rechazo de token con issuer no confiable.\n- **Documentación**\n  - Se añadió sección de seguridad implementada en `README.md` con el alcance actual de authn/authz.\n\n```\nfrom backend.shared.security import authenticate_oauth\nfrom backend.sistema_integral.api import run_operation\n\nauth = authenticate_oauth(\n    \"google\",\n    {\"sub\": \"user-1\", \"iss\": \"https://accounts.google.com\", \"roles\": [\"admin\"]},\n)\n\nresult = run_operation(\n    domain=\"academic\",\n    action=\"create_enrollment\",\n    payload={\"student_id\": \"STU-001\", \"program_id\": \"ING-SIS\"},\n    auth_context=auth.data,\n)\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9
+    },
+    {
+      "filename": "backend/shared/security.py",
+      "status": "added",
+      "additions": 65,
+      "deletions": 0,
+      "changes": 65
+    },
+    {
+      "filename": "backend/sistema_ia/api.py",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 3,
+      "changes": 16
+    },
+    {
+      "filename": "backend/sistema_integral/api.py",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 2,
+      "changes": 14
+    },
+    {
+      "filename": "tests/test_backend_modules.py",
+      "status": "modified",
+      "additions": 42,
+      "deletions": 3,
+      "changes": 45
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cleanup artifacts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "95f19c54af43c644f7ab4ae1969b10092a0d279e",
+      "details_url": "https://github.com/isaacaruquipa/app-uni-orchestator/actions/runs/23825311426/job/69447039524",
+      "started_at": "2026-04-01T00:10:43Z",
+      "completed_at": "2026-04-01T00:10:46Z",
+      "id": 69447039524
+    },
+    {
+      "name": "Upload results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "95f19c54af43c644f7ab4ae1969b10092a0d279e",
+      "details_url": "https://github.com/isaacaruquipa/app-uni-orchestator/actions/runs/23825311426/job/69447020044",
+      "started_at": "2026-04-01T00:10:30Z",
+      "completed_at": "2026-04-01T00:10:40Z",
+      "id": 69447020044
+    },
+    {
+      "name": "Agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "95f19c54af43c644f7ab4ae1969b10092a0d279e",
+      "details_url": "https://github.com/isaacaruquipa/app-uni-orchestator/actions/runs/23825311426/job/69446827877",
+      "started_at": "2026-04-01T00:08:23Z",
+      "completed_at": "2026-04-01T00:10:28Z",
+      "id": 69446827877
+    },
+    {
+      "name": "Prepare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "95f19c54af43c644f7ab4ae1969b10092a0d279e",
+      "details_url": "https://github.com/isaacaruquipa/app-uni-orchestator/actions/runs/23825311426/job/69446818208",
+      "started_at": "2026-04-01T00:08:18Z",
+      "completed_at": "2026-04-01T00:08:21Z",
+      "id": 69446818208
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 141,
+  "deletions": 8
+}

@@ -1,0 +1,183 @@
+{
+  "url": "https://github.com/Exonical/wings/pull/2",
+  "repo": "Exonical/wings",
+  "author": "devin-ai-integration[bot]",
+  "language": "Go",
+  "state": "closed",
+  "created_at": "2026-05-31T20:56:50Z",
+  "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+  "description": "## Summary\n\nRestarting (or stopping) an **offline** server on the Kubernetes environment left the panel stuck with `another power action is currently being processed for this server`. The power lock was held for ~10 minutes per attempt, so every subsequent action returned `ErrLockerLocked`.\n\nRoot cause: a stopped server's Pod still exists but in a non-running (`Succeeded`/`Failed`) phase — a completed Pod is not auto-removed. On restart, `HandlePowerAction` acquires the power lock and calls `WaitForStop`:\n\n- `WaitForStop` → `Stop` → (signal-stop eggs) → `Terminate(SIGTERM)`, which sees the Pod isn't running and returns **without deleting it**.\n- `WaitForStop` then calls `waitForPodDeletion`, which blocks for the full `duration` (10 min) waiting for a deletion that never happens — holding the power lock the whole time.\n\nFix: short-circuit `WaitForStop` when the Pod is already gone or not running — the server is effectively stopped, so mark it offline and return immediately. A subsequent `Start` still recreates the Pod via `OnBeforeStart`, so no stale-Pod cleanup is lost.\n\n```\nfunc (e *Environment) WaitForStop(ctx, duration, terminate) error {\n    if pod, err := e.getPod(ctx); err != nil {\n        if isNotFound(err) { e.markOffline(); return nil }   // already gone\n    } else if !isPodRunning(pod) {\n        e.markOffline(); return nil                          // exists but stopped\n    }\n    // ... existing stop + waitForPodDeletion flow (only when actually running)\n}\n```\n\nAlso extracted the repeated `stopping → offline` transition into a `markOffline()` helper (reused in `Terminate`).\n\n## Tests\n\nAdded `TestWaitForStop` covering restart-while-offline. The \"Pod exists but not running\" case blocks for the full timeout without the fix and returns immediately with it. `go build ./...`, `go vet ./environment/kubernetes/...`, and `go test ./...` all pass.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "environment/kubernetes/power.go",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 4,
+      "changes": 32
+    },
+    {
+      "filename": "environment/kubernetes/power_test.go",
+      "status": "added",
+      "additions": 77,
+      "deletions": 0,
+      "changes": 77
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Build and Test (ubuntu-22.04, 1.26.0, linux, arm64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724617432/job/78757645807",
+      "started_at": "2026-05-31T21:12:23Z",
+      "completed_at": "2026-05-31T21:14:16Z",
+      "id": 78757645807
+    },
+    {
+      "name": "Build and Test (ubuntu-22.04, 1.25.7, linux, arm64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724617432/job/78757645797",
+      "started_at": "2026-05-31T21:12:23Z",
+      "completed_at": "2026-05-31T21:14:28Z",
+      "id": 78757645797
+    },
+    {
+      "name": "Build and Test (ubuntu-22.04, 1.26.0, linux, amd64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724617432/job/78757645794",
+      "started_at": "2026-05-31T21:12:23Z",
+      "completed_at": "2026-05-31T21:18:11Z",
+      "id": 78757645794
+    },
+    {
+      "name": "Build and Test (ubuntu-22.04, 1.25.7, linux, amd64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724617432/job/78757645792",
+      "started_at": "2026-05-31T21:12:23Z",
+      "completed_at": "2026-05-31T21:18:38Z",
+      "id": 78757645792
+    },
+    {
+      "name": "build-and-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724617441/job/78757645756",
+      "started_at": "2026-05-31T21:12:23Z",
+      "completed_at": "2026-05-31T21:13:10Z",
+      "id": 78757645756
+    },
+    {
+      "name": "lint-helm",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724617441/job/78757645753",
+      "started_at": "2026-05-31T21:12:24Z",
+      "completed_at": "2026-05-31T21:12:32Z",
+      "id": 78757645753
+    },
+    {
+      "name": "Analyze (go)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724617433/job/78757645741",
+      "started_at": "2026-05-31T21:12:23Z",
+      "completed_at": "2026-05-31T21:17:13Z",
+      "id": 78757645741
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/runs/78757004410",
+      "started_at": "2026-05-31T21:01:48Z",
+      "completed_at": "2026-05-31T21:01:50Z",
+      "id": 78757004410
+    },
+    {
+      "name": "Analyze (go)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724260392/job/78756708833",
+      "started_at": "2026-05-31T20:56:57Z",
+      "completed_at": "2026-05-31T21:01:59Z",
+      "id": 78756708833
+    },
+    {
+      "name": "Build and Test (ubuntu-22.04, 1.26.0, linux, arm64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724260391/job/78756708681",
+      "started_at": "2026-05-31T20:56:56Z",
+      "completed_at": "2026-05-31T20:58:54Z",
+      "id": 78756708681
+    },
+    {
+      "name": "Build and Test (ubuntu-22.04, 1.26.0, linux, amd64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724260391/job/78756708678",
+      "started_at": "2026-05-31T20:56:56Z",
+      "completed_at": "2026-05-31T21:02:49Z",
+      "id": 78756708678
+    },
+    {
+      "name": "lint-helm",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724260395/job/78756708676",
+      "started_at": "2026-05-31T20:56:56Z",
+      "completed_at": "2026-05-31T20:57:00Z",
+      "id": 78756708676
+    },
+    {
+      "name": "Build and Test (ubuntu-22.04, 1.25.7, linux, arm64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724260391/job/78756708674",
+      "started_at": "2026-05-31T20:56:56Z",
+      "completed_at": "2026-05-31T20:59:03Z",
+      "id": 78756708674
+    },
+    {
+      "name": "build-and-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724260395/job/78756708673",
+      "started_at": "2026-05-31T20:56:56Z",
+      "completed_at": "2026-05-31T20:57:56Z",
+      "id": 78756708673
+    },
+    {
+      "name": "Build and Test (ubuntu-22.04, 1.25.7, linux, amd64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f942d02b3d60710de0ae6f9fea57f7ba327ab966",
+      "details_url": "https://github.com/Exonical/wings/actions/runs/26724260391/job/78756708670",
+      "started_at": "2026-05-31T20:56:56Z",
+      "completed_at": "2026-05-31T21:03:17Z",
+      "id": 78756708670
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 105,
+  "deletions": 4
+}

@@ -1,0 +1,55 @@
+{
+  "url": "https://github.com/botirkhaltaev/ara/pull/34",
+  "repo": "botirkhaltaev/ara",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-04-30T23:07:31Z",
+  "head_sha": "4a1b19c4a28727033f82c22046ef1cdf0ab98778",
+  "description": "Contributor\n\n## Summary\n\nBoth `/api/wassist/conversations` and `/api/wassist/messages/[id]` returned HTTP 500 when `WASSIST_API_KEY` was not configured. HTTP 500 implies a server bug; missing external service configuration is a service-unavailability issue that should use 503 (Service Unavailable).\n\nAlso stops leaking the internal environment variable name (`WASSIST_API_KEY`) in the error response — clients now see a generic \"WhatsApp integration is not available\" message.\n\n## Review & Testing Checklist for Human\n\n- [ ]  Deploy without `WASSIST_API_KEY` set and confirm both wassist endpoints return 503 with the generic error message\n- [ ]  Deploy with `WASSIST_API_KEY` set and confirm both endpoints still proxy to the Wassist API correctly\n\n### Notes\n\nThis is a status-code-only change (500 → 503) plus an error message cleanup. No logic changes.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/app/api/wassist/conversations/route.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -8,8 +8,8 @@ export async function GET() {\n   const apiKey = process.env.WASSIST_API_KEY;\n   if (!apiKey) {\n     return NextResponse.json(\n-      { error: \"WASSIST_API_KEY is not configured\" },\n-      { status: 500 }\n+      { error: \"WhatsApp integration is not available\" },\n+      { status: 503 }\n     );\n   }\n "
+    },
+    {
+      "filename": "src/app/api/wassist/messages/[id]/route.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -13,8 +13,8 @@ export async function GET(\n   const apiKey = process.env.WASSIST_API_KEY;\n   if (!apiKey) {\n     return NextResponse.json(\n-      { error: \"WASSIST_API_KEY is not configured\" },\n-      { status: 500 }\n+      { error: \"WhatsApp integration is not available\" },\n+      { status: 503 }\n     );\n   }\n "
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4a1b19c4a28727033f82c22046ef1cdf0ab98778",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-04-30T23:07:36Z",
+      "completed_at": "2026-04-30T23:07:36Z",
+      "id": 73869618104
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4a1b19c4a28727033f82c22046ef1cdf0ab98778",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-04-30T23:07:34Z",
+      "completed_at": "2026-04-30T23:07:34Z",
+      "id": 73869613946
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 4,
+  "deletions": 4
+}

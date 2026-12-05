@@ -1,0 +1,361 @@
+{
+  "url": "https://github.com/decover-tech/kosha/pull/866",
+  "repo": "decover-tech/kosha",
+  "author": "devin-ai-integration[bot]",
+  "language": "Rust",
+  "state": "merged",
+  "created_at": "2026-12-04T23:38:06Z",
+  "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+  "description": "Contributor\n\n## What and why\n\nSince [#809](https://github.com/decover-tech/kosha/pull/809) (G31, [#808](https://github.com/decover-tech/kosha/issues/808)), `GET /v1/namespaces/{namespace}/stats` has returned `pinning`, but `GetStatsResponse` in the spec didn't include it. That makes the conformance workflow's \"BM25 + filters\" wire check (`scripts/api/check_wire.py`) fail on `main`:\n\n```\nFAIL GetStats response 200\n    $.pinning: field not in the spec\nFAIL GetStats[sharded] response 200\n    $.pinning: field not in the spec\n```\n\nThis PR adds `NamespacePinning pinning = 16` to `GetStatsResponse`. It is `null` when the namespace is not pinned. It also regenerates the OpenAPI and client files and bumps the contract revision to 1.10.1, with a changelog entry. The server code is unchanged.\n\n## How it was tested\n\n- `make openapi`, `make clients-gen`, `make api-check`\n- `cargo check -p kosha-server` and `cargo check` in `clients/rust`\n- The wire check runs in CI (it needs a live server).\n\n## Compatibility\n\n- [ ]  The on-disk segment format (files under a segment, footer, posting/vector/filter layout)\n- [ ]  The manifest, WAL, or Postgres schema\n- [x]  The `/v1` wire contract: additive only. The spec now lists a field the server already sends.\n- [ ]  None of the above\n\n## Checklist\n\n- [x] `cargo fmt --all -- --check`\n- [x] `cargo clippy --all-targets --all-features -- -D warnings` (pre-commit)\n- [ ] `cargo test --all-features` (no Rust logic changed; CI runs it)\n- [ ] `make client-python-test` (if `clients/python` changed)\n- [ ] `docker build -t kosha:ci .` (if the Dockerfile or build configuration changed)\n- [ ]  New `KOSHA_*` variables have a row in `docs/configuration.md`\n- [x]  README / docs updated for user-visible changes (`api/CHANGELOG.md`)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "api/CHANGELOG.md",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -7,6 +7,14 @@ independent of the server's crate version; see `docs/api/versioning.md`.\n \n Sections: Added, Changed, Deprecated, Removed.\n \n+## [1.10.1]\n+\n+### Added\n+\n+- `pinning` in the `GET /v1/namespaces/{namespace}/stats` response (#808):\n+  the namespace's pinning, or `null` when it is not pinned. The server\n+  already sent it; the spec now lists it.\n+\n ## [1.10.0]\n \n ### Added"
+    },
+    {
+      "filename": "api/openapi/v1/kosha-admin.openapi.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -104,7 +104,7 @@\n   \"info\": {\n     \"description\": \"The operator API. Every route needs the admin credential (KOSHA_ADMIN_API_KEY) as `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Beta: bodies are free-form JSON objects.\",\n     \"title\": \"Kosha Admin API\",\n-    \"version\": \"1.10.0\"\n+    \"version\": \"1.10.1\"\n   },\n   \"openapi\": \"3.0.3\",\n   \"paths\": {"
+    },
+    {
+      "filename": "api/openapi/v1/kosha.openapi.json",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 1,
+      "changes": 5,
+      "patch": "@@ -1125,6 +1125,9 @@\n           \"namespace\": {\n             \"type\": \"string\"\n           },\n+          \"pinning\": {\n+            \"$ref\": \"#/components/schemas/v1NamespacePinning\"\n+          },\n           \"recent_queries\": {\n             \"description\": \"With the dashboard on (#214).\",\n             \"items\": {\n@@ -2368,7 +2371,7 @@\n   \"info\": {\n     \"description\": \"The public Kosha HTTP/JSON API. The OpenAPI document is the wire contract; proto3 canonical JSON is not (see docs/api/versioning.md). Every request carries a tenant API key (`Authorization: Bearer <key>` or `X-Api-Key: <key>`), and every namespace in a path is relative to that key's tenant.\",\n     \"title\": \"Kosha API\",\n-    \"version\": \"1.10.0\"\n+    \"version\": \"1.10.1\"\n   },\n   \"openapi\": \"3.0.3\",\n   \"paths\": {"
+    },
+    {
+      "filename": "clients/go/zz_generated_types.go",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 2,
+      "changes": 5,
+      "patch": "@@ -842,8 +842,9 @@ type V1GetStatsResponse struct {\n \tManifestLagSeconds *float64                `json:\"manifest_lag_seconds,omitempty\"`\n \n \t// ManifestVersion Same as `version`.\n-\tManifestVersion *int64  `json:\"manifest_version,omitempty\"`\n-\tNamespace       *string `json:\"namespace,omitempty\"`\n+\tManifestVersion *int64              `json:\"manifest_version,omitempty\"`\n+\tNamespace       *string             `json:\"namespace,omitempty\"`\n+\tPinning         *V1NamespacePinning `json:\"pinning,omitempty\"`\n \n \t// RecentQueries With the dashboard on (#214).\n \tRecentQueries *[]map[string]interface{} `json:\"recent_queries,omitempty\"`"
+    },
+    {
+      "filename": "clients/rust/src/generated.rs",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -719,6 +719,8 @@ pub struct V1GetStatsResponse {\n     pub manifest_version: Option<i64>,\n     #[serde(default, skip_serializing_if = \"Option::is_none\")]\n     pub namespace: Option<String>,\n+    #[serde(default, skip_serializing_if = \"Option::is_none\")]\n+    pub pinning: Option<V1NamespacePinning>,\n     /// With the dashboard on (#214).\n     #[serde(default, skip_serializing_if = \"Option::is_none\")]\n     pub recent_queries: Option<Vec<serde_json::Value>>,"
+    },
+    {
+      "filename": "clients/typescript/src/generated/schema.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -1304,6 +1304,7 @@ export interface components {\n              */\n             manifest_version?: number;\n             namespace?: string;\n+            pinning?: components[\"schemas\"][\"v1NamespacePinning\"];\n             /** @description With the dashboard on (#214). */\n             recent_queries?: Record<string, unknown>[];\n             /** Format: int64 */"
+    },
+    {
+      "filename": "crates/kosha-server/src/api_error.rs",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -28,7 +28,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};\n /// The contract revision (`info.version` of the checked-in OpenAPI\n /// documents), sent as `Kosha-Api-Version` on every response. A test keeps\n /// it equal to the spec.\n-pub(crate) const API_VERSION: &str = \"1.10.0\";\n+pub(crate) const API_VERSION: &str = \"1.10.1\";\n \n /// The delay a retryable error advertises when its call site knows no\n /// better one."
+    },
+    {
+      "filename": "proto/kosha/v1/admin.proto",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -15,7 +15,7 @@ option java_package = \"com.decover.kosha.v1\";\n option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {\n   info: {\n     title: \"Kosha Admin API\"\n-    version: \"1.10.0\"\n+    version: \"1.10.1\"\n     description:\n       \"The operator API. Every route needs the admin credential (KOSHA_ADMIN_API_KEY) as `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Beta: bodies are free-form JSON objects.\"\n   }"
+    },
+    {
+      "filename": "proto/kosha/v1/kosha.proto",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4,
+      "patch": "@@ -17,7 +17,7 @@ option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {\n     // The contract revision (ADR-350 §a): 1.MINOR.PATCH now that v1 is GA\n     // (0.9.x and 0.10.x were pre-GA). Independent of the crate version; kept\n     // equal to `api_error::API_VERSION` by a test.\n-    version: \"1.10.0\"\n+    version: \"1.10.1\"\n     description:\n       \"The public Kosha HTTP/JSON API. The OpenAPI document is the wire contract; \"\n       \"proto3 canonical JSON is not (see docs/api/versioning.md). Every request carries \"\n@@ -4821,6 +4821,8 @@ message GetStatsResponse {\n   // Writer pods (#785): this process's flush passes and manifest\n   // publications of the namespace since it started.\n   optional NamespaceIngestStats ingest = 15;\n+  // The namespace's pinning (#808); null when it is not pinned.\n+  NamespacePinning pinning = 16;\n }\n \n // A writer pod's write-path figures for one namespace since it started (#785)."
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "clients-ok",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315925/job/145447649072",
+      "started_at": "2026-12-04T23:48:05Z",
+      "completed_at": "2026-12-04T23:48:07Z",
+      "id": 145447649072
+    },
+    {
+      "name": "relevance",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315910/job/145443442163",
+      "started_at": "2026-12-04T23:38:23Z",
+      "completed_at": "2026-12-04T23:38:23Z",
+      "id": 145443442163
+    },
+    {
+      "name": "SDK conformance (python + ts + go + rust, live)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315925/job/145443413371",
+      "started_at": "2026-12-04T23:38:25Z",
+      "completed_at": "2026-12-04T23:48:02Z",
+      "id": 145443413371
+    },
+    {
+      "name": "python client",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448316081/job/145443350010",
+      "started_at": "2026-12-04T23:38:18Z",
+      "completed_at": "2026-12-04T23:39:19Z",
+      "id": 145443350010
+    },
+    {
+      "name": "docker build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448316081/job/145443349977",
+      "started_at": "2026-12-04T23:38:18Z",
+      "completed_at": "2026-12-04T23:46:58Z",
+      "id": 145443349977
+    },
+    {
+      "name": "api contract",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448316081/job/145443349959",
+      "started_at": "2026-12-04T23:38:18Z",
+      "completed_at": "2026-12-04T23:38:39Z",
+      "id": 145443349959
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448316081/job/145443349874",
+      "started_at": "2026-12-04T23:38:17Z",
+      "completed_at": "2026-12-04T23:44:55Z",
+      "id": 145443349874
+    },
+    {
+      "name": "guarantees page",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448316081/job/145443349853",
+      "started_at": "2026-12-04T23:38:17Z",
+      "completed_at": "2026-12-04T23:38:26Z",
+      "id": 145443349853
+    },
+    {
+      "name": "clippy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448316081/job/145443349841",
+      "started_at": "2026-12-04T23:38:17Z",
+      "completed_at": "2026-12-04T23:38:48Z",
+      "id": 145443349841
+    },
+    {
+      "name": "rustfmt",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448316081/job/145443349801",
+      "started_at": "2026-12-04T23:38:17Z",
+      "completed_at": "2026-12-04T23:38:31Z",
+      "id": 145443349801
+    },
+    {
+      "name": "Detect relevance changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315910/job/145443349666",
+      "started_at": "2026-12-04T23:38:17Z",
+      "completed_at": "2026-12-04T23:38:23Z",
+      "id": 145443349666
+    },
+    {
+      "name": "compare_pr.py unit tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315910/job/145443349656",
+      "started_at": "2026-12-04T23:38:17Z",
+      "completed_at": "2026-12-04T23:38:24Z",
+      "id": 145443349656
+    },
+    {
+      "name": "gitleaks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448316017/job/145443349655",
+      "started_at": "2026-12-04T23:38:13Z",
+      "completed_at": "2026-12-04T23:38:20Z",
+      "id": 145443349655
+    },
+    {
+      "name": "bench hook tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448316081/job/145443349555",
+      "started_at": "2026-12-04T23:38:17Z",
+      "completed_at": "2026-12-04T23:38:23Z",
+      "id": 145443349555
+    },
+    {
+      "name": "fault injection + soak smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315972/job/145443349342",
+      "started_at": "2026-12-04T23:38:18Z",
+      "completed_at": "2026-12-04T23:54:26Z",
+      "id": 145443349342
+    },
+    {
+      "name": "bench merge-base vs head, comment on PR",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315910/job/145443349272",
+      "started_at": "2026-12-04T23:38:17Z",
+      "completed_at": "2026-12-04T23:40:56Z",
+      "id": 145443349272
+    },
+    {
+      "name": "rust (stable)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315925/job/145443348951",
+      "started_at": "2026-12-04T23:38:13Z",
+      "completed_at": "2026-12-04T23:38:42Z",
+      "id": 145443348951
+    },
+    {
+      "name": "append latency section to PR head commit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315928/job/145443348949",
+      "started_at": "2026-12-04T23:38:18Z",
+      "completed_at": "2026-12-04T23:38:36Z",
+      "id": 145443348949
+    },
+    {
+      "name": "go (stable)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315925/job/145443348934",
+      "started_at": "2026-12-04T23:38:14Z",
+      "completed_at": "2026-12-04T23:39:14Z",
+      "id": 145443348934
+    },
+    {
+      "name": "typescript (node 24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315925/job/145443348924",
+      "started_at": "2026-12-04T23:38:13Z",
+      "completed_at": "2026-12-04T23:38:27Z",
+      "id": 145443348924
+    },
+    {
+      "name": "go (1.25)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315925/job/145443348886",
+      "started_at": "2026-12-04T23:38:13Z",
+      "completed_at": "2026-12-04T23:38:53Z",
+      "id": 145443348886
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315925/job/145443348852",
+      "started_at": "2026-12-04T23:38:14Z",
+      "completed_at": "2026-12-04T23:38:19Z",
+      "id": 145443348852
+    },
+    {
+      "name": "generated types + coverage",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315925/job/145443348847",
+      "started_at": "2026-12-04T23:38:13Z",
+      "completed_at": "2026-12-04T23:38:36Z",
+      "id": 145443348847
+    },
+    {
+      "name": "ingest + query over MinIO + Postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315900/job/145443348773",
+      "started_at": "2026-12-04T23:38:17Z",
+      "completed_at": "2026-12-04T23:49:27Z",
+      "id": 145443348773
+    },
+    {
+      "name": "onboarding",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315950/job/145443348770",
+      "started_at": "2026-12-04T23:38:13Z",
+      "completed_at": "2026-12-04T23:40:04Z",
+      "id": 145443348770
+    },
+    {
+      "name": "BM25 + filters",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315915/job/145443348733",
+      "started_at": "2026-12-04T23:38:16Z",
+      "completed_at": "2026-12-04T23:49:29Z",
+      "id": 145443348733
+    },
+    {
+      "name": "typescript (node 22)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2b081f759dc7fe08be3151618aa9c13b2e14df41",
+      "details_url": "https://github.com/decover-tech/kosha/actions/runs/47448315925/job/145443348511",
+      "started_at": "2026-12-04T23:38:13Z",
+      "completed_at": "2026-12-04T23:38:35Z",
+      "id": 145443348511
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 24,
+  "deletions": 7
+}

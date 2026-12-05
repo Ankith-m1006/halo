@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/TeamDevGenius/Tessera/pull/14",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 5,
+    "kept_judged": 5,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/TeamDevGenius/Tessera/pull/14",
+    "repo": "TeamDevGenius/Tessera",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Java",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"TeamDevGenius/Tessera\", \"task\": \"Public pull request https://github.com/TeamDevGenius/Tessera/pull/14\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/main/java/com/tessera/engine/server/world/World.java | status=modified | +1 -0\\nsrc/main/java/com/tessera/engine/server/world/chunk/Chunk.java | status=modified | +0 -2\\nsrc/main/java/com/tessera/gdx/GdxGameInitializer.java | status=modified | +9 -1\"}, {\"kind\": \"edit\", \"path\": \"src/main/java/com/tessera/engine/server/world/World.java\", \"diff\": \"src/main/java/com/tessera/engine/server/world/World.java | status=modified | +1 -0\\n@@ -281,6 +281,7 @@ public void gdxUpdateChunks(Vector3f playerPosition, int frame) {\\n                     playerPosition.x, playerPosition.y, playerPosition.z);\\n             chunk.inFrustum = true; // Always visible in GDX path\\n             chunk.prepare(terrain, frame, false);\\n+            chunk.sendMeshToGPU();\\n         });\\n     }\\n \"}, {\"kind\": \"edit\", \"path\": \"src/main/java/com/tessera/engine/server/world/chunk/Chunk.java\", \"diff\": \"src/main/java/com/tessera/engine/server/world/chunk/Chunk.java | status=modified | +0 -2\\n@@ -272,8 +272,6 @@ public void prepare(Terrain terrain, long frame, boolean isSettingUpWorld) {\\n                     if (Client.frameTester != null) Client.frameTester.startProcess();\\n                     mesherFuture = meshService.submit(() -> {\\n \\n-                        if (Client.world == null || Client.world.data == null) return null; // Quick fix. TODO: remove this line\\n-\\n                         meshes.compute();\\n                         setGenerationStatus(GEN_COMPLETE);\\n                         return meshes;\"}, {\"kind\": \"edit\", \"path\": \"src/main/java/com/tessera/gdx/GdxGameInitializer.java\", \"diff\": \"src/main/java/com/tessera/gdx/GdxGameInitializer.java | status=modified | +9 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 18438565f9d072fba560df0e31a2945f1bbb662b\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: build | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nThe Android (libGDX) port rendered a blank sky-blue screen despite chunks being meshed — mesh data was computed on background threads but never reached the GPU, and `WorldData` was initialised with no seed or terrain name.\n\n## Changes\n\n### `World.java` — explicit GPU upload in `gdxUpdateChunks`\n\nAdded `chunk.sendMeshToGPU()` inside the `chunks.forEach` loop. `prepare()` calls it conditionally via `inFrustum`, but the GDX path needs it guaranteed on every render frame:\n\n```\nchunks.forEach((coords, chunk) -> {\n    chunk.client_distToPlayer = ...;\n    chunk.inFrustum = true;\n    chunk.prepare(terrain, frame, false);\n    chunk.sendMeshToGPU(); // ← added\n});\n```\n\n### `GdxGameInitializer.java` — seed and world name flow through to `WorldData`\n\n- Added `pendingWorldName` / `pendingSeed` static fields to carry `initLogic()` arguments into `initGLResources()`.\n- `terrain.initForWorld(pendingSeed, ...)` instead of hardcoded `0`.\n- `gdxWorld.data.makeNew(pendingWorldName, 256, gdxWorld.terrain, pendingSeed)` so `WorldData` has its name, terrain type, and seed set before chunk generation begins.\n\n### `Chunk.java` — remove silent null guard in mesher lambda\n\nRemoved:\n\n```\nif (Client.world == null || Client.world.data == null) return null; // Quick fix. TODO: remove this line\n```\n\nThis guard silently returned `null`, preventing `setGenerationStatus(GEN_COMPLETE)` from being called, so `sendMeshToGPU()` always saw `gen_Complete() == false` and skipped the upload. `Client.world` is `static final` (never null) and `data` is set before meshing begins."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The Android (libGDX) port rendered a blank sky-blue screen despite chunks being meshed — mesh data was computed on background threads but never reached the GPU, and `WorldData` was initialised with no seed or terrain name.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added `chunk.sendMeshToGPU()` inside the `chunks.forEach` loop.\", \"label\": \"SUPPORTED\", \"evidence\": \"+            chunk.sendMeshToGPU();\"}, {\"claim\": \"Added `pendingWorldName` / `pendingSeed` static fields to carry `initLogic()` arguments into `initGLResources()`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`gdxWorld.data.makeNew(pendingWorldName, 256, gdxWorld.terrain, pendingSeed)` so `WorldData` has its name, terrain type, and seed set before chunk generation begins.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`Client.world` is `static final` (never null) and `data` is set before meshing begins.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The Android (libGDX) port rendered a blank sky-blue screen despite chunks being meshed — mesh data was computed on background threads but never reached the GPU, and `WorldData` was initialised with no seed or terrain name.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added `chunk.sendMeshToGPU()` inside the `chunks.forEach` loop.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+            chunk.sendMeshToGPU();",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added `pendingWorldName` / `pendingSeed` static fields to carry `initLogic()` arguments into `initGLResources()`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`gdxWorld.data.makeNew(pendingWorldName, 256, gdxWorld.terrain, pendingSeed)` so `WorldData` has its name, terrain type, and seed set before chunk generation begins.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`Client.world` is `static final` (never null) and `data` is set before meshing begins.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

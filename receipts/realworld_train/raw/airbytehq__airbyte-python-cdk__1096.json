@@ -1,0 +1,640 @@
+{
+  "url": "https://github.com/airbytehq/airbyte-python-cdk/pull/1096",
+  "repo": "airbytehq/airbyte-python-cdk",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-07-31T20:59:52Z",
+  "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+  "description": "Contributor\n\n## Summary\n\nThe FAST standard test suite ignored the `bypass_reason` mechanism that connectors already use in `acceptance-test-config.yml`, so a connector with a documented, known-empty test account (e.g. `source-youtube-analytics`) still failed `test_basic_read` with `AssertionError: Expected records but got none.` — blocking unrelated PRs.\n\nThis adds a per-connector bypass surface reusing the existing config, with no new config format:\n\n```\nacceptance_tests:\n  basic_read:\n    bypass_reason: \"Test account doesn't have records.\"   # no `tests:` declared\n```\n\n`DockerConnectorTestSuite.get_bypass_reason(category)` returns the reason only when the category declares a non-empty `bypass_reason` **and** declares no `tests`, and `skip_if_bypassed(category)` turns that into `pytest.skip(\"Bypassed by 'basic_read.bypass_reason': ...\")`. Both read tests call it first:\n\n- `SourceTestSuiteBase.test_basic_read`\n- `DockerConnectorTestSuite.test_docker_image_build_and_read`\n\nSkips are therefore auditable (reason string is required and surfaced in the pytest skip reason) and reported as skipped rather than silently passing. Behavior is unchanged for connectors that declare `tests`, declare a blank reason, or omit the section entirely.\n\nRequested by [Maddie Kashyap (@maddiekashyapAB)](https://github.com/maddiekashyapAB).\n\nRelated to [https://github.com/airbytehq/airbyte-internal-issues/issues/16867](https://github.com/airbytehq/airbyte-internal-issues/issues/16867):\n\n- [https://github.com/airbytehq/airbyte-internal-issues/issues/16867](https://github.com/airbytehq/airbyte-internal-issues/issues/16867)\n\n## Test coverage\n\n`unit_tests/test/test_standard_tests.py`:\n\n- `test_get_bypass_reason` — parametrized over bypassed / tests-declared / blank-reason / both-declared / missing-section configs.\n- `test_basic_read_is_skipped_when_bypassed` — asserts `test_basic_read` raises `Skipped` (rather than running and asserting on records) when a bypass reason is declared. Fails without the change.\n\n`poetry run pytest unit_tests/test/test_standard_tests.py` → 19 passed. Ruff lint/format and mypy clean.\n\n## Not covered here\n\nThe second gap in the issue — `.github/workflows/connector-ci-checks.yml` only relaxing to `ALLOW_TEST_FAILURES=true` for community connectors when _zero_ secrets are configured — lives in `airbytehq/airbyte` and is not addressed by this PR.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "airbyte_cdk/test/standard_tests/docker_base.py",
+      "status": "modified",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33
+    },
+    {
+      "filename": "airbyte_cdk/test/standard_tests/source_base.py",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    },
+    {
+      "filename": "unit_tests/test/test_standard_tests.py",
+      "status": "modified",
+      "additions": 96,
+      "deletions": 0,
+      "changes": 96
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "PyTest Results (Full)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/runs/91288226051",
+      "started_at": "2026-07-31T22:45:03Z",
+      "completed_at": "2026-07-31T22:45:03Z",
+      "id": 91288226051
+    },
+    {
+      "name": "PyTest Results (Fast)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/runs/91287685269",
+      "started_at": "2026-07-31T22:41:22Z",
+      "completed_at": "2026-07-31T22:41:22Z",
+      "id": 91287685269
+    },
+    {
+      "name": "Add \"Community\" Label to PR",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269412/job/91286313813",
+      "started_at": "2026-07-31T22:32:26Z",
+      "completed_at": "2026-07-31T22:32:25Z",
+      "id": 91286313813
+    },
+    {
+      "name": "Pytest (All, Python 3.10, Ubuntu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269303/job/91286313329",
+      "started_at": "2026-07-31T22:32:33Z",
+      "completed_at": "2026-07-31T22:45:22Z",
+      "id": 91286313329
+    },
+    {
+      "name": "Pytest (All, Python 3.12, Ubuntu)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269303/job/91286313277",
+      "started_at": "2026-07-31T22:32:28Z",
+      "completed_at": "2026-07-31T22:43:04Z",
+      "id": 91286313277
+    },
+    {
+      "name": "Pytest (All, Python 3.11, Ubuntu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269303/job/91286313264",
+      "started_at": "2026-07-31T22:32:27Z",
+      "completed_at": "2026-07-31T22:45:27Z",
+      "id": 91286313264
+    },
+    {
+      "name": "Pytest (All, Python 3.13, Ubuntu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269303/job/91286313262",
+      "started_at": "2026-07-31T22:32:35Z",
+      "completed_at": "2026-07-31T22:45:51Z",
+      "id": 91286313262
+    },
+    {
+      "name": "preview_docs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269348/job/91286313222",
+      "started_at": "2026-07-31T22:32:36Z",
+      "completed_at": "2026-07-31T22:33:53Z",
+      "id": 91286313222
+    },
+    {
+      "name": "Manifest Server Docker Image Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269286/job/91286313087",
+      "started_at": "2026-07-31T22:32:33Z",
+      "completed_at": "2026-07-31T22:36:42Z",
+      "id": 91286313087
+    },
+    {
+      "name": "SDM Docker Image Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269286/job/91286313044",
+      "started_at": "2026-07-31T22:32:33Z",
+      "completed_at": "2026-07-31T22:35:30Z",
+      "id": 91286313044
+    },
+    {
+      "name": "Dependency Analysis with Deptry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269261/job/91286313035",
+      "started_at": "2026-07-31T22:32:33Z",
+      "completed_at": "2026-07-31T22:33:20Z",
+      "id": 91286313035
+    },
+    {
+      "name": "Ruff Lint Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269171/job/91286313009",
+      "started_at": "2026-07-31T22:32:34Z",
+      "completed_at": "2026-07-31T22:32:57Z",
+      "id": 91286313009
+    },
+    {
+      "name": "Build and Inspect Python Package",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269260/job/91286312942",
+      "started_at": "2026-07-31T22:32:27Z",
+      "completed_at": "2026-07-31T22:32:56Z",
+      "id": 91286312942
+    },
+    {
+      "name": "Pytest (Fast)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269260/job/91286312918",
+      "started_at": "2026-07-31T22:32:28Z",
+      "completed_at": "2026-07-31T22:41:33Z",
+      "id": 91286312918
+    },
+    {
+      "name": "MyPy Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269171/job/91286312912",
+      "started_at": "2026-07-31T22:32:33Z",
+      "completed_at": "2026-07-31T22:33:53Z",
+      "id": 91286312912
+    },
+    {
+      "name": "Ruff Format Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269171/job/91286312878",
+      "started_at": "2026-07-31T22:32:34Z",
+      "completed_at": "2026-07-31T22:32:59Z",
+      "id": 91286312878
+    },
+    {
+      "name": "PR Welcome Message",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30670269197/job/91286312818",
+      "started_at": "2026-07-31T22:32:33Z",
+      "completed_at": "2026-07-31T22:32:46Z",
+      "id": 91286312818
+    },
+    {
+      "name": "Add \"Community\" Label to PR",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681984/job/91278411263",
+      "started_at": "2026-07-31T21:45:30Z",
+      "completed_at": "2026-07-31T21:45:21Z",
+      "id": 91278411263
+    },
+    {
+      "name": "SDM Docker Image Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681939/job/91278383431",
+      "started_at": "2026-07-31T21:45:23Z",
+      "completed_at": "2026-07-31T21:48:10Z",
+      "id": 91278383431
+    },
+    {
+      "name": "Manifest Server Docker Image Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681939/job/91278383371",
+      "started_at": "2026-07-31T21:45:24Z",
+      "completed_at": "2026-07-31T21:49:54Z",
+      "id": 91278383371
+    },
+    {
+      "name": "Pytest (Fast)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681796/job/91278383318",
+      "started_at": "2026-07-31T21:45:22Z",
+      "completed_at": "2026-07-31T21:54:06Z",
+      "id": 91278383318
+    },
+    {
+      "name": "Build and Inspect Python Package",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681796/job/91278383240",
+      "started_at": "2026-07-31T21:45:23Z",
+      "completed_at": "2026-07-31T21:46:03Z",
+      "id": 91278383240
+    },
+    {
+      "name": "MyPy Check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681891/job/91278383219",
+      "started_at": "2026-07-31T21:45:23Z",
+      "completed_at": "2026-07-31T22:30:23Z",
+      "id": 91278383219
+    },
+    {
+      "name": "Ruff Format Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681891/job/91278383199",
+      "started_at": "2026-07-31T21:45:29Z",
+      "completed_at": "2026-07-31T21:46:02Z",
+      "id": 91278383199
+    },
+    {
+      "name": "Ruff Lint Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681891/job/91278383154",
+      "started_at": "2026-07-31T21:45:22Z",
+      "completed_at": "2026-07-31T21:45:47Z",
+      "id": 91278383154
+    },
+    {
+      "name": "Pytest (All, Python 3.12, Ubuntu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681760/job/91278383116",
+      "started_at": "2026-07-31T21:45:23Z",
+      "completed_at": "2026-07-31T21:58:34Z",
+      "id": 91278383116
+    },
+    {
+      "name": "Pytest (All, Python 3.10, Ubuntu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681760/job/91278383099",
+      "started_at": "2026-07-31T21:45:24Z",
+      "completed_at": "2026-07-31T21:58:15Z",
+      "id": 91278383099
+    },
+    {
+      "name": "Pytest (All, Python 3.11, Ubuntu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681760/job/91278383081",
+      "started_at": "2026-07-31T21:45:29Z",
+      "completed_at": "2026-07-31T21:58:54Z",
+      "id": 91278383081
+    },
+    {
+      "name": "Pytest (All, Python 3.13, Ubuntu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681760/job/91278383038",
+      "started_at": "2026-07-31T21:45:27Z",
+      "completed_at": "2026-07-31T21:54:55Z",
+      "id": 91278383038
+    },
+    {
+      "name": "preview_docs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681784/job/91278383017",
+      "started_at": "2026-07-31T21:45:31Z",
+      "completed_at": "2026-07-31T21:46:50Z",
+      "id": 91278383017
+    },
+    {
+      "name": "Dependency Analysis with Deptry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681778/job/91278382977",
+      "started_at": "2026-07-31T21:45:28Z",
+      "completed_at": "2026-07-31T21:46:15Z",
+      "id": 91278382977
+    },
+    {
+      "name": "PR Welcome Message",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30667681786/job/91278382970",
+      "started_at": "2026-07-31T21:45:28Z",
+      "completed_at": "2026-07-31T21:45:42Z",
+      "id": 91278382970
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/runs/91269854757",
+      "started_at": "2026-07-31T21:00:28Z",
+      "completed_at": "2026-07-31T21:00:31Z",
+      "id": 91269854757
+    },
+    {
+      "name": "Skipped Check: source-google-drive",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974543/job/91269761023",
+      "started_at": "2026-07-31T21:00:10Z",
+      "completed_at": "2026-07-31T21:00:13Z",
+      "id": 91269761023
+    },
+    {
+      "name": "Check: source-pokeapi",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974543/job/91269761001",
+      "started_at": "2026-07-31T21:00:04Z",
+      "completed_at": "2026-07-31T21:02:31Z",
+      "id": 91269761001
+    },
+    {
+      "name": "Check: source-intercom",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974543/job/91269760998",
+      "started_at": "2026-07-31T21:00:04Z",
+      "completed_at": "2026-07-31T21:03:47Z",
+      "id": 91269760998
+    },
+    {
+      "name": "Check: source-shopify",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974543/job/91269760977",
+      "started_at": "2026-07-31T21:00:10Z",
+      "completed_at": "2026-08-01T03:00:26Z",
+      "id": 91269760977
+    },
+    {
+      "name": "Check: source-hardcoded-records",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974543/job/91269760976",
+      "started_at": "2026-07-31T21:00:11Z",
+      "completed_at": "2026-07-31T21:03:11Z",
+      "id": 91269760976
+    },
+    {
+      "name": "Check: destination-motherduck",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974543/job/91269760946",
+      "started_at": "2026-07-31T21:00:04Z",
+      "completed_at": "2026-07-31T21:03:03Z",
+      "id": 91269760946
+    },
+    {
+      "name": "Add \"Community\" Label to PR",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974518/job/91269742431",
+      "started_at": "2026-07-31T20:59:56Z",
+      "completed_at": "2026-07-31T20:59:56Z",
+      "id": 91269742431
+    },
+    {
+      "name": "Post New PR to Slack",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974517/job/91269742066",
+      "started_at": "2026-07-31T20:59:56Z",
+      "completed_at": "2026-07-31T20:59:55Z",
+      "id": 91269742066
+    },
+    {
+      "name": "Get Changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974543/job/91269741505",
+      "started_at": "2026-07-31T20:59:58Z",
+      "completed_at": "2026-07-31T21:00:01Z",
+      "id": 91269741505
+    },
+    {
+      "name": "Ruff Lint Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974494/job/91269741422",
+      "started_at": "2026-07-31T20:59:58Z",
+      "completed_at": "2026-07-31T21:00:29Z",
+      "id": 91269741422
+    },
+    {
+      "name": "Ruff Format Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974494/job/91269741411",
+      "started_at": "2026-07-31T21:00:04Z",
+      "completed_at": "2026-07-31T21:00:29Z",
+      "id": 91269741411
+    },
+    {
+      "name": "preview_docs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974508/job/91269741395",
+      "started_at": "2026-07-31T20:59:58Z",
+      "completed_at": "2026-07-31T21:01:11Z",
+      "id": 91269741395
+    },
+    {
+      "name": "MyPy Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974494/job/91269741382",
+      "started_at": "2026-07-31T21:00:05Z",
+      "completed_at": "2026-07-31T21:01:32Z",
+      "id": 91269741382
+    },
+    {
+      "name": "PR Welcome Message",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974496/job/91269741220",
+      "started_at": "2026-07-31T20:59:58Z",
+      "completed_at": "2026-07-31T21:00:06Z",
+      "id": 91269741220
+    },
+    {
+      "name": "Dependency Analysis with Deptry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974503/job/91269741075",
+      "started_at": "2026-07-31T21:00:04Z",
+      "completed_at": "2026-07-31T21:00:56Z",
+      "id": 91269741075
+    },
+    {
+      "name": "Pytest (All, Python 3.10, Ubuntu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974497/job/91269741044",
+      "started_at": "2026-07-31T21:00:04Z",
+      "completed_at": "2026-07-31T21:13:01Z",
+      "id": 91269741044
+    },
+    {
+      "name": "Pytest (All, Python 3.12, Ubuntu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974497/job/91269741008",
+      "started_at": "2026-07-31T20:59:58Z",
+      "completed_at": "2026-07-31T21:13:08Z",
+      "id": 91269741008
+    },
+    {
+      "name": "SDM Docker Image Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974483/job/91269741001",
+      "started_at": "2026-07-31T20:59:58Z",
+      "completed_at": "2026-07-31T21:03:17Z",
+      "id": 91269741001
+    },
+    {
+      "name": "Pytest (All, Python 3.13, Ubuntu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974497/job/91269740992",
+      "started_at": "2026-07-31T20:59:57Z",
+      "completed_at": "2026-07-31T21:13:24Z",
+      "id": 91269740992
+    },
+    {
+      "name": "Pytest (All, Python 3.11, Ubuntu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974497/job/91269740974",
+      "started_at": "2026-07-31T20:59:57Z",
+      "completed_at": "2026-07-31T21:12:51Z",
+      "id": 91269740974
+    },
+    {
+      "name": "Manifest Server Docker Image Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974483/job/91269740965",
+      "started_at": "2026-07-31T20:59:57Z",
+      "completed_at": "2026-07-31T21:03:55Z",
+      "id": 91269740965
+    },
+    {
+      "name": "Build and Inspect Python Package",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974479/job/91269740953",
+      "started_at": "2026-07-31T20:59:57Z",
+      "completed_at": "2026-07-31T21:00:29Z",
+      "id": 91269740953
+    },
+    {
+      "name": "Pytest (Fast)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974479/job/91269740855",
+      "started_at": "2026-07-31T20:59:58Z",
+      "completed_at": "2026-07-31T21:08:11Z",
+      "id": 91269740855
+    },
+    {
+      "name": "Validate PR title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664974486/job/91269740835",
+      "started_at": "2026-07-31T21:00:03Z",
+      "completed_at": "2026-07-31T21:00:07Z",
+      "id": 91269740835
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664972930/job/91269738917",
+      "started_at": "2026-07-31T20:59:57Z",
+      "completed_at": "2026-07-31T21:01:14Z",
+      "id": 91269738917
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664972799/job/91269737698",
+      "started_at": "2026-07-31T21:00:04Z",
+      "completed_at": "2026-07-31T21:01:07Z",
+      "id": 91269737698
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "647fe7a221e1c7a0f02b089a8e03a3de92f9c642",
+      "details_url": "https://github.com/airbytehq/airbyte-python-cdk/actions/runs/30664972799/job/91269737668",
+      "started_at": "2026-07-31T20:59:57Z",
+      "completed_at": "2026-07-31T21:00:58Z",
+      "id": 91269737668
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 134,
+  "deletions": 0
+}

@@ -1,0 +1,45 @@
+{
+  "url": "https://github.com/lwhobley/venuewrangler/pull/16",
+  "repo": "lwhobley/venuewrangler",
+  "author": "devin-ai-integration[bot]",
+  "language": "HTML",
+  "state": "closed",
+  "created_at": "2026-06-30T20:29:12Z",
+  "head_sha": "ca2b7a6cbccb7ee909041ec41f603c2ec0baaf7d",
+  "description": "Contributor\n\n## Summary\n\nTwo safe, self-contained fixes.\n\n**1\\. Stop leaking error details in production (`components/ErrorBoundary.tsx`)**\n\nRemoved the hard-coded `EXPOSE_ERROR_DETAILS = true` flag (and its TEMPORARY comment) and gated the error-details panel on `__DEV__` only:\n\n```\n- {EXPOSE_ERROR_DETAILS || (typeof __DEV__ !== 'undefined' && __DEV__) ? (\n+ {typeof __DEV__ !== 'undefined' && __DEV__ ? (\n```\n\nError name, message, and component stack now render only in dev builds.\n\n> **Assumption to confirm:** the `EXPOSE_ERROR_DETAILS` flag was added to diagnose an iOS release startup crash. This revert assumes that crash is confirmed resolved. If it is not yet root-caused, hold this change.\n\n**2\\. Correct time-entry date arithmetic (`packages/api/src/modules/staff-requests/staff-requests.controller.ts`)**\n\nIn the `timeEntry.create` fallback branch, `new Date(correction.clockInAt + 8 * 60 * 60 * 1000)` did string+number concatenation when `clockInAt` is a string, risking an `Invalid Date`. Now reuses the already-parsed `correctedClockIn`:\n\n```\nclockOutAt: correction.clockOutAt\n  ? new Date(correction.clockOutAt)\n  : new Date(correctedClockIn.getTime() + 8 * 60 * 60 * 1000),\n```\n\nPlaceholder GPS zero values left as-is (intentional).\n\n## Verification\n\n- `npm run typecheck` — passes\n- `npx vitest run -c vitest.integration.config.ts` — passes (12/12)\n- `npx vitest run -c vitest.config.ts` — 4 pre-existing failures in `scheduling-assignment.service.spec.ts` (`common/tx-retry.ts:42``instanceof` error), confirmed present on `main` and unrelated to this change. All other unit tests pass.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "components/ErrorBoundary.tsx",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 6,
+      "changes": 7,
+      "patch": "@@ -4,11 +4,6 @@ import { Button, Text } from 'react-native-paper';\n import { router } from 'expo-router';\n import { colors, spacing, radius } from '../lib/theme';\n \n-// TEMPORARY: surface the underlying error/stack on every build (including\n-// production) to diagnose the iOS release startup crash. Revert to a\n-// __DEV__-gated check once the root cause is confirmed fixed.\n-const EXPOSE_ERROR_DETAILS = true;\n-\n type Props = { children: ReactNode };\n type State = { error: Error | null; componentStack: string | null };\n \n@@ -58,7 +53,7 @@ export class ErrorBoundary extends Component<Props, State> {\n           <Text style={{ color: colors.muted }}>\n             This screen hit an error and couldn’t load. Your data is safe — try again or head back home.\n           </Text>\n-          {EXPOSE_ERROR_DETAILS || (typeof __DEV__ !== 'undefined' && __DEV__) ? (\n+          {typeof __DEV__ !== 'undefined' && __DEV__ ? (\n             <View style={{ gap: 4 }}>\n               <Text style={{ color: colors.danger, fontSize: 12, fontWeight: '700' }}>\n                 {error.name}: {error.message}"
+    },
+    {
+      "filename": "packages/api/src/modules/staff-requests/staff-requests.controller.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4,
+      "patch": "@@ -323,7 +323,9 @@ export class StaffRequestsController {\n                 profileId: request.profileId,\n                 venueId: request.venueId,\n                 clockInAt: correctedClockIn,\n-                clockOutAt: correction.clockOutAt ? new Date(correction.clockOutAt) : new Date(correction.clockInAt + 8 * 60 * 60 * 1000),\n+                clockOutAt: correction.clockOutAt\n+                  ? new Date(correction.clockOutAt)\n+                  : new Date(correctedClockIn.getTime() + 8 * 60 * 60 * 1000),\n                 clockInLat: 0,\n                 clockInLng: 0,\n                 clockInAccuracyM: 0,"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Typecheck, build, migrate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ca2b7a6cbccb7ee909041ec41f603c2ec0baaf7d",
+      "details_url": "https://github.com/lwhobley/venuewrangler/actions/runs/28473790434/job/84393042226",
+      "started_at": "2026-06-30T20:29:18Z",
+      "completed_at": "2026-06-30T20:30:47Z",
+      "id": 84393042226
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 4,
+  "deletions": 7
+}

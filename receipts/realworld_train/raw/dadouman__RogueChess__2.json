@@ -1,0 +1,47 @@
+{
+  "url": "https://github.com/dadouman/RogueChess/pull/2",
+  "repo": "dadouman/RogueChess",
+  "author": "devin-ai-integration[bot]",
+  "language": "JavaScript",
+  "state": "merged",
+  "created_at": "2026-06-30T21:55:25Z",
+  "head_sha": "d3ee9e56b4cbfdfb4c3c280bfc5ce51d4389164d",
+  "description": "Contributor\n\n## Summary\n\nSur le site déployé accédé via le sous-chemin `/opening-neural-poc/` (l'URL que jocelyn utilise sur iPhone), **rien ne se passait au clic sur « Mode Aventure » / « Mode Créatif »** : la page d'accueil (HTML/CSS statique) s'affichait normalement mais aucun bouton n'était interactif.\n\nCause : `init()` chargeait le livre d'ouverture via un chemin **relatif** :\n\n```\nconst response = await fetch('./opening-graph.json'); // → /opening-neural-poc/opening-graph.json\n```\n\nÀ l'URL `/opening-neural-poc/`, ce chemin résout vers `/opening-neural-poc/opening-graph.json`, que le routing SPA renvoie en **200 + `index.html` (HTML)** au lieu du JSON. `response.ok` est donc `true`, mais `await response.json()` lève une exception. Ce throw survient **avant**`bindEvents()` / `bindAdventureEvents()`, donc aucun handler de clic n'est attaché → page d'accueil figée.\n\nCe n'était ni un bug Safari ni un déploiement obsolète : le bundle déployé correspond bien à `main`. Le bug se déclenche dès que la page est servie sous un sous-chemin (perçu comme « bug iPhone » car c'est l'URL utilisée là-bas).\n\nFix : chemin **absolu**, cohérent avec tous les autres assets non bundlés (`/engine/...`, `/pieces/...`) et avec `base: '/'` de Vite :\n\n```\nconst response = await fetch('/opening-graph.json');\n```\n\nComportement du jeu inchangé. `lint`, `format:check` et `build` verts.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "site/opening-neural-poc/app.js",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -8544,7 +8544,7 @@ function bindEvents() {\n }\n \n async function init() {\n-  const response = await fetch('./opening-graph.json');\n+  const response = await fetch('/opening-graph.json');\n   if (!response.ok) {\n     throw new Error(`Impossible de charger opening-graph.json (${response.status})`);\n   }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Workers Builds: roguechess",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d3ee9e56b4cbfdfb4c3c280bfc5ce51d4389164d",
+      "details_url": "https://dash.cloudflare.com/e78867f4c35fa7c38742059901917c6a/workers/services/view/roguechess/production/builds/aa29aa00-c9b1-4962-a834-870560ea84fb",
+      "started_at": "2026-06-30T21:56:22Z",
+      "completed_at": "2026-06-30T21:56:22Z",
+      "id": 84408852354
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d3ee9e56b4cbfdfb4c3c280bfc5ce51d4389164d",
+      "details_url": "https://github.com/dadouman/RogueChess/actions/runs/28478401156/job/84408710463",
+      "started_at": "2026-06-30T21:55:32Z",
+      "completed_at": "2026-06-30T21:55:50Z",
+      "id": 84408710463
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 1,
+  "deletions": 1
+}

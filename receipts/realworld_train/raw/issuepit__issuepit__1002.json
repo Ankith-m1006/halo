@@ -1,0 +1,251 @@
+{
+  "url": "https://github.com/issuepit/issuepit/pull/1002",
+  "repo": "issuepit/issuepit",
+  "author": "Copilot",
+  "language": "C#",
+  "state": "open",
+  "created_at": "2026-05-31T23:15:20Z",
+  "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+  "description": "Contributor\n\nThe platform had no way for users to recover access when they forgot their password — only authenticated `ChangePassword` and admin-driven password updates existed.\n\n### Backend (`AuthController`)\n\n- `POST /api/auth/forgot-password` — looks up by username or email within the tenant, mints a 32-char GUID token into `IMemoryCache` under `pwreset-token:{token}` (1h TTL), and logs the reset URL via `ILogger`. Always returns 204 to avoid user enumeration. Mirrors the existing `admin-login-link` magic-token pattern, since SMTP isn't wired up yet — operators relay the URL from logs.\n- `POST /api/auth/reset-password` — consumes the token, enforces the same ≥6-char rule as `ChangePassword`, removes the cache entry **before** hashing/saving so a failure can't leave a replayable token, and BCrypts the new password.\n\n### Frontend\n\n- New `pages/forgot-password.vue` and `pages/reset-password.vue` (`?token=…`, with confirm-password and post-success redirect to `/login`).\n- \"Forgot password?\" link under the sign-in form.\n- `middleware/auth.global.ts` whitelist extended for the two new routes.\n\n### Tests\n\nFive new cases in `AuthEndpointTests`: known/unknown user (enumeration check), invalid token, end-to-end happy path covering replay rejection and old-password rejection, and short-password validation.\n\n### Follow-ups worth considering\n\n- Wire an actual mail transport so the reset URL isn't operator-only.\n- Move the token store from in-process `IMemoryCache` to a shared backend if/when the API runs multi-instance.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "frontend/middleware/auth.global.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "frontend/pages/forgot-password.vue",
+      "status": "added",
+      "additions": 87,
+      "deletions": 0,
+      "changes": 87
+    },
+    {
+      "filename": "frontend/pages/login.vue",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    },
+    {
+      "filename": "frontend/pages/reset-password.vue",
+      "status": "added",
+      "additions": 119,
+      "deletions": 0,
+      "changes": 119
+    },
+    {
+      "filename": "src/IssuePit.Api/Controllers/AuthController.cs",
+      "status": "modified",
+      "additions": 89,
+      "deletions": 1,
+      "changes": 90
+    },
+    {
+      "filename": "src/IssuePit.Tests.Integration/AuthEndpointTests.cs",
+      "status": "modified",
+      "additions": 97,
+      "deletions": 0,
+      "changes": 97
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Backend Test Results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/runs/78766622846",
+      "started_at": "2026-05-31T23:49:54Z",
+      "completed_at": "2026-05-31T23:49:54Z",
+      "id": 78766622846
+    },
+    {
+      "name": "Test Report",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567121/job/78766609744",
+      "started_at": "2026-05-31T23:49:41Z",
+      "completed_at": "2026-05-31T23:50:01Z",
+      "id": 78766609744
+    },
+    {
+      "name": "Backend / E2E Tests CiCd",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567121/job/78765731608",
+      "started_at": "2026-05-31T23:39:30Z",
+      "completed_at": "2026-05-31T23:49:39Z",
+      "id": 78765731608
+    },
+    {
+      "name": "Backend / E2E Tests Voice & PoC",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567121/job/78765731606",
+      "started_at": "2026-05-31T23:35:57Z",
+      "completed_at": "2026-05-31T23:42:30Z",
+      "id": 78765731606
+    },
+    {
+      "name": "Backend / E2E Tests Agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567121/job/78765731603",
+      "started_at": "2026-05-31T23:39:15Z",
+      "completed_at": "2026-05-31T23:46:27Z",
+      "id": 78765731603
+    },
+    {
+      "name": "Backend / Integration Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567121/job/78765731600",
+      "started_at": "2026-05-31T23:36:23Z",
+      "completed_at": "2026-05-31T23:37:55Z",
+      "id": 78765731600
+    },
+    {
+      "name": "Backend / Uncategorized Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567121/job/78765731599",
+      "started_at": "2026-05-31T23:38:10Z",
+      "completed_at": "2026-05-31T23:39:29Z",
+      "id": 78765731599
+    },
+    {
+      "name": "Backend / E2E Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567121/job/78765731598",
+      "started_at": "2026-05-31T23:36:07Z",
+      "completed_at": "2026-05-31T23:47:02Z",
+      "id": 78765731598
+    },
+    {
+      "name": "Backend / Unit Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567121/job/78765731596",
+      "started_at": "2026-05-31T23:39:48Z",
+      "completed_at": "2026-05-31T23:43:58Z",
+      "id": 78765731596
+    },
+    {
+      "name": "Backend / E2E Tests Smoke",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567121/job/78765731595",
+      "started_at": "2026-05-31T23:38:22Z",
+      "completed_at": "2026-05-31T23:45:06Z",
+      "id": 78765731595
+    },
+    {
+      "name": "Backend / Check Pending Migrations",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567121/job/78765731564",
+      "started_at": "2026-05-31T23:33:56Z",
+      "completed_at": "2026-05-31T23:35:00Z",
+      "id": 78765731564
+    },
+    {
+      "name": "Build helper containers on release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567099/job/78765405352",
+      "started_at": "2026-05-31T23:28:09Z",
+      "completed_at": "2026-05-31T23:28:09Z",
+      "id": 78765405352
+    },
+    {
+      "name": "Conventional Commit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727573347/job/78765388683",
+      "started_at": "2026-05-31T23:27:52Z",
+      "completed_at": "2026-05-31T23:27:52Z",
+      "id": 78765388683
+    },
+    {
+      "name": "Conventional Commit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567178/job/78765372046",
+      "started_at": "2026-05-31T23:27:34Z",
+      "completed_at": "2026-05-31T23:27:34Z",
+      "id": 78765372046
+    },
+    {
+      "name": "Backend / Setup Test Matrix",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567121/job/78765371709",
+      "started_at": "2026-05-31T23:32:40Z",
+      "completed_at": "2026-05-31T23:32:42Z",
+      "id": 78765371709
+    },
+    {
+      "name": "Frontend / Lint & Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567121/job/78765371708",
+      "started_at": "2026-05-31T23:27:50Z",
+      "completed_at": "2026-05-31T23:29:04Z",
+      "id": 78765371708
+    },
+    {
+      "name": "Backend / Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567121/job/78765371707",
+      "started_at": "2026-05-31T23:32:14Z",
+      "completed_at": "2026-05-31T23:33:39Z",
+      "id": 78765371707
+    },
+    {
+      "name": "Release Please",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567099/job/78765371669",
+      "started_at": "2026-05-31T23:27:44Z",
+      "completed_at": "2026-05-31T23:28:09Z",
+      "id": 78765371669
+    },
+    {
+      "name": "Conventional Commit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c2cefa8085bd346226ccd1cc84c234f055450f1",
+      "details_url": "https://github.com/issuepit/issuepit/actions/runs/26727567063/job/78765371656",
+      "started_at": "2026-05-31T23:27:33Z",
+      "completed_at": "2026-05-31T23:27:33Z",
+      "id": 78765371656
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 398,
+  "deletions": 2
+}

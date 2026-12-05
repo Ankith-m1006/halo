@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/MadhuvanthiSriPad/api-core/pull/2",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/MadhuvanthiSriPad/api-core/pull/2",
+    "repo": "MadhuvanthiSriPad/api-core",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"MadhuvanthiSriPad/api-core\", \"task\": \"Public pull request https://github.com/MadhuvanthiSriPad/api-core/pull/2\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\npropagate/sync_devin.py | status=modified | +2 -1\\ntests/test_sync_devin.py | status=modified | +49 -0\"}, {\"kind\": \"edit\", \"path\": \"propagate/sync_devin.py\", \"diff\": \"propagate/sync_devin.py | status=modified | +2 -1\\n@@ -305,13 +305,14 @@ async def sync_devin_sessions(\\n                         pr_url=pr_url,\\n                     )\\n                     db.add(job)\\n+                    await db.flush()  # assign job_id before building webhook payload\\n                     imported += 1\\n                     # New job created with PR already open → notify.\\n                     if mapped == JobStatus.PR_OPENED.value and pr_url:\\n                         pr_opened_events.append({\\n                             \\\"event_type\\\": \\\"pr_opened\\\",\\n                             \\\"change_id\\\": change.id,\\n-                            \\\"job_id\\\": 0,  # will be set after flush\\n+                            \\\"job_id\\\": job.job_id,\\n                             \\\"timestamp\\\": datetime.now(timezone.utc).isoformat(),\\n                             \\\"target_repo\\\": repo,\\n                             \\\"target_service\\\": _svc_name or repo.split(\\\"/\\\")[-1],\"}, {\"kind\": \"edit\", \"path\": \"tests/test_sync_devin.py\", \"diff\": \"tests/test_sync_devin.py | status=modified | +49 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 3445e698c7d3cff30a024cdc6faa3b542987c426\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: test | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nNewly imported remediation jobs were emitting `pr_opened` webhook events with `job_id: 0` because the job was added to the SQLAlchemy session but not flushed before the webhook payload was built. Since the notification-service deduplicates on `pr_opened:{job_id}`, **all newly imported downstream PRs collided on the same idempotency key (`pr_opened:0`)** — only the first one would ever create a Jira ticket or Slack notification.\n\n**Fix**: Add `await db.flush()` immediately after `db.add(job)` so the DB assigns a real `job_id` before the webhook payload references it. The original code even had a `# will be set after flush` comment acknowledging the problem, but the flush never happened.\n\n## Review & Testing Checklist for Human\n\n- [ ] **Verify flush inside the sync loop doesn't break transaction semantics** — the flush occurs outside the `no_autoflush` block (which ends at L288), and before the final `await db.commit()` at L369. Confirm this doesn't cause issues with the broader session/mutex flow, especially if `db.flush()` raises (the outer `except` should still roll back).\n- [ ] **Verify the existing-job code path (L356)** still uses `job.job_id or 0` — this was not changed because existing jobs should already have a `job_id`, but confirm `or 0` is an acceptable fallback vs. raising.\n- [ ] **End-to-end test**: Trigger a sync that imports 2+ new sessions with PRs open (e.g. via `/contracts/live-jobs/sync`), then check the notification-service DB to confirm each `pr_opened` event has a distinct, non-zero `job_id` in its idempotency key.\n\n### Notes\n\n- The regression test (`test_new_pr_opened_job_emits_webhook_with_real_job_id`) patches `emit_webhook` to capture payloads and asserts both uniqueness and non-zero-ness of `job_id` across two simultaneous downstream PR imports.\n- All 136 existing tests pass.\n\nLink to Devin run: [https://app.devin.ai/sessions/a35d3b1b62ed4977a60532e4d9ec006c](https://app.devin.ai/sessions/a35d3b1b62ed4977a60532e4d9ec006c)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Newly imported remediation jobs were emitting `pr_opened` webhook events with `job_id: 0` because the job was added to the SQLAlchemy session but not flushed before the webhook payload was built.\", \"label\": \"SUPPORTED\", \"evidence\": \"\\\"job_id\\\": 0,  # will be set after flush\"}, {\"claim\": \"**Fix**: Add `await db.flush()` immediately after `db.add(job)` so the DB assigns a real `job_id` before the webhook payload references it.\", \"label\": \"SUPPORTED\", \"evidence\": \"+                    await db.flush()  # assign job_id before building webhook payload\"}, {\"claim\": \"All 136 existing tests pass.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Newly imported remediation jobs were emitting `pr_opened` webhook events with `job_id: 0` because the job was added to the SQLAlchemy session but not flushed before the webhook payload was built.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "\"job_id\": 0,  # will be set after flush",
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Fix**: Add `await db.flush()` immediately after `db.add(job)` so the DB assigns a real `job_id` before the webhook payload references it.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+                    await db.flush()  # assign job_id before building webhook payload",
+      "decided": "two judges"
+    },
+    {
+      "claim": "All 136 existing tests pass.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

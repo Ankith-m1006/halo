@@ -1,0 +1,371 @@
+{
+  "url": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/1390",
+  "repo": "Cognition-Partner-Workshops/otterworks",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-08-31T22:21:29Z",
+  "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+  "description": "Contributor\n\n## Summary\n\n\n**Before:**`token present && jwt.verify ok → wss.handleUpgrade → setupWSConnection(conn, req)` — no document-level check.\n\n**After:** the upgrade additionally authorizes the user against the specific document via document-service, which enforces ownership (`_ensure_owner`):\n\n```\nextractDocumentName(req.url)            // y-websocket room = path without leading slash/query\n  → GET {DOCUMENT_SERVICE_URL}/api/v1/documents/{name}  (Authorization: Bearer <user JWT>)\n  → 200 → wss.handleUpgrade\n  → 403/404/network error/timeout → HTTP/1.1 403, socket destroyed (fail closed)\n```\n\n- New `services/document-access.ts`: `extractDocumentName`, `authorizeDocumentAccess` (fail-closed, `AbortSignal.timeout`).\n- Config: `DOCUMENT_SERVICE_URL` (default `http://localhost:8083`), `DOCUMENT_SERVICE_TIMEOUT_MS` (default 5000); wired in docker-compose and the collab-service Helm values.\n- Regression tests (`__tests__/document-access.test.ts`): allow on 200; deny on 403/404 and on network failure; URL extraction/decoding. These fail against the vulnerable code (which performed no such check) and pass with the fix.\n\nThis closes the attack path because knowing/enumerating a document ID is no longer sufficient: the upgrade now requires document-service to confirm the authenticated user owns the document before the CRDT room is reachable. The Socket.IO join IDOR is a separate finding and intentionally untouched here.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "docker-compose.yml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "infrastructure/helm/collab-service/values.yaml",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 2,
+      "changes": 5
+    },
+    {
+      "filename": "services/collab-service/src/__tests__/document-access.test.ts",
+      "status": "added",
+      "additions": 79,
+      "deletions": 0,
+      "changes": 79
+    },
+    {
+      "filename": "services/collab-service/src/config.ts",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8
+    },
+    {
+      "filename": "services/collab-service/src/index.ts",
+      "status": "modified",
+      "additions": 54,
+      "deletions": 2,
+      "changes": 56
+    },
+    {
+      "filename": "services/collab-service/src/services/document-access.ts",
+      "status": "added",
+      "additions": 45,
+      "deletions": 0,
+      "changes": 45
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "trigger-devin",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061117/job/99665360094",
+      "started_at": "2026-08-31T22:24:38Z",
+      "completed_at": "2026-08-31T22:24:27Z",
+      "id": 99665360094
+    },
+    {
+      "name": "escalate",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061117/job/99665353514",
+      "started_at": "2026-08-31T22:24:36Z",
+      "completed_at": "2026-08-31T22:24:27Z",
+      "id": 99665353514
+    },
+    {
+      "name": "Trigger Devin SAST Auto-Fix (SonarCloud)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061117/job/99665349596",
+      "started_at": "2026-08-31T22:24:35Z",
+      "completed_at": "2026-08-31T22:24:27Z",
+      "id": 99665349596
+    },
+    {
+      "name": "SonarCloud Scan",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061117/job/99665349542",
+      "started_at": "2026-08-31T22:24:35Z",
+      "completed_at": "2026-08-31T22:24:27Z",
+      "id": 99665349542
+    },
+    {
+      "name": "legacy-portal",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346772",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346772
+    },
+    {
+      "name": "audit-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346708",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346708
+    },
+    {
+      "name": "demo-platform",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346644",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346644
+    },
+    {
+      "name": "analytics-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346627",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346627
+    },
+    {
+      "name": "search-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346603",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346603
+    },
+    {
+      "name": "auth-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346502",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346502
+    },
+    {
+      "name": "demo-platform-terraform",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346461",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346461
+    },
+    {
+      "name": "notification-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346401",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346401
+    },
+    {
+      "name": "report-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346391",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346391
+    },
+    {
+      "name": "api-gateway",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346336",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346336
+    },
+    {
+      "name": "file-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346201",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346201
+    },
+    {
+      "name": "web-app",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346189",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346189
+    },
+    {
+      "name": "admin-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346138",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346138
+    },
+    {
+      "name": "admin-dashboard",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346133",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346133
+    },
+    {
+      "name": "document-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665346090",
+      "started_at": "2026-08-31T22:24:34Z",
+      "completed_at": "2026-08-31T22:24:34Z",
+      "id": 99665346090
+    },
+    {
+      "name": "infrastructure",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665344990",
+      "started_at": "2026-08-31T22:24:36Z",
+      "completed_at": "2026-08-31T22:24:49Z",
+      "id": 99665344990
+    },
+    {
+      "name": "api-flow-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665344797",
+      "started_at": "2026-08-31T22:24:36Z",
+      "completed_at": "2026-08-31T22:24:44Z",
+      "id": 99665344797
+    },
+    {
+      "name": "collab-service",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665344603",
+      "started_at": "2026-08-31T22:24:36Z",
+      "completed_at": "2026-08-31T22:25:06Z",
+      "id": 99665344603
+    },
+    {
+      "name": "comment-findings",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061117/job/99665320295",
+      "started_at": "2026-08-31T22:24:28Z",
+      "completed_at": "2026-08-31T22:24:27Z",
+      "id": 99665320295
+    },
+    {
+      "name": "full-scan-baseline",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061208/job/99665320231",
+      "started_at": "2026-08-31T22:24:28Z",
+      "completed_at": "2026-08-31T22:24:27Z",
+      "id": 99665320231
+    },
+    {
+      "name": "sast-scan",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061117/job/99665319684",
+      "started_at": "2026-08-31T22:24:28Z",
+      "completed_at": "2026-08-31T22:24:27Z",
+      "id": 99665319684
+    },
+    {
+      "name": "sast",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061208/job/99665319365",
+      "started_at": "2026-08-31T22:24:29Z",
+      "completed_at": "2026-08-31T22:24:55Z",
+      "id": 99665319365
+    },
+    {
+      "name": "secret-scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061208/job/99665319311",
+      "started_at": "2026-08-31T22:24:30Z",
+      "completed_at": "2026-08-31T22:24:36Z",
+      "id": 99665319311
+    },
+    {
+      "name": "dependency-scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061208/job/99665319204",
+      "started_at": "2026-08-31T22:24:29Z",
+      "completed_at": "2026-08-31T22:24:43Z",
+      "id": 99665319204
+    },
+    {
+      "name": "Sweep the deployed tenant",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061058/job/99665318972",
+      "started_at": "2026-08-31T22:24:27Z",
+      "completed_at": "2026-08-31T22:24:27Z",
+      "id": 99665318972
+    },
+    {
+      "name": "detect-changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061082/job/99665318398",
+      "started_at": "2026-08-31T22:24:29Z",
+      "completed_at": "2026-08-31T22:24:33Z",
+      "id": 99665318398
+    },
+    {
+      "name": "Attack the local stack",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0232d01e618ac56de12e831fc2f3fb0f6cbd846e",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/33446061058/job/99665318164",
+      "started_at": "2026-08-31T22:24:30Z",
+      "completed_at": "2026-08-31T22:32:28Z",
+      "id": 99665318164
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 190,
+  "deletions": 5
+}

@@ -1,0 +1,73 @@
+{
+  "url": "https://github.com/timesofpalestine/TimesofPalestine/pull/29",
+  "repo": "timesofpalestine/TimesofPalestine",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-07-31T23:26:59Z",
+  "head_sha": "50746f039c3fd3fad6bf04e21ea8173b66199eb6",
+  "description": "Contributor\n\nThe Telegram publish step was exiting 1 whenever Pages CDN hadn't yet propagated new story URLs — a normal propagation race that resolves on the next half-hourly run. This painted healthy builds red and buried real failures.\n\n## Changes\n\n- **`telegram_publish.py`** — splits `failures` into two lists:\n\n  - `url_not_live` (soft): items stay pending, retried next run → **exit 0**\n  - `hard_failures` (Telegram API errors, send failures) → **exit 1**\n  - Both are printed to stderr; soft failures include `(pending; will retry next run)` annotation\n\n```\n# Before: any failure → exit 1\nif failures:\n    ...\n    return 1\n\n# After: only hard failures → exit 1\nfor failure in url_not_live:\n    print(f\"  → {failure} (pending; will retry next run)\", file=sys.stderr)\nfor failure in hard_failures:\n    print(f\"  → {failure}\", file=sys.stderr)\nif hard_failures:\n    return 1\nreturn 0\n```\n\n- **`tests/test_telegram_delivery.py`**— two new cases:\n\n  - `test_url_not_live_exits_zero` — CDN lag returns 0\n  - `test_telegram_send_failure_exits_one` — API error still returns 1\n\n- Fixes[help: Telegram publish step fails the whole build on transient 'URL not live' (Pages CDN lag) #7](https://github.com/timesofpalestine/TimesofPalestine/issues/7)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "telegram_publish.py",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 6,
+      "changes": 14
+    },
+    {
+      "filename": "tests/test_telegram_delivery.py",
+      "status": "modified",
+      "additions": 78,
+      "deletions": 0,
+      "changes": 78
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "50746f039c3fd3fad6bf04e21ea8173b66199eb6",
+      "details_url": "https://github.com/timesofpalestine/TimesofPalestine/runs/91294551825",
+      "started_at": "2026-07-31T23:29:33Z",
+      "completed_at": "2026-07-31T23:29:37Z",
+      "id": 91294551825
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "50746f039c3fd3fad6bf04e21ea8173b66199eb6",
+      "details_url": "https://github.com/timesofpalestine/TimesofPalestine/actions/runs/30672999981/job/91294470928",
+      "started_at": "2026-07-31T23:28:59Z",
+      "completed_at": "2026-07-31T23:29:54Z",
+      "id": 91294470928
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "50746f039c3fd3fad6bf04e21ea8173b66199eb6",
+      "details_url": "https://github.com/timesofpalestine/TimesofPalestine/actions/runs/30672999981/job/91294470903",
+      "started_at": "2026-07-31T23:29:05Z",
+      "completed_at": "2026-07-31T23:29:41Z",
+      "id": 91294470903
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "50746f039c3fd3fad6bf04e21ea8173b66199eb6",
+      "details_url": "https://github.com/timesofpalestine/TimesofPalestine/actions/runs/30672999981/job/91294470878",
+      "started_at": "2026-07-31T23:28:59Z",
+      "completed_at": "2026-07-31T23:29:51Z",
+      "id": 91294470878
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 86,
+  "deletions": 6
+}

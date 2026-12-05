@@ -1,0 +1,85 @@
+{
+  "url": "https://github.com/bcit-tlu/technical-operations-documentation/pull/16",
+  "repo": "bcit-tlu/technical-operations-documentation",
+  "author": "devin-ai-integration[bot]",
+  "language": "Makefile",
+  "state": "merged",
+  "created_at": "2026-04-30T23:42:23Z",
+  "head_sha": "9c26df2933b23193d180b5140c1a2df925a3653d",
+  "description": "Contributor\n\n## Summary\n\n\nThe `cosign sign` command needs to push a signature artifact to the OCI registry, but only `helm registry login` was called — which authenticates Helm's own credential store, not Cosign's. Added an explicit `cosign login` step in both `ci.yaml` (RC chart signing) and `helm-publish.yaml` (release chart signing).\n\n## Review & Testing Checklist for Human\n\n- [ ]  Merge and verify that the next main push produces a signed chart without the `UNAUTHORIZED` error\n- [ ]  Verify that the signature is visible in the GHCR package (cosign tree or cosign verify)\n\n### Notes\n\nThe same fix is applied to hriv in [#233](https://github.com/bcit-tlu/hriv/pull/233).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/ci.yaml",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7,
+      "patch": "@@ -141,6 +141,13 @@ jobs:\n \n       - uses: sigstore/cosign-installer@v3\n \n+      - name: Cosign login (OCI)\n+        run: |\n+          echo \"${{ secrets.GITHUB_TOKEN }}\" | \\\n+            cosign login \"${{ env.REGISTRY }}\" \\\n+            -u \"${{ github.actor }}\" \\\n+            --password-stdin\n+\n       - name: Sign chart\n         if: steps.push.outputs.digest != ''\n         run: |"
+    },
+    {
+      "filename": ".github/workflows/helm-publish.yaml",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -44,6 +44,14 @@ jobs:\n       - uses: sigstore/cosign-installer@v3\n         if: steps.parse.outputs.publish == 'true'\n \n+      - name: Cosign login (OCI)\n+        if: steps.parse.outputs.publish == 'true'\n+        run: |\n+          echo \"${{ secrets.GITHUB_TOKEN }}\" | \\\n+            cosign login \"${{ env.REGISTRY }}\" \\\n+            -u \"${{ github.actor }}\" \\\n+            --password-stdin\n+\n       - name: Helm login (OCI)\n         if: steps.parse.outputs.publish == 'true'\n         shell: bash"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "helm-publish",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9c26df2933b23193d180b5140c1a2df925a3653d",
+      "details_url": "https://github.com/bcit-tlu/technical-operations-documentation/actions/runs/25194862922/job/73873130550",
+      "started_at": "2026-04-30T23:43:05Z",
+      "completed_at": "2026-04-30T23:43:04Z",
+      "id": 73873130550
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9c26df2933b23193d180b5140c1a2df925a3653d",
+      "details_url": "https://github.com/bcit-tlu/technical-operations-documentation/actions/runs/25194864763/job/73873078258",
+      "started_at": "2026-04-30T23:42:30Z",
+      "completed_at": "2026-04-30T23:42:30Z",
+      "id": 73873078258
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9c26df2933b23193d180b5140c1a2df925a3653d",
+      "details_url": "https://github.com/bcit-tlu/technical-operations-documentation/actions/runs/25194862912/job/73873072931",
+      "started_at": "2026-04-30T23:42:27Z",
+      "completed_at": "2026-04-30T23:42:26Z",
+      "id": 73873072931
+    },
+    {
+      "name": "build-tech-ops-docs / build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9c26df2933b23193d180b5140c1a2df925a3653d",
+      "details_url": "https://github.com/bcit-tlu/technical-operations-documentation/actions/runs/25194862922/job/73873072667",
+      "started_at": "2026-04-30T23:42:29Z",
+      "completed_at": "2026-04-30T23:43:04Z",
+      "id": 73873072667
+    },
+    {
+      "name": "helm-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9c26df2933b23193d180b5140c1a2df925a3653d",
+      "details_url": "https://github.com/bcit-tlu/technical-operations-documentation/actions/runs/25194862922/job/73873072639",
+      "started_at": "2026-04-30T23:42:34Z",
+      "completed_at": "2026-04-30T23:42:41Z",
+      "id": 73873072639
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 15,
+  "deletions": 0
+}

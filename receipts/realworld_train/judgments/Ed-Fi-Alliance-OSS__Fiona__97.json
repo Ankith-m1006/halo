@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/Ed-Fi-Alliance-OSS/Fiona/pull/97",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 5
+  },
+  "row": {
+    "id": "https://github.com/Ed-Fi-Alliance-OSS/Fiona/pull/97",
+    "repo": "Ed-Fi-Alliance-OSS/Fiona",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "JavaScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Ed-Fi-Alliance-OSS/Fiona\", \"task\": \"Public pull request https://github.com/Ed-Fi-Alliance-OSS/Fiona/pull/97\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/fiona-slack/src/agent/interaction-telemetry.js | status=modified | +1 -1\\napps/fiona-slack/src/agent/rate-limited-handler.js | status=modified | +1 -1\\napps/fiona-slack/src/listeners/commands/command-dispatch.js | status=modified | +3 -1\\napps/fiona-slack/src/listeners/commands/command-handler.js | status=modified | +21 -7\\napps/fiona-slack/src/listeners/events/app_mention.js | status=modified | +12 -3\\napps/fiona-slack/tests/agent/interaction-telemetry.test.js | status=modified | +4 -1\\napps/fiona-slack/tests/listeners/assistant/message.test.js | status=modified | +61 -12\\napps/fiona-slack/tests/listeners/commands/command-handler.test.js | status=modified | +45 -20\\napps/fiona-slack/tests/listeners/events/app-mention.test.js | status=modified | +94 -20\"}, {\"kind\": \"edit\", \"path\": \"apps/fiona-slack/src/agent/interaction-telemetry.js\", \"diff\": \"apps/fiona-slack/src/agent/interaction-telemetry.js | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"apps/fiona-slack/src/agent/rate-limited-handler.js\", \"diff\": \"apps/fiona-slack/src/agent/rate-limited-handler.js | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"apps/fiona-slack/src/listeners/commands/command-dispatch.js\", \"diff\": \"apps/fiona-slack/src/listeners/commands/command-dispatch.js | status=modified | +3 -1\"}, {\"kind\": \"edit\", \"path\": \"apps/fiona-slack/src/listeners/commands/command-handler.js\", \"diff\": \"apps/fiona-slack/src/listeners/commands/command-handler.js | status=modified | +21 -7\"}, {\"kind\": \"edit\", \"path\": \"apps/fiona-slack/src/listeners/events/app_mention.js\", \"diff\": \"apps/fiona-slack/src/listeners/events/app_mention.js | status=modified | +12 -3\"}, {\"kind\": \"edit\", \"path\": \"apps/fiona-slack/tests/agent/interaction-telemetry.test.js\", \"diff\": \"apps/fiona-slack/tests/agent/interaction-telemetry.test.js | status=modified | +4 -1\"}, {\"kind\": \"edit\", \"path\": \"apps/fiona-slack/tests/listeners/assistant/message.test.js\", \"diff\": \"apps/fiona-slack/tests/listeners/assistant/message.test.js | status=modified | +61 -12\"}, {\"kind\": \"edit\", \"path\": \"apps/fiona-slack/tests/listeners/commands/command-handler.test.js\", \"diff\": \"apps/fiona-slack/tests/listeners/commands/command-handler.test.js | status=modified | +45 -20\"}, {\"kind\": \"edit\", \"path\": \"apps/fiona-slack/tests/listeners/events/app-mention.test.js\", \"diff\": \"apps/fiona-slack/tests/listeners/events/app-mention.test.js | status=modified | +94 -20\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head a020da8416adcd53fce6c83589053a586fe3d676\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=neutral\\nCheck run: copilot | status=completed | conclusion=success\\nCheck run: Scan Actions, scan all files for BIDI Trojan Attacks / bidi-scanner | status=completed | conclusion=success\\nCheck run: Scan Actions, scan all files for BIDI Trojan Attacks / action-allowedlist | status=completed | conclusion=success\\nCheck run: Setup - apps/fiona-slack | status=completed | conclusion=success\\nCheck run: Code Analysis (CodeQL & Dependency Review) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n`@fiona` command replies were losing `thread_ts`, so responses to threaded mentions were posted to the parent channel. In the same path, `help`/`ask`/`search` behaved differently from `/fiona` by posting publicly instead of ephemerally.\n\nOriginal issue: [https://edfi.atlassian.net/browse/AI-200](https://edfi.atlassian.net/browse/AI-200)\n\n- **Mention command routing**\n  - Thread `threadTs` through `command-dispatch` into `routeCommandViaSay`.\n  - Add an optional `replyPrivately` path so mention-driven `help`/`ask`/`search` can prefer `chat.postEphemeral` without changing assistant-panel behavior.\n- **Thread-aware `say()` payloads**\n  - Convert mention-driven `say()` calls from bare strings to structured payloads:\n\n    - no-text greeting\n    - rate-limit notice\n    - generic `:warning:` error\n    - non-ephemeral command replies where `say()` still applies\n  - This preserves `thread_ts` and keeps replies in the originating thread.\n- **Private mention replies**\n  - Add a small `replyEphemerally()` wrapper in `app_mention`.\n  - Use `chat.postEphemeral` for `@fiona help`, `@fiona ask`, and `@fiona search`.\n  - Include `thread_ts` only when the mention is already inside an existing thread, avoiding Slack’s silent non-render case for top-level ephemeral replies.\n- **Deliberate non-changes**\n  - Assistant panel continues to use `say()`.\n  - `escalate` and `file_ticket` remain public.\n\n```\nawait say({ text: HELP_TEXT, thread_ts });\n\nawait client.chat.postEphemeral({\n  channel,\n  user,\n  text: HELP_TEXT,\n  ...(event.thread_ts ? { thread_ts: event.thread_ts } : {}),\n});\n```"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`@fiona` command replies were losing `thread_ts`, so responses to threaded mentions were posted to the parent channel.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add an optional `replyPrivately` path so mention-driven `help`/`ask`/`search` can prefer `chat.postEphemeral` without changing assistant-panel behavior.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add a small `replyEphemerally()` wrapper in `app_mention`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Include `thread_ts` only when the mention is already inside an existing thread, avoiding Slack’s silent non-render case for top-level ephemeral replies.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Deliberate non-changes**\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`@fiona` command replies were losing `thread_ts`, so responses to threaded mentions were posted to the parent channel.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add an optional `replyPrivately` path so mention-driven `help`/`ask`/`search` can prefer `chat.postEphemeral` without changing assistant-panel behavior.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add a small `replyEphemerally()` wrapper in `app_mention`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Include `thread_ts` only when the mention is already inside an existing thread, avoiding Slack’s silent non-render case for top-level ephemeral replies.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Deliberate non-changes**",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

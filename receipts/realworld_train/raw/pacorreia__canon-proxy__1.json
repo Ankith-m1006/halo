@@ -1,0 +1,169 @@
+{
+  "url": "https://github.com/pacorreia/canon-proxy/pull/1",
+  "repo": "pacorreia/canon-proxy",
+  "author": "Copilot",
+  "language": "Go",
+  "state": "merged",
+  "created_at": "2026-05-31T23:57:46Z",
+  "head_sha": "090aa066a5345f05ae953ea6a96ff534c5e88790",
+  "description": "Contributor\n\nThis PR scaffolds `canon-proxy` as a complete Go 1.22 service for EOS 2000D WiFi image ingestion and configurable file-share uploads. It introduces the full runtime path from camera polling to backend upload, plus deployment and CI scaffolding.\n\n- **Runtime entrypoint and lifecycle**\n  - Added `cmd/canon-proxy/main.go` with `--config` support (default `config.yaml`).\n  - Wired signal-aware shutdown (`SIGINT`/`SIGTERM`) via context cancellation.\n  - Bootstraps config, Canon client/poller, backend factory, and pipeline.\n- **Configuration model**\n  - Added typed YAML config loader in `internal/config/config.go`.\n  - Implemented required schema for `camera`, `upload`, and `backends` (`smb|ftp|s3|azure|gcs`).\n  - Added sensible defaults (`camera.port=8080`, `camera.poll_interval=5s`, workers defaulting to 4).\n- **Canon EOS client and new-image polling**\n  - Added Canon HTTP client in `internal/canon/client.go`.\n  - Implemented image listing from `/ccapi/ver100/contents/sd/100CANON` (XML `<url>` parsing) and streaming download API.\n  - Added poller in `internal/canon/poller.go` with in-memory de-duplication and context-driven channel closure.\n- **Upload abstraction and backend implementations**\n  - Added backend interface + factory (`internal/backend/backend.go`, `factory.go`).\n  - Implemented:\n    - SMB (`go-smb2`) per-upload session/mount/write\n    - FTP (`jlaffaye/ftp`) per-upload connect/login/store\n    - S3 (AWS SDK v2; static creds or default chain)\n    - Azure Blob (SAS token URL + `UploadStream`)\n    - GCS (service account file or ADC)\n- **Concurrent processing pipeline**\n  - Added `internal/pipeline/pipeline.go` with worker pool sized by `camera.download_workers`.\n  - Workers process `download -> upload` per image.\n  - Supports graceful draining and wait-based shutdown.\n- **Project scaffolding and docs**\n  - Added `go.mod`, `go.sum`, `config.example.yaml`, multi-stage `Dockerfile`, and CI workflow (`.github/workflows/ci.yml`).\n  - Expanded `README.md` with architecture, configuration reference, and usage.\n\n```\ntype Backend interface {\n    Upload(ctx context.Context, filename string, r io.Reader) error\n    Name() string\n}\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "added",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33
+    },
+    {
+      "filename": "Dockerfile",
+      "status": "added",
+      "additions": 12,
+      "deletions": 0,
+      "changes": 12
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 104,
+      "deletions": 1,
+      "changes": 105
+    },
+    {
+      "filename": "cmd/canon-proxy/main.go",
+      "status": "added",
+      "additions": 50,
+      "deletions": 0,
+      "changes": 50
+    },
+    {
+      "filename": "config.example.yaml",
+      "status": "added",
+      "additions": 38,
+      "deletions": 0,
+      "changes": 38
+    },
+    {
+      "filename": "go.mod",
+      "status": "added",
+      "additions": 70,
+      "deletions": 0,
+      "changes": 70
+    },
+    {
+      "filename": "go.sum",
+      "status": "added",
+      "additions": 242,
+      "deletions": 0,
+      "changes": 242
+    },
+    {
+      "filename": "internal/backend/azure.go",
+      "status": "added",
+      "additions": 60,
+      "deletions": 0,
+      "changes": 60
+    },
+    {
+      "filename": "internal/backend/backend.go",
+      "status": "added",
+      "additions": 12,
+      "deletions": 0,
+      "changes": 12
+    },
+    {
+      "filename": "internal/backend/factory.go",
+      "status": "added",
+      "additions": 25,
+      "deletions": 0,
+      "changes": 25
+    },
+    {
+      "filename": "internal/backend/ftp.go",
+      "status": "added",
+      "additions": 73,
+      "deletions": 0,
+      "changes": 73
+    },
+    {
+      "filename": "internal/backend/gcs.go",
+      "status": "added",
+      "additions": 67,
+      "deletions": 0,
+      "changes": 67
+    },
+    {
+      "filename": "internal/backend/s3.go",
+      "status": "added",
+      "additions": 71,
+      "deletions": 0,
+      "changes": 71
+    },
+    {
+      "filename": "internal/backend/smb.go",
+      "status": "added",
+      "additions": 84,
+      "deletions": 0,
+      "changes": 84
+    },
+    {
+      "filename": "internal/canon/client.go",
+      "status": "added",
+      "additions": 131,
+      "deletions": 0,
+      "changes": 131
+    },
+    {
+      "filename": "internal/canon/client_test.go",
+      "status": "added",
+      "additions": 23,
+      "deletions": 0,
+      "changes": 23
+    },
+    {
+      "filename": "internal/canon/poller.go",
+      "status": "added",
+      "additions": 85,
+      "deletions": 0,
+      "changes": 85
+    },
+    {
+      "filename": "internal/config/config.go",
+      "status": "added",
+      "additions": 108,
+      "deletions": 0,
+      "changes": 108
+    },
+    {
+      "filename": "internal/config/config_test.go",
+      "status": "added",
+      "additions": 38,
+      "deletions": 0,
+      "changes": 38
+    },
+    {
+      "filename": "internal/pipeline/pipeline.go",
+      "status": "added",
+      "additions": 73,
+      "deletions": 0,
+      "changes": 73
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build-test-vet",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "090aa066a5345f05ae953ea6a96ff534c5e88790",
+      "details_url": "https://github.com/pacorreia/canon-proxy/actions/runs/26740382994/job/78803605706",
+      "started_at": "2026-06-01T07:13:27Z",
+      "completed_at": "2026-06-01T07:13:48Z",
+      "id": 78803605706
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 1399,
+  "deletions": 1
+}

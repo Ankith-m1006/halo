@@ -1,0 +1,126 @@
+{
+  "url": "https://github.com/cashpilotthrive-hue/awesome/pull/7",
+  "repo": "cashpilotthrive-hue/awesome",
+  "author": "Copilot",
+  "language": "Ruby",
+  "state": "open",
+  "created_at": "2026-02-28T23:58:15Z",
+  "head_sha": "f4ff6e285de10b688597d941a407b00c1a471f32",
+  "description": "Several broken or incomplete pieces prevented the full stack from functioning correctly: CI was failing on every push, a nil-dereference bug broke the list lookup API, orphaned controller actions had no routes, and a routed resource had no controller.\n\n## Changes\n\n- **CI workflows**: `actions/checkout@v6` → `v4` in both `ci.yml` and `upgrade-ruby.yml` — v6 doesn't exist\n- **`Api::V1::ListsController#lookup` bug**: variable typo caused immediate `NoMethodError`\n\n\n```\n# Before (broken — @list is still nil when .sync_async is called)\n@project = List.create(url: params[:url].downcase)[email removed]_async\n\n# After\n@list = List.create(url: params[:url].downcase)[email removed]_async\n```\n\n- **Missing API routes**: `packages` and `images` actions existed on `Api::V1::ProjectsController` with jbuilder views but were unreachable — added `get :packages` and `get :images` as collection routes\n- **Missing `ExportsController`**: routes.rb declared `resources :exports, path: 'open-data'` but the controller didn't exist, 500ing every `/open-data` request — added controller and `index.html.erb` view with links to the JSON API endpoints",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -27,7 +27,7 @@ jobs:\n         options: --entrypoint redis-server\n \n     steps:\n-      - uses: actions/checkout@v6\n+      - uses: actions/checkout@v4\n       - name: Install dependent libraries\n         run: sudo apt-get install libpq-dev\n       - name: Set up Rust"
+    },
+    {
+      "filename": ".github/workflows/upgrade-ruby.yml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -13,7 +13,7 @@ jobs:\n   upgrade-ruby:\n     runs-on: ubuntu-latest\n     steps:\n-      - uses: actions/checkout@v6\n+      - uses: actions/checkout@v4\n       - uses: andrew/ruby-upgrade-action@main\n         with:\n           github-token: ${{ secrets.GITHUB_TOKEN }}\n\\ No newline at end of file"
+    },
+    {
+      "filename": "app/controllers/api/v1/lists_controller.rb",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -50,7 +50,7 @@ def lookup\n     raise ActionController::BadRequest.new('URL is required') unless params[:url].present?\n     @list = List.find_by(url: params[:url].downcase)\n     if @list.nil?\n-      @project = List.create(url: params[:url].downcase)\n+      @list = List.create(url: params[:url].downcase)\n       @list.sync_async\n     end\n     @list.sync_async if @list.last_synced_at.nil? || @list.last_synced_at < 1.day.ago"
+    },
+    {
+      "filename": "app/controllers/exports_controller.rb",
+      "status": "added",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -0,0 +1,5 @@\n+class ExportsController < ApplicationController\n+  def index\n+    fresh_when([List.maximum(:updated_at), Project.maximum(:updated_at)], public: true)\n+  end\n+end"
+    },
+    {
+      "filename": "app/views/exports/index.html.erb",
+      "status": "added",
+      "additions": 52,
+      "deletions": 0,
+      "changes": 52
+    },
+    {
+      "filename": "config/routes.rb",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -34,6 +34,8 @@\n         resources :lists, constraints: { id: /.*/ }, only: [:index]\n         collection do\n           get :lookup\n+          get :packages\n+          get :images\n         end\n         member do\n           get :ping"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f4ff6e285de10b688597d941a407b00c1a471f32",
+      "details_url": "https://github.com/cashpilotthrive-hue/awesome/runs/65272668861",
+      "started_at": "2026-03-01T00:09:33Z",
+      "completed_at": "2026-03-01T00:09:35Z",
+      "id": 65272668861
+    },
+    {
+      "name": "Socket Security: Pull Request Alerts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f4ff6e285de10b688597d941a407b00c1a471f32",
+      "details_url": "https://socket.dev",
+      "started_at": "2026-03-01T00:09:05Z",
+      "completed_at": "2026-03-01T00:09:13Z",
+      "id": 65272647301
+    },
+    {
+      "name": "Socket Security: Project Report",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f4ff6e285de10b688597d941a407b00c1a471f32",
+      "details_url": "https://socket.dev/dashboard/org/trillionbg/sbom/ef2140f9-6a5e-495e-aafb-58542d0213a2",
+      "started_at": "2026-03-01T00:09:03Z",
+      "completed_at": "2026-03-01T00:09:09Z",
+      "id": 65272645960
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f4ff6e285de10b688597d941a407b00c1a471f32",
+      "details_url": "https://github.com/cashpilotthrive-hue/awesome/actions/runs/22531977984/job/65272644704",
+      "started_at": "2026-03-01T00:09:04Z",
+      "completed_at": "2026-03-01T00:09:58Z",
+      "id": 65272644704
+    },
+    {
+      "name": "Analyze (ruby)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f4ff6e285de10b688597d941a407b00c1a471f32",
+      "details_url": "https://github.com/cashpilotthrive-hue/awesome/actions/runs/22531977984/job/65272644699",
+      "started_at": "2026-03-01T00:09:05Z",
+      "completed_at": "2026-03-01T00:10:00Z",
+      "id": 65272644699
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f4ff6e285de10b688597d941a407b00c1a471f32",
+      "details_url": "https://github.com/cashpilotthrive-hue/awesome/actions/runs/22531977984/job/65272644696",
+      "started_at": "2026-03-01T00:09:04Z",
+      "completed_at": "2026-03-01T00:09:43Z",
+      "id": 65272644696
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 62,
+  "deletions": 3
+}

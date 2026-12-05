@@ -1,0 +1,74 @@
+{
+  "url": "https://github.com/royendo/devin-remediation-orchestrator/pull/2",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 5,
+    "kept_judged": 4,
+    "disagreements": 1,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/royendo/devin-remediation-orchestrator/pull/2",
+    "repo": "royendo/devin-remediation-orchestrator",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "lint"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"royendo/devin-remediation-orchestrator\", \"task\": \"Public pull request https://github.com/royendo/devin-remediation-orchestrator/pull/2\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nREADME.md | status=modified | +11 -0\\ndocker-compose.yml | status=modified | +17 -10\"}, {\"kind\": \"edit\", \"path\": \"README.md\", \"diff\": \"README.md | status=modified | +11 -0\\n@@ -180,6 +180,17 @@ the same trigger path the monitor uses.\\n 3. Run the server. As a polling monitor it needs no inbound network access, so\\n    it can run anywhere with outbound HTTPS to GitHub and the Devin API.\\n \\n+```bash\\n+docker compose up --build   # reads .env; LIVE when SIMULATION_MODE=false\\n+# or, locally:\\n+make install && make run     # press 's' in the terminal to scan now\\n+```\\n+\\n+`docker-compose.yml` reads every setting from `.env` (with simulation-friendly\\n+defaults), so going LIVE needs no edits to the compose file. The `s` keyboard\\n+shortcut needs an attached terminal, so use `make run` (or `POST /poll/run`)\\n+rather than `docker compose up` if you want the key.\\n+\\n > Devin opens the actual pull requests through your Devin ↔ GitHub integration;\\n > `GITHUB_TOKEN` is only used by this service to *read* issues.\\n \"}, {\"kind\": \"edit\", \"path\": \"docker-compose.yml\", \"diff\": \"docker-compose.yml | status=modified | +17 -10\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 5853137857810513a9c6d8edda1b2daf47a67e6b\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: docker | status=completed | conclusion=success\\nCheck run: test | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nPreviously the `environment:` block in `docker-compose.yml` **hard-coded**`SIMULATION_MODE: \"true\"`, and `environment:` takes precedence over `env_file:`, so a `.env` with `SIMULATION_MODE=false` was silently ignored — going LIVE required editing the compose file. This switches every value to `${VAR:-default}` interpolation (Compose substitutes from `.env`/shell), so:\n\n- Zero-config `docker compose up` still boots in **simulation** (defaults preserved).\n- Setting `SIMULATION_MODE=false` \\+ `DEVIN_*`/`GITHUB_*` in `.env` now runs **LIVE** with no edits to the compose file.\n\n```\n-      SIMULATION_MODE: \"true\"\n+      SIMULATION_MODE: \"${SIMULATION_MODE:-true}\"\n+      DEVIN_[credential removed]\n+      DEVIN_ORG_ID: \"${DEVIN_ORG_ID:-}\"\n+      GITHUB_REPO: \"${GITHUB_REPO:-royendo/superset-devin}\"\n+      GITHUB_[credential removed]\n+      ... (POLL/ISSUE_POLL/SIM_* and TRIGGER_LABELS likewise)\n```\n\n`DATABASE_PATH` stays pinned to `/app/data` (the mounted volume path). README \"Going LIVE\" updated to note LIVE works straight from `.env`, and that the `s` keyboard shortcut needs an attached terminal (use `make run` or `POST /poll/run` instead of `docker compose up`).\n\n## Verification\n\n- `docker compose config` with no `.env` → `SIMULATION_MODE: \"true\"`; with `.env``SIMULATION_MODE=false` → resolves to `false` (and `ISSUE_POLL_INTERVAL_SECONDS` override respected).\n- `docker compose up --build` boots the container: `/health` reports `simulation_mode=true, monitored_repo=royendo/superset-devin`; startup scan auto-created 5 simulated sessions.\n- `pytest` (9), `ruff`, `mypy` green.\n\n## Test plan\n\n```\ncp .env.example .env   # set SIMULATION_MODE=false + DEVIN_*/GITHUB_* for LIVE\ndocker compose up --build\ncurl -X POST localhost:8000/poll/run\nopen http://localhost:8000/dashboard\n```"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Previously the `environment:` block in `docker-compose.yml` **hard-coded**`SIMULATION_MODE: \\\"true\\\"`, and `environment:` takes precedence over `env_file:`, so a `.env` with `SIMULATION_MODE=false` was silently ignored — going LIVE required editing the compose file.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"with `.env``SIMULATION_MODE=false` → resolves to `false` (and `ISSUE_POLL_INTERVAL_SECONDS` override respected).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"startup scan auto-created 5 simulated sessions.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pytest` (9), `ruff`, `mypy` green.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Previously the `environment:` block in `docker-compose.yml` **hard-coded**`SIMULATION_MODE: \"true\"`, and `environment:` takes precedence over `env_file:`, so a `.env` with `SIMULATION_MODE=false` was silently ignored — going LIVE required editing the compose file.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "with `.env``SIMULATION_MODE=false` → resolves to `false` (and `ISSUE_POLL_INTERVAL_SECONDS` override respected).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "startup scan auto-created 5 simulated sessions.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pytest` (9), `ruff`, `mypy` green.",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

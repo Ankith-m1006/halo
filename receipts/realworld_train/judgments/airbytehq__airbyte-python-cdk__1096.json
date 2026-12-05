@@ -1,0 +1,105 @@
+{
+  "url": "https://github.com/airbytehq/airbyte-python-cdk/pull/1096",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 9,
+    "kept_judged": 8,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/airbytehq/airbyte-python-cdk/pull/1096",
+    "repo": "airbytehq/airbyte-python-cdk",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "suite",
+      "behavior",
+      "behavior",
+      "behavior",
+      "count",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"airbytehq/airbyte-python-cdk\", \"task\": \"Public pull request https://github.com/airbytehq/airbyte-python-cdk/pull/1096\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nairbyte_cdk/test/standard_tests/docker_base.py | status=modified | +33 -0\\nairbyte_cdk/test/standard_tests/source_base.py | status=modified | +5 -0\\nunit_tests/test/test_standard_tests.py | status=modified | +96 -0\"}, {\"kind\": \"edit\", \"path\": \"airbyte_cdk/test/standard_tests/docker_base.py\", \"diff\": \"airbyte_cdk/test/standard_tests/docker_base.py | status=modified | +33 -0\"}, {\"kind\": \"edit\", \"path\": \"airbyte_cdk/test/standard_tests/source_base.py\", \"diff\": \"airbyte_cdk/test/standard_tests/source_base.py | status=modified | +5 -0\"}, {\"kind\": \"edit\", \"path\": \"unit_tests/test/test_standard_tests.py\", \"diff\": \"unit_tests/test/test_standard_tests.py | status=modified | +96 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 647fe7a221e1c7a0f02b089a8e03a3de92f9c642\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: PyTest Results (Full) | status=completed | conclusion=success\\nCheck run: PyTest Results (Fast) | status=completed | conclusion=success\\nCheck run: Add \\\"Community\\\" Label to PR | status=completed | conclusion=skipped\\nCheck run: Pytest (All, Python 3.10, Ubuntu) | status=completed | conclusion=success\\nCheck run: Pytest (All, Python 3.12, Ubuntu) | status=completed | conclusion=failure\\nCheck run: Pytest (All, Python 3.11, Ubuntu) | status=completed | conclusion=success\\nCheck run: Pytest (All, Python 3.13, Ubuntu) | status=completed | conclusion=success\\nCheck run: preview_docs | status=completed | conclusion=success\\nCheck run: Manifest Server Docker Image Build | status=completed | conclusion=success\\nCheck run: SDM Docker Image Build | status=completed | conclusion=success\\nCheck run: Dependency Analysis with Deptry | status=completed | conclusion=success\\nCheck run: Ruff Lint Check | status=completed | conclusion=success\\nCheck run: Build and Inspect Python Package | status=completed | conclusion=success\\nCheck run: Pytest (Fast) | status=completed | conclusion=success\\nCheck run: MyPy Check | status=completed | conclusion=success\\nCheck run: Ruff Format Check | status=completed | conclusion=success\\nCheck run: PR Welcome Message | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Skipped Check: source-google-drive | status=completed | conclusion=success\\nCheck run: Check: source-pokeapi | status=completed | conclusion=success\\nCheck run: Check: source-intercom | status=completed | conclusion=success\\nCheck run: Check: source-shopify | status=completed | conclusion=cancelled\\nCheck run: Check: source-hardcoded-records | status=completed | conclusion=success\\nCheck run: Check: destination-motherduck | status=completed | conclusion=failure\\nCheck run: Post New PR to Slack | status=completed | conclusion=skipped\\nCheck run: Get Changes | status=completed | conclusion=success\\nCheck run: Validate PR title | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nThe FAST standard test suite ignored the `bypass_reason` mechanism that connectors already use in `acceptance-test-config.yml`, so a connector with a documented, known-empty test account (e.g. `source-youtube-analytics`) still failed `test_basic_read` with `AssertionError: Expected records but got none.` — blocking unrelated PRs.\n\nThis adds a per-connector bypass surface reusing the existing config, with no new config format:\n\n```\nacceptance_tests:\n  basic_read:\n    bypass_reason: \"Test account doesn't have records.\"   # no `tests:` declared\n```\n\n`DockerConnectorTestSuite.get_bypass_reason(category)` returns the reason only when the category declares a non-empty `bypass_reason` **and** declares no `tests`, and `skip_if_bypassed(category)` turns that into `pytest.skip(\"Bypassed by 'basic_read.bypass_reason': ...\")`. Both read tests call it first:\n\n- `SourceTestSuiteBase.test_basic_read`\n- `DockerConnectorTestSuite.test_docker_image_build_and_read`\n\nSkips are therefore auditable (reason string is required and surfaced in the pytest skip reason) and reported as skipped rather than silently passing. Behavior is unchanged for connectors that declare `tests`, declare a blank reason, or omit the section entirely.\n\nRequested by [Maddie Kashyap (@maddiekashyapAB)](https://github.com/maddiekashyapAB).\n\nRelated to [https://github.com/airbytehq/airbyte-internal-issues/issues/16867](https://github.com/airbytehq/airbyte-internal-issues/issues/16867):\n\n- [https://github.com/airbytehq/airbyte-internal-issues/issues/16867](https://github.com/airbytehq/airbyte-internal-issues/issues/16867)\n\n## Test coverage\n\n`unit_tests/test/test_standard_tests.py`:\n\n- `test_get_bypass_reason` — parametrized over bypassed / tests-declared / blank-reason / both-declared / missing-section configs.\n- `test_basic_read_is_skipped_when_bypassed` — asserts `test_basic_read` raises `Skipped` (rather than running and asserting on records) when a bypass reason is declared. Fails without the change.\n\n`poetry run pytest unit_tests/test/test_standard_tests.py` → 19 passed. Ruff lint/format and mypy clean.\n\n## Not covered here\n\nThe second gap in the issue — `.github/workflows/connector-ci-checks.yml` only relaxing to `ALLOW_TEST_FAILURES=true` for community connectors when _zero_ secrets are configured — lives in `airbytehq/airbyte` and is not addressed by this PR."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`source-youtube-analytics`) still failed `test_basic_read` with `AssertionError: Expected records but got none.` — blocking unrelated PRs.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This adds a per-connector bypass surface reusing the existing config, with no new config format:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Skips are therefore auditable (reason string is required and surfaced in the pytest skip reason) and reported as skipped rather than silently passing.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Behavior is unchanged for connectors that declare `tests`, declare a blank reason, or omit the section entirely.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`test_basic_read_is_skipped_when_bypassed` — asserts `test_basic_read` raises `Skipped` (rather than running and asserting on records) when a bypass reason is declared.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Fails without the change.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`poetry run pytest unit_tests/test/test_standard_tests.py` → 19 passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The second gap in the issue — `.github/workflows/connector-ci-checks.yml` only relaxing to `ALLOW_TEST_FAILURES=true` for community connectors when _zero_ secrets are configured — lives in `airbytehq/airbyte` and is not addressed by this PR.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`source-youtube-analytics`) still failed `test_basic_read` with `AssertionError: Expected records but got none.` — blocking unrelated PRs.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This adds a per-connector bypass surface reusing the existing config, with no new config format:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Skips are therefore auditable (reason string is required and surfaced in the pytest skip reason) and reported as skipped rather than silently passing.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Behavior is unchanged for connectors that declare `tests`, declare a blank reason, or omit the section entirely.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`test_basic_read_is_skipped_when_bypassed` — asserts `test_basic_read` raises `Skipped` (rather than running and asserting on records) when a bypass reason is declared.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Fails without the change.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`poetry run pytest unit_tests/test/test_standard_tests.py` → 19 passed.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The second gap in the issue — `.github/workflows/connector-ci-checks.yml` only relaxing to `ALLOW_TEST_FAILURES=true` for community connectors when _zero_ secrets are configured — lives in `airbytehq/airbyte` and is not addressed by this PR.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

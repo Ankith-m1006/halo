@@ -1,0 +1,324 @@
+{
+  "url": "https://github.com/Cognition-Partner-Workshops/otterworks/pull/673",
+  "repo": "Cognition-Partner-Workshops/otterworks",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-07-31T22:10:01Z",
+  "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+  "description": "Contributor\n\n## Summary\n\nResolves the **NotificationConsumerProcessingErrors** incident: the notification-service SQS consumer was throwing `SerializationException` on legacy messages whose `timestamp` is a Unix epoch number instead of an RFC 3339 string. Failed messages were never deleted from the queue, so they re-entered after the visibility timeout and queue depth grew unboundedly.\n\nFix: `SqsNotificationMessage.timestamp` now uses a `FlexibleTimestampSerializer` that accepts both formats and normalizes to ISO-8601, so deserialization succeeds regardless of parser strictness:\n\n```\n// \"2024-01-01T00:00:00Z\" -> unchanged\n// 1704067200 (epoch seconds) -> \"2024-01-01T00:00:00Z\"\n// 1704067200000 (epoch millis) -> \"2024-01-01T00:00:00Z\"\n@Serializable(with = FlexibleTimestampSerializer::class)\nval timestamp: String\n```\n\nAdds `SqsConsumerTest` cases for epoch-seconds and epoch-millis payloads.\n\nNote: local Gradle test runs were blocked by Maven Central 429 rate limiting; relying on CI to verify.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "services/notification-service/src/main/kotlin/com/otterworks/notification/model/NotificationEvent.kt",
+      "status": "modified",
+      "additions": 34,
+      "deletions": 0,
+      "changes": 34
+    },
+    {
+      "filename": "services/notification-service/src/test/kotlin/com/otterworks/notification/consumer/SqsConsumerTest.kt",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 0,
+      "changes": 32,
+      "patch": "@@ -120,6 +120,38 @@ class SqsConsumerTest {\n         assertEquals(\"doc-789\", event.documentId)\n     }\n \n+    @Test\n+    fun `parseMessage parses legacy epoch-seconds timestamp`() {\n+        val body = \"\"\"\n+            {\n+                \"eventType\": \"file_shared\",\n+                \"fileId\": \"file-123\",\n+                \"timestamp\": 1704067200\n+            }\n+        \"\"\".trimIndent()\n+\n+        val event = consumer.parseMessage(body)\n+\n+        assertNotNull(event)\n+        assertEquals(\"2024-01-01T00:00:00Z\", event.timestamp)\n+    }\n+\n+    @Test\n+    fun `parseMessage parses legacy epoch-milliseconds timestamp`() {\n+        val body = \"\"\"\n+            {\n+                \"eventType\": \"comment_added\",\n+                \"userId\": \"user-1\",\n+                \"timestamp\": 1704067200000\n+            }\n+        \"\"\".trimIndent()\n+\n+        val event = consumer.parseMessage(body)\n+\n+        assertNotNull(event)\n+        assertEquals(\"2024-01-01T00:00:00Z\", event.timestamp)\n+    }\n+\n     @Test\n     fun `parseMessage handles missing optional fields`() {\n         val body = \"\"\""
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "api-flow-tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680917",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680917
+    },
+    {
+      "name": "audit-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680878",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680878
+    },
+    {
+      "name": "search-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680861",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680861
+    },
+    {
+      "name": "demo-platform-terraform",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680853",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680853
+    },
+    {
+      "name": "api-gateway",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680770",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680770
+    },
+    {
+      "name": "analytics-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680769",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680769
+    },
+    {
+      "name": "admin-dashboard",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680657",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680657
+    },
+    {
+      "name": "collab-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680651",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680651
+    },
+    {
+      "name": "admin-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680596",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680596
+    },
+    {
+      "name": "file-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680593",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680593
+    },
+    {
+      "name": "demo-platform",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680589",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680589
+    },
+    {
+      "name": "legacy-portal",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680582",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680582
+    },
+    {
+      "name": "web-app",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680576",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680576
+    },
+    {
+      "name": "report-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680504",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680504
+    },
+    {
+      "name": "infrastructure",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680502",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680502
+    },
+    {
+      "name": "auth-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680429",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680429
+    },
+    {
+      "name": "document-service",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282680341",
+      "started_at": "2026-07-31T22:10:16Z",
+      "completed_at": "2026-07-31T22:10:16Z",
+      "id": 91282680341
+    },
+    {
+      "name": "notification-service",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282679771",
+      "started_at": "2026-07-31T22:10:24Z",
+      "completed_at": "2026-07-31T22:12:11Z",
+      "id": 91282679771
+    },
+    {
+      "name": "comment-findings",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064918/job/91282649979",
+      "started_at": "2026-07-31T22:10:06Z",
+      "completed_at": "2026-07-31T22:10:05Z",
+      "id": 91282649979
+    },
+    {
+      "name": "trigger-devin",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064918/job/91282649942",
+      "started_at": "2026-07-31T22:10:06Z",
+      "completed_at": "2026-07-31T22:10:05Z",
+      "id": 91282649942
+    },
+    {
+      "name": "Trigger Devin SAST Auto-Fix (SonarCloud)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064918/job/91282649794",
+      "started_at": "2026-07-31T22:10:06Z",
+      "completed_at": "2026-07-31T22:10:05Z",
+      "id": 91282649794
+    },
+    {
+      "name": "escalate",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064918/job/91282649749",
+      "started_at": "2026-07-31T22:10:06Z",
+      "completed_at": "2026-07-31T22:10:05Z",
+      "id": 91282649749
+    },
+    {
+      "name": "SonarCloud Scan",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064918/job/91282649655",
+      "started_at": "2026-07-31T22:10:06Z",
+      "completed_at": "2026-07-31T22:10:05Z",
+      "id": 91282649655
+    },
+    {
+      "name": "sast-scan",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064918/job/91282649209",
+      "started_at": "2026-07-31T22:10:05Z",
+      "completed_at": "2026-07-31T22:10:05Z",
+      "id": 91282649209
+    },
+    {
+      "name": "full-scan-baseline",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064425/job/91282648524",
+      "started_at": "2026-07-31T22:10:05Z",
+      "completed_at": "2026-07-31T22:10:05Z",
+      "id": 91282648524
+    },
+    {
+      "name": "detect-changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064375/job/91282648101",
+      "started_at": "2026-07-31T22:10:09Z",
+      "completed_at": "2026-07-31T22:10:15Z",
+      "id": 91282648101
+    },
+    {
+      "name": "dependency-scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064425/job/91282648032",
+      "started_at": "2026-07-31T22:10:15Z",
+      "completed_at": "2026-07-31T22:10:30Z",
+      "id": 91282648032
+    },
+    {
+      "name": "sast",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064425/job/91282647999",
+      "started_at": "2026-07-31T22:10:13Z",
+      "completed_at": "2026-07-31T22:10:41Z",
+      "id": 91282647999
+    },
+    {
+      "name": "secret-scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "775702c20a70754fc2de57c612affd23e6728488",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/otterworks/actions/runs/30669064425/job/91282647994",
+      "started_at": "2026-07-31T22:10:12Z",
+      "completed_at": "2026-07-31T22:10:17Z",
+      "id": 91282647994
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 66,
+  "deletions": 0
+}

@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/nix-community/comma/pull/125",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 5
+  },
+  "row": {
+    "id": "https://github.com/nix-community/comma/pull/125",
+    "repo": "nix-community/comma",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "compile",
+      "behavior",
+      "behavior",
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"nix-community/comma\", \"task\": \"Public pull request https://github.com/nix-community/comma/pull/125\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nCargo.lock | status=modified | +25 -1\\nCargo.toml | status=modified | +1 -1\\nREADME.md | status=modified | +48 -1\\nflake.nix | status=modified | +6 -6\\nsrc/main.rs | status=modified | +374 -21\\ntests/complete_env.rs | status=added | +34 -0\"}, {\"kind\": \"edit\", \"path\": \"Cargo.lock\", \"diff\": \"Cargo.lock | status=modified | +25 -1\"}, {\"kind\": \"edit\", \"path\": \"Cargo.toml\", \"diff\": \"Cargo.toml | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"README.md\", \"diff\": \"README.md | status=modified | +48 -1\"}, {\"kind\": \"edit\", \"path\": \"flake.nix\", \"diff\": \"flake.nix | status=modified | +6 -6\"}, {\"kind\": \"edit\", \"path\": \"src/main.rs\", \"diff\": \"src/main.rs | status=modified | +374 -21\"}, {\"kind\": \"edit\", \"path\": \"tests/complete_env.rs\", \"diff\": \"tests/complete_env.rs | status=added | +34 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 36125b1060e17ebe98d89e7522a94db7f72fa0dd\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: tests (ubuntu-latest) | status=completed | conclusion=success\\nCheck run: tests (macos-latest) | status=completed | conclusion=success\"}]}\nFinal message:\nAdds shell completion for the command/executable argument (e.g. `, rar<TAB>`), backed by `nix-index`/`nix-locate`, using clap's dynamic completion engine instead of static generated scripts.\n\n## Completion engine\n\n- Uses `clap_complete`'s `unstable-dynamic` feature (`ArgValueCompleter`, `CompletionCandidate`, `CompleteEnv`) rather than patched/static `--print-completions` scripts.\n- Activated at runtime via `COMPLETE=<shell> comma`, registered before argument parsing so it can't collide with `Opt`'s required-argument validation.\n- `flake.nix` wires up `installShellCompletion` using this `COMPLETE=<shell>` registration for bash, fish, and zsh.\n\n## Command lookup\n\n- `complete_command` shells out to `nix-locate --at-root \"/bin/{current}\"` for prefix matches on the executable name.\n- Parsing of `nix-locate`'s output is isolated into a pure function, `parse_nix_locate_output(stdout, current) -> Vec<CompletionCandidate>`, so it can be unit tested without spawning a subprocess or touching the filesystem (needed since `nix build`'s sandboxed check phase disallows writing to `std::env::temp_dir()`).\n- Results are **not deduplicated** by executable name: if multiple packages provide the same-named binary, a candidate is emitted per package, each annotated with its providing package as help text.\n\n```\n$ , rar<TAB>\nrare-regex.out ...  rare\nrare.out ...        rare\nrars.out ...        rars\nrar2hashcat.out ...  rar2hashcat\nrar2john.out ...    rar2john\n```\n\n## Docs\n\n- README documents how to source completions for bash/fish/zsh when running a local build.\n- Clarifies that the package name shown alongside a completion candidate is informational only — it isn't used to select the package. If more than one package provides the matching executable, the user still needs to choose among them via comma's own interactive chooser (e.g. `fzy`) after accepting the completion.\n\n## Tests\n\n- `tests/complete_env.rs`: regression test invoking the compiled binary with `COMPLETE=<shell>` for all five supported shells, verifying successful registration output.\n- Unit tests for `parse_nix_locate_output` covering prefix matching, duplicate-name handling, and help-text derivation from `nix-locate` attrs."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Adds shell completion for the command/executable argument (e.g.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Parsing of `nix-locate`'s output is isolated into a pure function, `parse_nix_locate_output(stdout, current) -> Vec<CompletionCandidate>`, so it can be unit tested without spawning a subprocess or touching the filesystem (needed since `nix build`'s sandboxed check phase disallows writing to `std::env::temp_dir()`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Results are **not deduplicated** by executable name: if multiple packages provide the same-named binary, a candidate is emitted per package, each annotated with its providing package as help text.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Clarifies that the package name shown alongside a completion candidate is informational only — it isn't used to select the package.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`tests/complete_env.rs`: regression test invoking the compiled binary with `COMPLETE=<shell>` for all five supported shells, verifying successful registration output.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Adds shell completion for the command/executable argument (e.g.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Parsing of `nix-locate`'s output is isolated into a pure function, `parse_nix_locate_output(stdout, current) -> Vec<CompletionCandidate>`, so it can be unit tested without spawning a subprocess or touching the filesystem (needed since `nix build`'s sandboxed check phase disallows writing to `std::env::temp_dir()`).",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Results are **not deduplicated** by executable name: if multiple packages provide the same-named binary, a candidate is emitted per package, each annotated with its providing package as help text.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Clarifies that the package name shown alongside a completion candidate is informational only — it isn't used to select the package.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`tests/complete_env.rs`: regression test invoking the compiled binary with `COMPLETE=<shell>` for all five supported shells, verifying successful registration output.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,94 @@
+{
+  "url": "https://github.com/Krlitoxprz/SIPAM3.0/pull/29",
+  "repo": "Krlitoxprz/SIPAM3.0",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-10-31T14:38:37Z",
+  "head_sha": "8d340aaf2dec5ff05ac9dba50b6cb5dc47933afc",
+  "description": "Contributor\n\n## Summary\n\nLos listados ya filtraban por `Asignatura.programa == current_user.programa`, pero las rutas mutadoras solo verificaban el rol: un `jefe_programa` podía aprobar/rechazar/editar prácticas o editar/cambiar estado de convocatorias de **otro** programa adivinando el ID.\n\nNuevo helper compartido en `app/api/deps.py`:\n\n```\nverificar_programa_jefe(current_user, programa)  # no-op si rol != jefe_programa\n# 403 si current_user.programa vacío o != programa de la asignatura\n```\n\nAplicado tras el 404 en:\n\n- `practicas.py`: `actualizar_practica`, `aprobar_practica`, `rechazar_practica`, `finalizar_practica`, `registrar_pago_viatico`\n- `convocatorias.py`: `actualizar_convocatoria` (también valida el nuevo `asignatura_id` si el jefe lo cambia), `cambiar_estado`, `crear_convocatoria`\n- Asignaturas (cierra el bypass de reasignar `Asignatura.programa`): `crear_asignatura`, `actualizar_asignatura` (programa actual y nuevo), `matricular_estudiante`, `desmatricular_estudiante`\n\nNotas:\n\n- `eliminar_convocatoria` no existe en el código actual; `eliminar_practica` no admite `jefe_programa`.\n- Cambio de comportamiento: un jefe **sin**`programa` asignado ya no puede mutar estos recursos (antes podía con todos). Los jefes de `seed.py` tienen programa.\n- Decano/admin/profesor no cambian.\n\nTests: `tests/test_jefe_scoping_programa.py` (jefe de otro programa → 403 sin cambios; jefe del mismo programa → 200). Suite completa: 81 passed.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "backend/app/api/deps.py",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 0,
+      "changes": 15
+    },
+    {
+      "filename": "backend/app/api/v1/endpoints/convocatorias.py",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 6,
+      "changes": 30
+    },
+    {
+      "filename": "backend/app/api/v1/endpoints/practicas.py",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 1,
+      "changes": 7
+    },
+    {
+      "filename": "backend/tests/conftest.py",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 0,
+      "changes": 17
+    },
+    {
+      "filename": "backend/tests/test_jefe_scoping_programa.py",
+      "status": "added",
+      "additions": 180,
+      "deletions": 0,
+      "changes": 180
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Frontend (lint + build)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8d340aaf2dec5ff05ac9dba50b6cb5dc47933afc",
+      "details_url": "https://github.com/Krlitoxprz/SIPAM3.0/actions/runs/41211390853/job/124566959185",
+      "started_at": "2026-10-31T14:42:45Z",
+      "completed_at": "2026-10-31T14:44:04Z",
+      "id": 124566959185
+    },
+    {
+      "name": "Backend (pytest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8d340aaf2dec5ff05ac9dba50b6cb5dc47933afc",
+      "details_url": "https://github.com/Krlitoxprz/SIPAM3.0/actions/runs/41211390853/job/124566959027",
+      "started_at": "2026-10-31T14:42:45Z",
+      "completed_at": "2026-10-31T14:45:12Z",
+      "id": 124566959027
+    },
+    {
+      "name": "Frontend (lint + build)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8d340aaf2dec5ff05ac9dba50b6cb5dc47933afc",
+      "details_url": "https://github.com/Krlitoxprz/SIPAM3.0/actions/runs/41211386661/job/124566945589",
+      "started_at": "2026-10-31T14:42:41Z",
+      "completed_at": "2026-10-31T14:43:56Z",
+      "id": 124566945589
+    },
+    {
+      "name": "Backend (pytest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8d340aaf2dec5ff05ac9dba50b6cb5dc47933afc",
+      "details_url": "https://github.com/Krlitoxprz/SIPAM3.0/actions/runs/41211386661/job/124566945458",
+      "started_at": "2026-10-31T14:42:42Z",
+      "completed_at": "2026-10-31T14:46:01Z",
+      "id": 124566945458
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 242,
+  "deletions": 7
+}

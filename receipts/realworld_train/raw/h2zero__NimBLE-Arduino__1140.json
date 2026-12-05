@@ -1,0 +1,457 @@
+{
+  "url": "https://github.com/h2zero/NimBLE-Arduino/pull/1140",
+  "repo": "h2zero/NimBLE-Arduino",
+  "author": "Copilot",
+  "language": "C",
+  "state": "open",
+  "created_at": "2026-03-31T23:37:44Z",
+  "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+  "description": "Contributor\n\nThe `NimBLE_Stream_Server` example used NUS UUIDs but a single characteristic for both notify (TX) and write (RX), which is non-standard and breaks compatibility with NUS terminal apps (nRF UART, Serial Bluetooth Terminal, etc.). Standard NUS requires separate TX (`6E400003`, notify) and RX (`6E400002`, write) characteristics.\n\nNo library code was changed. The existing `NimBLEStreamServer::begin(pChr)` already activates only the directions supported by the characteristic's properties — a NOTIFY-only characteristic enables the TX buffer; a WRITE-only characteristic enables the RX buffer — making the two-characteristic NUS pattern achievable entirely in the examples.\n\n## Example updates\n\n**`NimBLE_Stream_Server`**\n\n- Creates the NUS service and both characteristics manually\n- Uses two `NimBLEStreamServer` instances backed by the appropriate characteristic:\n\n  - `bleStreamTx.begin(pTxChar)` — NOTIFY-only char → TX-only stream (sends notifications)\n  - `bleStreamRx.begin(pRxChar)` — WRITE-only char → RX-only stream (receives client writes)\n- `bleStreamTx.ready()` tracks the subscribed client; `bleStreamRx.available()/read()` handles incoming data\n\n```\nNimBLECharacteristic* pTxChar = pSvc->createCharacteristic(TX_CHAR_UUID, NIMBLE_PROPERTY::NOTIFY);\nNimBLECharacteristic* pRxChar = pSvc->createCharacteristic(RX_CHAR_UUID,\n                                                           NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);\nbleStreamTx.begin(pTxChar);\nbleStreamRx.begin(pRxChar);\n```\n\n**`NimBLE_Stream_Client`**\n\n- One `NimBLEStreamClient` for TX: writes to the server's RX characteristic (6E400002, WRITE\\_NR)\n- Subscribes directly to the server's TX characteristic (6E400003) via `pTxChar->subscribe()` for RX, with an `onServerNotify` callback\n\n```\nbleStream.begin(pRxChar, false);           // TX: write to server's RX char\npTxChar->subscribe(true, onServerNotify);  // RX: receive notifications from server's TX char\n```\n\n`NimBLE_Stream_Echo` (custom UUIDs, single characteristic) is unchanged.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "examples/NimBLE_Stream_Client/NimBLE_Stream_Client.ino",
+      "status": "modified",
+      "additions": 50,
+      "deletions": 55,
+      "changes": 105
+    },
+    {
+      "filename": "examples/NimBLE_Stream_Client/README.md",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 13,
+      "changes": 29
+    },
+    {
+      "filename": "examples/NimBLE_Stream_Server/NimBLE_Stream_Server.ino",
+      "status": "modified",
+      "additions": 49,
+      "deletions": 40,
+      "changes": 89
+    },
+    {
+      "filename": "examples/NimBLE_Stream_Server/README.md",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 14,
+      "changes": 30
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build_arduino-esp32 (examples/NimBLE_Server, esp32c6)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908583",
+      "started_at": "2026-04-29T20:18:07Z",
+      "completed_at": "2026-04-29T20:20:04Z",
+      "id": 73658908583
+    },
+    {
+      "name": "build_n-able-Arduino (examples/NimBLE_Server, Generic_nRF52840)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908533",
+      "started_at": "2026-04-29T20:17:59Z",
+      "completed_at": "2026-04-29T20:19:04Z",
+      "id": 73658908533
+    },
+    {
+      "name": "build_arduino-esp32 (examples/NimBLE_Client, esp32s3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908492",
+      "started_at": "2026-04-29T20:16:12Z",
+      "completed_at": "2026-04-29T20:18:09Z",
+      "id": 73658908492
+    },
+    {
+      "name": "build_bt5_arduino-esp32 (examples/Bluetooth_5/NimBLE_extended_server, esp32h2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908479",
+      "started_at": "2026-04-29T20:18:20Z",
+      "completed_at": "2026-04-29T20:20:13Z",
+      "id": 73658908479
+    },
+    {
+      "name": "build_arduino-esp32 (examples/NimBLE_Server, esp32c3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908478",
+      "started_at": "2026-04-29T20:16:12Z",
+      "completed_at": "2026-04-29T20:18:12Z",
+      "id": 73658908478
+    },
+    {
+      "name": "build_n-able-Arduino (examples/NimBLE_Client, Generic_nRF51822:chip=xxaa)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908464",
+      "started_at": "2026-04-29T20:18:21Z",
+      "completed_at": "2026-04-29T20:19:20Z",
+      "id": 73658908464
+    },
+    {
+      "name": "build_arduino-esp32 (examples/NimBLE_Client, esp32)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908462",
+      "started_at": "2026-04-29T20:18:05Z",
+      "completed_at": "2026-04-29T20:20:06Z",
+      "id": 73658908462
+    },
+    {
+      "name": "build_arduino-esp32 (examples/NimBLE_Client, esp32h2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908460",
+      "started_at": "2026-04-29T20:18:04Z",
+      "completed_at": "2026-04-29T20:19:58Z",
+      "id": 73658908460
+    },
+    {
+      "name": "build_arduino-esp32 (examples/NimBLE_Server, esp32s3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908456",
+      "started_at": "2026-04-29T20:17:07Z",
+      "completed_at": "2026-04-29T20:19:02Z",
+      "id": 73658908456
+    },
+    {
+      "name": "build_n-able-Arduino (examples/NimBLE_Server, Generic_nRF51822:chip=xxaa)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908455",
+      "started_at": "2026-04-29T20:18:18Z",
+      "completed_at": "2026-04-29T20:19:13Z",
+      "id": 73658908455
+    },
+    {
+      "name": "build_bt5_arduino-esp32 (examples/Bluetooth_5/NimBLE_extended_client, esp32c6)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908454",
+      "started_at": "2026-04-29T20:16:12Z",
+      "completed_at": "2026-04-29T20:18:00Z",
+      "id": 73658908454
+    },
+    {
+      "name": "build_n-able-Arduino (examples/NimBLE_Client, Generic_nRF52833)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908444",
+      "started_at": "2026-04-29T20:18:00Z",
+      "completed_at": "2026-04-29T20:18:58Z",
+      "id": 73658908444
+    },
+    {
+      "name": "build_n-able-Arduino (examples/NimBLE_Client, Generic_nRF52840)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908442",
+      "started_at": "2026-04-29T20:17:44Z",
+      "completed_at": "2026-04-29T20:18:45Z",
+      "id": 73658908442
+    },
+    {
+      "name": "build_n-able-Arduino (examples/NimBLE_Client, Generic_nRF52832)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908438",
+      "started_at": "2026-04-29T20:17:37Z",
+      "completed_at": "2026-04-29T20:18:43Z",
+      "id": 73658908438
+    },
+    {
+      "name": "build_arduino-esp32 (examples/NimBLE_Server, esp32)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908437",
+      "started_at": "2026-04-29T20:16:12Z",
+      "completed_at": "2026-04-29T20:18:04Z",
+      "id": 73658908437
+    },
+    {
+      "name": "build_n-able-Arduino (examples/NimBLE_Server, Generic_nRF52833)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908433",
+      "started_at": "2026-04-29T20:18:09Z",
+      "completed_at": "2026-04-29T20:19:17Z",
+      "id": 73658908433
+    },
+    {
+      "name": "build_arduino-esp32 (examples/NimBLE_Client, esp32c3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908431",
+      "started_at": "2026-04-29T20:18:49Z",
+      "completed_at": "2026-04-29T20:20:40Z",
+      "id": 73658908431
+    },
+    {
+      "name": "build_bt5_arduino-esp32 (examples/Bluetooth_5/NimBLE_extended_server, esp32s3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908425",
+      "started_at": "2026-04-29T20:16:32Z",
+      "completed_at": "2026-04-29T20:18:26Z",
+      "id": 73658908425
+    },
+    {
+      "name": "build_n-able-Arduino (examples/NimBLE_Server, Generic_nRF52832)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908420",
+      "started_at": "2026-04-29T20:16:06Z",
+      "completed_at": "2026-04-29T20:17:08Z",
+      "id": 73658908420
+    },
+    {
+      "name": "build_arduino-esp32 (examples/NimBLE_Client, esp32c6)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908417",
+      "started_at": "2026-04-29T20:18:53Z",
+      "completed_at": "2026-04-29T20:20:49Z",
+      "id": 73658908417
+    },
+    {
+      "name": "build_bt5_arduino-esp32 (examples/Bluetooth_5/NimBLE_extended_server, esp32c3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908410",
+      "started_at": "2026-04-29T20:16:54Z",
+      "completed_at": "2026-04-29T20:18:51Z",
+      "id": 73658908410
+    },
+    {
+      "name": "build_bt5_arduino-esp32 (examples/Bluetooth_5/NimBLE_extended_server, esp32c6)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908407",
+      "started_at": "2026-04-29T20:18:28Z",
+      "completed_at": "2026-04-29T20:20:25Z",
+      "id": 73658908407
+    },
+    {
+      "name": "build_bt5_arduino-esp32 (examples/Bluetooth_5/NimBLE_extended_client, esp32h2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908401",
+      "started_at": "2026-04-29T20:16:05Z",
+      "completed_at": "2026-04-29T20:17:51Z",
+      "id": 73658908401
+    },
+    {
+      "name": "build_arduino-esp32 (examples/NimBLE_Server, esp32h2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908397",
+      "started_at": "2026-04-29T20:16:05Z",
+      "completed_at": "2026-04-29T20:17:57Z",
+      "id": 73658908397
+    },
+    {
+      "name": "build_bt5_arduino-esp32 (examples/Bluetooth_5/NimBLE_extended_client, esp32c3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908390",
+      "started_at": "2026-04-29T20:16:57Z",
+      "completed_at": "2026-04-29T20:18:47Z",
+      "id": 73658908390
+    },
+    {
+      "name": "build_bt5_arduino-esp32 (examples/Bluetooth_5/NimBLE_extended_client, esp32s3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908343",
+      "started_at": "2026-04-29T20:16:11Z",
+      "completed_at": "2026-04-29T20:18:02Z",
+      "id": 73658908343
+    },
+    {
+      "name": "build_esp_pio_legacy (examples/NimBLE_Client)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908321",
+      "started_at": "2026-04-29T20:18:46Z",
+      "completed_at": "2026-04-29T20:20:33Z",
+      "id": 73658908321
+    },
+    {
+      "name": "build_n-able-pio (examples/NimBLE_Server)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908287",
+      "started_at": "2026-04-29T20:17:29Z",
+      "completed_at": "2026-04-29T20:18:50Z",
+      "id": 73658908287
+    },
+    {
+      "name": "build_esp_pioarduino (examples/NimBLE_Server)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908282",
+      "started_at": "2026-04-29T20:16:13Z",
+      "completed_at": "2026-04-29T20:20:55Z",
+      "id": 73658908282
+    },
+    {
+      "name": "build_bt5_n-able-Arduino (examples/Bluetooth_5/NimBLE_extended_client, Generic_nRF52840)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908266",
+      "started_at": "2026-04-29T20:17:16Z",
+      "completed_at": "2026-04-29T20:18:16Z",
+      "id": 73658908266
+    },
+    {
+      "name": "build_bt5_n-able-pio (examples/Bluetooth_5/NimBLE_extended_client)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908253",
+      "started_at": "2026-04-29T20:16:11Z",
+      "completed_at": "2026-04-29T20:16:52Z",
+      "id": 73658908253
+    },
+    {
+      "name": "build_n-able-pio (examples/NimBLE_Client)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908248",
+      "started_at": "2026-04-29T20:16:05Z",
+      "completed_at": "2026-04-29T20:17:27Z",
+      "id": 73658908248
+    },
+    {
+      "name": "build_bt5_esp_pioarduino (examples/Bluetooth_5/NimBLE_extended_server)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908247",
+      "started_at": "2026-04-29T20:16:12Z",
+      "completed_at": "2026-04-29T20:20:31Z",
+      "id": 73658908247
+    },
+    {
+      "name": "build_bt5_n-able-Arduino (examples/Bluetooth_5/NimBLE_extended_server, Generic_nRF52840)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908242",
+      "started_at": "2026-04-29T20:16:05Z",
+      "completed_at": "2026-04-29T20:17:04Z",
+      "id": 73658908242
+    },
+    {
+      "name": "build_docs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908240",
+      "started_at": "2026-04-29T20:16:12Z",
+      "completed_at": "2026-04-29T20:16:25Z",
+      "id": 73658908240
+    },
+    {
+      "name": "build_bt5_esp_pioarduino (examples/Bluetooth_5/NimBLE_extended_client)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908235",
+      "started_at": "2026-04-29T20:16:06Z",
+      "completed_at": "2026-04-29T20:20:30Z",
+      "id": 73658908235
+    },
+    {
+      "name": "build_esp_pioarduino (examples/NimBLE_Client)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908223",
+      "started_at": "2026-04-29T20:16:12Z",
+      "completed_at": "2026-04-29T20:20:47Z",
+      "id": 73658908223
+    },
+    {
+      "name": "build_bt5_n-able-pio (examples/Bluetooth_5/NimBLE_extended_server)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908222",
+      "started_at": "2026-04-29T20:16:07Z",
+      "completed_at": "2026-04-29T20:16:49Z",
+      "id": 73658908222
+    },
+    {
+      "name": "build_bt5_esp_pio_legacy (examples/Bluetooth_5/NimBLE_extended_server)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908220",
+      "started_at": "2026-04-29T20:16:11Z",
+      "completed_at": "2026-04-29T20:17:35Z",
+      "id": 73658908220
+    },
+    {
+      "name": "build_esp_pio_legacy (examples/NimBLE_Server)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908218",
+      "started_at": "2026-04-29T20:16:12Z",
+      "completed_at": "2026-04-29T20:18:02Z",
+      "id": 73658908218
+    },
+    {
+      "name": "build_bt5_esp_pio_legacy (examples/Bluetooth_5/NimBLE_extended_client)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "64c51117c714a671949f55196a61e11568ee024f",
+      "details_url": "https://github.com/h2zero/NimBLE-Arduino/actions/runs/25130082199/job/73658908217",
+      "started_at": "2026-04-29T20:16:05Z",
+      "completed_at": "2026-04-29T20:17:35Z",
+      "id": 73658908217
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 131,
+  "deletions": 122
+}

@@ -1,0 +1,54 @@
+{
+  "url": "https://github.com/Eruldin/Honor-Meselesi/pull/157",
+  "repo": "Eruldin/Honor-Meselesi",
+  "author": "devin-ai-integration[bot]",
+  "language": "GDScript",
+  "state": "closed",
+  "created_at": "2026-09-30T23:46:28Z",
+  "head_sha": "bf19954a8f3e3e2be9e7e46da5c74423c464811d",
+  "description": "Contributor\n\n## Summary\n\n`_slow_time` last-token-wins mantigi kisa bir istegin uzun bir istegi kesmesine izin veriyordu: boss kill-beat (0.22x, 550ms) sirasinda herhangi bir hitstop (0.001x, 50ms) gelirse, token son istege gecer ve hitstop bittiginde `Engine.time_scale` 1.0'a doner — kill-beat'in kalan ~500ms'si kaybolur. Artik her istek `[end_msec, scale]` olarak `_ts_reqs`'te izlenir; `_apply_time_scale()` aktif istekler arasindan min scale uygular ve biten istekleri supurur. Davranis: kill-beat icinde hitstop -> scale 0.001'e duser, hitstop bitince 0.22'ye geri gelir, kill-beat bitince 1.0.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/fx/fx_listener.gd",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 5,
+      "changes": 25
+    },
+    {
+      "filename": "tests/test_smoke.gd",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 0,
+      "changes": 16,
+      "patch": "@@ -32,6 +32,22 @@ func test_settings_menu_pauses_world() -> void:\n \tassert_false(get_tree().paused, \"Kapaninca devam etmeli\")\n \n \n+func test_slowmo_short_request_does_not_clip_longer() -> void:\n+\tvar fx: FxListener = add_child_autofree(FxListener.new())\n+\tEngine.time_scale = 1.0\n+\t# Not: gercek-zaman timer'lar — wait_seconds() time_scale'e takilip kalir.\n+\tfx._slow_time(0.22, 0.55)   # kill-beat\n+\tawait get_tree().create_timer(0.05, true, false, true).timeout\n+\tfx._slow_time(0.001, 0.05)  # ust uste binen kisa hitstop\n+\tassert_almost_eq(Engine.time_scale, 0.001, 0.0001, \"en dusuk scale aktif\")\n+\tawait get_tree().create_timer(0.12, true, false, true).timeout\n+\tassert_almost_eq(Engine.time_scale, 0.22, 0.0001,\n+\t\t\"kisa istek bitince uzun kill-beat surmeli — erken 1.0'a donmemeli\")\n+\tawait get_tree().create_timer(0.5, true, false, true).timeout\n+\tassert_eq(Engine.time_scale, 1.0, \"tum istekler bitince normale doner\")\n+\tEngine.time_scale = 1.0\n+\n+\n func test_save_roundtrip() -> void:\n \tGameState.set_flag(&\"test_flag\", 42)\n \tGameState.checkpoint_id = &\"cp_test\""
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Export (Linux + Windows)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bf19954a8f3e3e2be9e7e46da5c74423c464811d",
+      "details_url": "https://github.com/Eruldin/Honor-Meselesi/actions/runs/36792875311/job/110149948770",
+      "started_at": "2026-09-30T23:48:39Z",
+      "completed_at": "2026-09-30T23:49:29Z",
+      "id": 110149948770
+    },
+    {
+      "name": "Import + GUT tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bf19954a8f3e3e2be9e7e46da5c74423c464811d",
+      "details_url": "https://github.com/Eruldin/Honor-Meselesi/actions/runs/36792875311/job/110149581768",
+      "started_at": "2026-09-30T23:47:17Z",
+      "completed_at": "2026-09-30T23:48:36Z",
+      "id": 110149581768
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 36,
+  "deletions": 5
+}

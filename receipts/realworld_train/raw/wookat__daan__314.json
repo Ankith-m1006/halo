@@ -1,0 +1,59 @@
+{
+  "url": "https://github.com/wookat/daan/pull/314",
+  "repo": "wookat/daan",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-08-31T23:41:15Z",
+  "head_sha": "3f5a9f473e1495d1a3e26cb313d65e1a025d1058",
+  "description": "Contributor\n\n## Summary\n\nR134/R135 收口了 11 个分包页「加载失败伪装成空数据」缺陷，本轮为三期终章，处理留待单独取证的两个主包复杂页。\n\n**取证（源码逐 catch 核查 + 生产 API abort 探针，verified）**\n\n- `pages/stats/stats.vue`：`load()`（/api/stats + /api/mistakes）catch 只 toast，失败后「错题模块分布」「高频错题型 TOP10」渲染「暂无数据」——这两块 **无任何本地降级**，误导用户以为错题统计丢失。热力图/成长/推荐/申论卡有 pstats 本地降级或属增强信息，属既定设计，不改。\n- `pages/book/book.vue`：`load()` catch 有 R90 缓存兜底——有缓存 → offlineView 横幅（既定设计，不改）； **无缓存**（新设备/首访）→ 仅 toast 后渲染「错题本还是空的」空态。\n\n**修复（沿用 R134/R135 契约，零后端/零边缘改动）**\n\n- 两页 data 增 `loadErr`，`load()` 开头清空、catch 置 `e.message`（toast 保留）；book 仅在无缓存回退分支置错。\n- 模板在误导空态分支前插 `v-else-if` 错误卡「加载失败：{{ loadErr }} + 重试 ›」，重试重跑 `load()`；成功路径、缓存/pstats 降级、真实空数据空态全部不变。\n\n**验证**\n\n- 本地：eslint 全绿、vitest 38 passed、build:h5 成功。\n- 生产部署（bundle index-B5p1fGt4.js）双视口复验：2 页 × 1440/375 API abort 下 errUI=True、误导空态不出现、溢出 0；放行 API 点「重试 ›」stats 原位恢复（errGone=True）。探针 abort 产生的 net::ERR\\_FAILED 为预期噪声。\n- 方案：docs/iter/round-3/r136-load-error-vs-empty-mainpkg.md；handoff 已增补 R136。\n\n基于 [#313](https://github.com/wookat/daan/pull/313)（合并顺序 [#299](https://github.com/wookat/daan/pull/299) →…→ [#313](https://github.com/wookat/daan/pull/313) →本 PR）。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "docs/handoff-context.md",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4,
+      "patch": "@@ -423,3 +423,7 @@ FastAPI + SQLite / uni-app（H5+小程序）/ 微信原生小程序 / Flutter Ap\n ### R135（2026-08-31）：分包页加载失败误呈现为空态收口（二期）\n - 取证：同 R134 方法（生产壳 + API abort 逐页直入），verified 6 分包页失败时渲染「无数据」空态（interview/history、pk（loadHome 完全静默）、social/inbox（登录态）、team（loadHome 完全静默）、shenlun 三 tab、social/discuss）。主包 stats/book 同样存在但有快照兜底（R90/R108）且状态复杂，留 R136 单独取证。\n - 修复：6 页补驻留错误态+重试（shenlun 三 tab 独立 qErr/mErr/rErr；pk/team 原静默 catch 补驻留错误但不加 toast；inbox 错误卡置于登录引导之后，游客行为不变），零后端改动。生产双视口复验：5 个免登录页 × 1440/375 失败态均出错误卡、放行 API 点重试原位恢复、溢出 0；inbox 登录态失败路径为代码同构未生产实测（游客路径实测不变）。方案：docs/iter/round-3/r135-load-error-vs-empty-part2.md。\n+\n+### R136（2026-08-31）：主包 stats/book 加载失败误呈现为空态收口（三期·终）\n+- 取证：源码逐 catch 核查 + 生产 API abort 探针。verified：stats.load()（/api/stats+/api/mistakes）失败后「错题模块分布/高频错题型」渲染「暂无数据」（无本地降级）；book.load() 无缓存回退（新设备/首访）时渲染「错题本还是空的」。stats 热力图/成长/推荐等有 pstats 降级或属增强信息、book 有缓存时 offlineView 横幅，均属既定设计不立项。\n+- 修复：两页补 loadErr 驻留错误态+重试（book 仅无缓存分支置错，offlineView 语义不变），零后端改动。生产双视口复验：2 页 × 1440/375 失败态出错误卡不再伪装空态、放行 API 点重试原位恢复、溢出 0。方案：docs/iter/round-3/r136-load-error-vs-empty-mainpkg.md。"
+    },
+    {
+      "filename": "docs/iter/round-3/r136-load-error-vs-empty-mainpkg.md",
+      "status": "added",
+      "additions": 24,
+      "deletions": 0,
+      "changes": 24,
+      "patch": "@@ -0,0 +1,24 @@\n+# R136：主包 stats/book 加载失败误呈现为空态收口（三期·终）\n+\n+## 取证（2026-08-31，生产探针 + 源码核查）\n+\n+R135 探针已显示两主包页在 API 全挂时渲染「暂无数据」「错题本还是空的」。本轮逐 catch 源码核查确认边界：\n+\n+**pages/stats/stats.vue（verified）**\n+- `load()`（/api/stats + /api/mistakes）catch 只 toast；失败后「错题模块分布」「高频错题型 TOP10」两卡渲染「暂无数据」、掌握数落 0——这些数据**无任何本地降级**，失败≠无错题，误导用户以为错题统计丢失。\n+- 热力图/成长/推荐/申论卡（loadHeatmap/loadGrowth/loadReco/loadSlStats）catch 静默但有本地 pstats 降级或属增强信息，属既定设计，不立项。\n+\n+**pages/book/book.vue（verified）**\n+- `load()` catch 有 R90 缓存兜底：有缓存→offlineView 横幅（既定设计，不立项）；**无缓存**（新设备/首访）→仅 toast 后渲染「错题本还是空的」空态，误导用户以为错题被清空。\n+\n+## 方案（沿用 R134/R135 契约，最小范围）\n+\n+- stats：data 增 `loadErr`，`load()` 开头清空、catch 置 `e.message`（toast 保留）；「错题模块分布」「高频错题型」两卡的「暂无数据」分支前插错误卡「加载失败：{{msg}} + 重试 ›」，重试重跑 `load()`。\n+- book：data 增 `loadErr`，`load()` 开头清空；catch 仅在**无缓存回退**分支置 `e.message`（缓存回退分支维持 offlineView 语义不变）；「错题本还是空的」空态前插 `v-else-if=\"tab !== 'fav' && loadErr\"` 错误卡，重试重跑 `load()`。\n+- 零后端/零边缘改动；成功路径、pstats/缓存降级、真实空数据空态全部不变。\n+\n+## 验收\n+\n+- 本地 lint/vitest/build:h5 全绿。\n+- 生产部署后 API abort 探针：两页失败态出「加载失败+重试」不再渲染误导空态；放行后点重试原位恢复。\n+- 1440/375 双视口、无横向溢出；console 仅探针 abort 预期噪声。"
+    },
+    {
+      "filename": "frontend-uni/src/pages/book/book.vue",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9
+    },
+    {
+      "filename": "frontend-uni/src/pages/stats/stats.vue",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 3,
+      "changes": 11
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3f5a9f473e1495d1a3e26cb313d65e1a025d1058",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-08-31T23:41:21Z",
+      "completed_at": "2026-08-31T23:41:22Z",
+      "id": 99682925957
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 45,
+  "deletions": 3
+}

@@ -1,0 +1,87 @@
+{
+  "url": "https://github.com/annie-mei/annie-mei/pull/227",
+  "repo": "annie-mei/annie-mei",
+  "author": "devin-ai-integration[bot]",
+  "language": "Rust",
+  "state": "closed",
+  "created_at": "2026-02-28T21:44:48Z",
+  "head_sha": "db86a155c5017e8177fd7f89782f09f0f7510de0",
+  "description": "Contributor\n\n## Description\n\nFollow-up to [ANNIE-107](https://linear.app/annie-mei/issue/ANNIE-107) — extends the testable slash-command architecture to `/manga`. Extracts a pure `handle_manga()` core function, applies the same adapter hardening from the anime PR, and adds 3 baseline unit tests.\n\n## Type of Change\n\n- [ ]  Bug fix\n- [x]  New feature\n- [x]  Refactor\n- [ ]  Documentation\n- [ ]  Chore\n\n## Changes\n\n- `f9303e1`: Add `fetch_manga` to `MediaDataSource` trait and `AniListSource` impl\n- `7779ca0`: Extract `handle_manga()` core logic, refactor adapter with option validation / JoinError handling / `spawn_blocking` fix / privacy-safe logging, add 3 baseline tests\n- `db86a15`: Bump version to 2.4.1\n\n## Checklist\n\n- [x] `cargo fmt` has been run\n- [x] `cargo clippy` passes without warnings\n- [x] `cargo test` passes (29 total — 3 new manga tests)\n- [x]  Changes have been tested locally\n\n## Human Review Checklist\n\n- **Adapter control-flow equivalence** — The manga `run()` was restructured from an inline match into fetch → gather guild data → `handle_manga()` → map response. Verify the guild-member-data fetching path is identical to the old behavior (it should only run when manga is found and guild is non-empty).\n- **`spawn_blocking` removal on async fn** — `get_guild_data_for_media` is `async fn` — the old code incorrectly wrapped it in `spawn_blocking` then `.await`ed twice. The new code calls it directly with `.await`. Same fix that was applied to `/anime` in ANNIE-107, but worth confirming.\n- **Test fixture completeness** — `sample_manga()` includes `startDate`/`endDate`/`staff` fields that `Anime` fixtures did not need. Verify these fields are sufficient for `transform_response_embed` to succeed without panicking on `unwrap()` calls inside `Manga` methods (e.g. `transform_date`, `transform_staff`).\n\n## Additional Notes\n\n- Version bumped to 2.4.1 (patch) — this extends the feature introduced in 2.4.0.\n- Tests run with `cargo test` locally, no Discord token required.\n- The adapter improvements (option validation with `let-else`, `JoinError` handling, privacy-safe logging, defensive `Message` arm) mirror the reviewed patterns from the `/anime` PR.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "Cargo.lock",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "Cargo.toml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "src/commands/manga/command.rs",
+      "status": "modified",
+      "additions": 154,
+      "deletions": 36,
+      "changes": 190
+    },
+    {
+      "filename": "src/commands/traits.rs",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 1,
+      "changes": 16
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Clippy Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "db86a155c5017e8177fd7f89782f09f0f7510de0",
+      "details_url": "https://github.com/annie-mei/annie-mei/actions/runs/22529708497/job/65267194383",
+      "started_at": "2026-02-28T21:47:57Z",
+      "completed_at": "2026-02-28T21:48:27Z",
+      "id": 65267194383
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "db86a155c5017e8177fd7f89782f09f0f7510de0",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-02-28T21:47:18Z",
+      "completed_at": "2026-02-28T21:47:19Z",
+      "id": 65267194041
+    },
+    {
+      "name": "clippy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "db86a155c5017e8177fd7f89782f09f0f7510de0",
+      "details_url": "https://github.com/annie-mei/annie-mei/runs/65267119589",
+      "started_at": "2026-02-28T21:45:20Z",
+      "completed_at": "2026-02-28T21:45:23Z",
+      "id": 65267119589
+    },
+    {
+      "name": "Clippy Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "db86a155c5017e8177fd7f89782f09f0f7510de0",
+      "details_url": "https://github.com/annie-mei/annie-mei/actions/runs/22529667152/job/65267099618",
+      "started_at": "2026-02-28T21:45:00Z",
+      "completed_at": "2026-02-28T21:45:29Z",
+      "id": 65267099618
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 171,
+  "deletions": 39
+}

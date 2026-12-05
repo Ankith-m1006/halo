@@ -1,0 +1,73 @@
+{
+  "url": "https://github.com/Krlitoxprz/SIPAM3.0/pull/30",
+  "repo": "Krlitoxprz/SIPAM3.0",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-10-31T14:39:51Z",
+  "head_sha": "38503433f2cd04654eb99a2a0379c0a86cf39eee",
+  "description": "Contributor\n\n## Summary\n\n`obtener_practica`, `historial_practica`, `listar_pagos_viatico` y `calcular_viaticos` devolvían cualquier práctica por id a cualquier usuario autenticado (IDOR; ids secuenciales). `listar_practicas` sí filtraba por rol/propiedad.\n\nSe extrae ese filtro a `_filtrar_por_acceso(q, db, user)` (sin cambios de lógica) y se añade `_practica_accesible(db, id, user, *options)`, que lo aplica a la consulta por id y responde **404** si no hay acceso (no revela si la práctica existe). Ahora el listado y los detalles usan exactamente la misma regla:\n\n- `profesor` → solo `profesor_id == user.id`\n- `jefe_programa` con `programa` → solo asignaturas de su programa\n- `estudiante` → asignaturas en las que está matriculado, estados visibles y no vencidas (como en el listado)\n- `admin` / `decano` → todas\n\n`historial_practica` antes ni siquiera comprobaba que la práctica existiera; ahora lo hace. `/pagos` y `/viaticos` mantienen su `require_roles` (el estudiante sigue recibiendo 403).\n\nTests (`PP-013` en `tests/test_practicas.py`): profesor ajeno, jefe de otro programa y estudiante no matriculado → 404; dueño, jefe del programa, admin, decano y estudiante matriculado → 200. Fallan sin el fix y pasan con él; la suite completa pasa (76). Nota: los tests limpian `client.cookies` antes de cada request, porque `get_current_user` prioriza la cookie del último login sobre el Bearer.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "backend/app/api/v1/endpoints/practicas.py",
+      "status": "modified",
+      "additions": 45,
+      "deletions": 35,
+      "changes": 80
+    },
+    {
+      "filename": "backend/tests/test_practicas.py",
+      "status": "modified",
+      "additions": 74,
+      "deletions": 0,
+      "changes": 74
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Backend (pytest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "38503433f2cd04654eb99a2a0379c0a86cf39eee",
+      "details_url": "https://github.com/Krlitoxprz/SIPAM3.0/actions/runs/41211176144/job/124566318893",
+      "started_at": "2026-10-31T14:39:57Z",
+      "completed_at": "2026-10-31T14:42:09Z",
+      "id": 124566318893
+    },
+    {
+      "name": "Frontend (lint + build)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "38503433f2cd04654eb99a2a0379c0a86cf39eee",
+      "details_url": "https://github.com/Krlitoxprz/SIPAM3.0/actions/runs/41211176144/job/124566318720",
+      "started_at": "2026-10-31T14:39:57Z",
+      "completed_at": "2026-10-31T14:41:00Z",
+      "id": 124566318720
+    },
+    {
+      "name": "Frontend (lint + build)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "38503433f2cd04654eb99a2a0379c0a86cf39eee",
+      "details_url": "https://github.com/Krlitoxprz/SIPAM3.0/actions/runs/41211162025/job/124566274521",
+      "started_at": "2026-10-31T14:39:46Z",
+      "completed_at": "2026-10-31T14:41:02Z",
+      "id": 124566274521
+    },
+    {
+      "name": "Backend (pytest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "38503433f2cd04654eb99a2a0379c0a86cf39eee",
+      "details_url": "https://github.com/Krlitoxprz/SIPAM3.0/actions/runs/41211162025/job/124566274346",
+      "started_at": "2026-10-31T14:39:46Z",
+      "completed_at": "2026-10-31T14:42:22Z",
+      "id": 124566274346
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 119,
+  "deletions": 35
+}

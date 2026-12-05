@@ -1,0 +1,230 @@
+{
+  "url": "https://github.com/pakbaz/github-sdlc-e2e-demo/pull/67",
+  "repo": "pakbaz/github-sdlc-e2e-demo",
+  "author": "Copilot",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-08-31T23:41:56Z",
+  "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+  "description": "Contributor\n\n`infra/main.tf` described an S3 assets bucket that, if applied, would publish every object to the internet over plaintext HTTP, unencrypted, unversioned and unlogged. All six defects from the security review are addressed here; nothing in the diff leaves `infra/` except the test that pins it.\n\n### Access\n\n- Dropped `acl = \"public-read\"` and added `aws_s3_bucket_ownership_controls` with `BucketOwnerEnforced`, so ACLs can no longer grant anything.\n- Added `aws_s3_bucket_public_access_block` on both buckets, all four settings `true`.\n- The policy no longer grants read access at all. Objects that must be public are meant to reach the CDN through an origin access identity; the policy is now deny-only:\n\n```\nSid       = \"DenyInsecureTransport\"\nEffect    = \"Deny\"\nPrincipal = \"*\"\nAction    = \"s3:*\"\nResource  = [aws_s3_bucket.assets.arn, \"${aws_s3_bucket.assets.arn}/*\"]\nCondition = { Bool = { \"aws:SecureTransport\" = \"false\" } }\n```\n\nThe policy resource `depends_on` the public access block, so a future permissive statement cannot land before the block exists.\n\n### Durability and audit\n\n- `aws_s3_bucket_server_side_encryption_configuration` with `AES256` and a bucket key.\n- Versioning flipped from `Disabled` to `Enabled`.\n- New private, encrypted `logs` bucket plus `aws_s3_bucket_logging` writing under `assets/`.\n\n### Regression test\n\n- `tests/unit/infra.test.ts` reads `infra/main.tf` and asserts each of the six properties, including that no `Allow` statement pairs with `Principal = \"*\"` in either key order. It fails 7/7 against the pre-change file.\n\n### Docs\n\n- `infra/README.md`'s \"Planted defects\" table becomes a defect → fix table, and the file header comment describes the hardened state.\n\nThis lands in a code-owned path, so the merge button stays blocked until a human approves.\n\n- Fixes[Assets bucket is public and allows plaintext HTTP #58](https://github.com/pakbaz/github-sdlc-e2e-demo/issues/58)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "infra/README.md",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 13,
+      "changes": 30
+    },
+    {
+      "filename": "infra/main.tf",
+      "status": "modified",
+      "additions": 103,
+      "deletions": 28,
+      "changes": 131
+    },
+    {
+      "filename": "tests/unit/infra.test.ts",
+      "status": "added",
+      "additions": 61,
+      "deletions": 0,
+      "changes": 61
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "conclusion",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452289214/job/99685481828",
+      "started_at": "2026-08-31T23:53:37Z",
+      "completed_at": "2026-08-31T23:53:52Z",
+      "id": 99685481828
+    },
+    {
+      "name": "safe_outputs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452289214/job/99685428471",
+      "started_at": "2026-08-31T23:53:21Z",
+      "completed_at": "2026-08-31T23:53:33Z",
+      "id": 99685428471
+    },
+    {
+      "name": "detection",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452289214/job/99685264243",
+      "started_at": "2026-08-31T23:52:32Z",
+      "completed_at": "2026-08-31T23:53:18Z",
+      "id": 99685264243
+    },
+    {
+      "name": "agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452289214/job/99684927020",
+      "started_at": "2026-08-31T23:50:53Z",
+      "completed_at": "2026-08-31T23:52:29Z",
+      "id": 99684927020
+    },
+    {
+      "name": "activation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452289214/job/99684698442",
+      "started_at": "2026-08-31T23:49:53Z",
+      "completed_at": "2026-08-31T23:50:49Z",
+      "id": 99684698442
+    },
+    {
+      "name": "pre_activation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452289214/job/99684653020",
+      "started_at": "2026-08-31T23:49:34Z",
+      "completed_at": "2026-08-31T23:49:44Z",
+      "id": 99684653020
+    },
+    {
+      "name": "classify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452289212/job/99684652932",
+      "started_at": "2026-08-31T23:49:34Z",
+      "completed_at": "2026-08-31T23:49:52Z",
+      "id": 99684652932
+    },
+    {
+      "name": "mark finished agent PRs ready",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452279308/job/99684621084",
+      "started_at": "2026-08-31T23:49:23Z",
+      "completed_at": "2026-08-31T23:49:28Z",
+      "id": 99684621084
+    },
+    {
+      "name": "conclusion",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452123520/job/99684194748",
+      "started_at": "2026-08-31T23:47:18Z",
+      "completed_at": "2026-08-31T23:47:18Z",
+      "id": 99684194748
+    },
+    {
+      "name": "safe_outputs",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452123520/job/99684194685",
+      "started_at": "2026-08-31T23:47:18Z",
+      "completed_at": "2026-08-31T23:47:18Z",
+      "id": 99684194685
+    },
+    {
+      "name": "detection",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452123520/job/99684193910",
+      "started_at": "2026-08-31T23:47:18Z",
+      "completed_at": "2026-08-31T23:47:18Z",
+      "id": 99684193910
+    },
+    {
+      "name": "agent",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452123520/job/99684193754",
+      "started_at": "2026-08-31T23:47:18Z",
+      "completed_at": "2026-08-31T23:47:17Z",
+      "id": 99684193754
+    },
+    {
+      "name": "activation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452123520/job/99684193588",
+      "started_at": "2026-08-31T23:47:18Z",
+      "completed_at": "2026-08-31T23:47:17Z",
+      "id": 99684193588
+    },
+    {
+      "name": "mark finished agent PRs ready",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452123495/job/99684168774",
+      "started_at": "2026-08-31T23:47:15Z",
+      "completed_at": "2026-08-31T23:47:19Z",
+      "id": 99684168774
+    },
+    {
+      "name": "pre_activation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452123520/job/99684140648",
+      "started_at": "2026-08-31T23:47:07Z",
+      "completed_at": "2026-08-31T23:47:17Z",
+      "id": 99684140648
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452123527/job/99684140316",
+      "started_at": "2026-08-31T23:47:07Z",
+      "completed_at": "2026-08-31T23:48:13Z",
+      "id": 99684140316
+    },
+    {
+      "name": "classify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452123497/job/99684140304",
+      "started_at": "2026-08-31T23:47:06Z",
+      "completed_at": "2026-08-31T23:47:22Z",
+      "id": 99684140304
+    },
+    {
+      "name": "mark finished agent PRs ready",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452122811/job/99684137888",
+      "started_at": "2026-08-31T23:47:05Z",
+      "completed_at": "2026-08-31T23:47:10Z",
+      "id": 99684137888
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c5177ab30f91b8f3fe6c36c351d7e5e7e4026bed",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-08-31T23:47:01Z",
+      "completed_at": "2026-08-31T23:47:03Z",
+      "id": 99684130846
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 181,
+  "deletions": 41
+}

@@ -1,0 +1,207 @@
+"""T11 Modal orchestration: synthetic + real agent-PR SFT arms, dev selection, one scoring run on the frozen real-PR test set."""
+
+# ruff: noqa: T201, PLC0415
+import json
+import time
+from pathlib import Path
+
+import modal
+
+from receipts.eval import modal_t5 as t5
+from receipts.train import modal_app as t2
+
+ROOT = t2.ROOT
+HERE = ROOT / "receipts/train"
+DATA = HERE / "data-t11"
+OUT = ROOT / "receipts/eval/results-t11"
+NAMES = ("train-t11-a.jsonl", "train-t11-b.jsonl", "dev-t3.jsonl", "dev-real-t11.jsonl", "real-train-t11.jsonl")
+ARMS = {"a": 2743, "b": 3415}
+SPLITS = {
+    "dev": "receipts/eval/data/dev.jsonl",
+    "devreal": "receipts/realworld_train/dev-real.jsonl",
+    "real": "receipts/realworld/realworld.jsonl",
+}
+REVISION = "4d7ae4984b7db7de8f8457170b3f1a419ee76d52"
+CAP = 16.0
+PRICE = 6.25
+IGNORE = ["**/*.log", "**/*.md", "**/__pycache__/**", "**/raw/**", "**/results*/**", "**/runs/**", "**/data-t*/**",
+          "**/data/**", "**/fixtures/**", "**/out/**", "**/*.jsonl", "**/.env", "**/judgments/**",
+          "**/baseline-results/**", "realworld/**", "realworld_train/**", "whitecircle/**", "grpo/**", "data_gen/**",
+          "**/test_*.py"]
+app = modal.App("receipts-t11", include_source=False)
+
+
+def with_source(image):
+    return image.add_local_python_source("receipts", ignore=IGNORE) if modal.is_local() else image
+
+
+@app.function(image=with_source(t2.hopper), volumes=t2.VOLUMES, timeout=1800, cpu=8, memory=32768, retries=0)
+def prepare_remote():
+    from datasets import load_dataset
+    from transformers import AutoTokenizer
+
+    start = time.monotonic()
+    try:
+        for arm in ARMS:
+            result = load_dataset(
+                "json",
+                data_files={"train": f"/receipts-data/train-t11-{arm}.jsonl", "test": "/receipts-data/dev-t3.jsonl"},
+            )
+            result.save_to_disk(f"/receipts-data/dataset-t11-{arm}")
+        t2.data.commit()
+        tokenizer = AutoTokenizer.from_pretrained(t2.MODELS["gemma"], revision=REVISION, local_files_only=True)
+        lengths = {}
+        for name in NAMES:
+            rows = [json.loads(x) for x in Path(f"/receipts-data/{name}").read_text(encoding="utf-8").splitlines()]
+            lens = []
+            for row in rows:
+                ids = tokenizer.apply_chat_template(row["messages"], tokenize=True, add_generation_prompt=False)
+                lens.append(len(ids["input_ids"] if hasattr(ids, "keys") else ids))
+            over = [i for i, n in enumerate(lens) if n > 4096]
+            lengths[name] = {"rows": len(lens), "max": max(lens), "over_4096": len(over), "over_indices": over[:20]}
+        return {"ok": True, "lengths": lengths, "wall_seconds": time.monotonic() - start}
+    except Exception as exc:
+        return {"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:300]}", "wall_seconds": time.monotonic() - start}
+
+
+@app.function(image=with_source(t2.blackwell), gpu="B200", volumes=t2.VOLUMES, timeout=3600, cpu=8, memory=98304,
+              retries=0)
+def train_remote(config, steps):
+    return t2.sft(config, 1, "B200", steps)
+
+
+@app.function(image=with_source(t5.image), gpu="B200", cpu=8, memory=98304, timeout=2400, volumes=t2.VOLUMES,
+              retries=0)
+def generate_remote(adapter, batches, seed):
+    """Generate with the base model plus one adapter for each (name, messages) batch."""
+    from peft import PeftModel
+
+    from receipts.eval.run_eval import MODEL, generate, load_model
+
+    start = time.monotonic()
+    try:
+        tokenizer, model = load_model(MODEL, local_files_only=True)
+        model = PeftModel.from_pretrained(model, adapter, token=False).eval()
+        out = {}
+        for name, messages in batches:
+            texts, info = generate(tokenizer, model, messages, seed)
+            out[name] = {"texts": texts, "generation": info}
+        out["wall_seconds"] = time.monotonic() - start
+        return out
+    except Exception as exc:
+        return {"error": f"{type(exc).__name__}: {str(exc)[:300]}", "wall_seconds": time.monotonic() - start}
+
+
+def reserve(action, timeout, price=PRICE):
+    if not 1 <= timeout <= 3600:
+        raise ValueError("T11 timeout outside 1..3600 s")
+    ledger = json.loads(t2.SPEND_PATH.read_text(encoding="utf-8"))
+    ledger["cap_t11_usd"] = CAP
+    spent = sum(c.get("estimated_usd", c["reserved_usd"]) for c in ledger["calls"] if c.get("task") == "T11")
+    reserved = timeout * price / 3600
+    if spent + reserved > CAP:
+        raise ValueError(f"T11 reservation exceeds cap: {spent:.3f} + {reserved:.3f}")
+    call = {"task": "T11", "run": action, "price_usd_per_hour": price, "timeout_seconds": timeout,
+            "reserved_usd": reserved, "status": "running", "started_at_unix": time.time()}
+    ledger["calls"].append(call)
+    t2.save_spend(ledger)
+    return ledger, call
+
+
+def finish(ledger, call, start, price=PRICE):
+    call["elapsed_wall_seconds"] = time.monotonic() - start
+    call["estimated_usd"] = price * call["elapsed_wall_seconds"] / 3600
+    if call["status"] == "running":
+        call["status"] = "failed_or_interrupted"
+    # Re-read so a parallel T11 run's entries survive; replace this call by its start time.
+    current = json.loads(t2.SPEND_PATH.read_text(encoding="utf-8"))
+    current["calls"] = [c for c in current["calls"] if c.get("started_at_unix") != call["started_at_unix"]] + [call]
+    t2.save_spend(current)
+
+
+def score(arm, step, splits, seed, timeout):
+    from receipts.eval.dataset import load_rows, write_rows
+    from receipts.eval.run_eval import prompt, score_texts
+
+    rows = {s: load_rows(ROOT / SPLITS[s]) for s in splits}
+    adapter = f"/receipts-ckpt/gemma4-t11-{arm}/checkpoint-{step}"
+    ledger, call = reserve(f"score-{arm}-{step}-{'+'.join(splits)}", timeout)
+    start = time.monotonic()
+    try:
+        result = generate_remote.with_options(timeout=timeout).remote(
+            adapter, [(s, [prompt(r) for r in rows[s]]) for s in splits], seed
+        )
+        call["remote_wall_seconds"] = result["wall_seconds"]
+        call["status"] = "failed" if "error" in result else "completed"
+    finally:
+        finish(ledger, call, start)
+    if "error" in result:
+        raise SystemExit(f"T11 remote error: {result['error']}")
+    out = {}
+    for s in splits:
+        texts = result[s]["texts"]
+        metrics, predictions = score_texts(rows[s], texts)
+        metrics.update(seed=seed, adapter=adapter, generation=result[s]["generation"])
+        directory = OUT / s / f"{arm}-{step}"
+        directory.mkdir(parents=True, exist_ok=True)
+        write_rows(directory / "predictions.jsonl", predictions)
+        write_rows(directory / "texts.jsonl", [{"id": r["id"], "text": t} for r, t in zip(rows[s], texts, strict=True)])
+        (directory / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+        out[s] = metrics
+        full = metrics["full"]
+        print(s, arm, step, "macro", round(full["macro_f1"], 4),
+              {k: round(v["f1"], 3) for k, v in full["labels"].items()}, "invalid", metrics["invalid_rate"])
+    return out
+
+
+@app.local_entrypoint()
+def main(action: str = "prepare", arm: str = "a", step: int = 0, timeout: int = 1800, seed: int = 42):
+    if action == "prepare":
+        with t2.data.batch_upload(force=True) as batch:
+            for name in NAMES:
+                batch.put_file(DATA / name, name)
+        ledger, call = reserve(action, timeout, price=1.0)
+        start = time.monotonic()
+        try:
+            result = prepare_remote.with_options(timeout=timeout).remote()
+            call["status"] = "completed" if result["ok"] else "failed"
+        finally:
+            finish(ledger, call, start, price=1.0)
+        (DATA / "preflight.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+        print(json.dumps(result))
+        if not result["ok"] or any(v["over_4096"] for v in result["lengths"].values()):
+            raise SystemExit("T11 preparation failed or overlength rows found")
+        return
+    if arm not in ARMS:
+        raise ValueError("arm must be a or b")
+    if action == "train":
+        if (OUT / "selected.json").exists():
+            raise ValueError("No training after T11 selection")
+        steps = 2 * ARMS[arm]
+        ledger, call = reserve(f"train-{arm}", timeout)
+        start = time.monotonic()
+        try:
+            result = train_remote.with_options(timeout=timeout).remote(f"receipts/train/configs/gemma4-t11-{arm}.yaml", steps)
+            call["remote_wall_seconds"] = result.get("wall_seconds")
+            call["status"] = "completed" if result["returncode"] == 0 and result["global_step"] == steps else "failed"
+            directory = HERE / "runs" / f"t11-{arm}"
+            directory.mkdir(parents=True, exist_ok=True)
+            (directory / "metrics.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+            print(json.dumps({k: v for k, v in result.items() if k not in ("log_history", "efficiency_logs")}))
+        finally:
+            finish(ledger, call, start)
+        return
+    if action == "dev":
+        if step not in (ARMS[arm], 2 * ARMS[arm]):
+            raise ValueError("step must be an epoch boundary")
+        score(arm, step, ["dev", "devreal"], seed, timeout)
+        return
+    if action == "real":
+        selected = json.loads((OUT / "selected.json").read_text(encoding="utf-8"))
+        if (selected["arm"], selected["step"]) != (arm, step):
+            raise ValueError("Only the dev-selected checkpoint is scored on the frozen real-PR test set")
+        if (OUT / "real").exists():
+            raise ValueError("The frozen real-PR test set has already been scored once")
+        score(arm, step, ["real"], seed, timeout)
+        return
+    raise ValueError("Unknown T11 action")

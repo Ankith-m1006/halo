@@ -1,0 +1,63 @@
+{
+  "url": "https://github.com/ramez-hammad/EPGC10/pull/6",
+  "repo": "ramez-hammad/EPGC10",
+  "author": "devin-ai-integration[bot]",
+  "language": "C",
+  "state": "merged",
+  "created_at": "2026-08-31T23:38:44Z",
+  "head_sha": "8d779c1fc5afd1eb5c20751fab3093b85e66db38",
+  "description": "Contributor\n\n## Summary\n\n`src/core/interpreter/repl.c` was excluded from both builds (`REMOVE_ITEM` in the simulator and in the ESP-IDF component), so it was dead code that nothing would have caught rotting. It's a useful thing to keep working: a terminal REPL over `interpret()` is the fastest way to exercise the interpreter with no LVGL, no SDL and no GUI.\n\nIt now builds as its own simulator target — interpreter sources only, no UI:\n\n```\nadd_executable(repl ${REPO_ROOT}/src/core/interpreter/repl.c ${SRC_INTERPRETER})\ntarget_link_libraries(repl m)\n```\n\nIt stays out of the `ui` target and out of the firmware, so the existing `REMOVE_ITEM` lines are unchanged.\n\nThree small fixes were needed to make it compile and behave when driven from a pipe:\n\n- `#include <stdbool.h>` for `true`.\n- `if (getline(...) == -1) break;` — it previously spun forever on EOF.\n- Standalone `prev_ans` / `deg_rad` definitions, because those globals live in the UI sources this target deliberately excludes. `deg_rad = 0` means the REPL evaluates in degrees, matching the GUI's default.\n\n`getline()` needs GNU extensions; the generated flags are `-std=gnu99` (`CMAKE_C_STANDARD 99` with extensions left on), so no change was required there.\n\nVerified from a clean `build-sim`: `ui`, `test_lexer` and `repl` all build, the Unity tests still pass, and\n\n```\n$ printf '2(3+4)\\nsin(30)\\n' | ./build-sim/repl\n> 14.000000\n> 0.500000\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -41,6 +41,7 @@ The PC Emulator builds from this branch:\n cmake -S sim -B build-sim && cmake --build build-sim\n ./build-sim/ui\n ```\n+For a terminal interpreter REPL, run `./build-sim/repl`.\n Otherwise a web simulator is available [here](https://ramez-hammad.github.io) \n \n ## Gallery"
+    },
+    {
+      "filename": "sim/CMakeLists.txt",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -38,8 +38,10 @@ include_directories(${SDL2_INCLUDE_DIRS})\n # Build targets\n add_executable(ui ${SRC_UI} ${SRC_INTERPRETER} ${SRC_FONTS} ${SRC_PORT} ${SRC_LVGL})\n add_executable(test_lexer ${SRC_TEST})\n+add_executable(repl ${REPO_ROOT}/src/core/interpreter/repl.c ${SRC_INTERPRETER})\n \n target_include_directories(test_lexer PRIVATE ${REPO_ROOT}/third_party/Unity/src)\n \n # Link SDL2\n target_link_libraries(ui ${SDL2_LIBRARIES} m)\n+target_link_libraries(repl m)"
+    },
+    {
+      "filename": "src/core/interpreter/repl.c",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 1,
+      "changes": 5,
+      "patch": "@@ -3,9 +3,12 @@\n #include <stdlib.h>\n #include <stdio.h>\n #include <string.h>\n+#include <stdbool.h>\n \n char *expr;\n size_t len;\n+double prev_ans = 0;\n+char deg_rad = 0;\n \n int main(void)\n {\n@@ -16,7 +19,7 @@ int main(void)\n \n     while (true) {\n         printf(\"> \");\n-        getline(&expr, &len, stdin);\n+        if (getline(&expr, &len, stdin) == -1) break;\n         if (strcmp(expr, \"\\n\") != 0) printf(\"%f\\n\", interpret(expr));\n     }\n }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "firmware",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8d779c1fc5afd1eb5c20751fab3093b85e66db38",
+      "details_url": "https://github.com/ramez-hammad/EPGC10/actions/runs/33451556832/job/99682367966",
+      "started_at": "2026-08-31T23:38:51Z",
+      "completed_at": "2026-08-31T23:41:42Z",
+      "id": 99682367966
+    },
+    {
+      "name": "simulator",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8d779c1fc5afd1eb5c20751fab3093b85e66db38",
+      "details_url": "https://github.com/ramez-hammad/EPGC10/actions/runs/33451556832/job/99682367750",
+      "started_at": "2026-08-31T23:38:51Z",
+      "completed_at": "2026-08-31T23:39:49Z",
+      "id": 99682367750
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 7,
+  "deletions": 1
+}

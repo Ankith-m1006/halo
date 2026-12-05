@@ -1,0 +1,84 @@
+{
+  "url": "https://github.com/pulkitsharmay2k/electrode/pull/11",
+  "repo": "pulkitsharmay2k/electrode",
+  "author": "devin-ai-integration[bot]",
+  "language": "Unknown",
+  "state": "closed",
+  "created_at": "2026-08-31T20:50:35Z",
+  "head_sha": "dd6853ade638f35814fafdda4880136adace501c",
+  "description": "## Summary\n\nThe async bootstrap chunk lookup added in [electrode-io#2034](https://github.com/electrode-io/electrode/pull/2034) (Micro Frontend enhancements) pushes onto `assets.entryPoints[entryName]`, which is the webpack stats data loaded once per route in `init.js` and shared by every SSR request (`context.user.assets = assets`). Both `util.getSubAppBundle()` and `load.js`'s `prepareSubAppSplitBundles()` do this, so each render appends the same chunk id twice — the array grows without bound for the life of the process.\n\nEffects: `window.xarcV1.markBundlesLoaded([...])` in every response carries an ever-growing list of duplicate ids (payload grows request over request), the per-request `entryPoints.filter(...)`/`map(...)` work grows linearly, and the retained arrays leak memory.\n\n```\n// before (in two places), assets is shared across requests\nconst entryPoints = assets.entryPoints[entryName];\nif (asyncChunk) entryPoints.push(asyncChunk.id);   // mutates shared state\n\n// after: one helper, returns a new array\nconst entryPoints = util.getSubAppEntryPoints(assets, entryName);\n```\n\n`getSubAppEntryPoints(assets, entryName)` returns `entryPoints.concat(asyncChunk.id)` when a `<entryName>~.bootstrap` chunk exists and a copy otherwise, so behavior for a single render is unchanged.\n\nTests: unit tests for the helper, plus a `load` regression test that renders twice and asserts the bootstrap id appears once per render and `assets.entryPoints` is untouched (fails on master with `expected 2 to equal 1`).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "common/changes/subapp-web/fix-shared-assets-mutation_2026-08-31-20-50.json",
+      "status": "added",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10
+    },
+    {
+      "filename": "packages/subapp-web/lib/load.js",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 9,
+      "changes": 10
+    },
+    {
+      "filename": "packages/subapp-web/lib/util.js",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 9,
+      "changes": 30
+    },
+    {
+      "filename": "packages/subapp-web/test/spec/load.spec.js",
+      "status": "modified",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33
+    },
+    {
+      "filename": "packages/subapp-web/test/spec/util.spec.js",
+      "status": "modified",
+      "additions": 45,
+      "deletions": 0,
+      "changes": 45
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build (18.x)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd6853ade638f35814fafdda4880136adace501c",
+      "details_url": "https://github.com/pulkitsharmay2k/electrode/actions/runs/33438213671/job/99639730741",
+      "started_at": "2026-08-31T20:50:42Z",
+      "completed_at": "2026-08-31T20:56:01Z",
+      "id": 99639730741
+    },
+    {
+      "name": "build (22.x)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd6853ade638f35814fafdda4880136adace501c",
+      "details_url": "https://github.com/pulkitsharmay2k/electrode/actions/runs/33438213671/job/99639730583",
+      "started_at": "2026-08-31T20:50:42Z",
+      "completed_at": "2026-08-31T20:54:09Z",
+      "id": 99639730583
+    },
+    {
+      "name": "build (20.x)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd6853ade638f35814fafdda4880136adace501c",
+      "details_url": "https://github.com/pulkitsharmay2k/electrode/actions/runs/33438213671/job/99639730469",
+      "started_at": "2026-08-31T20:50:42Z",
+      "completed_at": "2026-08-31T20:55:19Z",
+      "id": 99639730469
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 110,
+  "deletions": 18
+}

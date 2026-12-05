@@ -1,0 +1,200 @@
+{
+  "url": "https://github.com/Daniel-Demo-Account/datacompy/pull/1",
+  "repo": "Daniel-Demo-Account/datacompy",
+  "author": "devin-ai-integration[bot]",
+  "language": "Unknown",
+  "state": "closed",
+  "created_at": "2026-05-31T20:31:17Z",
+  "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+  "description": "## Summary\n\nOptimizes all four GitHub Actions workflows for speed by adding dependency caching, consolidating redundant jobs, trimming unnecessary install steps, and bumping outdated action versions.\n\n### `test-package.yml` (biggest impact — runs on every push/PR)\n\n- **Pip caching**: Added `cache: \"pip\"` with `cache-dependency-path: pyproject.toml` to all `setup-python` steps — avoids re-downloading wheels on cache hits\n- **Job consolidation**: Merged `test-with-spark-3-install` and `test-with-spark-4-install` into a single `test-with-spark` job with a unified matrix + `exclude` rules, eliminating ~40 lines of duplicated step definitions while preserving the exact same 10 test combinations\n- **Install step reduction**: Combined 3 separate `pip install` commands (pyspark, pandas, package extras) into 2 — a single pinned-versions install + package install\n- **Action bumps**: `actions/checkout` v3→v4, `actions/setup-java` v3→v4\n\n### `publish-docs.yml`\n\n- **Pip caching** via `setup-python@v5``cache: \"pip\"`\n- **Action bumps**: `actions/checkout` v2→v4, `actions/setup-python` v2→v5, `JamesIves/github-pages-deploy-action` 4.0.0→v4\n\n### `publish-package.yml`\n\n- **Dependency trimming**: Replaced `pip install .[dev]` (installs docs, tests, spark, snowflake, etc.) with `pip install build` — only the `build` package is needed for `python -m build`, which creates its own isolated build env from `build-system.requires`\n- Security-pinned action commits preserved\n\n### `edgetest.yml`\n\n- **Install step reduction**: Combined `conda install pip` \\+ `conda install edgetest edgetest-conda` into a single `conda install pip edgetest edgetest-conda` command",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/edgetest.yml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 3,
+      "changes": 5,
+      "patch": "@@ -34,9 +34,8 @@ jobs:\n       - name: Install edgetest\n         shell: bash -el {0}\n         run: |\n-          conda install pip\n-          conda install edgetest edgetest-conda\n-          python -m pip install .\"[spark, qa, tests, tests-spark]\"\n+          conda install pip edgetest edgetest-conda\n+          python -m pip install \".[spark, qa, tests, tests-spark]\"\n \n       - name: Run edgetest\n         shell: bash -el {0}"
+    },
+    {
+      "filename": ".github/workflows/publish-docs.yml",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 3,
+      "changes": 8,
+      "patch": "@@ -12,21 +12,23 @@ jobs:\n     permissions:\n       contents: write\n     steps:\n-    - uses: actions/checkout@v2\n+    - uses: actions/checkout@v4\n       with:\n         # fetch all tags so `versioneer` can properly determine current version\n         fetch-depth: 0\n     - name: Set up Python\n-      uses: actions/setup-python@v2\n+      uses: actions/setup-python@v5\n       with:\n         python-version: '3.12'\n+        cache: 'pip'\n+        cache-dependency-path: pyproject.toml\n     - name: Install dependencies\n       run: python -m pip install .[dev]\n     - name: Build\n       run: make sphinx\n       shell: bash\n     - name: Publish\n-      uses: JamesIves/github-pages-deploy-action@4.0.0\n+      uses: JamesIves/github-pages-deploy-action@v4\n       with:\n         branch: gh-pages\n         folder: docs/build/html"
+    },
+    {
+      "filename": ".github/workflows/publish-package.yml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -21,8 +21,8 @@ jobs:\n       uses: actions/setup-python@e9aba2c848f5ebd159c070c61ea2c4e2b122355e # pin@v2.3.4\n       with:\n         python-version: '3.12'\n-    - name: Install dependencies\n-      run: python -m pip install .[dev]\n+    - name: Install build dependencies\n+      run: python -m pip install build\n     - name: Build and publish\n       run: |\n         python -m build"
+    },
+    {
+      "filename": ".github/workflows/test-package.yml",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 56,
+      "changes": 77
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test-with-spark (3.11, 3.5.7, 2.3.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144855",
+      "started_at": "2026-05-31T20:44:50Z",
+      "completed_at": "2026-05-31T20:55:12Z",
+      "id": 78755144855
+    },
+    {
+      "name": "test-with-spark (3.13, 4.0.1, 3.0.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144851",
+      "started_at": "2026-05-31T20:44:16Z",
+      "completed_at": "2026-05-31T20:50:18Z",
+      "id": 78755144851
+    },
+    {
+      "name": "test-with-spark (3.10, 3.5.7, 2.3.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144847",
+      "started_at": "2026-05-31T20:41:33Z",
+      "completed_at": "2026-05-31T20:52:54Z",
+      "id": 78755144847
+    },
+    {
+      "name": "test-with-spark (3.12, 4.0.1, 3.0.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144846",
+      "started_at": "2026-05-31T20:32:01Z",
+      "completed_at": "2026-05-31T20:44:13Z",
+      "id": 78755144846
+    },
+    {
+      "name": "test-with-spark (3.12, 4.0.1, 2.3.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144845",
+      "started_at": "2026-05-31T20:31:59Z",
+      "completed_at": "2026-05-31T20:44:13Z",
+      "id": 78755144845
+    },
+    {
+      "name": "test-with-spark (3.11, 4.0.1, 3.0.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144842",
+      "started_at": "2026-05-31T20:31:24Z",
+      "completed_at": "2026-05-31T20:41:30Z",
+      "id": 78755144842
+    },
+    {
+      "name": "test-with-spark (3.13, 4.0.1, 2.3.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144840",
+      "started_at": "2026-05-31T20:31:52Z",
+      "completed_at": "2026-05-31T20:37:55Z",
+      "id": 78755144840
+    },
+    {
+      "name": "test-with-spark (3.11, 3.5.7, 3.0.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144839",
+      "started_at": "2026-05-31T20:37:58Z",
+      "completed_at": "2026-05-31T20:48:01Z",
+      "id": 78755144839
+    },
+    {
+      "name": "test-with-spark (3.10, 4.0.1, 2.3.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144838",
+      "started_at": "2026-05-31T20:41:33Z",
+      "completed_at": "2026-05-31T20:55:57Z",
+      "id": 78755144838
+    },
+    {
+      "name": "test-with-spark (3.11, 4.0.1, 2.3.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144836",
+      "started_at": "2026-05-31T20:32:02Z",
+      "completed_at": "2026-05-31T20:44:47Z",
+      "id": 78755144836
+    },
+    {
+      "name": "test-basic-install (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144817",
+      "started_at": "2026-05-31T20:31:24Z",
+      "completed_at": "2026-05-31T20:32:00Z",
+      "id": 78755144817
+    },
+    {
+      "name": "test-basic-install (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144816",
+      "started_at": "2026-05-31T20:31:24Z",
+      "completed_at": "2026-05-31T20:31:57Z",
+      "id": 78755144816
+    },
+    {
+      "name": "test-basic-install (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144810",
+      "started_at": "2026-05-31T20:44:16Z",
+      "completed_at": "2026-05-31T20:44:55Z",
+      "id": 78755144810
+    },
+    {
+      "name": "test-basic-install (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144809",
+      "started_at": "2026-05-31T20:31:24Z",
+      "completed_at": "2026-05-31T20:31:59Z",
+      "id": 78755144809
+    },
+    {
+      "name": "lint-and-format",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08e19e5ed11de663a02dba3e9078bd5ed0680ccc",
+      "details_url": "https://github.com/Daniel-Demo-Account/datacompy/actions/runs/26723677169/job/78755144801",
+      "started_at": "2026-05-31T20:31:24Z",
+      "completed_at": "2026-05-31T20:31:50Z",
+      "id": 78755144801
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 30,
+  "deletions": 64
+}

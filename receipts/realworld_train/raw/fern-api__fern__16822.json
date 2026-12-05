@@ -1,0 +1,764 @@
+{
+  "url": "https://github.com/fern-api/fern/pull/16822",
+  "repo": "fern-api/fern",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-06-30T22:41:09Z",
+  "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+  "description": "Contributor\n\n## Description\n\nLinear ticket: Refs FER-11516\n\nCaches the serialized JSON string of `buildDocsLoadResponse()` so the `/load-with-url` endpoint doesn't re-serialize the ~32MB object on every request. The cache is invalidated on each file-change reload.\n\n## Changes Made\n\n**Serialization cache (`getSerializedDocsLoadResponse`):**\n\n```\n// Before: every request rebuilds + re-serializes the 32MB object\nconst response = buildDocsLoadResponse(locale);\nres.json(response);\n\n// After: serialize once, serve cached string until next file edit\nconst json = getSerializedDocsLoadResponse(locale); // cache hit = O(1)\nres.setHeader(\"Content-Type\", \"application/json\");\nres.send(json);\n```\n\n- `cachedResponseJson` Map keyed by locale, cleared on every `previewResult` reload via `invalidateResponseCache()`\n- Skips `buildDocsLoadResponse()` \\+ `JSON.stringify()` (~67ms savings per cache hit)\n- Both Express (Node.js) and Bun paths updated\n\n**Expected impact (with companion docs-side PR):**\n\n| Scenario | Before | After |\n| --- | --- | --- |\n| Serialization per request | ~67ms + 32MB stringify | ~0ms (cached string) |\n\nThe companion docs-side PR ( [fern-platform#12787](https://github.com/fern-api/fern-platform/pull/12787)) adds in-memory caching with explicit invalidation on the docs bundle side, which eliminates most requests entirely (193 → 4).\n\n## Testing\n\n- [x]  Biome lint passes\n- [x]  Pre-commit hooks pass\n- [x]  Manual testing by user on LaunchDarkly's 1019-page repo confirmed 193 → 4 CLI requests",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "packages/cli/cli/changes/unreleased/cache-serialized-json.yml",
+      "status": "added",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    },
+    {
+      "filename": "packages/cli/docs-preview/src/ResponseCache.ts",
+      "status": "added",
+      "additions": 39,
+      "deletions": 0,
+      "changes": 39
+    },
+    {
+      "filename": "packages/cli/docs-preview/src/__test__/responseCache.test.ts",
+      "status": "added",
+      "additions": 71,
+      "deletions": 0,
+      "changes": 71
+    },
+    {
+      "filename": "packages/cli/docs-preview/src/createBunServer.ts",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 7,
+      "changes": 24
+    },
+    {
+      "filename": "packages/cli/docs-preview/src/runAppPreviewServer.ts",
+      "status": "modified",
+      "additions": 43,
+      "deletions": 5,
+      "changes": 48
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "smoke-test (windows-latest, 22)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195233/job/84667222438",
+      "started_at": "2026-07-02T00:37:21Z",
+      "completed_at": "2026-07-02T00:40:56Z",
+      "id": 84667222438
+    },
+    {
+      "name": "smoke-test (windows-latest, 26)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195233/job/84667222425",
+      "started_at": "2026-07-02T00:37:22Z",
+      "completed_at": "2026-07-02T00:41:32Z",
+      "id": 84667222425
+    },
+    {
+      "name": "smoke-test (ubuntu-latest, 26)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195233/job/84667222419",
+      "started_at": "2026-07-02T00:37:22Z",
+      "completed_at": "2026-07-02T00:39:05Z",
+      "id": 84667222419
+    },
+    {
+      "name": "smoke-test (windows-latest, 24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195233/job/84667222418",
+      "started_at": "2026-07-02T00:37:21Z",
+      "completed_at": "2026-07-02T00:40:40Z",
+      "id": 84667222418
+    },
+    {
+      "name": "smoke-test (ubuntu-latest, 24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195233/job/84667222416",
+      "started_at": "2026-07-02T00:37:21Z",
+      "completed_at": "2026-07-02T00:38:59Z",
+      "id": 84667222416
+    },
+    {
+      "name": "smoke-test (macos-latest, 24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195233/job/84667222412",
+      "started_at": "2026-07-02T00:37:21Z",
+      "completed_at": "2026-07-02T00:39:21Z",
+      "id": 84667222412
+    },
+    {
+      "name": "smoke-test (ubuntu-latest, 22)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195233/job/84667222411",
+      "started_at": "2026-07-02T00:37:23Z",
+      "completed_at": "2026-07-02T00:39:10Z",
+      "id": 84667222411
+    },
+    {
+      "name": "smoke-test (macos-latest, 22)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195233/job/84667222404",
+      "started_at": "2026-07-02T00:37:21Z",
+      "completed_at": "2026-07-02T00:38:56Z",
+      "id": 84667222404
+    },
+    {
+      "name": "smoke-test (macos-latest, 26)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195233/job/84667222401",
+      "started_at": "2026-07-02T00:37:21Z",
+      "completed_at": "2026-07-02T00:39:58Z",
+      "id": 84667222401
+    },
+    {
+      "name": "post-metrics",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667206976",
+      "started_at": "2026-07-02T00:37:07Z",
+      "completed_at": "2026-07-02T00:37:06Z",
+      "id": 84667206976
+    },
+    {
+      "name": "benchmark-report",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667194095",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667194095
+    },
+    {
+      "name": "docs-benchmark-report",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667194057",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667194057
+    },
+    {
+      "name": "docs-benchmark",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193998",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193998
+    },
+    {
+      "name": "benchmark",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193977",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193977
+    },
+    {
+      "name": "go-sdk",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193902",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193902
+    },
+    {
+      "name": "python-sdk",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193870",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193870
+    },
+    {
+      "name": "ts-sdk",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193862",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193862
+    },
+    {
+      "name": "cli",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193858",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193858
+    },
+    {
+      "name": "php-model",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193854",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193854
+    },
+    {
+      "name": "rust-sdk",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193846",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193846
+    },
+    {
+      "name": "benchmark-setup",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193841",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193841
+    },
+    {
+      "name": "seed-test-results (cli)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193826",
+      "started_at": "2026-07-02T00:37:02Z",
+      "completed_at": "2026-07-02T00:37:05Z",
+      "id": 84667193826
+    },
+    {
+      "name": "openapi",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193824",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193824
+    },
+    {
+      "name": "seed-test-results (csharp-sdk)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193816",
+      "started_at": "2026-07-02T00:37:01Z",
+      "completed_at": "2026-07-02T00:37:04Z",
+      "id": 84667193816
+    },
+    {
+      "name": "collect-allowed-failures",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193808",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193808
+    },
+    {
+      "name": "seed-test-results (rust-model)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193802",
+      "started_at": "2026-07-02T00:37:01Z",
+      "completed_at": "2026-07-02T00:37:03Z",
+      "id": 84667193802
+    },
+    {
+      "name": "seed-test-results (php-sdk)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193800",
+      "started_at": "2026-07-02T00:37:02Z",
+      "completed_at": "2026-07-02T00:37:06Z",
+      "id": 84667193800
+    },
+    {
+      "name": "seed-test-results (swift-sdk)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193793",
+      "started_at": "2026-07-02T00:37:02Z",
+      "completed_at": "2026-07-02T00:37:05Z",
+      "id": 84667193793
+    },
+    {
+      "name": "seed-test-results (php-model)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193785",
+      "started_at": "2026-07-02T00:37:01Z",
+      "completed_at": "2026-07-02T00:37:03Z",
+      "id": 84667193785
+    },
+    {
+      "name": "seed-test-results (rust-sdk)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193781",
+      "started_at": "2026-07-02T00:37:01Z",
+      "completed_at": "2026-07-02T00:37:03Z",
+      "id": 84667193781
+    },
+    {
+      "name": "java-model",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193775",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193775
+    },
+    {
+      "name": "seed-test-results (csharp-model)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193755",
+      "started_at": "2026-07-02T00:37:02Z",
+      "completed_at": "2026-07-02T00:37:05Z",
+      "id": 84667193755
+    },
+    {
+      "name": "seed-test-results (go-model)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193751",
+      "started_at": "2026-07-02T00:37:02Z",
+      "completed_at": "2026-07-02T00:37:06Z",
+      "id": 84667193751
+    },
+    {
+      "name": "swift-sdk",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193749",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193749
+    },
+    {
+      "name": "seed-test-results (openapi)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193747",
+      "started_at": "2026-07-02T00:37:02Z",
+      "completed_at": "2026-07-02T00:37:06Z",
+      "id": 84667193747
+    },
+    {
+      "name": "seed-test-results (python-sdk)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193746",
+      "started_at": "2026-07-02T00:37:01Z",
+      "completed_at": "2026-07-02T00:37:03Z",
+      "id": 84667193746
+    },
+    {
+      "name": "seed-test-results (go-sdk)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193744",
+      "started_at": "2026-07-02T00:37:02Z",
+      "completed_at": "2026-07-02T00:37:06Z",
+      "id": 84667193744
+    },
+    {
+      "name": "seed-test-results (pydantic)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193739",
+      "started_at": "2026-07-02T00:37:02Z",
+      "completed_at": "2026-07-02T00:37:05Z",
+      "id": 84667193739
+    },
+    {
+      "name": "seed-test-results (java-model)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193734",
+      "started_at": "2026-07-02T00:37:02Z",
+      "completed_at": "2026-07-02T00:37:05Z",
+      "id": 84667193734
+    },
+    {
+      "name": "seed-test-results (ts-sdk)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193732",
+      "started_at": "2026-07-02T00:37:01Z",
+      "completed_at": "2026-07-02T00:37:04Z",
+      "id": 84667193732
+    },
+    {
+      "name": "seed-test-results (ruby-sdk-v2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193731",
+      "started_at": "2026-07-02T00:37:02Z",
+      "completed_at": "2026-07-02T00:37:06Z",
+      "id": 84667193731
+    },
+    {
+      "name": "seed-test-results (java-sdk)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193719",
+      "started_at": "2026-07-02T00:37:01Z",
+      "completed_at": "2026-07-02T00:37:04Z",
+      "id": 84667193719
+    },
+    {
+      "name": "php-sdk",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193668",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193668
+    },
+    {
+      "name": "csharp-sdk",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193650",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193650
+    },
+    {
+      "name": "check-orphaned-seed-folders",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193612",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193612
+    },
+    {
+      "name": "pydantic",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193595",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193595
+    },
+    {
+      "name": "go-model",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193592",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193592
+    },
+    {
+      "name": "rust-model",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193587",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193587
+    },
+    {
+      "name": "java-sdk",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193584",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193584
+    },
+    {
+      "name": "ruby-sdk-v2",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193558",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193558
+    },
+    {
+      "name": "csharp-model",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667193546",
+      "started_at": "2026-07-02T00:36:59Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667193546
+    },
+    {
+      "name": "live-test-dev-windows",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195165/job/84667056291",
+      "started_at": "2026-07-02T00:35:39Z",
+      "completed_at": "2026-07-02T00:35:38Z",
+      "id": 84667056291
+    },
+    {
+      "name": "live-test-dev",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195165/job/84667056284",
+      "started_at": "2026-07-02T00:35:39Z",
+      "completed_at": "2026-07-02T00:35:38Z",
+      "id": 84667056284
+    },
+    {
+      "name": "generate-docs-test-windows",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195165/job/84667056208",
+      "started_at": "2026-07-02T00:35:39Z",
+      "completed_at": "2026-07-02T00:35:38Z",
+      "id": 84667056208
+    },
+    {
+      "name": "test-ete",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195165/job/84667055832",
+      "started_at": "2026-07-02T00:35:41Z",
+      "completed_at": "2026-07-02T00:41:33Z",
+      "id": 84667055832
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195165/job/84667055828",
+      "started_at": "2026-07-02T00:35:41Z",
+      "completed_at": "2026-07-02T00:38:05Z",
+      "id": 84667055828
+    },
+    {
+      "name": "biome",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195165/job/84667055798",
+      "started_at": "2026-07-02T00:35:40Z",
+      "completed_at": "2026-07-02T00:36:33Z",
+      "id": 84667055798
+    },
+    {
+      "name": "boundaries",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195165/job/84667055788",
+      "started_at": "2026-07-02T00:35:40Z",
+      "completed_at": "2026-07-02T00:36:26Z",
+      "id": 84667055788
+    },
+    {
+      "name": "depcheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195165/job/84667055785",
+      "started_at": "2026-07-02T00:35:40Z",
+      "completed_at": "2026-07-02T00:36:23Z",
+      "id": 84667055785
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195165/job/84667055780",
+      "started_at": "2026-07-02T00:35:40Z",
+      "completed_at": "2026-07-02T00:38:33Z",
+      "id": 84667055780
+    },
+    {
+      "name": "compile",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195165/job/84667055769",
+      "started_at": "2026-07-02T00:35:40Z",
+      "completed_at": "2026-07-02T00:36:55Z",
+      "id": 84667055769
+    },
+    {
+      "name": "validate-cli-dependencies",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195165/job/84667055764",
+      "started_at": "2026-07-02T00:35:41Z",
+      "completed_at": "2026-07-02T00:36:27Z",
+      "id": 84667055764
+    },
+    {
+      "name": "get-all-test-matrices",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667054794",
+      "started_at": "2026-07-02T00:35:39Z",
+      "completed_at": "2026-07-02T00:36:59Z",
+      "id": 84667054794
+    },
+    {
+      "name": "auto-merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195173/job/84667046706",
+      "started_at": "2026-07-02T00:35:33Z",
+      "completed_at": "2026-07-02T00:35:33Z",
+      "id": 84667046706
+    },
+    {
+      "name": "build-cli",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195233/job/84667046485",
+      "started_at": "2026-07-02T00:35:35Z",
+      "completed_at": "2026-07-02T00:37:18Z",
+      "id": 84667046485
+    },
+    {
+      "name": "setup",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195171/job/84667046483",
+      "started_at": "2026-07-02T00:35:35Z",
+      "completed_at": "2026-07-02T00:35:38Z",
+      "id": 84667046483
+    },
+    {
+      "name": "changes-filter",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195165/job/84667046436",
+      "started_at": "2026-07-02T00:35:35Z",
+      "completed_at": "2026-07-02T00:35:38Z",
+      "id": 84667046436
+    },
+    {
+      "name": "Validate Changelogs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195159/job/84667046273",
+      "started_at": "2026-07-02T00:35:35Z",
+      "completed_at": "2026-07-02T00:37:04Z",
+      "id": 84667046273
+    },
+    {
+      "name": "Validate versions.yml files",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195179/job/84667046200",
+      "started_at": "2026-07-02T00:35:35Z",
+      "completed_at": "2026-07-02T00:35:46Z",
+      "id": 84667046200
+    },
+    {
+      "name": "run",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557195146/job/84667046187",
+      "started_at": "2026-07-02T00:35:35Z",
+      "completed_at": "2026-07-02T00:38:05Z",
+      "id": 84667046187
+    },
+    {
+      "name": "Lint PR title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "813487c7a0c1eb086abd6715fa38b93a07ddc50a",
+      "details_url": "https://github.com/fern-api/fern/actions/runs/28557193850/job/84667042075",
+      "started_at": "2026-07-02T00:35:34Z",
+      "completed_at": "2026-07-02T00:35:39Z",
+      "id": 84667042075
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 175,
+  "deletions": 12
+}

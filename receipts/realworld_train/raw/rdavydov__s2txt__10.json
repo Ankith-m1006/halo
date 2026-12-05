@@ -1,0 +1,66 @@
+{
+  "url": "https://github.com/rdavydov/s2txt/pull/10",
+  "repo": "rdavydov/s2txt",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-02-28T23:47:52Z",
+  "head_sha": "ba3f39f2b42c83c31bd1d8359a83648b7577a84d",
+  "description": "Contributor\n\nAddresses several concurrency, UX, and extensibility gaps in the voice processing pipeline: race conditions on shared temp files, single-user-only auth, no processing feedback to the user, and a hardcoded Google STT dependency.\n\n## Race conditions → UUID + TemporaryDirectory\n\n- Replaced `int(time.time())` filenames with `uuid.uuid4().hex` — eliminates collisions under concurrent load\n- Wrapped entire download/convert/recognize flow in `tempfile.TemporaryDirectory()` — automatic cleanup, no more manual `os.remove` or global `TEMP_AUDIO_DIR`/`cleanup_temp_files()`\n\n## Multi-user support\n\n- Added `_build_allowed_ids()` merging `ALLOWED_USER_ID` (legacy) and `ALLOWED_USER_IDS` (comma-separated) into a `set[int]`\n- Introduced `authorized_only` decorator replacing duplicated inline auth checks across all handlers\n\n```\nALLOWED_USER_IDS=123456,789012  # new\nALLOWED_USER_ID=123456           # still supported\n```\n\n## Live status feedback\n\n`process_voice_message` now sends a single status message and edits it in place as processing advances, rather than sending multiple messages:\n\n```\n⌛ Скачивание аудио...\n🔄 Конвертация в WAV...\n📝 Распознавание (часть 2 из 5)...\n✅ Обработка завершена!\n```\n\n## Pluggable STT engines via `RECOGNITION_ENGINE`\n\n| Engine | Behaviour |\n| --- | --- |\n| `google` (default) | Existing chunked `speech_recognition` flow |\n| `whisper` | No chunking; dynamic `import whisper` with graceful `ImportError`; model via `WHISPER_MODEL` (default `base`) |\n| `yandex` | No chunking; POST to SpeechKit API; requires `YANDEX_API_KEY` \\+ `YANDEX_FOLDER_ID` |\n\n## Misc\n\n- `safe_bot_operation(bot, operation, ...)` → `safe_bot_operation(operation, ...)` — `bot` arg was unused\n- `import requests` moved to module level",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "main.py",
+      "status": "modified",
+      "additions": 233,
+      "deletions": 137,
+      "changes": 370
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cleanup artifacts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ba3f39f2b42c83c31bd1d8359a83648b7577a84d",
+      "details_url": "https://github.com/rdavydov/s2txt/actions/runs/22531764324/job/65272168680",
+      "started_at": "2026-02-28T23:57:42Z",
+      "completed_at": "2026-02-28T23:57:46Z",
+      "id": 65272168680
+    },
+    {
+      "name": "Upload results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ba3f39f2b42c83c31bd1d8359a83648b7577a84d",
+      "details_url": "https://github.com/rdavydov/s2txt/actions/runs/22531764324/job/65272164049",
+      "started_at": "2026-02-28T23:57:32Z",
+      "completed_at": "2026-02-28T23:57:39Z",
+      "id": 65272164049
+    },
+    {
+      "name": "Agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ba3f39f2b42c83c31bd1d8359a83648b7577a84d",
+      "details_url": "https://github.com/rdavydov/s2txt/actions/runs/22531764324/job/65272106297",
+      "started_at": "2026-02-28T23:55:49Z",
+      "completed_at": "2026-02-28T23:57:28Z",
+      "id": 65272106297
+    },
+    {
+      "name": "Prepare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ba3f39f2b42c83c31bd1d8359a83648b7577a84d",
+      "details_url": "https://github.com/rdavydov/s2txt/actions/runs/22531764324/job/65272101072",
+      "started_at": "2026-02-28T23:55:41Z",
+      "completed_at": "2026-02-28T23:55:47Z",
+      "id": 65272101072
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 233,
+  "deletions": 137
+}

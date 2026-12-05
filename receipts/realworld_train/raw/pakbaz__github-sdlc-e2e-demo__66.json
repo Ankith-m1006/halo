@@ -1,0 +1,223 @@
+{
+  "url": "https://github.com/pakbaz/github-sdlc-e2e-demo/pull/66",
+  "repo": "pakbaz/github-sdlc-e2e-demo",
+  "author": "Copilot",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-08-31T23:41:33Z",
+  "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+  "description": "Contributor\n\n`src/features/api/client.ts` is the shared transport for every feature, and it accepted `timeoutMs` without ever applying it, never retried transient failures despite `isRetryableStatus` existing, and threw away the `Link` header it parsed so `fetchAllPages` only ever returned page one.\n\nBefore, this promise never settled and the dashboard spun forever:\n\n```\nawait getJson('https://api.github.com/…', { timeoutMs: 100 }); // hangs\n```\n\nNow it rejects with `ApiError('Request timed out after 100ms', 408, url)`.\n\n### Changes\n\n- **Timeout** — a new internal `requestOnce` creates an `AbortController`, aborts it after `timeoutMs` (default 10s), and forwards the caller's own `signal`; whichever fires first wins. Listener and timer are cleaned up in `finally`.\n- **Retry** — `getResponse` retries only when `isRetryableStatus(status)` is true, up to `retries` extra attempts (default 2), with exponential backoff from `retryDelayMs` (default 300ms). Non-retryable statuses fail on the first attempt. The backoff wait is interruptible, so an aborting caller is not stuck waiting out the delay.\n- **Pagination** — `fetchAllPages` follows `Link: rel=\"next\"` until exhaustion, capped at `MAX_PAGES` (10) so a server that always advertises a next page cannot loop.\n- **Options** — `RequestOptions` gains optional `retries` and `retryDelayMs`. Existing callers in `src/features/dashboard/github.ts` are unchanged and pick up timeouts and retries by default.\n\n### Tests\n\n`tests/unit/client.test.ts` stubs `fetch` and covers each defect plus its boundary: timeout aborts, in-time response still resolves, transient `502` retried then succeeds, retry budget exhausted surfaces the last status, `404` not retried, three-page `Link` chain fully collected, and the page cap honoured. Each case fails against the previous implementation.\n\nThe diff stays inside `src/features/api/` and `tests/`, so routing is unaffected — this lands in the human-gate lane as `risk/medium` and needs a code owner's approval.\n\n- Fixes[API client has no timeout, retry, or pagination #59](https://github.com/pakbaz/github-sdlc-e2e-demo/issues/59)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/features/api/client.ts",
+      "status": "modified",
+      "additions": 92,
+      "deletions": 23,
+      "changes": 115
+    },
+    {
+      "filename": "tests/unit/client.test.ts",
+      "status": "added",
+      "additions": 110,
+      "deletions": 0,
+      "changes": 110
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "conclusion",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452360705/job/99685686931",
+      "started_at": "2026-08-31T23:54:40Z",
+      "completed_at": "2026-08-31T23:54:55Z",
+      "id": 99685686931
+    },
+    {
+      "name": "safe_outputs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452360705/job/99685565485",
+      "started_at": "2026-08-31T23:54:03Z",
+      "completed_at": "2026-08-31T23:54:32Z",
+      "id": 99685565485
+    },
+    {
+      "name": "detection",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452360705/job/99685365455",
+      "started_at": "2026-08-31T23:53:03Z",
+      "completed_at": "2026-08-31T23:53:58Z",
+      "id": 99685365455
+    },
+    {
+      "name": "agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452360705/job/99685035508",
+      "started_at": "2026-08-31T23:51:25Z",
+      "completed_at": "2026-08-31T23:53:00Z",
+      "id": 99685035508
+    },
+    {
+      "name": "activation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452360705/job/99684939564",
+      "started_at": "2026-08-31T23:50:56Z",
+      "completed_at": "2026-08-31T23:51:22Z",
+      "id": 99684939564
+    },
+    {
+      "name": "pre_activation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452360705/job/99684873134",
+      "started_at": "2026-08-31T23:50:40Z",
+      "completed_at": "2026-08-31T23:50:53Z",
+      "id": 99684873134
+    },
+    {
+      "name": "classify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452360687/job/99684872569",
+      "started_at": "2026-08-31T23:50:38Z",
+      "completed_at": "2026-08-31T23:50:59Z",
+      "id": 99684872569
+    },
+    {
+      "name": "mark finished agent PRs ready",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452351071/job/99684844985",
+      "started_at": "2026-08-31T23:50:29Z",
+      "completed_at": "2026-08-31T23:50:35Z",
+      "id": 99684844985
+    },
+    {
+      "name": "conclusion",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452081111/job/99684058277",
+      "started_at": "2026-08-31T23:46:40Z",
+      "completed_at": "2026-08-31T23:46:40Z",
+      "id": 99684058277
+    },
+    {
+      "name": "safe_outputs",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452081111/job/99684057893",
+      "started_at": "2026-08-31T23:46:40Z",
+      "completed_at": "2026-08-31T23:46:40Z",
+      "id": 99684057893
+    },
+    {
+      "name": "detection",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452081111/job/99684057562",
+      "started_at": "2026-08-31T23:46:40Z",
+      "completed_at": "2026-08-31T23:46:39Z",
+      "id": 99684057562
+    },
+    {
+      "name": "agent",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452081111/job/99684057320",
+      "started_at": "2026-08-31T23:46:40Z",
+      "completed_at": "2026-08-31T23:46:39Z",
+      "id": 99684057320
+    },
+    {
+      "name": "activation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452081111/job/99684056549",
+      "started_at": "2026-08-31T23:46:40Z",
+      "completed_at": "2026-08-31T23:46:39Z",
+      "id": 99684056549
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452080985/job/99684052672",
+      "started_at": "2026-08-31T23:46:41Z",
+      "completed_at": "2026-08-31T23:47:37Z",
+      "id": 99684052672
+    },
+    {
+      "name": "mark finished agent PRs ready",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452081077/job/99684041804",
+      "started_at": "2026-08-31T23:46:39Z",
+      "completed_at": "2026-08-31T23:46:42Z",
+      "id": 99684041804
+    },
+    {
+      "name": "pre_activation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452081111/job/99684010136",
+      "started_at": "2026-08-31T23:46:30Z",
+      "completed_at": "2026-08-31T23:46:39Z",
+      "id": 99684010136
+    },
+    {
+      "name": "classify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452081090/job/99684009657",
+      "started_at": "2026-08-31T23:46:30Z",
+      "completed_at": "2026-08-31T23:46:50Z",
+      "id": 99684009657
+    },
+    {
+      "name": "mark finished agent PRs ready",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://github.com/pakbaz/github-sdlc-e2e-demo/actions/runs/33452080510/job/99684007611",
+      "started_at": "2026-08-31T23:46:29Z",
+      "completed_at": "2026-08-31T23:46:35Z",
+      "id": 99684007611
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c89e85702279f13e9be7103a42a652adba50334",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-08-31T23:46:25Z",
+      "completed_at": "2026-08-31T23:46:31Z",
+      "id": 99684000700
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 202,
+  "deletions": 23
+}

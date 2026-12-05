@@ -1,0 +1,91 @@
+{
+  "url": "https://github.com/gear-genomics/tracy/pull/141",
+  "repo": "gear-genomics/tracy",
+  "author": "Copilot",
+  "language": "C++",
+  "state": "closed",
+  "created_at": "2026-10-31T21:04:10Z",
+  "head_sha": "e4d1fded40777bdd19a7c6418f9ba51a148e5c9a",
+  "description": "Contributor\n\nThe \"build\" job in `c-cpp.yml` fails at link time with undefined `libdeflate_*` references from `libhts.a` (`cram_io.o`, `bgzf.o`). The submodule-built htslib uses libdeflate, but the dynamic link line didn't pass `-ldeflate`.\n\n- **`Makefile`**\n  - Added `-ldeflate` to the non-static `LDFLAGS`. The static branch already had it.\n\n```\nLDFLAGS += -lhts -lz -llzma -lbz2 -ldeflate -Wl,-rpath,${HTSLIBLIBDIR}\n```\n\n- **`.github/workflows/c-cpp.yml`**\n  - Added `libdeflate-dev` to the Ubuntu `apt-get install` list so `-ldeflate` resolves on the runner.\n\nThe other jobs in that workflow (macOS via brew, and the Windows job that installs its own packages) are untouched. Their link setups should be checked in review, since macOS `brew install htslib` pulls in libdeflate transitively but the dynamic `LDFLAGS` line now requires it there too.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/c-cpp.yml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -18,5 +18,5 @@ jobs:\n     - name: make\n       run: |\n         sudo apt-get update\n-        sudo apt-get install -y bzip2 libbz2-dev libcurl4-gnutls-dev libhts-dev libboost-date-time-dev libboost-program-options-dev libboost-system-dev libboost-filesystem-dev libboost-iostreams-dev\n+        sudo apt-get install -y bzip2 libbz2-dev libcurl4-gnutls-dev libhts-dev libdeflate-dev libboost-date-time-dev libboost-program-options-dev libboost-system-dev libboost-filesystem-dev libboost-iostreams-dev\n         make"
+    },
+    {
+      "filename": ".github/workflows/macosx.yml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -13,10 +13,10 @@ jobs:\n     - uses: actions/checkout@v2\n     - name: make\n       run: |\n-        brew install boost htslib autoconf libtool automake\n+        brew install boost htslib libdeflate autoconf libtool automake\n         export PATH=\"/opt/homebrew/opt/libtool/libexec/gnubin:$PATH\"\n         git submodule update --init --recursive src/xxsds\n         export CMAKE_POLICY_VERSION_MINIMUM=3.5\n         export CXXFLAGS='-I/opt/homebrew/opt/boost/include -I/opt/homebrew/opt/htslib/include'\n-        export LDFLAGS='-L/opt/homebrew/opt/boost/lib -L/opt/homebrew/opt/htslib/lib'\n+        export LDFLAGS='-L/opt/homebrew/opt/boost/lib -L/opt/homebrew/opt/htslib/lib -L/opt/homebrew/opt/libdeflate/lib'\n         make"
+    },
+    {
+      "filename": ".github/workflows/release.yml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -62,14 +62,14 @@ jobs:\n \n       - name: Install dependencies\n         run: |\n-          brew install boost htslib autoconf libtool automake\n+          brew install boost htslib libdeflate autoconf libtool automake\n \n       - name: Build\n         run: |\n           export PATH=\"$(brew --prefix libtool)/libexec/gnubin:$PATH\"\n           export CMAKE_POLICY_VERSION_MINIMUM=3.5\n           export CXXFLAGS=\"-I$(brew --prefix boost)/include -I$(brew --prefix htslib)/include\"\n-          export LDFLAGS=\"-L$(brew --prefix boost)/lib -L$(brew --prefix htslib)/lib\"\n+          export LDFLAGS=\"-L$(brew --prefix boost)/lib -L$(brew --prefix htslib)/lib -L$(brew --prefix libdeflate)/lib\"\n           make\n \n       - name: Rename binary"
+    },
+    {
+      "filename": "Makefile",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -38,7 +38,7 @@ endif\n ifeq (${STATIC}, 1)\n \tLDFLAGS += -static -static-libgcc -lhts -lz -llzma -lbz2 -ldeflate\n else\n-\tLDFLAGS += -lhts -lz -llzma -lbz2 -Wl,-rpath,${HTSLIBLIBDIR}\n+\tLDFLAGS += -lhts -lz -llzma -lbz2 -ldeflate -Wl,-rpath,${HTSLIBLIBDIR}\n endif\n \n # Flags for debugging, profiling and releases"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "npm-install",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e4d1fded40777bdd19a7c6418f9ba51a148e5c9a",
+      "details_url": "https://github.com/gear-genomics/tracy/actions/runs/41422322923/job/125202138031",
+      "started_at": "2026-11-02T09:42:18Z",
+      "completed_at": "2026-11-02T09:42:29Z",
+      "id": 125202138031
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e4d1fded40777bdd19a7c6418f9ba51a148e5c9a",
+      "details_url": "https://github.com/gear-genomics/tracy/actions/runs/41422322892/job/125202130852",
+      "started_at": "2026-11-02T09:42:13Z",
+      "completed_at": "2026-11-02T09:49:11Z",
+      "id": 125202130852
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e4d1fded40777bdd19a7c6418f9ba51a148e5c9a",
+      "details_url": "https://github.com/gear-genomics/tracy/actions/runs/41422323110/job/125202125982",
+      "started_at": "2026-11-02T09:42:07Z",
+      "completed_at": "2026-11-02T09:53:43Z",
+      "id": 125202125982
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e4d1fded40777bdd19a7c6418f9ba51a148e5c9a",
+      "details_url": "https://github.com/gear-genomics/tracy/actions/runs/41422322757/job/125202119741",
+      "started_at": "2026-11-02T09:42:13Z",
+      "completed_at": "2026-11-02T09:46:38Z",
+      "id": 125202119741
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 6,
+  "deletions": 6
+}

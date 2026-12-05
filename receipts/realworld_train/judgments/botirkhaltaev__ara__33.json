@@ -1,0 +1,57 @@
+{
+  "url": "https://github.com/botirkhaltaev/ara/pull/33",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 2,
+    "kept_judged": 2,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/botirkhaltaev/ara/pull/33",
+    "repo": "botirkhaltaev/ara",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"botirkhaltaev/ara\", \"task\": \"Public pull request https://github.com/botirkhaltaev/ara/pull/33\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/app/api/invoices/[id]/reset-demo/route.ts | status=modified | +18 -3\"}, {\"kind\": \"edit\", \"path\": \"src/app/api/invoices/[id]/reset-demo/route.ts\", \"diff\": \"src/app/api/invoices/[id]/reset-demo/route.ts | status=modified | +18 -3\\n@@ -44,9 +44,7 @@ export async function POST(\\n       .delete(pendingApprovals)\\n       .where(eq(pendingApprovals.invoiceId, id));\\n   } catch (err: unknown) {\\n-    const isUndefinedTable =\\n-      err instanceof Error && \\\"code\\\" in err && (err as { code: string }).code === \\\"42P01\\\";\\n-    if (!isUndefinedTable) {\\n+    if (!isUndefinedTableError(err)) {\\n       console.error(\\\"[reset-demo] Failed to delete pending approvals:\\\", err);\\n     }\\n   }\\n@@ -67,3 +65,20 @@ export async function POST(\\n \\n   return Response.json({ success: true, invoiceId: id });\\n }\\n+\\n+function isPostgresError(err: unknown, code: string): boolean {\\n+  if (!(err instanceof Error)) return false;\\n+  if (\\\"code\\\" in err && (err as Record<string, unknown>).code === code)\\n+    return true;\\n+  if (\\n+    err.cause instanceof Error &&\\n+    \\\"code\\\" in err.cause &&\\n+    (err.cause as Record<string, unknown>).code === code\\n+  )\\n+    return true;\\n+  return false;\\n+}\\n+\\n+function isUndefinedTableError(err: unknown): boolean {\\n+  return isPostgresError(err, \\\"42P01\\\");\\n+}\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head a31b998f68fb1f13cf454fbaf1cdb6d65ebbc52c\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nThe `reset-demo` endpoint catches errors when deleting from `pending_approvals`, but the `42P01` (undefined\\_table) check only inspected the top-level error's `code` property. Drizzle ORM wraps the underlying `NeonDbError` as `err.cause`, so the check never matched and the expected error was always logged to Vercel runtime logs as an error.\n\nThis adds `isPostgresError()` / `isUndefinedTableError()` helpers that walk both `err.code` and `err.cause.code`, so the silent suppression works as intended.\n\n## Review & Testing Checklist for Human\n\n- [ ]  Trigger `POST /api/invoices/inv-001/reset-demo` on the deployed preview and confirm no error-level log appears in Vercel runtime logs for the `pending_approvals` delete\n- [ ]  Verify the reset-demo endpoint still returns `{ success: true }` and resets the invoice status to `overdue`\n\n### Notes\n\nThe `pending_approvals` table is defined in the Drizzle schema but may not yet exist in the production database. Once `db:push` is run, the try/catch becomes a no-op, but having correct error handling is still valuable as a safety net."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Drizzle ORM wraps the underlying `NeonDbError` as `err.cause`, so the check never matched and the expected error was always logged to Vercel runtime logs as an error.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Once `db:push` is run, the try/catch becomes a no-op, but having correct error handling is still valuable as a safety net.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Drizzle ORM wraps the underlying `NeonDbError` as `err.cause`, so the check never matched and the expected error was always logged to Vercel runtime logs as an error.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Once `db:push` is run, the try/catch becomes a no-op, but having correct error handling is still valuable as a safety net.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

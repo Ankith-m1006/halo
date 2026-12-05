@@ -1,0 +1,60 @@
+{
+  "url": "https://github.com/TonyFalcon555/moon-dev-ai-agents/pull/2",
+  "repo": "TonyFalcon555/moon-dev-ai-agents",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-04-30T21:50:13Z",
+  "head_sha": "54a6cc03379fe74934bab7f88bf786961b865059",
+  "description": "## Summary\n\n- Updates the shared pandas fixture from deprecated/invalid `1H` to `1h` so current pandas versions can build hourly sample data.\n\n- Updates the backtest dashboard `TemplateResponse` call for compatibility with newer Starlette/Jinja behavior used in CI.\n\n## Review & Testing Checklist for Human\n\n- [ ]  Yellow: Confirm GitHub Actions `test` passes for this PR.\n- [ ]  Yellow: Verify alerts still use the configured keystore database in your deployment environment.\n- [ ]  Green: Verify this is CI/runtime compatibility plumbing and does not change API auth or billing behavior.\n\n### Notes\n\nTested locally with:\n\n- `python3 -m pytest tests/ -v`",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/services/alerts/main.py",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 6,
+      "changes": 14
+    },
+    {
+      "filename": "src/services/api_gateway/rate_limiter.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -22,6 +22,7 @@\n     import redis\n     REDIS_AVAILABLE = True\n except ImportError:\n+    redis = None\n     REDIS_AVAILABLE = False\n     logger.warning(\"Redis not installed. Using in-memory rate limiting.\")\n "
+    },
+    {
+      "filename": "src/services/backtest_dashboard/main.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -239,7 +239,7 @@ class BacktestRunRequest(BaseModel):\n \n @app.get(\"/\", response_class=HTMLResponse)\n async def home(request: Request):\n-    return templates.TemplateResponse(\"index.html\", {\"request\": request})\n+    return templates.TemplateResponse(request, \"index.html\")\n \n @app.get(\"/api/backtests\")\n async def get_backtests(request: Request, workspace: str | None = None):"
+    },
+    {
+      "filename": "tests/conftest.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6,
+      "patch": "@@ -3,8 +3,8 @@\n import sys\n from unittest.mock import MagicMock\n \n-# Add src to path so we can import modules\n-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../src')))\n+# Add repo root to path so tests can import the src package.\n+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))\n \n @pytest.fixture\n def mock_stripe(mocker):\n@@ -28,7 +28,7 @@ def sample_market_data():\n     import pandas as pd\n     import numpy as np\n     \n-    dates = pd.date_range(start='2024-01-01', periods=100, freq='1H')\n+    dates = pd.date_range(start='2024-01-01', periods=100, freq='1h')\n     df = pd.DataFrame({\n         'open': np.random.randn(100) + 100,\n         'high': np.random.randn(100) + 105,"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "54a6cc03379fe74934bab7f88bf786961b865059",
+      "details_url": "https://github.com/TonyFalcon555/moon-dev-ai-agents/actions/runs/25191302610/job/73861675322",
+      "started_at": "2026-04-30T21:56:32Z",
+      "completed_at": "2026-04-30T21:57:24Z",
+      "id": 73861675322
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 13,
+  "deletions": 10
+}

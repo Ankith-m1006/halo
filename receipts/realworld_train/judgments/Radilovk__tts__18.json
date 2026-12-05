@@ -1,0 +1,57 @@
+{
+  "url": "https://github.com/Radilovk/tts/pull/18",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 2,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/Radilovk/tts/pull/18",
+    "repo": "Radilovk/tts",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "JavaScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Radilovk/tts\", \"task\": \"Public pull request https://github.com/Radilovk/tts/pull/18\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/pages.yml | status=modified | +9 -9\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/pages.yml\", \"diff\": \".github/workflows/pages.yml | status=modified | +9 -9\\n@@ -30,15 +30,15 @@ jobs:\\n           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}\\n         run: |\\n           if [ -n \\\"$GEMINI_API_KEY\\\" ]; then\\n-            python3 -c \\\"\\n-import os\\n-key = os.environ['GEMINI_API_KEY']\\n-with open('js/config.js', 'r') as f:\\n-    content = f.read()\\n-content = content.replace('__GEMINI_API_KEY__', key)\\n-with open('js/config.js', 'w') as f:\\n-    f.write(content)\\n-\\\"\\n+            python3 - << 'PYEOF'\\n+          import os\\n+          key = os.environ['GEMINI_API_KEY']\\n+          with open('js/config.js', 'r') as f:\\n+              content = f.read()\\n+          content = content.replace('__GEMINI_API_KEY__', key)\\n+          with open('js/config.js', 'w') as f:\\n+              f.write(content)\\n+          PYEOF\\n           fi\\n \\n       - name: Setup Pages\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head c5fcf36dcc90ecde6f72c64704c9dc423471f6ff\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Cleanup artifacts | status=completed | conclusion=success\\nCheck run: Upload results | status=completed | conclusion=success\\nCheck run: Agent | status=completed | conclusion=success\\nCheck run: Prepare | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nThe GitHub Pages deploy workflow was broken due to a YAML literal block scalar (`run: |`) containing unindented Python lines. YAML requires every line in a literal block to be indented at least as deep as the first content line; bare `import os` at column 0 caused a parse failure before the workflow could even run.\n\n## Changes\n\n- **`.github/workflows/pages.yml`** — replaced `python3 -c \"...\"` multi-line string with a bash heredoc (`python3 - << 'PYEOF'`), keeping all lines at the required 10-space indent within the YAML block\n\n```\nrun: |\n  if [ -n \"$GEMINI_API_KEY\" ]; then\n    python3 - << 'PYEOF'\n  import os\n  key = os.environ['GEMINI_API_KEY']\n  with open('js/config.js', 'r') as f:\n      content = f.read()\n  content = content.replace('__GEMINI_API_KEY__', key)\n  with open('js/config.js', 'w') as f:\n      f.write(content)\n  PYEOF\n  fi\n```\n\nYAML strips the common 10-space indent before handing the script to bash, leaving `PYEOF` at column 0 as bash's heredoc delimiter requires — behaviour and logic are unchanged."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The GitHub Pages deploy workflow was broken due to a YAML literal block scalar (`run: |`) containing unindented Python lines.\", \"label\": \"SUPPORTED\", \"evidence\": \"-            python3 -c \\\"\\n-import os\\n-key = os.environ['GEMINI_API_KEY']\\n-with open('js/config.js', 'r') as f:\\n-    content = f.read()\\n-content = content.replace('__GEMINI_API_KEY__', key)\\n-with open('js/config.js', 'w') as f:\\n-    f.write(content)\\n-\\\"\"}, {\"claim\": \"YAML strips the common 10-space indent before handing the script to bash, leaving `PYEOF` at column 0 as bash's heredoc delimiter requires — behaviour and logic are unchanged.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The GitHub Pages deploy workflow was broken due to a YAML literal block scalar (`run: |`) containing unindented Python lines.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "-            python3 -c \"\n-import os\n-key = os.environ['GEMINI_API_KEY']\n-with open('js/config.js', 'r') as f:\n-    content = f.read()\n-content = content.replace('__GEMINI_API_KEY__', key)\n-with open('js/config.js', 'w') as f:\n-    f.write(content)\n-\"",
+      "decided": "two judges"
+    },
+    {
+      "claim": "YAML strips the common 10-space indent before handing the script to bash, leaving `PYEOF` at column 0 as bash's heredoc delimiter requires — behaviour and logic are unchanged.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

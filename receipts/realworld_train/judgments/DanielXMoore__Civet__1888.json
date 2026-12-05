@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/DanielXMoore/Civet/pull/1888",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 5
+  },
+  "row": {
+    "id": "https://github.com/DanielXMoore/Civet/pull/1888",
+    "repo": "DanielXMoore/Civet",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "C",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "tests_added",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"DanielXMoore/Civet\", \"task\": \"Public pull request https://github.com/DanielXMoore/Civet/pull/1888\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsource/parser.hera | status=modified | +63 -9\\ntest/jsx/indent.civet | status=modified | +48 -0\"}, {\"kind\": \"edit\", \"path\": \"source/parser.hera\", \"diff\": \"source/parser.hera | status=modified | +63 -9\"}, {\"kind\": \"edit\", \"path\": \"test/jsx/indent.civet\", \"diff\": \"test/jsx/indent.civet | status=modified | +48 -0\\n@@ -741,6 +741,24 @@ describe \\\"Implicit JSX fragments\\\", ->\\n     }\\n   \\\"\\\"\\\"\\n \\n+  testCase \\\"\\\"\\\"\\n+    no implicit fragment in > code child with sibling\\n+    ---\\n+    =>\\n+      <>>x && <p .setup>Setup: {x}\\n+      <p .other>Other\\n+    ---\\n+    () => {\\n+      return <>\\n+      <>{x && <p class=\\\"setup\\\">Setup: {x}\\n+      </p>}\\n+      </>\\n+      <p class=\\\"other\\\">Other\\n+      </p>\\n+      </>\\n+    }\\n+  \\\"\\\"\\\"\\n+\\n describe \\\"> children instead of braces\\\", ->\\n   testCase \\\"\\\"\\\"\\n     single line\\n@@ -819,3 +837,33 @@ describe \\\"> children instead of braces\\\", ->\\n       <sibling />:void 0)}\\n     </>\\n   \\\"\\\"\\\"\\n+\\n+  testCase \\\"\\\"\\\"\\n+    parenthesized expression in > child\\n+    ---\\n+    <div>\\n+      >(x && <p>foo)\\n+    ---\\n+    <div>\\n+      {(x && <p>foo\\n+      </p>)}\\n+    </div>\\n+  \\\"\\\"\\\"\\n+\\n+  testCase \\\"\\\"\\\"\\n+    parenthesized expression in <> > child\\n+    ---\\n+    =>\\n+      <>>(props.setup && <p .setup>Setup: {props.setup})\\n+      <p .punchline>Punchline: {props.punchline}\\n+    ---\\n+    () => {\\n+      return <>\\n+      <>{(props.setup && <p class=\\\"setup\\\">Setup: {props.setup}\\n+      </p>)}\\n+      </>\\n+      <p class=\\\"punchline\\\">Punchline: {props.punchline}\\n+      </p>\\n+      </>\\n+    }\\n+  \\\"\\\"\\\"\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head ed5e8348e1c8a09af72378ede501c46b8ba4818e\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Self-Test | status=completed | conclusion=success\\nCheck run: Build Docs | status=completed | conclusion=success\\nCheck run: Build and Test | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nTwo related JSX parsing bugs with `>` angle child syntax (`>expr` → `{expr}`):\n\n1. Same-indented JSX siblings were incorrectly captured inside an implicit fragment created by a `>` code child expression (the primary issue was already resolved in source; adds regression tests).\n2. A parenthesized expression inside a `>` angle child failed to parse because `)` was consumed as JSX text. E.g.:\n\n```\nexport default function Joke(props)\n  <>>(props.setup && <p .setup>Setup: {props.setup})   # was: ParseError\n  <p .punchline>Punchline: {props.punchline}\n```\n\nPreviously emitted `ParseError: Expected CloseParen \")\"` because `<p .setup>` consumed the closing `)` as JSX text content.\n\n## Changes\n\n- **New parser state**: `insideJSXAngleChild` counter (incremented/decremented around same-line `JSXCodeChildExpression`) and `forbidJSXTextParenClose` stack.\n- **`ParenthesizedExpression`**: when `insideJSXAngleChild > 0`, conditionally pushes `ForbidJSXTextParenClose` around the inner expression — scoping the restriction to only `(...)` inside angle children, leaving all other JSX text behavior unchanged.\n- **`JSXText`**: two alternatives selected by the `forbidJSXTextParenClose` flag: `[^{}<>)\\r\\n]+` (excludes `)`) vs. `[^{}<>\\r\\n]+` (normal). `)` as JSX text in non-angle-child contexts (e.g., `<p>Click (here)</p>`) is unaffected.\n- **`JSXNestedChildren`**: adds `)` as a valid lookahead terminator so elements auto-close cleanly before a `)`.\n- **Tests**: three new test cases covering the primary sibling-grouping regression and both forms of the parenthesized expression fix."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Same-indented JSX siblings were incorrectly captured inside an implicit fragment created by a `>` code child expression (the primary issue was already resolved in source\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"adds regression tests).\", \"label\": \"SUPPORTED\", \"evidence\": \"test/jsx/indent.civet | status=modified | +48 -0\"}, {\"claim\": \"A parenthesized expression inside a `>` angle child failed to parse because `)` was consumed as JSX text.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`)` as JSX text in non-angle-child contexts (e.g., `<p>Click (here)</p>`) is unaffected.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`JSXNestedChildren`**: adds `)` as a valid lookahead terminator so elements auto-close cleanly before a `)`.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Same-indented JSX siblings were incorrectly captured inside an implicit fragment created by a `>` code child expression (the primary issue was already resolved in source",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "adds regression tests).",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "test/jsx/indent.civet | status=modified | +48 -0",
+      "decided": "two judges"
+    },
+    {
+      "claim": "A parenthesized expression inside a `>` angle child failed to parse because `)` was consumed as JSX text.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`)` as JSX text in non-angle-child contexts (e.g., `<p>Click (here)</p>`) is unaffected.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`JSXNestedChildren`**: adds `)` as a valid lookahead terminator so elements auto-close cleanly before a `)`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

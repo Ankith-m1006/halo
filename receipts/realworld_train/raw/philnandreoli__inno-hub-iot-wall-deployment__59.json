@@ -1,0 +1,170 @@
+{
+  "url": "https://github.com/philnandreoli/inno-hub-iot-wall-deployment/pull/59",
+  "repo": "philnandreoli/inno-hub-iot-wall-deployment",
+  "author": "Copilot",
+  "language": "Shell",
+  "state": "merged",
+  "created_at": "2026-04-30T23:52:46Z",
+  "head_sha": "adfacd6fa77542359a30467a222c3f343a8eb170",
+  "description": "Contributor\n\nAdds a new authenticated endpoint that queries Azure Resource Manager to return the connection state of the three Arc-connected resources (host, VM, K8s cluster) for a given IoT Operations site.\n\n## Service Layer (`app/services/arc_status_reader.py`)\n\n- `ArcStatusReader` class using `DefaultAzureCredential` \\+ a shared `httpx.Client` for ARM REST calls\n- Static `derive_resource_names(cluster_name)` strips datacenter prefix and `-k3s`/`-vm` suffixes to produce the three resource names:\n\n  - `atl-azureiot-vm-k3s` → k8s=`atl-azureiot-vm-k3s`, vm=`azureiot-vm`, host=`azureiot`\n- Static `build_resource_group(hub, country)` → `EXP-MFG-AIO-{HUB}-{COUNTRY}-RG`\n- ARM 404 raises `LookupError` (→ HTTP 404); other ARM errors propagate (→ HTTP 502)\n\n## Route (`app/api/routes/devices.py`)\n\n- `GET /api/devices/{device_name}/arc-status` — requires `ClaimsDep` auth\n- Fetches `hub` and `country` from Eventhouse via the existing `EventhouseStatusReader`, then delegates ARM calls to `ArcStatusReader`\n- Returns 502 with a clear message when `hub`/`country` are absent (pending Phase 4 Kusto function update adding `country` column)\n\n```\n{\n  \"deviceName\": \"atl-azureiot-vm-k3s\",\n  \"resourceGroup\": \"EXP-MFG-AIO-ATL-US-RG\",\n  \"host\":       { \"resourceName\": \"azureiot\",         \"resourceType\": \"Microsoft.HybridCompute/machines\",    \"status\": \"Connected\" },\n  \"vm\":         { \"resourceName\": \"azureiot-vm\",      \"resourceType\": \"Microsoft.HybridCompute/machines\",    \"status\": \"Connected\" },\n  \"k8sCluster\": { \"resourceName\": \"atl-azureiot-vm-k3s\", \"resourceType\": \"Microsoft.Kubernetes/connectedClusters\", \"status\": \"Connected\" }\n}\n```\n\n## Config & DI\n\n- `AZURE_SUBSCRIPTION_ID` added to `Settings` and `.env.example`\n- `get_arc_status_reader()` registered as `@lru_cache` singleton in `dependencies.py`\n\n## Tests (`tests/test_arc_status.py`)\n\n- Parametrized unit tests for `derive_resource_names` and `build_resource_group`\n- Endpoint tests via `FakeArcStatusReader` / `FakeStatusReaderForArc` stubs covering happy path, 404 (device not in Eventhouse, ARM resource not found), 502 (Eventhouse error, ARM failure, missing hub/country), and 400 (invalid device name)\n- `test_security.py``_make_settings()` updated to include `azure_subscription_id` after `Settings` dataclass change",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/chat-app/backend/.env.example",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3
+    },
+    {
+      "filename": "src/chat-app/backend/app/api/routes/devices.py",
+      "status": "modified",
+      "additions": 51,
+      "deletions": 1,
+      "changes": 52
+    },
+    {
+      "filename": "src/chat-app/backend/app/config.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "src/chat-app/backend/app/dependencies.py",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6
+    },
+    {
+      "filename": "src/chat-app/backend/app/services/arc_status_reader.py",
+      "status": "added",
+      "additions": 105,
+      "deletions": 0,
+      "changes": 105
+    },
+    {
+      "filename": "src/chat-app/backend/tests/test_arc_status.py",
+      "status": "added",
+      "additions": 200,
+      "deletions": 0,
+      "changes": 200
+    },
+    {
+      "filename": "src/chat-app/backend/tests/test_security.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "src/chat-app/frontend/src/App.jsx",
+      "status": "modified",
+      "additions": 55,
+      "deletions": 9,
+      "changes": 64
+    },
+    {
+      "filename": "src/chat-app/frontend/src/api.js",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6
+    },
+    {
+      "filename": "src/chat-app/frontend/src/components/DeviceCard.jsx",
+      "status": "modified",
+      "additions": 48,
+      "deletions": 5,
+      "changes": 53
+    },
+    {
+      "filename": "src/chat-app/frontend/src/components/DeviceDetailPage.jsx",
+      "status": "modified",
+      "additions": 34,
+      "deletions": 4,
+      "changes": 38
+    },
+    {
+      "filename": "src/chat-app/frontend/src/components/DeviceGrid.jsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3
+    },
+    {
+      "filename": "src/chat-app/frontend/src/index.css",
+      "status": "modified",
+      "additions": 44,
+      "deletions": 0,
+      "changes": 44
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "deploy-dev",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "adfacd6fa77542359a30467a222c3f343a8eb170",
+      "details_url": "https://github.com/philnandreoli/inno-hub-iot-wall-deployment/actions/runs/25256713927/job/74057235314",
+      "started_at": "2026-05-02T16:42:26Z",
+      "completed_at": "2026-05-02T16:42:26Z",
+      "id": 74057235314
+    },
+    {
+      "name": "docker-build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "adfacd6fa77542359a30467a222c3f343a8eb170",
+      "details_url": "https://github.com/philnandreoli/inno-hub-iot-wall-deployment/actions/runs/25256713927/job/74057235210",
+      "started_at": "2026-05-02T16:42:26Z",
+      "completed_at": "2026-05-02T16:42:26Z",
+      "id": 74057235210
+    },
+    {
+      "name": "deploy-dev",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "adfacd6fa77542359a30467a222c3f343a8eb170",
+      "details_url": "https://github.com/philnandreoli/inno-hub-iot-wall-deployment/actions/runs/25256713928/job/74057234887",
+      "started_at": "2026-05-02T16:42:25Z",
+      "completed_at": "2026-05-02T16:42:25Z",
+      "id": 74057234887
+    },
+    {
+      "name": "docker-build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "adfacd6fa77542359a30467a222c3f343a8eb170",
+      "details_url": "https://github.com/philnandreoli/inno-hub-iot-wall-deployment/actions/runs/25256713928/job/74057234669",
+      "started_at": "2026-05-02T16:42:25Z",
+      "completed_at": "2026-05-02T16:42:25Z",
+      "id": 74057234669
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "adfacd6fa77542359a30467a222c3f343a8eb170",
+      "details_url": "https://github.com/philnandreoli/inno-hub-iot-wall-deployment/actions/runs/25256713927/job/74057210832",
+      "started_at": "2026-05-02T16:42:01Z",
+      "completed_at": "2026-05-02T16:42:25Z",
+      "id": 74057210832
+    },
+    {
+      "name": "build-and-test (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "adfacd6fa77542359a30467a222c3f343a8eb170",
+      "details_url": "https://github.com/philnandreoli/inno-hub-iot-wall-deployment/actions/runs/25256713928/job/74057210823",
+      "started_at": "2026-05-02T16:42:01Z",
+      "completed_at": "2026-05-02T16:42:25Z",
+      "id": 74057210823
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 557,
+  "deletions": 20
+}

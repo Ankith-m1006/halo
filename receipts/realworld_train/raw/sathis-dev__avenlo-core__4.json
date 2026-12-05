@@ -1,0 +1,220 @@
+{
+  "url": "https://github.com/sathis-dev/avenlo-core/pull/4",
+  "repo": "sathis-dev/avenlo-core",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-05-31T23:28:13Z",
+  "head_sha": "96ee1d398b9508496783bf0d353e11a1c608eb20",
+  "description": "Contributor\n\n## Summary\n\nEstablishes the **Core architectural patterns** (config + hot-reload + channel/role API + live bus + test-action) through the Welcome v3 system. Every future module (Moderation, Tickets, Economy) will reuse these patterns.\n\n### Bug fix\n\n`🍑・welcome` channel wasn't being found — `ChannelResolver.normalizeName()` now applies NFKD + emoji-stripping so `🍑・welcome` → `\"welcome\"` via ASCII-safe comparison.\n\n### New gateway modules\n\n- **`ChannelResolver`** — snowflake-first lookup, fuzzy name fallback via `normalizeName()`, `listTextChannels()/listAssignableRoles()` for API\n- **`LiveBus`** — Redis pub/sub ring-buffer for real-time dashboard events (`member:join/leave/verified/quarantined`)\n- **`AIWelcome`** — GPT-4o-mini 1-line personalized greeting; 4s timeout, 60-token cap, silent fallback\n\n### WelcomeHandler v3 refactor\n\n```\nhandleMemberJoin:\n  1. generatePersonalizedGreeting() if config.aiPersonalizedEnabled\n  2. recordJoinEvent() → JoinEvent doc with priorJoins\n  3. applyQuarantineIfSuspicious() if config.quarantineNewAccounts\n  4. resolveWelcomeChannel() (emoji-aware)\n  5. appendStage('welcomed')\n  6. liveBus.broadcast('member:join', {quarantined, returning, …})\n  7. sendWelcomeDM() with verification button\n```\n\nNew `case 'verify'` button handler → assigns `verifiedRoleId`, updates `JoinEvent.verified`.\n\n### Health server → internal API\n\n`/api/discord/channels`, `/api/discord/roles`, `/api/discord/live-events`, `POST /api/welcome/test`\n\n### Dashboard\n\n- Channel/role dropdown pickers (live from gateway)\n- Theme preset picker (Cyber / Gold / Halloween / Christmas / Minimal / Custom)\n- Quarantine / AI / Returning-member toggles\n- Onboarding funnel analytics widget (joined → welcomed → verified → engaged → left)\n- SSE live joins feed (Redis live-bus → dashboard SSE → React widget)\n- \"Test on me\" button fires full welcome sequence on authenticated user\n\n### Shared\n\n- `JoinEvent` model with funnel `stages[]`, quarantine, verification, priorJoins\n- `WelcomeConfig` extended with channel/role IDs, feature toggles, `themePreset`\n- `redis.rawPublish/rawSubscribe` for ad-hoc bus channels\n\n`pnpm -r build` passes with 0 errors, `pnpm lint` exits 0 (warnings only — pre-existing).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".gitignore",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "packages/shared/src/models/JoinEvent.ts",
+      "status": "added",
+      "additions": 117,
+      "deletions": 0,
+      "changes": 117
+    },
+    {
+      "filename": "packages/shared/src/models/WelcomeConfig.ts",
+      "status": "added",
+      "additions": 293,
+      "deletions": 0,
+      "changes": 293
+    },
+    {
+      "filename": "packages/shared/src/models/index.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "packages/shared/src/types/events.ts",
+      "status": "modified",
+      "additions": 25,
+      "deletions": 0,
+      "changes": 25
+    },
+    {
+      "filename": "packages/shared/src/utils/redis.ts",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 0,
+      "changes": 23
+    },
+    {
+      "filename": "pnpm-lock.yaml",
+      "status": "modified",
+      "additions": 119,
+      "deletions": 0,
+      "changes": 119
+    },
+    {
+      "filename": "services/dashboard/server/index.ts",
+      "status": "modified",
+      "additions": 442,
+      "deletions": 0,
+      "changes": 442
+    },
+    {
+      "filename": "services/dashboard/src/App.tsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "services/dashboard/src/components/Layout.tsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "services/dashboard/src/pages/WelcomeConfig.tsx",
+      "status": "added",
+      "additions": 1073,
+      "deletions": 0,
+      "changes": 1073
+    },
+    {
+      "filename": "services/dashboard/src/stores/dashboardStore.ts",
+      "status": "modified",
+      "additions": 263,
+      "deletions": 1,
+      "changes": 264
+    },
+    {
+      "filename": "services/gateway/package.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "services/gateway/src/client.ts",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 35,
+      "changes": 43
+    },
+    {
+      "filename": "services/gateway/src/handlers/AIWelcome.ts",
+      "status": "added",
+      "additions": 74,
+      "deletions": 0,
+      "changes": 74
+    },
+    {
+      "filename": "services/gateway/src/handlers/ChannelResolver.ts",
+      "status": "added",
+      "additions": 186,
+      "deletions": 0,
+      "changes": 186
+    },
+    {
+      "filename": "services/gateway/src/handlers/LiveBus.ts",
+      "status": "added",
+      "additions": 54,
+      "deletions": 0,
+      "changes": 54
+    },
+    {
+      "filename": "services/gateway/src/handlers/WelcomeCard.ts",
+      "status": "added",
+      "additions": 220,
+      "deletions": 0,
+      "changes": 220
+    },
+    {
+      "filename": "services/gateway/src/handlers/WelcomeConfigStore.ts",
+      "status": "added",
+      "additions": 130,
+      "deletions": 0,
+      "changes": 130
+    },
+    {
+      "filename": "services/gateway/src/handlers/WelcomeHandler.ts",
+      "status": "modified",
+      "additions": 534,
+      "deletions": 244,
+      "changes": 778
+    },
+    {
+      "filename": "services/gateway/src/handlers/index.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "services/gateway/src/health.ts",
+      "status": "modified",
+      "additions": 109,
+      "deletions": 17,
+      "changes": 126
+    },
+    {
+      "filename": "services/gateway/src/index.ts",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 1,
+      "changes": 17
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Deploy to Railway",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "96ee1d398b9508496783bf0d353e11a1c608eb20",
+      "details_url": "https://github.com/sathis-dev/avenlo-core/actions/runs/26727582528/job/78765444075",
+      "started_at": "2026-05-31T23:28:49Z",
+      "completed_at": "2026-05-31T23:28:48Z",
+      "id": 78765444075
+    },
+    {
+      "name": "Build Docker Images",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "96ee1d398b9508496783bf0d353e11a1c608eb20",
+      "details_url": "https://github.com/sathis-dev/avenlo-core/actions/runs/26727582528/job/78765444010",
+      "started_at": "2026-05-31T23:28:49Z",
+      "completed_at": "2026-05-31T23:28:48Z",
+      "id": 78765444010
+    },
+    {
+      "name": "Notify Discord",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "96ee1d398b9508496783bf0d353e11a1c608eb20",
+      "details_url": "https://github.com/sathis-dev/avenlo-core/actions/runs/26727582528/job/78765443984",
+      "started_at": "2026-05-31T23:28:50Z",
+      "completed_at": "2026-05-31T23:28:52Z",
+      "id": 78765443984
+    },
+    {
+      "name": "Lint & Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "96ee1d398b9508496783bf0d353e11a1c608eb20",
+      "details_url": "https://github.com/sathis-dev/avenlo-core/actions/runs/26727582528/job/78765412569",
+      "started_at": "2026-05-31T23:28:18Z",
+      "completed_at": "2026-05-31T23:28:48Z",
+      "id": 78765412569
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 3696,
+  "deletions": 298
+}

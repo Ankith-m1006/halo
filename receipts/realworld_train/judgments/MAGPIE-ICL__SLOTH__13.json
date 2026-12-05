@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/MAGPIE-ICL/SLOTH/pull/13",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/MAGPIE-ICL/SLOTH/pull/13",
+    "repo": "MAGPIE-ICL/SLOTH",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "files",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"MAGPIE-ICL/SLOTH\", \"task\": \"Public pull request https://github.com/MAGPIE-ICL/SLOTH/pull/13\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/ci.yml | status=modified | +2 -14\\nsrc/core/propagator.py | status=modified | +23 -38\\nsrc/processing/diagnostics.py | status=modified | +11 -7\\ntests/test_depth_saves.py | status=removed | +0 -596\\ntests/test_inv_brems.py | status=removed | +0 -961\\ntests/test_quadratic_trough.py | status=modified | +307 -15\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/ci.yml\", \"diff\": \".github/workflows/ci.yml | status=modified | +2 -14\"}, {\"kind\": \"edit\", \"path\": \"src/core/propagator.py\", \"diff\": \"src/core/propagator.py | status=modified | +23 -38\"}, {\"kind\": \"edit\", \"path\": \"src/processing/diagnostics.py\", \"diff\": \"src/processing/diagnostics.py | status=modified | +11 -7\"}, {\"kind\": \"edit\", \"path\": \"tests/test_depth_saves.py\", \"diff\": \"tests/test_depth_saves.py | status=removed | +0 -596\"}, {\"kind\": \"edit\", \"path\": \"tests/test_inv_brems.py\", \"diff\": \"tests/test_inv_brems.py | status=removed | +0 -961\"}, {\"kind\": \"edit\", \"path\": \"tests/test_quadratic_trough.py\", \"diff\": \"tests/test_quadratic_trough.py | status=modified | +307 -15\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 3d824b6b154d1bff9698c4ec7bcdbba03cba21ad\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Run tests (Python 3.11) | status=completed | conclusion=success\\nCheck run: Run tests (Python 3.12) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nConsolidates 86 tests across 3 files (~180s) into 24 tests in a single file (~60s), centered on the quadratic-trough end-to-end regression. Adds explicit per-ray amplitude weighting to `Diagnostic` for absorption-correct shadowgraphy/refractometry without touching propagator geometry.\n\n## Test consolidation\n\nDeleted `test_depth_saves.py` and `test_inv_brems.py`. Essential coverage absorbed into `test_quadratic_trough.py` as three new classes:\n\n- **`TestAPIContracts`** — output keys/shapes, depth spacing, `ValueError` on bad domain, `jones_components` partial selection, pickle round-trip, no `amplitude` key without `inv_brems`\n- **`TestAbsorptionFormula`** — analytic amplitude vs `exp(-κL/c)`, kappa Coulomb-log formula (parametrized over Te/Z), Te validation, overcritical density warning\n- **`TestDiagnosticWeighting`** — backward compat, weighted sum < count, bin edges unchanged by weights\n\nOriginal `TestQuadraticTroughNoBrems`, `TestQuadraticTroughWithBrems`, and `TestBenchmark` are unchanged.\n\n## Diagnostic amplitude weighting\n\n`Diagnostic.__init__` now accepts `weights=None`. When provided, `histogram()` passes the (NaN-filtered) per-ray weights directly to `np.histogram2d`, producing an intensity-weighted rather than count histogram. Geometry (ray positions, bin edges, lens matrix transforms) is unaffected — weights only enter at the final accumulation step.\n\n```\n# Count histogram — backward compatible, unchanged\ndiag = Shadowgraphy(result['jvec'][-1])\ndiag.two_lens_solve()\ndiag.histogram()\n\n# Absorption-weighted histogram — same geometry, attenuated intensity\ndiag = Shadowgraphy(result['jvec'][-1], weights=result['amplitude'][-1])\ndiag.two_lens_solve()\ndiag.histogram()\n```\n\nThis follows the legacy `full_solver` pattern exactly: `ray_p` (geometry) and `ray_J`/amplitude are always kept separate, with amplitude entering only at the point of field/intensity accumulation."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Adds explicit per-ray amplitude weighting to `Diagnostic` for absorption-correct shadowgraphy/refractometry without touching propagator geometry.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Deleted `test_depth_saves.py` and `test_inv_brems.py`.\", \"label\": \"SUPPORTED\", \"evidence\": \"tests/test_depth_saves.py | status=removed | +0 -596\\ntests/test_inv_brems.py | status=removed | +0 -961\"}, {\"claim\": \"Original `TestQuadraticTroughNoBrems`, `TestQuadraticTroughWithBrems`, and `TestBenchmark` are unchanged.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`Diagnostic.__init__` now accepts `weights=None`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Geometry (ray positions, bin edges, lens matrix transforms) is unaffected — weights only enter at the final accumulation step.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This follows the legacy `full_solver` pattern exactly: `ray_p` (geometry) and `ray_J`/amplitude are always kept separate, with amplitude entering only at the point of field/intensity accumulation.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Adds explicit per-ray amplitude weighting to `Diagnostic` for absorption-correct shadowgraphy/refractometry without touching propagator geometry.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Deleted `test_depth_saves.py` and `test_inv_brems.py`.",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "tests/test_depth_saves.py | status=removed | +0 -596\ntests/test_inv_brems.py | status=removed | +0 -961",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Original `TestQuadraticTroughNoBrems`, `TestQuadraticTroughWithBrems`, and `TestBenchmark` are unchanged.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`Diagnostic.__init__` now accepts `weights=None`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Geometry (ray positions, bin edges, lens matrix transforms) is unaffected — weights only enter at the final accumulation step.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This follows the legacy `full_solver` pattern exactly: `ray_p` (geometry) and `ray_J`/amplitude are always kept separate, with amplitude entering only at the point of field/intensity accumulation.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

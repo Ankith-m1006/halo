@@ -1,0 +1,46 @@
+{
+  "url": "https://github.com/Vmane778/secdevops-pipeline/pull/19",
+  "repo": "Vmane778/secdevops-pipeline",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-03-31T23:43:20Z",
+  "head_sha": "ee260892ad8ef8b6be0b9216c703b11111a8fc9b",
+  "description": "Contributor\n\nTwo bugs caused CI failures on PR builds: Docker push used `GITHUB_ACTOR` as the GHCR namespace (breaks when the Copilot bot triggers CI — pushes to nonexistent `ghcr.io/copilot/...`), and all deployment steps ran unconditionally on PRs where AWS secrets are unavailable.\n\n## Changes\n\n- **GHCR namespace**: Replace `GITHUB_ACTOR` / `github.actor` with `github.repository_owner` for both the login `username` and the image tag, ensuring pushes always target `ghcr.io/vmane778/secdevops-pipeline` regardless of who triggered the run\n- **Main-only guard**: Add `if: github.ref == 'refs/heads/main'` to Login, Push Docker image, Set up Terraform, Terraform Init, Build Lambda deployment package, and Terraform Plan — consistent with the existing guard on Terraform Apply\n\n```\n- name: Login to GitHub Container Registry\n  if: github.ref == 'refs/heads/main'\n  uses: docker/login-action@v3\n  with:\n    registry: ghcr.io\n    username: ${{ github.repository_owner }}   # was: github.actor\n    password: ${{ secrets.GITHUB_TOKEN }}\n\n- name: Push Docker image\n  if: github.ref == 'refs/heads/main'\n  env:\n    OWNER: ${{ github.repository_owner }}      # was: GITHUB_ACTOR\n  run: |\n    OWNER_LOWER=$(echo \"$OWNER\" | tr '[:upper:]' '[:lower:]')\n    docker tag secdevops-pipeline ghcr.io/${OWNER_LOWER}/secdevops-pipeline:latest\n    docker push ghcr.io/${OWNER_LOWER}/secdevops-pipeline:latest\n```\n\nPR builds now run: checkout → lint → docker build → trivy scan. Full deployment pipeline runs on merge to `main` only.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 4,
+      "changes": 17
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Trivy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ee260892ad8ef8b6be0b9216c703b11111a8fc9b",
+      "details_url": "https://github.com/Vmane778/secdevops-pipeline/runs/69445653588",
+      "started_at": "2026-03-31T23:54:14Z",
+      "completed_at": "2026-03-31T23:54:17Z",
+      "id": 69445653588
+    },
+    {
+      "name": "build-and-scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ee260892ad8ef8b6be0b9216c703b11111a8fc9b",
+      "details_url": "https://github.com/Vmane778/secdevops-pipeline/actions/runs/23824892744/job/69445597610",
+      "started_at": "2026-03-31T23:53:35Z",
+      "completed_at": "2026-03-31T23:54:26Z",
+      "id": 69445597610
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 13,
+  "deletions": 4
+}

@@ -1,0 +1,775 @@
+{
+  "url": "https://github.com/BerriAI/litellm/pull/31771",
+  "repo": "BerriAI/litellm",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-06-30T23:09:45Z",
+  "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+  "description": "Contributor\n\n## Relevant issues\n\nResolves LIT-4126\n\n## Linear ticket\n\nResolves LIT-4126\n\n## Pre-Submission checklist\n\n- [x]  I have added meaningful tests\n- [ ]  My PR passes all CI/CD checks (e.g., lint, format, unit tests)\n- [x]  My PR's scope is as isolated as possible; it only solves 1 specific problem\n- [ ]  I have requested a Greptile review\n\n## Screenshots / Proof of Fix\n\nBefore fix, when a load balancer sets `X-Forwarded-Port: 443` with `X-Forwarded-Proto: https`, `get_request_base_url` returns `https://host:443` instead of `https://host`. This causes `redirect_uri` to be `https://host:443/callback` which upstream IdPs reject when they literal-match the registered URI (stored canonically without the port)\n\nTo reproduce against a live proxy:\n\n```\npython litellm/proxy/proxy_cli.py --config litellm/proxy/dev_config.yaml --detailed_debug --reload --use_v2_migration_resolver 2>&1 | tee litellm.log\n\ncurl -s http://localhost:4000/.well-known/oauth-authorization-server \\\n  -H \"X-Forwarded-Proto: https\" \\\n  -H \"X-Forwarded-Host: proxy.example.com\" \\\n  -H \"X-Forwarded-Port: 443\"\n\n# before fix: URLs in the response contain https://proxy.example.com:443/...\n# after fix:  URLs contain https://proxy.example.com/... (no :443)\n```\n\n## Type\n\nBug Fix\n\n## Changes\n\n`get_request_base_url` in `oauth_utils.py` builds `netloc` from X-Forwarded headers but never strips the scheme default port. The file already has `_strip_default_port(scheme, netloc)` (used in `validate_trusted_redirect_uri` for same-origin comparison) but it was not applied to the URL that `get_request_base_url` itself returns\n\n```\nnetloc = _strip_default_port(scheme, netloc)\nreturn urlunparse((scheme, netloc, parsed.path, \"\", \"\", \"\"))\n```\n\nFour regression test cases added to `test_get_request_base_url_comprehensive`:\n\n- `:443` with HTTPS stripped\n- `:80` with HTTP stripped\n- `:443` without X-Forwarded-Host (portless base) stripped\n- non-default `:8443` preserved",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "litellm/proxy/_experimental/mcp_server/oauth_utils.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -129,6 +129,7 @@ def get_request_base_url(request: Request) -> str:\n         if x_forwarded_port and \":\" not in netloc:\n             netloc = f\"{netloc}:{x_forwarded_port}\"\n \n+    netloc = _strip_default_port(scheme, netloc)\n     return urlunparse((scheme, netloc, parsed.path, \"\", \"\", \"\"))\n \n "
+    },
+    {
+      "filename": "tests/test_litellm/proxy/_experimental/mcp_server/test_discoverable_endpoints.py",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 0,
+      "changes": 32,
+      "patch": "@@ -1103,6 +1103,38 @@ async def test_token_endpoint_respects_x_forwarded_host():\n             None,\n             \"https://external.com\",\n         ),\n+        # Case 15: X-Forwarded-Port 443 with HTTPS must NOT appear in the URL\n+        (\n+            \"http://localhost:4000/\",\n+            \"https\",\n+            \"proxy.example.com\",\n+            \"443\",\n+            \"https://proxy.example.com\",\n+        ),\n+        # Case 16: X-Forwarded-Port 80 with HTTP must NOT appear in the URL\n+        (\n+            \"http://localhost:4000/\",\n+            \"http\",\n+            \"proxy.example.com\",\n+            \"80\",\n+            \"http://proxy.example.com\",\n+        ),\n+        # Case 17: X-Forwarded-Port 443 without X-Forwarded-Host (portless base)\n+        (\n+            \"http://internal.local/\",\n+            \"https\",\n+            None,\n+            \"443\",\n+            \"https://internal.local\",\n+        ),\n+        # Case 18: Non-default port is preserved\n+        (\n+            \"http://localhost:4000/\",\n+            \"https\",\n+            \"proxy.example.com\",\n+            \"8443\",\n+            \"https://proxy.example.com:8443\",\n+        ),\n     ],\n )\n def test_get_request_base_url_comprehensive("
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "codecov/patch",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://app.codecov.io/gh/BerriAI/litellm/pull/31771",
+      "started_at": "2026-07-01T04:48:01Z",
+      "completed_at": "2026-07-01T04:48:02Z",
+      "id": 84457101473
+    },
+    {
+      "name": "db-and-spend / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84454751664",
+      "started_at": "2026-07-01T04:26:10Z",
+      "completed_at": "2026-07-01T04:26:19Z",
+      "id": 84454751664
+    },
+    {
+      "name": "proxy-server-core / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84454750325",
+      "started_at": "2026-07-01T04:26:09Z",
+      "completed_at": "2026-07-01T04:26:20Z",
+      "id": 84454750325
+    },
+    {
+      "name": "guardrails-hooks / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84454731660",
+      "started_at": "2026-07-01T04:25:58Z",
+      "completed_at": "2026-07-01T04:26:07Z",
+      "id": 84454731660
+    },
+    {
+      "name": "logging-misc / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84454729360",
+      "started_at": "2026-07-01T04:25:57Z",
+      "completed_at": "2026-07-01T04:26:11Z",
+      "id": 84454729360
+    },
+    {
+      "name": "custom-logging / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84454707578",
+      "started_at": "2026-07-01T04:25:44Z",
+      "completed_at": "2026-07-01T04:25:55Z",
+      "id": 84454707578
+    },
+    {
+      "name": "auth-checks / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84454704608",
+      "started_at": "2026-07-01T04:25:43Z",
+      "completed_at": "2026-07-01T04:25:56Z",
+      "id": 84454704608
+    },
+    {
+      "name": "responses-caching-types / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140166/job/84454692513",
+      "started_at": "2026-07-01T04:25:35Z",
+      "completed_at": "2026-07-01T04:25:46Z",
+      "id": 84454692513
+    },
+    {
+      "name": "proxy-utils / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84454688691",
+      "started_at": "2026-07-01T04:25:33Z",
+      "completed_at": "2026-07-01T04:25:41Z",
+      "id": 84454688691
+    },
+    {
+      "name": "endpoints-and-responses / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84454678510",
+      "started_at": "2026-07-01T04:25:28Z",
+      "completed_at": "2026-07-01T04:25:40Z",
+      "id": 84454678510
+    },
+    {
+      "name": "budgets / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84454671271",
+      "started_at": "2026-07-01T04:25:23Z",
+      "completed_at": "2026-07-01T04:25:36Z",
+      "id": 84454671271
+    },
+    {
+      "name": "jwt-and-keys / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84454668910",
+      "started_at": "2026-07-01T04:25:22Z",
+      "completed_at": "2026-07-01T04:25:31Z",
+      "id": 84454668910
+    },
+    {
+      "name": "All Other Providers / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140187/job/84454587145",
+      "started_at": "2026-07-01T04:24:35Z",
+      "completed_at": "2026-07-01T04:24:49Z",
+      "id": 84454587145
+    },
+    {
+      "name": "Vertex AI / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140187/job/84454565151",
+      "started_at": "2026-07-01T04:24:22Z",
+      "completed_at": "2026-07-01T04:24:35Z",
+      "id": 84454565151
+    },
+    {
+      "name": "proxy-runtime / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84454563641",
+      "started_at": "2026-07-01T04:24:20Z",
+      "completed_at": "2026-07-01T04:24:34Z",
+      "id": 84454563641
+    },
+    {
+      "name": "proxy-endpoints / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140175/job/84454551230",
+      "started_at": "2026-07-01T04:24:13Z",
+      "completed_at": "2026-07-01T04:24:23Z",
+      "id": 84454551230
+    },
+    {
+      "name": "misc / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140188/job/84454515085",
+      "started_at": "2026-07-01T04:23:52Z",
+      "completed_at": "2026-07-01T04:24:03Z",
+      "id": 84454515085
+    },
+    {
+      "name": "proxy-infra / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140207/job/84454509211",
+      "started_at": "2026-07-01T04:23:48Z",
+      "completed_at": "2026-07-01T04:23:57Z",
+      "id": 84454509211
+    },
+    {
+      "name": "proxy-server / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140175/job/84454489896",
+      "started_at": "2026-07-01T04:23:38Z",
+      "completed_at": "2026-07-01T04:23:51Z",
+      "id": 84454489896
+    },
+    {
+      "name": "integrations / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140154/job/84454371487",
+      "started_at": "2026-07-01T04:22:30Z",
+      "completed_at": "2026-07-01T04:22:43Z",
+      "id": 84454371487
+    },
+    {
+      "name": "proxy-auth / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140170/job/84454321286",
+      "started_at": "2026-07-01T04:22:00Z",
+      "completed_at": "2026-07-01T04:22:08Z",
+      "id": 84454321286
+    },
+    {
+      "name": "key-generation / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84454279193",
+      "started_at": "2026-07-01T04:21:35Z",
+      "completed_at": "2026-07-01T04:21:45Z",
+      "id": 84454279193
+    },
+    {
+      "name": "enterprise-routing / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140159/job/84454258033",
+      "started_at": "2026-07-01T04:21:23Z",
+      "completed_at": "2026-07-01T04:21:30Z",
+      "id": 84454258033
+    },
+    {
+      "name": "core-utils / Upload coverage to Codecov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140168/job/84454257932",
+      "started_at": "2026-07-01T04:21:22Z",
+      "completed_at": "2026-07-01T04:21:35Z",
+      "id": 84454257932
+    },
+    {
+      "name": "logging-misc / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84453892428",
+      "started_at": "2026-07-01T04:17:54Z",
+      "completed_at": "2026-07-01T04:25:54Z",
+      "id": 84453892428
+    },
+    {
+      "name": "db-and-spend / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84453892425",
+      "started_at": "2026-07-01T04:17:53Z",
+      "completed_at": "2026-07-01T04:26:07Z",
+      "id": 84453892425
+    },
+    {
+      "name": "endpoints-and-responses / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84453892384",
+      "started_at": "2026-07-01T04:17:53Z",
+      "completed_at": "2026-07-01T04:25:24Z",
+      "id": 84453892384
+    },
+    {
+      "name": "key-generation / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84453892374",
+      "started_at": "2026-07-01T04:17:53Z",
+      "completed_at": "2026-07-01T04:21:32Z",
+      "id": 84453892374
+    },
+    {
+      "name": "proxy-server-core / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84453892368",
+      "started_at": "2026-07-01T04:17:53Z",
+      "completed_at": "2026-07-01T04:26:06Z",
+      "id": 84453892368
+    },
+    {
+      "name": "jwt-and-keys / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84453892363",
+      "started_at": "2026-07-01T04:17:53Z",
+      "completed_at": "2026-07-01T04:25:18Z",
+      "id": 84453892363
+    },
+    {
+      "name": "proxy-runtime / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84453892347",
+      "started_at": "2026-07-01T04:17:53Z",
+      "completed_at": "2026-07-01T04:24:17Z",
+      "id": 84453892347
+    },
+    {
+      "name": "budgets / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84453892331",
+      "started_at": "2026-07-01T04:17:53Z",
+      "completed_at": "2026-07-01T04:25:20Z",
+      "id": 84453892331
+    },
+    {
+      "name": "custom-logging / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84453892327",
+      "started_at": "2026-07-01T04:17:54Z",
+      "completed_at": "2026-07-01T04:25:41Z",
+      "id": 84453892327
+    },
+    {
+      "name": "guardrails-hooks / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84453892306",
+      "started_at": "2026-07-01T04:17:54Z",
+      "completed_at": "2026-07-01T04:25:55Z",
+      "id": 84453892306
+    },
+    {
+      "name": "proxy-utils / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84453892302",
+      "started_at": "2026-07-01T04:17:52Z",
+      "completed_at": "2026-07-01T04:25:30Z",
+      "id": 84453892302
+    },
+    {
+      "name": "auth-checks / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84453892283",
+      "started_at": "2026-07-01T04:17:53Z",
+      "completed_at": "2026-07-01T04:25:39Z",
+      "id": 84453892283
+    },
+    {
+      "name": "assert-shard-coverage",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140155/job/84453877616",
+      "started_at": "2026-07-01T04:17:44Z",
+      "completed_at": "2026-07-01T04:17:49Z",
+      "id": 84453877616
+    },
+    {
+      "name": "proxy-server / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140175/job/84453873202",
+      "started_at": "2026-07-01T04:17:42Z",
+      "completed_at": "2026-07-01T04:23:34Z",
+      "id": 84453873202
+    },
+    {
+      "name": "proxy-endpoints / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140175/job/84453873188",
+      "started_at": "2026-07-01T04:17:41Z",
+      "completed_at": "2026-07-01T04:24:09Z",
+      "id": 84453873188
+    },
+    {
+      "name": "misc / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140188/job/84453871752",
+      "started_at": "2026-07-01T04:17:40Z",
+      "completed_at": "2026-07-01T04:23:49Z",
+      "id": 84453871752
+    },
+    {
+      "name": "proxy-infra / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140207/job/84453868809",
+      "started_at": "2026-07-01T04:17:39Z",
+      "completed_at": "2026-07-01T04:23:45Z",
+      "id": 84453868809
+    },
+    {
+      "name": "All Other Providers / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140187/job/84453866286",
+      "started_at": "2026-07-01T04:17:37Z",
+      "completed_at": "2026-07-01T04:24:31Z",
+      "id": 84453866286
+    },
+    {
+      "name": "Vertex AI / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140187/job/84453866273",
+      "started_at": "2026-07-01T04:17:38Z",
+      "completed_at": "2026-07-01T04:24:18Z",
+      "id": 84453866273
+    },
+    {
+      "name": "responses-caching-types / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140166/job/84453865413",
+      "started_at": "2026-07-01T04:17:37Z",
+      "completed_at": "2026-07-01T04:25:32Z",
+      "id": 84453865413
+    },
+    {
+      "name": "integrations / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140154/job/84453860452",
+      "started_at": "2026-07-01T04:17:35Z",
+      "completed_at": "2026-07-01T04:22:27Z",
+      "id": 84453860452
+    },
+    {
+      "name": "proxy-auth / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140170/job/84453844509",
+      "started_at": "2026-07-01T04:17:25Z",
+      "completed_at": "2026-07-01T04:21:57Z",
+      "id": 84453844509
+    },
+    {
+      "name": "enterprise-routing / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140159/job/84453816830",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:21:19Z",
+      "id": 84453816830
+    },
+    {
+      "name": "key-generation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140169/job/84453816665",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:18:47Z",
+      "id": 84453816665
+    },
+    {
+      "name": "proxy-token-counter",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140169/job/84453816653",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:18:47Z",
+      "id": 84453816653
+    },
+    {
+      "name": "proxy-utils",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140169/job/84453816646",
+      "started_at": "2026-07-01T04:17:11Z",
+      "completed_at": "2026-07-01T04:18:51Z",
+      "id": 84453816646
+    },
+    {
+      "name": "proxy-user-auth-and-spend",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140169/job/84453816642",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:19:27Z",
+      "id": 84453816642
+    },
+    {
+      "name": "proxy-server-extras",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140169/job/84453816638",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:18:39Z",
+      "id": 84453816638
+    },
+    {
+      "name": "auth-and-jwt",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140169/job/84453816633",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:18:56Z",
+      "id": 84453816633
+    },
+    {
+      "name": "proxy-response-and-misc",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140169/job/84453816631",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:18:37Z",
+      "id": 84453816631
+    },
+    {
+      "name": "proxy-server",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140169/job/84453816628",
+      "started_at": "2026-07-01T04:17:11Z",
+      "completed_at": "2026-07-01T04:18:59Z",
+      "id": 84453816628
+    },
+    {
+      "name": "proxy-config",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140169/job/84453816621",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:19:04Z",
+      "id": 84453816621
+    },
+    {
+      "name": "core-utils / Run tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140168/job/84453816597",
+      "started_at": "2026-07-01T04:17:11Z",
+      "completed_at": "2026-07-01T04:21:19Z",
+      "id": 84453816597
+    },
+    {
+      "name": "semgrep",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140089/job/84453816502",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:17:36Z",
+      "id": 84453816502
+    },
+    {
+      "name": "documentation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140070/job/84453816396",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:18:20Z",
+      "id": 84453816396
+    },
+    {
+      "name": "zizmor",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140120/job/84453816354",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:17:22Z",
+      "id": 84453816354
+    },
+    {
+      "name": "unit-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140097/job/84453816235",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:17:22Z",
+      "id": 84453816235
+    },
+    {
+      "name": "code-quality",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140048/job/84453816234",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:19:02Z",
+      "id": 84453816234
+    },
+    {
+      "name": "frontend-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140085/job/84453816222",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:17:58Z",
+      "id": 84453816222
+    },
+    {
+      "name": "validate-model-prices-json",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140088/job/84453816219",
+      "started_at": "2026-07-01T04:17:12Z",
+      "completed_at": "2026-07-01T04:17:19Z",
+      "id": 84453816219
+    },
+    {
+      "name": "Validate PR title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140075/job/84453816206",
+      "started_at": "2026-07-01T04:17:11Z",
+      "completed_at": "2026-07-01T04:17:17Z",
+      "id": 84453816206
+    },
+    {
+      "name": "build-ui",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140085/job/84453816187",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:18:38Z",
+      "id": 84453816187
+    },
+    {
+      "name": "secret-scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140051/job/84453816145",
+      "started_at": "2026-07-01T04:17:11Z",
+      "completed_at": "2026-07-01T04:18:23Z",
+      "id": 84453816145
+    },
+    {
+      "name": "osv-scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140047/job/84453816142",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:17:23Z",
+      "id": 84453816142
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140068/job/84453816122",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:19:18Z",
+      "id": 84453816122
+    },
+    {
+      "name": "budget-ratchet",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140051/job/84453816119",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:18:00Z",
+      "id": 84453816119
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140051/job/84453816114",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:22:13Z",
+      "id": 84453816114
+    },
+    {
+      "name": "test-server-root-path (/api/v1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140052/job/84453816092",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:22:34Z",
+      "id": 84453816092
+    },
+    {
+      "name": "Verify schema.d.ts matches the proxy OpenAPI spec",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140057/job/84453816082",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:18:46Z",
+      "id": 84453816082
+    },
+    {
+      "name": "test-server-root-path (/llmproxy)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "842959cc6043633c3f97d54f614b2fbec726eb8b",
+      "details_url": "https://github.com/BerriAI/litellm/actions/runs/28493140052/job/84453816076",
+      "started_at": "2026-07-01T04:17:10Z",
+      "completed_at": "2026-07-01T04:23:39Z",
+      "id": 84453816076
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 33,
+  "deletions": 0
+}

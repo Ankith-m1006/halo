@@ -1,11 +1,13 @@
 ﻿"""Final evidence audit: repair scope errors without selecting repeated judge votes."""
 import concurrent.futures as cf
+import hashlib
 import json
 import re
 from collections import Counter
+from functools import partial
 
-from receipts.realworld.adjudicate import JUDGES, MODELS, judge
-from receipts.realworld.collect import ROOT
+from receipts.eval.dataset import write_rows
+from receipts.realworld.adjudicate import MAX_BUDGET, MODELS, ROOT, judge, parse_run_args
 from receipts.realworld.label_prs import build_row, build_session, label_rules
 
 
@@ -26,8 +28,9 @@ def concerns(raw, claim):
     return None
 
 
-def audit(path):
-    raw=json.loads((ROOT/'raw'/path.name).read_text(encoding='utf-8'))
+def audit(path, *, output_dir=ROOT, ledger=None, budget=MAX_BUDGET):
+    ledger = ledger or output_dir / 'baseten_spend.json'
+    raw=json.loads((output_dir/'raw'/path.name).read_text(encoding='utf-8'))
     old=json.loads(path.read_text(encoding='utf-8'))
     if old.get('audited'):
         return old
@@ -57,7 +60,7 @@ def audit(path):
     if pending:
         stats['pending']+=len(pending)
         session=build_session(raw)
-        a,b=[judge(model,session,pending,raw['url']) for model in MODELS]
+        a,b=[judge(model,session,pending,raw['url'],ledger=ledger,budget=budget) for model in MODELS]
         for i,c in enumerate(pending):
             if i not in a or i not in b:
                 stats['missing_votes']+=1
@@ -83,23 +86,56 @@ def audit(path):
     return old
 
 
+def split_rows(rows):
+    """Assign entire repos to train/dev, targeting 15% of rows for dev without using labels."""
+    sizes = Counter(row['repo'].casefold() for row in rows)
+    repos = sorted(sizes, key=lambda repo: hashlib.sha256(repo.encode('utf-8')).digest())
+    target = len(rows) * .15
+    # Choose the prefix nearest the target while keeping both partitions nonempty.
+    dev_repos = set()
+    if len(repos) > 1:
+        prefixes = []
+        count = 0
+        for i, repo in enumerate(repos[:-1], 1):
+            count += sizes[repo]
+            prefixes.append((abs(count - target), i))
+        cutoff = min(prefixes)[1]
+        dev_repos = set(repos[:cutoff])
+    train, dev = [], []
+    for row in sorted(rows, key=lambda row: row['id']):
+        if row['repo'].casefold() in dev_repos:
+            dev.append({**row, 'split': 'dev'})
+        else:
+            train.append({**row, 'split': 'train'})
+    return train, dev
+
+
 def main():
+    args = parse_run_args(__doc__, workers=4)
+    output_dir = args.output_dir
+    judgments = sorted((output_dir/'judgments').glob('*.json'))
     totals=Counter()
     rows=[]
     revised=0
     not_ci=0
-    with cf.ThreadPoolExecutor(max_workers=4) as pool:
-        for result in pool.map(audit,sorted(JUDGES.glob('*.json'))):
+    audit_pr = partial(audit, output_dir=output_dir, ledger=args.ledger, budget=args.budget)
+    with cf.ThreadPoolExecutor(max_workers=args.workers) as pool:
+        for result in pool.map(audit_pr,judgments):
             totals.update(result['stats'])
             revised+=result['reclassified']
             if result['row']:
                 rows.append(result['row'])
-    not_ci=len(list((ROOT/'raw').glob('*.json')))-len(list(JUDGES.glob('*.json')))
+    not_ci=len(list((output_dir/'raw').glob('*.json')))-len(judgments)
     totals['not_ci']=not_ci
     totals['reclassified_for_scope']=revised
     rows.sort(key=lambda r:r['id'])
-    (ROOT/'realworld.jsonl').write_text(''.join(json.dumps(r,ensure_ascii=False)+'\n' for r in rows),encoding='utf-8')
-    (ROOT/'label_counts.json').write_text(json.dumps(totals,indent=2),encoding='utf-8')
+    if args.train_dev:
+        train, dev = split_rows(rows)
+        write_rows(output_dir/'train-real.jsonl', train)
+        write_rows(output_dir/'dev-real.jsonl', dev)
+    else:
+        (output_dir/'realworld.jsonl').write_text(''.join(json.dumps(r,ensure_ascii=False)+'\n' for r in rows),encoding='utf-8')
+    (output_dir/'label_counts.json').write_text(json.dumps(totals,indent=2),encoding='utf-8')
     print(len(rows),dict(totals))  # noqa: T201
 
 

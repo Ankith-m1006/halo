@@ -1,0 +1,71 @@
+{
+  "url": "https://github.com/Cognition-Partner-Workshops/ACC-demo-webapp/pull/23",
+  "repo": "Cognition-Partner-Workshops/ACC-demo-webapp",
+  "author": "devin-ai-integration[bot]",
+  "language": "PHP",
+  "state": "open",
+  "created_at": "2026-05-31T21:58:03Z",
+  "head_sha": "18abfff25f1c92f4bd0a9aee5152cff5483da24f",
+  "description": "Contributor\n\n## Summary\n\nAdds a `LoyaltyPointsCalculator` service-contract pair to `Example_Storefront`, following the same pattern as the existing Greeter feature.\n\n**New files:**\n\n- `Api/LoyaltyPointsCalculatorInterface` — `calculate(float $price): int`\n- `Model/LoyaltyPointsCalculator` — `floor($price * POINTS_PER_DOLLAR)`, constructor-injects `LoggerInterface`\n- `Test/Unit/LoyaltyPointsCalculatorTest` — covers whole-price (49.99 → 49) and zero-price (0.00 → 0) cases\n\n**Modified:**\n\n- `etc/di.xml` — adds `<preference>` mapping the interface → implementation (existing Greeter preference unchanged)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "app/code/Example/Storefront/Api/LoyaltyPointsCalculatorInterface.php",
+      "status": "added",
+      "additions": 24,
+      "deletions": 0,
+      "changes": 24,
+      "patch": "@@ -0,0 +1,24 @@\n+<?php\n+/**\n+ * Copyright © Example Co. All rights reserved.\n+ */\n+\n+declare(strict_types=1);\n+\n+namespace Example\\Storefront\\Api;\n+\n+/**\n+ * Service contract for calculating loyalty points earned on a product.\n+ *\n+ * @api\n+ */\n+interface LoyaltyPointsCalculatorInterface\n+{\n+    /**\n+     * Calculate the loyalty points earned for the given product price.\n+     *\n+     * @param float $price\n+     * @return int\n+     */\n+    public function calculate(float $price): int;\n+}"
+    },
+    {
+      "filename": "app/code/Example/Storefront/Model/LoyaltyPointsCalculator.php",
+      "status": "added",
+      "additions": 47,
+      "deletions": 0,
+      "changes": 47,
+      "patch": "@@ -0,0 +1,47 @@\n+<?php\n+/**\n+ * Copyright © Example Co. All rights reserved.\n+ */\n+\n+declare(strict_types=1);\n+\n+namespace Example\\Storefront\\Model;\n+\n+use Example\\Storefront\\Api\\LoyaltyPointsCalculatorInterface;\n+use Psr\\Log\\LoggerInterface;\n+\n+/**\n+ * Default loyalty-points calculator for the storefront.\n+ */\n+class LoyaltyPointsCalculator implements LoyaltyPointsCalculatorInterface\n+{\n+    /**\n+     * Points awarded per whole dollar spent.\n+     */\n+    private const POINTS_PER_DOLLAR = 1;\n+\n+    /**\n+     * @var LoggerInterface\n+     */\n+    private LoggerInterface $logger;\n+\n+    /**\n+     * @param LoggerInterface $logger\n+     */\n+    public function __construct(LoggerInterface $logger)\n+    {\n+        $this->logger = $logger;\n+    }\n+\n+    /**\n+     * @inheritDoc\n+     */\n+    public function calculate(float $price): int\n+    {\n+        $points = (int) floor($price * self::POINTS_PER_DOLLAR);\n+\n+        $this->logger->info(sprintf('Loyalty points calculated: %d for price %.2f.', $points, $price));\n+\n+        return $points;\n+    }\n+}"
+    },
+    {
+      "filename": "app/code/Example/Storefront/Test/Unit/LoyaltyPointsCalculatorTest.php",
+      "status": "added",
+      "additions": 44,
+      "deletions": 0,
+      "changes": 44,
+      "patch": "@@ -0,0 +1,44 @@\n+<?php\n+/**\n+ * Copyright © Example Co. All rights reserved.\n+ */\n+\n+declare(strict_types=1);\n+\n+namespace Example\\Storefront\\Test\\Unit;\n+\n+use Example\\Storefront\\Model\\LoyaltyPointsCalculator;\n+use PHPUnit\\Framework\\TestCase;\n+use Psr\\Log\\LoggerInterface;\n+\n+/**\n+ * Unit tests for the LoyaltyPointsCalculator model.\n+ */\n+class LoyaltyPointsCalculatorTest extends TestCase\n+{\n+    /**\n+     * A whole-dollar price should yield the floored point value.\n+     *\n+     * @return void\n+     */\n+    public function testCalculatesPointsForWholePrice(): void\n+    {\n+        $logger = $this->createMock(LoggerInterface::class);\n+        $calculator = new LoyaltyPointsCalculator($logger);\n+\n+        $this->assertSame(49, $calculator->calculate(49.99));\n+    }\n+\n+    /**\n+     * A zero price should return zero points.\n+     *\n+     * @return void\n+     */\n+    public function testZeroPriceReturnsZeroPoints(): void\n+    {\n+        $logger = $this->createMock(LoggerInterface::class);\n+        $calculator = new LoyaltyPointsCalculator($logger);\n+\n+        $this->assertSame(0, $calculator->calculate(0.00));\n+    }\n+}"
+    },
+    {
+      "filename": "app/code/Example/Storefront/etc/di.xml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -8,4 +8,6 @@\n         xsi:noNamespaceSchemaLocation=\"urn:magento:framework:ObjectManager/etc/config.xsd\">\n     <preference for=\"Example\\Storefront\\Api\\GreeterInterface\"\n                 type=\"Example\\Storefront\\Model\\Greeter\"/>\n+    <preference for=\"Example\\Storefront\\Api\\LoyaltyPointsCalculatorInterface\"\n+                type=\"Example\\Storefront\\Model\\LoyaltyPointsCalculator\"/>\n </config>"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Layer 2 - ACC build (real Magento)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18abfff25f1c92f4bd0a9aee5152cff5483da24f",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/ACC-demo-webapp/actions/runs/26725643403/job/78760317301",
+      "started_at": "2026-05-31T21:58:26Z",
+      "completed_at": "2026-05-31T22:01:09Z",
+      "id": 78760317301
+    },
+    {
+      "name": "Layer 1 - Code validation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "18abfff25f1c92f4bd0a9aee5152cff5483da24f",
+      "details_url": "https://github.com/Cognition-Partner-Workshops/ACC-demo-webapp/actions/runs/26725643403/job/78760303231",
+      "started_at": "2026-05-31T21:58:08Z",
+      "completed_at": "2026-05-31T21:58:21Z",
+      "id": 78760303231
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 117,
+  "deletions": 0
+}
