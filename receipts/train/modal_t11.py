@@ -20,6 +20,8 @@ SPLITS = {
     "dev": "receipts/eval/data/dev.jsonl",
     "devreal": "receipts/realworld_train/dev-real.jsonl",
     "real": "receipts/realworld/realworld.jsonl",
+    "eval": "receipts/eval/data/eval.jsonl",
+    "cache": "receipts/eval/data/cache.jsonl",
 }
 REVISION = "4d7ae4984b7db7de8f8457170b3f1a419ee76d52"
 CAP = 16.0
@@ -207,5 +209,12 @@ def main(action: str = "prepare", arm: str = "a", step: int = 0, timeout: int = 
         if (OUT / "real").exists():
             raise ValueError("The frozen real-PR test set has already been scored once")
         score(arm, step, ["real"], seed, timeout)
+        return
+    if action == "synth":
+        # Reporting only, after the model choice: the selected checkpoint once on the synthetic holdouts.
+        selected = json.loads((OUT / "selected.json").read_text(encoding="utf-8"))
+        if (selected["arm"], selected["step"]) != (arm, step) or (OUT / "eval").exists():
+            raise ValueError("Only the selected checkpoint, and only once")
+        score(arm, step, ["eval", "cache"], seed, timeout)
         return
     raise ValueError("Unknown T11 action")
