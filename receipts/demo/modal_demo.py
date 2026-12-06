@@ -15,7 +15,7 @@ MAX_RECORD_CHARS = 16000
 MAX_FINAL_CHARS = 4000
 IGNORE = ["**/*.log", "**/*.md", "**/__pycache__/**", "**/raw/**", "**/results*/**", "**/runs/**", "**/data-t*/**",
           "**/data/**", "**/fixtures/**", "**/out/**", "**/*.jsonl", "**/.env", "**/judgments/**",
-          "**/baseline-results/**", "realworld/**", "realworld_train/**", "realworld_contra/**", "whitecircle/**", "grpo/**", "data_gen/tests/**",
+          "**/baseline-results/**", "realworld/*.json", "realworld/*.txt", "realworld_train/**", "realworld_contra/**", "whitecircle/**", "grpo/**", "data_gen/tests/**",
           "**/test_*.py"]
 
 image = (
@@ -128,6 +128,22 @@ class Receipts:
         @api.get("/examples")
         def get_examples():
             return JSONResponse(examples)
+
+        @api.post("/pr")
+        def post_pr(body: dict):
+            from receipts.demo.github_pr import PullRequestError, fetch
+
+            url = body.get("url")
+            if not isinstance(url, str):
+                raise HTTPException(400, "Send {\"url\": \"https://github.com/owner/repo/pull/123\"}.")
+            try:
+                session, final, info = fetch(url)
+            except PullRequestError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            if len(json.dumps(session)) > MAX_RECORD_CHARS:
+                raise HTTPException(413, "This pull request's record is too long for the demo.")
+            return {**self.check(session, final[:MAX_FINAL_CHARS], compare=body.get("compare") is True),
+                    "session": session, "final": final[:MAX_FINAL_CHARS], "pr": info}
 
         @api.post("/check")
         def post_check(body: dict):

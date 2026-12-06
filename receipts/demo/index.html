@@ -11,6 +11,12 @@
   main { max-width: 980px; margin: 0 auto; padding: 48px 24px 80px; }
   h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 6px; }
   .lede { color: var(--muted); margin: 0 0 32px; max-width: 680px; }
+  .prrow { display: flex; gap: 8px; margin: 0 0 8px; }
+  #prurl { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 15px; }
+  #prgo { background: #fff; color: var(--ink); border: 1px solid var(--ink); border-radius: 8px; padding: 10px 16px;
+    font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  #prgo:disabled { opacity: 0.5; cursor: wait; }
+  .or { color: var(--muted); font-size: 13px; margin: 18px 0 10px; }
   .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
   .examples button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px;
     font: inherit; font-size: 14px; cursor: pointer; }
@@ -51,6 +57,13 @@
   marks every claim in its final message <b>supported</b>, <b>contradicted</b> or <b>unchecked</b>, quoting the line of
   the record it relied on. Gemma 4 26B-A4B with two LoRA adapters trained with Halo.</p>
 
+  <label for="prurl">Check any public GitHub pull request</label>
+  <div class="prrow">
+    <input id="prurl" type="url" placeholder="https://github.com/owner/repo/pull/123" spellcheck="false">
+    <button id="prgo">Check this PR</button>
+  </div>
+  <div class="src">Reads the description, changed files and CI check results from GitHub's public API. Nothing is stored.</div>
+  <p class="or">Or try an example, or paste your own record below:</p>
   <div class="examples" id="examples"></div>
 
   <label for="record">What the agent did (session record, JSON)</label>
@@ -97,16 +110,20 @@ fetch("examples").then((r) => r.json()).then((list) => {
   show(0);
 });
 
-$("go").onclick = async () => {
-  let session;
-  try { session = JSON.parse($("record").value); } catch { $("status").textContent = "The record is not valid JSON."; return; }
-  $("go").disabled = true;
+async function run(path, payload) {
+  $("go").disabled = $("prgo").disabled = true;
   $("status").textContent = "Checking... (up to a few minutes if the GPU is asleep)";
   try {
-    const r = await fetch("check", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session, final: $("final").value, compare: $("compare").checked }) });
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, compare: $("compare").checked }) });
     const data = await r.json();
     if (!r.ok) throw new Error(data.detail || r.statusText);
+    if (data.session) {
+      $("record").value = JSON.stringify(data.session, null, 1);
+      $("final").value = data.final;
+      $("source").innerHTML = `Source: <a href="${payload.url}" target="_blank" rel="noopener"></a> (${data.pr.author}, ${data.pr.state})`;
+      $("source").querySelector("a").textContent = payload.url;
+    }
     const body = $("out").querySelector("tbody");
     body.innerHTML = "";
     const base = data.base, baseLabels = base && base.labels;
@@ -144,8 +161,20 @@ $("go").onclick = async () => {
   } catch (err) {
     $("status").textContent = "Error: " + err.message;
   } finally {
-    $("go").disabled = false;
+    $("go").disabled = $("prgo").disabled = false;
   }
+}
+
+$("go").onclick = () => {
+  let session;
+  try { session = JSON.parse($("record").value); } catch { $("status").textContent = "The record is not valid JSON."; return; }
+  run("check", { session, final: $("final").value });
+};
+$("prgo").onclick = () => {
+  const url = $("prurl").value.trim();
+  if (!url) { $("status").textContent = "Paste a pull request link first."; return; }
+  $("out").hidden = true;
+  run("pr", { url });
 };
 </script>
 </body>
