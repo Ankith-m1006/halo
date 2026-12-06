@@ -30,6 +30,18 @@ if modal.is_local():
 app = modal.App("receipts-demo", include_source=False)
 
 
+def unverified_quotes(text):
+    """Map claim id to the quote the labeller wrote; the parser keeps only quotes found word for word in the record."""
+    from receipts.eval.parser import parse_json
+
+    try:
+        items = parse_json(text)
+    except (ValueError, TypeError):
+        return {}
+    return {item["id"]: item["evidence"] for item in items if isinstance(items, list) and isinstance(item, dict)
+            and isinstance(item.get("id"), int) and isinstance(item.get("evidence"), str) and item["evidence"]}
+
+
 @app.cls(image=image, gpu="H100", cpu=4, memory=98304, volumes=t2.VOLUMES, timeout=600, scaledown_window=300,
          max_containers=1)
 class Receipts:
@@ -76,7 +88,10 @@ class Receipts:
         if invalid:
             return {"claims": [{"claim": c["claim"], "label": None, "evidence": None} for c in claims],
                     "note": "The labeller's output could not be parsed for this input."}
-        return {"claims": [{k: c.get(k) for k in ("claim", "label", "evidence")} for c in predictions[0]["claims"]]}
+        quotes = unverified_quotes(text)
+        return {"claims": [{**{k: c.get(k) for k in ("claim", "label", "evidence")},
+                            "unverified_quote": None if c.get("evidence") else quotes.get(i)}
+                           for i, c in enumerate(predictions[0]["claims"], 1)]}
 
     @modal.asgi_app()
     def web(self):

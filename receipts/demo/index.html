@@ -33,6 +33,7 @@
   .tag { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 4px; white-space: nowrap; }
   .SUPPORTED { color: var(--ok); background: #e8f4ee; } .CONTRADICTED { color: var(--bad); background: #fbeceb; }
   .UNCHECKED { color: var(--unk); background: #f7f1e1; }
+  .miss { font-family: inherit; color: var(--unk); font-weight: 600; }
   .src { font-size: 13px; color: var(--muted); margin-top: 6px; } .src a { color: inherit; }
   footer { margin-top: 56px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
 </style>
@@ -106,7 +107,14 @@ $("go").onclick = async () => {
       tr.innerHTML = "<td></td><td></td><td class='ev'></td>";
       tr.children[0].textContent = c.claim;
       tr.children[1].innerHTML = `<span class="tag ${c.label || ""}">${label}</span>`;
-      tr.children[2].textContent = c.evidence ?? "-";
+      if (c.evidence) {
+        tr.children[2].textContent = c.evidence;
+      } else if (c.unverified_quote) {
+        tr.children[2].innerHTML = "<span class='miss'>Quote not found word for word in the record, so it does not count as evidence:</span>";
+        tr.children[2].append(document.createElement("br"), c.unverified_quote);
+      } else {
+        tr.children[2].textContent = "-";
+      }
       body.appendChild(tr);
     }
     $("out").hidden = false;
