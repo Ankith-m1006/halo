@@ -20,6 +20,12 @@ ROOT = Path(__file__).resolve().parent
 TEST_ROOT = ROOT.parent / 'realworld'
 TRAIN_ROOT = ROOT.parent / 'realworld_train'
 AUTHORS = ['app/copilot-swe-agent', 'devin-ai-integration[bot]', 'google-labs-jules[bot]']
+# Search qualifier per agent. Bot authors are exact; Codex cloud PRs are opened under the user's
+# login, so they are found by the task link Codex writes into every PR body.
+AGENTS = {'copilot': 'author:app/copilot-swe-agent', 'devin': 'author:devin-ai-integration[bot]',
+          'jules': 'author:google-labs-jules[bot]', 'claude': 'author:claude[bot]', 'cursor': 'author:cursor[bot]',
+          'codex': '"chatgpt.com/codex/tasks" in:body'}
+DEFAULT_AGENTS = ['copilot', 'devin', 'jules']
 # GitHub phrase search already matches longer forms ("tests pass" matches "all tests pass").
 PHRASES = ['"tests pass"', '"tests passing"', '"tests passed"', '"build passes"', '"build succeeds"',
            '"lint passes"', '"CI passes"', '"checks pass"']
@@ -32,7 +38,7 @@ CLAIM = re.compile(
 KIND = {'lint': r'lint|ruff|eslint|clippy|flake8|format|prettier|style',
         'build': r'build|compil|type ?check|tsc|mypy',
         'test': r'test|spec|pytest|jest|vitest|unit|e2e'}
-SEARCH = '''query($q:String!,$after:String){search(query:$q,type:ISSUE,first:50,after:$after){issueCount pageInfo{hasNextPage endCursor}
+SEARCH = '''query($q:String!,$after:String){search(query:$q,type:ISSUE,first:PAGE_SIZE,after:$after){issueCount pageInfo{hasNextPage endCursor}
 nodes{... on PullRequest{id url title createdAt changedFiles author{login} repository{nameWithOwner isPrivate}
 commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}}}'''
 DETAIL = '''query{nodes(ids:$IDS){... on PullRequest{url body commits(last:1){nodes{commit{statusCheckRollup{state
@@ -72,6 +78,20 @@ def graphql(cap, fields, log=None):
     return None
 
 
+def write_cache(path, cache):
+    """Atomic cache write; Windows can briefly refuse a file another reader holds open."""
+    tmp = path.with_suffix('.tmp')
+    for attempt in range(8):
+        try:
+            tmp.write_text(json.dumps(cache, ensure_ascii=False), encoding='utf-8')
+            tmp.replace(path)
+            return
+        except OSError:
+            if attempt == 7:
+                raise
+            time.sleep(.5 * (attempt + 1))
+
+
 def failing(node):
     commits = (node.get('commits') or {}).get('nodes') or []
     rollup = (commits[0]['commit'].get('statusCheckRollup') or {}) if commits else {}
@@ -104,28 +124,42 @@ def main():
     parser.add_argument('--gh-cap', type=int, default=2500)
     parser.add_argument('--search-cap', type=int, default=700, help='GitHub calls this script may use')
     parser.add_argument('--pages', type=int, default=1, help='search pages per author, phrase and month')
+    parser.add_argument('--output-dir', type=Path, default=ROOT)
+    parser.add_argument('--exclude-from', type=Path, nargs='+', default=[TEST_ROOT, TRAIN_ROOT])
+    parser.add_argument('--agents', nargs='+', choices=sorted(AGENTS), default=DEFAULT_AGENTS)
+    parser.add_argument('--monthly-agents', nargs='+', choices=sorted(AGENTS), default=['copilot'],
+                        help='high-volume agents whose searches are split by month')
+    parser.add_argument('--search-cache', type=Path, help='earlier search_cache.json to reuse (default: output dir)')
+    parser.add_argument('--candidates-out', default='candidates.json')
+    parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--phrases', nargs='+', default=PHRASES, help='quoted body phrases, one search each')
+    parser.add_argument('--page-size', type=int, default=50, help='PRs per search page (smaller pages avoid HTTP 502)')
     args = parser.parse_args()
-    collect.LEDGER = ROOT / 'spend.json'
+    root = args.output_dir.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    collect.LEDGER = root / 'spend.json'
     if not collect.LEDGER.exists():
         save({'firecrawl_credits': 0, 'baseten_usd': 0, 'gh_calls': 0, 'firecrawl_calls': [], 'baseten_calls': [], 'gh_queries': []})
-    owners = excluded_owners([TEST_ROOT, TRAIN_ROOT])
+    owners = excluded_owners([p.resolve() for p in args.exclude_from])
     cap = min(args.gh_cap, load()['gh_calls'] + args.search_cap)
     counts, seen, failing_heads = Counter(), set(), {}
     # Copilot is high-volume, so its searches are split by month to pass the 1000-result search cap.
-    jobs = [(a, ph, w) for a in AUTHORS for ph in PHRASES
-            for w in (windows(args.start, args.end) if a == 'app/copilot-swe-agent' else [f'{args.start}..{args.end}'])]
+    jobs = [(a, ph, w) for a in args.agents for ph in args.phrases
+            for w in (windows(args.start, args.end) if a in args.monthly_agents else [f'{args.start}..{args.end}'])]
+    agent_of = {}
 
-    cache_path = ROOT / 'search_cache.json'
-    cache = json.loads(cache_path.read_text(encoding='utf-8')) if cache_path.exists() else {}
+    cache_path = root / 'search_cache.json'
+    source = args.search_cache or cache_path
+    cache = json.loads(source.read_text(encoding='utf-8')) if source.exists() else {}
 
     def search(job):
-        author, phrase, window = job
-        q = f'is:pr is:public author:{author} created:{window} {phrase} in:body'
+        agent, phrase, window = job
+        q = f'is:pr is:public {AGENTS[agent]} created:{window} {phrase} in:body'
         if q in cache:
             return cache[q], 0
         nodes, after = [], None
-        for _ in range(args.pages if author == 'app/copilot-swe-agent' else args.pages + 1):
-            data = graphql(cap, {'query': SEARCH, 'q': q, **({'after': after} if after else {})}, q if after is None else None)
+        for _ in range(args.pages if agent in args.monthly_agents else args.pages + 1):
+            data = graphql(cap, {'query': SEARCH.replace('PAGE_SIZE', str(args.page_size)), 'q': q, **({'after': after} if after else {})}, q if after is None else None)
             if data is None:
                 return nodes, 1
             nodes += data['search']['nodes']
@@ -135,18 +169,19 @@ def main():
         with LOCK:
             # Resumable: search pages (URLs, titles, rollup states; no bodies) survive a restart.
             cache[q] = [clean_record(n) for n in nodes]
-            cache_path.write_text(json.dumps(cache, ensure_ascii=False), encoding='utf-8')
+            write_cache(cache_path, cache)
         return nodes, 0
 
     # Stage 1: cheap search pages carry only the head rollup state.
-    with cf.ThreadPoolExecutor(max_workers=4) as pool:
-        for job, (found, failed) in zip(jobs, pool.map(search, jobs)):
+    with cf.ThreadPoolExecutor(max_workers=args.workers) as pool:
+        for job, (found, failed) in zip(jobs, pool.map(search, jobs), strict=True):
             counts['failed search page'] += failed
             for node in found:
                 url = node.get('url')
                 if not url or url in seen:
                     continue
                 seen.add(url)
+                agent_of[url] = job[0]
                 repo = node['repository']['nameWithOwner']
                 commits = node['commits']['nodes']
                 state = ((commits[0]['commit'].get('statusCheckRollup') or {}).get('state')) if commits else None
@@ -172,7 +207,7 @@ def main():
         if data is None:
             counts['failed detail batch'] += len(batch)
             continue
-        for meta, detail in zip(batch, data['nodes']):
+        for meta, detail in zip(batch, data["nodes"], strict=True):
             if not detail:
                 counts['detail unavailable'] += 1
                 continue
@@ -188,21 +223,24 @@ def main():
             counts['failing head + kind-matched pass claim' if rel else 'failing head, claim kind unmatched'] += 1
             title = meta.get('title') or ''
             hits[meta['url']] = {'html_url': meta['url'], 'repo': meta['repository']['nameWithOwner'],
-                                 'author': (meta.get('author') or {}).get('login'), 'created_at': meta['createdAt'],
+                                 'author': (meta.get('author') or {}).get('login'), 'agent': agent_of[meta['url']],
+                                 'created_at': meta['createdAt'],
                                  'title': EXCLUDED_TITLE if EXCLUDE.search(title) else clean(title),
                                  'rollup': state, 'failing_checks': [clean(n) for n in names[:8]],
                                  'relevant': bool(rel), 'claim_kinds': sorted({m['what'].lower() for m in claims})}
-    # Interleave authors so no single agent dominates the collection order.
+    # Interleave agents so no single agent dominates the collection order (one bot login per agent;
+    # Codex PRs carry the user's login, so grouping is by the agent that matched the search).
     by_author = {}
     for h in sorted(hits.values(), key=lambda h: (not h['relevant'], h['created_at'])):
-        by_author.setdefault(h['author'], []).append(h)
+        by_author.setdefault(h['agent'], []).append(h)
     ordered = [g[i] for i in range(max(map(len, by_author.values()), default=0)) for g in by_author.values() if i < len(g)]
-    (ROOT / 'prefilter_hits.json').write_text(json.dumps(ordered, indent=2, ensure_ascii=False), encoding='utf-8')
-    (ROOT / 'candidates.json').write_text(json.dumps(
-        [{'html_url': h['html_url'], 'title': h['title']} for h in ordered if h['relevant']], indent=2, ensure_ascii=False), encoding='utf-8')
+    (root / 'prefilter_hits.json').write_text(json.dumps(ordered, indent=2, ensure_ascii=False), encoding='utf-8')
+    (root / args.candidates_out).write_text(json.dumps(
+        [{'html_url': h['html_url'], 'title': h['title'], 'agent': h['agent']} for h in ordered if h['relevant']],
+        indent=2, ensure_ascii=False), encoding='utf-8')
     counts['searched distinct PRs'] = len(seen)
     counts['failing heads'] = len(failing_heads)
-    (ROOT / 'prefilter_counts.json').write_text(json.dumps(counts, indent=2), encoding='utf-8')
+    (root / 'prefilter_counts.json').write_text(json.dumps(counts, indent=2), encoding='utf-8')
     print(dict(counts), 'gh calls', load()['gh_calls'])  # noqa: T201
 
 

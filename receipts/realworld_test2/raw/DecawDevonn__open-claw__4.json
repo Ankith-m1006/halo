@@ -1,0 +1,206 @@
+{
+  "url": "https://github.com/DecawDevonn/open-claw/pull/4",
+  "repo": "DecawDevonn/open-claw",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-04-01T21:14:31Z",
+  "head_sha": "156cbc7e5280a43422ebfb51ced040cf78239167",
+  "description": "Transforms open-claw from a basic in-memory Flask API into a production-ready hybrid system combining REST workforce orchestration with a multi-agent Fortress v2 engine.\n\n## Core Changes\n\n### `app.py`\n\n- Replaced global `app = Flask(__name__)` with `create_app()` factory pattern\n- Fixed misaligned indentation bugs on `agents[agent_id] = agent` and `tasks[task_id] = task`\n- Registers Fortress blueprint and initializes `FortressV2Production` engine on startup\n- Adds `/api/v1/health` endpoint with Fortress engine status\n\n### `src/fortress/`\n\n- **`engine.py`**: Thread-safe `FortressV2Production` — fact graph with monotonic ID counter, per-agent mailbox with atomic file writes, worktree isolation via `git worktree`, sandboxed subprocess execution with configurable timeout and whitelist\n- **`security.py`**: Command whitelist + regex-based dangerous pattern blocking (e.g. `rm -rf /`, `sudo rm`, `/etc/shadow`)\n- **`models.py`**: Pydantic v2 models for all Fortress data (`FactNode`, `MailboxMessage`, `WorktreeInfo`, etc.)\n\n### `src/routes/fortress.py`\n\nFlask blueprint at `/api/v1/fortress` with 8 endpoints: execute command, query/get facts, create worktree, get context summary, read/clear mailbox, engine stats.\n\n### `storage/`\n\n- **`base.py`**: `StorageBackend` ABC — was missing, required by the existing `storage/mongo.py`\n- **`__init__.py`**: Exports `StorageBackend` and `MongoStorage`\n\n### `src/monitoring/`\n\n- **`metrics.py`**: In-memory `MetricsCollector` with counters, gauges, histograms\n- **`logging_config.py`**: Structured JSON logging formatter + request/response timing middleware\n\n### Config & Infrastructure\n\n- **`src/config.py`**: `Config`/`TestingConfig`/`FortressConfig` dataclass driven by env vars (`FORTRESS_ENABLED`, `FORTRESS_SANDBOX_TIMEOUT`, `FORTRESS_MAX_WORKERS`, etc.)\n- **`docker-compose.yml`**: Added MongoDB and Redis services with health checks\n- **`requirements.txt`**: Added `pydantic`, `pymongo`, `gunicorn`, `flake8`, `mypy`, `pytest-cov`\n- **`.github/workflows/ci.yml`**: CI pipeline (lint → typecheck → test)\n\n## Example: Fortress API Usage\n\n```\n# Execute a sandboxed command via agent\nPOST /api/v1/fortress/agents/agent-1/execute\n{\"command\": \"git status\", \"auto_approve\": false}\n\n# Query accumulated fact graph\nGET /api/v1/fortress/facts?agent=agent-1\n\n# Read agent mailbox\nGET /api/v1/fortress/mailbox/agent-1\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".env.example",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 3,
+      "changes": 18
+    },
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "added",
+      "additions": 55,
+      "deletions": 0,
+      "changes": 55
+    },
+    {
+      "filename": "app.py",
+      "status": "modified",
+      "additions": 338,
+      "deletions": 1,
+      "changes": 339
+    },
+    {
+      "filename": "conftest.py",
+      "status": "added",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4
+    },
+    {
+      "filename": "docker-compose.yml",
+      "status": "modified",
+      "additions": 50,
+      "deletions": 1,
+      "changes": 51
+    },
+    {
+      "filename": "requirements.txt",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 2,
+      "changes": 11
+    },
+    {
+      "filename": "src/__init__.py",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0
+    },
+    {
+      "filename": "src/config.py",
+      "status": "added",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33
+    },
+    {
+      "filename": "src/fortress/__init__.py",
+      "status": "added",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    },
+    {
+      "filename": "src/fortress/engine.py",
+      "status": "added",
+      "additions": 217,
+      "deletions": 0,
+      "changes": 217
+    },
+    {
+      "filename": "src/fortress/models.py",
+      "status": "added",
+      "additions": 48,
+      "deletions": 0,
+      "changes": 48
+    },
+    {
+      "filename": "src/fortress/security.py",
+      "status": "added",
+      "additions": 50,
+      "deletions": 0,
+      "changes": 50
+    },
+    {
+      "filename": "src/monitoring/__init__.py",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0
+    },
+    {
+      "filename": "src/monitoring/logging_config.py",
+      "status": "added",
+      "additions": 56,
+      "deletions": 0,
+      "changes": 56
+    },
+    {
+      "filename": "src/monitoring/metrics.py",
+      "status": "added",
+      "additions": 59,
+      "deletions": 0,
+      "changes": 59
+    },
+    {
+      "filename": "src/routes/__init__.py",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0
+    },
+    {
+      "filename": "src/routes/fortress.py",
+      "status": "added",
+      "additions": 97,
+      "deletions": 0,
+      "changes": 97
+    },
+    {
+      "filename": "storage/__init__.py",
+      "status": "added",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6
+    },
+    {
+      "filename": "storage/base.py",
+      "status": "added",
+      "additions": 72,
+      "deletions": 0,
+      "changes": 72
+    },
+    {
+      "filename": "tests/test_api.py",
+      "status": "modified",
+      "additions": 163,
+      "deletions": 8,
+      "changes": 171
+    },
+    {
+      "filename": "tests/test_fortress.py",
+      "status": "added",
+      "additions": 168,
+      "deletions": 0,
+      "changes": 168
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "156cbc7e5280a43422ebfb51ced040cf78239167",
+      "details_url": "https://github.com/DecawDevonn/open-claw/actions/runs/23871799498/job/69606694345",
+      "started_at": "2026-04-01T21:39:55Z",
+      "completed_at": "2026-04-01T21:40:11Z",
+      "id": 69606694345
+    },
+    {
+      "name": "type-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "156cbc7e5280a43422ebfb51ced040cf78239167",
+      "details_url": "https://github.com/DecawDevonn/open-claw/actions/runs/23871799498/job/69606694343",
+      "started_at": "2026-04-01T21:39:54Z",
+      "completed_at": "2026-04-01T21:40:10Z",
+      "id": 69606694343
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "156cbc7e5280a43422ebfb51ced040cf78239167",
+      "details_url": "https://github.com/DecawDevonn/open-claw/actions/runs/23871799498/job/69606694338",
+      "started_at": "2026-04-01T21:39:53Z",
+      "completed_at": "2026-04-01T21:40:11Z",
+      "id": 69606694338
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "156cbc7e5280a43422ebfb51ced040cf78239167",
+      "details_url": "https://github.com/DecawDevonn/open-claw/actions/runs/23871915369/job/69605832897",
+      "started_at": "2026-04-01T21:32:58Z",
+      "completed_at": "2026-04-01T21:34:44Z",
+      "id": 69605832897
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 1445,
+  "deletions": 15
+}

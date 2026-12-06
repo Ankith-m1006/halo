@@ -1,0 +1,71 @@
+{
+  "url": "https://github.com/rescenedev/anf/pull/7",
+  "repo": "rescenedev/anf",
+  "author": "claude[bot]",
+  "language": "Swift",
+  "state": "merged",
+  "created_at": "2026-06-12T12:55:03Z",
+  "head_sha": "c6c0767e3d8bf2581ffd8e20e13ad0f4c791b2af",
+  "description": "Contributor\n\n## 원인 분석\n\n`KeyboardController.toggleQuickLook()`이 QL 패널을 열 때 `panel.reloadData()`를 한 번만 호출합니다. 이후 화살표 키·PgUp/Dn·Home/End·type-to-select로 선택이 바뀌어도 `panel.reloadData()`가 호출되지 않아, `QLPreviewPanelDataSource`가 다시 조회되지 않고 패널이 처음 선택한 파일에 머무릅니다.\n\n## 변경 요약\n\n**`Sources/anf/App/KeyboardController.swift`**\n\n- `refreshQLPanelIfVisible()` 추가 — 패널이 이미 떠 있을 때만 `panel.reloadData()` 호출 (`sharedPreviewPanelExists()`를 먼저 확인해 불필요한 패널 생성 방지)\n- `moveSel(by:extend:)` 추가 — `model.moveSelection` \\+ `refreshQLPanelIfVisible` 래퍼\n- 키 핸들러의 ↑↓←→, PgUp/Dn, Home/End 경로를 `moveSel`로 교체\n- type-to-select 분기에도 `refreshQLPanelIfVisible()` 호출 추가\n\n**`Tests/anfTests/QLPreviewSelectionTests.swift`** (신규)\n\n- `moveSelection` 호출 후 `selectedItems`의 URL이 새 항목을 가리키는지 검증 — 패널의 `reloadData()`가 호출됐을 때 올바른 데이터가 반환됨을 보장하는 회귀 테스트\n\n## 테스트 방법\n\n```\nswift run anfTests        # ✓ all 202 checks passed\npython3 tools/gen-l10n.py --check   # template in sync\n```\n\n수동 확인:\n\n1. 이미지 파일이 있는 폴더 열기\n2. 파일 선택 → 스페이스바로 QL 미리보기 열기\n3. ↓/↑ 화살표 키로 다른 파일로 이동 → 미리보기가 즉시 바뀌어야 함",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "Sources/anf/App/KeyboardController.swift",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 8,
+      "changes": 31
+    },
+    {
+      "filename": "Tests/anfTests/QLPreviewSelectionTests.swift",
+      "status": "added",
+      "additions": 67,
+      "deletions": 0,
+      "changes": 67
+    },
+    {
+      "filename": "Tests/anfTests/main.swift",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -42,6 +42,7 @@ runFileTagsTests()\n runVaultTests()\n runArchiveTests()\n MainActor.assumeIsolated { runWorkspacePinTests() }\n+runQLPreviewSelectionTests()\n \n print(\"\")\n if T.failures.isEmpty {"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test (macos-26)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c6c0767e3d8bf2581ffd8e20e13ad0f4c791b2af",
+      "details_url": "https://github.com/rescenedev/anf/actions/runs/27416980408/job/81032177549",
+      "started_at": "2026-06-12T12:55:10Z",
+      "completed_at": "2026-06-12T12:56:25Z",
+      "id": 81032177549
+    },
+    {
+      "name": "test (macos-15)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c6c0767e3d8bf2581ffd8e20e13ad0f4c791b2af",
+      "details_url": "https://github.com/rescenedev/anf/actions/runs/27416980408/job/81032177546",
+      "started_at": "2026-06-12T12:55:10Z",
+      "completed_at": "2026-06-12T12:55:47Z",
+      "id": 81032177546
+    },
+    {
+      "name": "claude-review",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c6c0767e3d8bf2581ffd8e20e13ad0f4c791b2af",
+      "details_url": "https://github.com/rescenedev/anf/actions/runs/27416980420/job/81032177509",
+      "started_at": "2026-06-12T12:55:10Z",
+      "completed_at": "2026-06-12T12:55:23Z",
+      "id": 81032177509
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 91,
+  "deletions": 8
+}

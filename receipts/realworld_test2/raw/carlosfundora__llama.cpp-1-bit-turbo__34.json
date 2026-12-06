@@ -1,0 +1,574 @@
+{
+  "url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/pull/34",
+  "repo": "carlosfundora/llama.cpp-1-bit-turbo",
+  "author": "google-labs-jules[bot]",
+  "language": "C++",
+  "state": "merged",
+  "created_at": "2026-04-30T12:41:47Z",
+  "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+  "description": "🎯 **What:** Adds proper loading and graph-building support for normalization vectors (`_norm.weight`) in LoRA adapters.\n\n💡 **Why:** Fixes a `TODO: add support for norm vector` in `llama-adapter.cpp`. Previously, these fully finetuned norm vectors were silently skipped. By storing them in the adapter map and applying them as a linearly scaled delta in `llama-graph.cpp`, models relying on adapted norm layers will now function correctly.\n\n✅ **Verification:** Validated that the code compiles successfully (`cmake --build build`), verified tensor logic with unit tests via `ctest`, and successfully passed pre-commit checks and code-review to ensure no segmentation faults occur when LoRAs aren't actively used.\n\n✨ **Result:** Adapter normalization layers are fully supported without breaking standard inference.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/llama-adapter.cpp",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 8,
+      "changes": 23
+    },
+    {
+      "filename": "src/llama-graph.cpp",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 1,
+      "changes": 17,
+      "patch": "@@ -1041,7 +1041,22 @@ ggml_tensor * llm_graph_context::build_norm(\n     }\n \n     if (mw) {\n-        cur = ggml_mul(ctx0, cur, mw);\n+        ggml_tensor * norm_w = mw;\n+        if (loras) {\n+            for (const auto & lora : *loras) {\n+                llama_adapter_lora_weight * lw = lora.first->get_weight(mw);\n+                if (lw == nullptr || lw->a == nullptr) {\n+                    continue;\n+                }\n+\n+                const float adapter_scale = lora.second;\n+                ggml_tensor * delta = ggml_sub(ctx0, lw->a, mw);\n+                ggml_tensor * scaled_delta = ggml_scale(ctx0, delta, adapter_scale);\n+                norm_w = ggml_add(ctx0, norm_w, scaled_delta);\n+            }\n+        }\n+\n+        cur = ggml_mul(ctx0, cur, norm_w);\n         if (mb) {\n             cb(cur, \"norm_w\", il);\n         }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "docs-policy",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937678/job/73773067331",
+      "started_at": "2026-04-30T12:48:43Z",
+      "completed_at": "2026-04-30T12:49:05Z",
+      "id": 73773067331
+    },
+    {
+      "name": "Vulkan smoke",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937729/job/73772078481",
+      "started_at": "2026-04-30T12:42:23Z",
+      "completed_at": "2026-04-30T12:42:23Z",
+      "id": 73772078481
+    },
+    {
+      "name": "ROCm/HIP smoke",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937729/job/73772078117",
+      "started_at": "2026-04-30T12:42:23Z",
+      "completed_at": "2026-04-30T12:42:23Z",
+      "id": 73772078117
+    },
+    {
+      "name": "Python tooling smoke",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937729/job/73772078090",
+      "started_at": "2026-04-30T12:42:23Z",
+      "completed_at": "2026-04-30T12:42:23Z",
+      "id": 73772078090
+    },
+    {
+      "name": "AMD CPU C++ smoke",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937729/job/73772077735",
+      "started_at": "2026-04-30T12:42:23Z",
+      "completed_at": "2026-05-01T12:42:23Z",
+      "id": 73772077735
+    },
+    {
+      "name": "ubuntu-24-webgpu-wasm",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995959",
+      "started_at": "2026-04-30T12:42:47Z",
+      "completed_at": "2026-04-30T12:45:13Z",
+      "id": 73771995959
+    },
+    {
+      "name": "ggml-ci-arm64-cpu-high-perf-sve",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995951",
+      "started_at": "2026-04-30T12:45:21Z",
+      "completed_at": "2026-04-30T12:47:23Z",
+      "id": 73771995951
+    },
+    {
+      "name": "Documentation Policy Advisory",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937763/job/73771995912",
+      "started_at": "2026-04-30T12:41:55Z",
+      "completed_at": "2026-04-30T12:42:20Z",
+      "id": 73771995912
+    },
+    {
+      "name": "windows-latest (vulkan-x64, x64, -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DLLAMA_BUILD_SERVE...",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995734",
+      "started_at": "2026-04-30T12:46:01Z",
+      "completed_at": "2026-04-30T12:47:54Z",
+      "id": 73771995734
+    },
+    {
+      "name": "windows-latest (cpu-x64 (static), x64, -G \"Ninja Multi-Config\" -D CMAKE_TOOLCHAIN_FILE=cmake/x64-...",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995605",
+      "started_at": "2026-04-30T12:46:30Z",
+      "completed_at": "2026-04-30T12:47:30Z",
+      "id": 73771995605
+    },
+    {
+      "name": "windows-latest (llvm-arm64, arm64, -G \"Ninja Multi-Config\" -D CMAKE_TOOLCHAIN_FILE=cmake/arm64-wi...",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995604",
+      "started_at": "2026-04-30T12:45:46Z",
+      "completed_at": "2026-04-30T12:47:38Z",
+      "id": 73771995604
+    },
+    {
+      "name": "ggml-ci-arm64-cpu-high-perf",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995592",
+      "started_at": "2026-04-30T12:44:22Z",
+      "completed_at": "2026-04-30T12:46:23Z",
+      "id": 73771995592
+    },
+    {
+      "name": "windows-latest (openblas-x64, x64, -G \"Ninja Multi-Config\" -D CMAKE_TOOLCHAIN_FILE=cmake/x64-wind...",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995591",
+      "started_at": "2026-04-30T12:45:18Z",
+      "completed_at": "2026-04-30T12:47:23Z",
+      "id": 73771995591
+    },
+    {
+      "name": "ggml-ci-arm64-cpu-kleidiai",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995587",
+      "started_at": "2026-04-30T12:44:20Z",
+      "completed_at": "2026-04-30T12:46:32Z",
+      "id": 73771995587
+    },
+    {
+      "name": "windows-latest (llvm-arm64-opencl-adreno, arm64, -G \"Ninja Multi-Config\" -D CMAKE_TOOLCHAIN_FILE=...",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995584",
+      "started_at": "2026-04-30T12:41:58Z",
+      "completed_at": "2026-04-30T12:47:35Z",
+      "id": 73771995584
+    },
+    {
+      "name": "ubuntu-22-hip",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995571",
+      "started_at": "2026-04-30T12:42:25Z",
+      "completed_at": "2026-04-30T12:44:18Z",
+      "id": 73771995571
+    },
+    {
+      "name": "build-cmake-pkg / linux",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995563",
+      "started_at": "2026-04-30T12:43:03Z",
+      "completed_at": "2026-04-30T12:53:05Z",
+      "id": 73771995563
+    },
+    {
+      "name": "windows-latest-hip",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995561",
+      "started_at": "2026-04-30T12:43:24Z",
+      "completed_at": "2026-04-30T12:46:39Z",
+      "id": 73771995561
+    },
+    {
+      "name": "windows-2022-cuda (12.4)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995555",
+      "started_at": "2026-04-30T12:44:51Z",
+      "completed_at": "2026-04-30T12:47:37Z",
+      "id": 73771995555
+    },
+    {
+      "name": "ggml-ci-x64-cpu-high-perf",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995552",
+      "started_at": "2026-04-30T12:42:44Z",
+      "completed_at": "2026-04-30T12:44:17Z",
+      "id": 73771995552
+    },
+    {
+      "name": "windows-latest-sycl",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995550",
+      "started_at": "2026-04-30T12:44:58Z",
+      "completed_at": "2026-04-30T12:53:31Z",
+      "id": 73771995550
+    },
+    {
+      "name": "ubuntu-latest-cuda",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995540",
+      "started_at": "2026-04-30T12:41:55Z",
+      "completed_at": "2026-04-30T12:44:15Z",
+      "id": 73771995540
+    },
+    {
+      "name": "ubuntu-24-openvino-GPU",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995521",
+      "started_at": "2026-04-30T12:41:51Z",
+      "completed_at": "2026-04-30T12:43:19Z",
+      "id": 73771995521
+    },
+    {
+      "name": "ubuntu-22-sycl",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995509",
+      "started_at": "2026-04-30T12:41:54Z",
+      "completed_at": "2026-04-30T12:45:16Z",
+      "id": 73771995509
+    },
+    {
+      "name": "ubuntu-cpu-riscv64-native",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995507",
+      "started_at": "2026-04-30T12:41:51Z",
+      "completed_at": "2026-05-01T12:41:52Z",
+      "id": 73771995507
+    },
+    {
+      "name": "ggml-ci-x64-cpu-low-perf",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995487",
+      "started_at": "2026-04-30T12:41:55Z",
+      "completed_at": "2026-04-30T12:42:48Z",
+      "id": 73771995487
+    },
+    {
+      "name": "ubuntu-22-musa",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995481",
+      "started_at": "2026-04-30T12:42:00Z",
+      "completed_at": "2026-04-30T13:01:05Z",
+      "id": 73771995481
+    },
+    {
+      "name": "ggml-ci-arm64-cpu-kleidiai-graviton4",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995474",
+      "started_at": "2026-04-30T12:41:51Z",
+      "completed_at": "2026-05-01T12:41:52Z",
+      "id": 73771995474
+    },
+    {
+      "name": "ubuntu-22-sycl-fp16",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995473",
+      "started_at": "2026-04-30T12:42:00Z",
+      "completed_at": "2026-04-30T12:44:49Z",
+      "id": 73771995473
+    },
+    {
+      "name": "ubuntu-24-openvino-CPU",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995453",
+      "started_at": "2026-04-30T12:42:00Z",
+      "completed_at": "2026-04-30T12:43:18Z",
+      "id": 73771995453
+    },
+    {
+      "name": "ubuntu-cpu (arm64, ubuntu-24.04-arm)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995414",
+      "started_at": "2026-04-30T12:41:51Z",
+      "completed_at": "2026-04-30T12:42:44Z",
+      "id": 73771995414
+    },
+    {
+      "name": "ubuntu-cpu (s390x, ubuntu-24.04-s390x)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995400",
+      "started_at": "2026-04-30T12:41:51Z",
+      "completed_at": "2026-04-30T12:42:44Z",
+      "id": 73771995400
+    },
+    {
+      "name": "ggml-ci-arm64-cpu-low-perf",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995376",
+      "started_at": "2026-04-30T12:41:55Z",
+      "completed_at": "2026-04-30T12:42:41Z",
+      "id": 73771995376
+    },
+    {
+      "name": "ubuntu-cpu (x64, ubuntu-22.04)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995370",
+      "started_at": "2026-04-30T12:42:01Z",
+      "completed_at": "2026-04-30T12:42:44Z",
+      "id": 73771995370
+    },
+    {
+      "name": "ubuntu-cpu (ppc64le, ubuntu-24.04-ppc64le)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995369",
+      "started_at": "2026-04-30T12:41:51Z",
+      "completed_at": "2026-04-30T12:42:44Z",
+      "id": 73771995369
+    },
+    {
+      "name": "ubuntu-24-webgpu",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995273",
+      "started_at": "2026-04-30T12:41:55Z",
+      "completed_at": "2026-04-30T12:44:52Z",
+      "id": 73771995273
+    },
+    {
+      "name": "macOS-latest-arm64-webgpu",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995263",
+      "started_at": "2026-04-30T12:42:51Z",
+      "completed_at": "2026-04-30T12:49:40Z",
+      "id": 73771995263
+    },
+    {
+      "name": "ubuntu-latest-rpc",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995252",
+      "started_at": "2026-04-30T12:42:01Z",
+      "completed_at": "2026-04-30T12:47:55Z",
+      "id": 73771995252
+    },
+    {
+      "name": "macOS-latest-arm64",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995236",
+      "started_at": "2026-04-30T12:44:25Z",
+      "completed_at": "2026-04-30T12:45:38Z",
+      "id": 73771995236
+    },
+    {
+      "name": "ubuntu-24-vulkan (arm64, ubuntu-24.04-arm)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995235",
+      "started_at": "2026-04-30T12:42:25Z",
+      "completed_at": "2026-04-30T12:49:51Z",
+      "id": 73771995235
+    },
+    {
+      "name": "ubuntu-24-vulkan (x64, ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995231",
+      "started_at": "2026-04-30T12:41:56Z",
+      "completed_at": "2026-04-30T12:53:28Z",
+      "id": 73771995231
+    },
+    {
+      "name": "macOS-latest-x64",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937814/job/73771995209",
+      "started_at": "2026-04-30T12:42:12Z",
+      "completed_at": "2026-04-30T12:45:55Z",
+      "id": 73771995209
+    },
+    {
+      "name": "server-windows",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937696/job/73771994769",
+      "started_at": "2026-04-30T12:43:36Z",
+      "completed_at": "2026-04-30T12:49:36Z",
+      "id": 73771994769
+    },
+    {
+      "name": "server (default)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937696/job/73771994766",
+      "started_at": "2026-04-30T12:42:01Z",
+      "completed_at": "2026-04-30T12:59:26Z",
+      "id": 73771994766
+    },
+    {
+      "name": "server (backend-sampling)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937696/job/73771994746",
+      "started_at": "2026-04-30T12:41:55Z",
+      "completed_at": "2026-04-30T12:53:53Z",
+      "id": 73771994746
+    },
+    {
+      "name": "ggml-ci-nvidia-cuda",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937695/job/73771994729",
+      "started_at": "2026-04-30T12:41:51Z",
+      "completed_at": "2026-05-01T12:41:51Z",
+      "id": 73771994729
+    },
+    {
+      "name": "ggml-ci-intel-openvino-gpu-low-perf",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937695/job/73771994692",
+      "started_at": "2026-04-30T12:41:51Z",
+      "completed_at": "2026-05-01T12:41:51Z",
+      "id": 73771994692
+    },
+    {
+      "name": "ggml-ci-nvidia-vulkan-cm2",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937695/job/73771994684",
+      "started_at": "2026-04-30T12:41:51Z",
+      "completed_at": "2026-05-01T12:41:51Z",
+      "id": 73771994684
+    },
+    {
+      "name": "ggml-ci-nvidia-vulkan-cm",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937695/job/73771994673",
+      "started_at": "2026-04-30T12:41:51Z",
+      "completed_at": "2026-05-01T12:41:51Z",
+      "id": 73771994673
+    },
+    {
+      "name": "ggml-ci-linux-intel-vulkan",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937695/job/73771994668",
+      "started_at": "2026-04-30T12:41:51Z",
+      "completed_at": "2026-05-01T12:41:51Z",
+      "id": 73771994668
+    },
+    {
+      "name": "Detect relevant changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937729/job/73771994531",
+      "started_at": "2026-04-30T12:42:01Z",
+      "completed_at": "2026-04-30T12:42:22Z",
+      "id": 73771994531
+    },
+    {
+      "name": "editorconfig",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937683/job/73771994524",
+      "started_at": "2026-04-30T12:42:19Z",
+      "completed_at": "2026-04-30T12:43:29Z",
+      "id": 73771994524
+    },
+    {
+      "name": "cmake-build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937678/job/73771994461",
+      "started_at": "2026-04-30T12:42:00Z",
+      "completed_at": "2026-04-30T12:48:40Z",
+      "id": 73771994461
+    },
+    {
+      "name": "labeler",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4455fb0eae988c04db143b9babd68125d27a180e",
+      "details_url": "https://github.com/carlosfundora/llama.cpp-1-bit-turbo/actions/runs/25165937680/job/73771994415",
+      "started_at": "2026-04-30T12:42:16Z",
+      "completed_at": "2026-04-30T12:42:35Z",
+      "id": 73771994415
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 31,
+  "deletions": 9
+}

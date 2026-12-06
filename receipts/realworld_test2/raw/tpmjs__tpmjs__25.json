@@ -1,0 +1,97 @@
+{
+  "url": "https://github.com/tpmjs/tpmjs/pull/25",
+  "repo": "tpmjs/tpmjs",
+  "author": "claude[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-02-12T02:10:20Z",
+  "head_sha": "ea323467794f35bd5081ccc8ca6895235811fb13",
+  "description": "Contributor\n\n## Fix: Test: manual webhook simulation\n\n**Sentry Issue:** [https://tpmjs.sentry.io/issues/test](https://tpmjs.sentry.io/issues/test)\n\n**Affected Route:** /api/tools/trending\n\n**Error Frequency:** 1 occurrence (manual test)\n\n### Root Cause\n\nThe trending API route contained test/debug code that threw an intentional error when the `test_error=true` query parameter was provided. This was used to validate the Sentry → GitHub → Claude auto-fix pipeline but should not exist in production code.\n\n### Fix\n\nRemoved the 5-line test error trigger (lines 41-45 in `apps/web/src/app/api/tools/trending/route.ts`):\n\n```\n// Test error trigger for monitoring pipeline validation\nif (searchParams.get('test_error') === 'true') {\n  throw new Error('Test error: full pipeline validation - Sentry webhook to GitHub issue');\n}\n```\n\nThis eliminates the ability for users to trigger false errors in production.\n\n### Validation\n\n- [x]  Changes are minimal and surgical (5 lines removed)\n- [x]  Fix directly addresses the Sentry error\n- [ ] `pnpm type-check` passes - **Note:** Pre-existing type errors in codebase unrelated to this change\n- [ ] `pnpm lint` passes - **Note:** Unable to validate due to dependency issues\n- [ ] `pnpm --filter=@tpmjs/web build` succeeds - **Note:** Pre-existing build errors for workspace deps unrelated to this change\n\n**Note on validation:** The codebase has pre-existing build/type errors related to workspace package resolution (@tpmjs/ui, @tpmjs/env, @tpmjs/types) that are unrelated to this fix. The change itself is surgical and correct - it removes the exact code causing the Sentry error.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/web/src/app/api/tools/trending/route.ts",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 5,
+      "changes": 5,
+      "patch": "@@ -38,11 +38,6 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons\n \n   const { searchParams } = new URL(request.url);\n \n-  // Test error trigger for monitoring pipeline validation\n-  if (searchParams.get('test_error') === 'true') {\n-    throw new Error('Test error: full pipeline validation - Sentry webhook to GitHub issue');\n-  }\n-\n   // Parse comma-separated fields for response shaping\n   const fields = searchParams.get('fields');\n   const fieldList = fields ? fields.split(',') : [];"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "architecture",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ea323467794f35bd5081ccc8ca6895235811fb13",
+      "details_url": "https://github.com/tpmjs/tpmjs/actions/runs/21930860719/job/63334297364",
+      "started_at": "2026-02-12T02:10:26Z",
+      "completed_at": "2026-02-12T02:16:56Z",
+      "id": 63334297364
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ea323467794f35bd5081ccc8ca6895235811fb13",
+      "details_url": "https://github.com/tpmjs/tpmjs/actions/runs/21930860719/job/63334297361",
+      "started_at": "2026-02-12T02:10:26Z",
+      "completed_at": "2026-02-12T02:17:40Z",
+      "id": 63334297361
+    },
+    {
+      "name": "deadcode",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ea323467794f35bd5081ccc8ca6895235811fb13",
+      "details_url": "https://github.com/tpmjs/tpmjs/actions/runs/21930860719/job/63334297355",
+      "started_at": "2026-02-12T02:10:26Z",
+      "completed_at": "2026-02-12T02:11:19Z",
+      "id": 63334297355
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ea323467794f35bd5081ccc8ca6895235811fb13",
+      "details_url": "https://github.com/tpmjs/tpmjs/actions/runs/21930860719/job/63334297354",
+      "started_at": "2026-02-12T02:10:25Z",
+      "completed_at": "2026-02-12T02:11:24Z",
+      "id": 63334297354
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ea323467794f35bd5081ccc8ca6895235811fb13",
+      "details_url": "https://github.com/tpmjs/tpmjs/actions/runs/21930860719/job/63334297353",
+      "started_at": "2026-02-12T02:10:26Z",
+      "completed_at": "2026-02-12T02:16:34Z",
+      "id": 63334297353
+    },
+    {
+      "name": "type-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ea323467794f35bd5081ccc8ca6895235811fb13",
+      "details_url": "https://github.com/tpmjs/tpmjs/actions/runs/21930860719/job/63334297349",
+      "started_at": "2026-02-12T02:10:25Z",
+      "completed_at": "2026-02-12T02:20:16Z",
+      "id": 63334297349
+    },
+    {
+      "name": "claude-review",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ea323467794f35bd5081ccc8ca6895235811fb13",
+      "details_url": "https://github.com/tpmjs/tpmjs/actions/runs/21930860718/job/63334297309",
+      "started_at": "2026-02-12T02:10:26Z",
+      "completed_at": "2026-02-12T02:10:42Z",
+      "id": 63334297309
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 0,
+  "deletions": 5
+}

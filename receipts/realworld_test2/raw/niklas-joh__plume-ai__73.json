@@ -1,0 +1,67 @@
+{
+  "url": "https://github.com/niklas-joh/plume-ai/pull/73",
+  "repo": "niklas-joh/plume-ai",
+  "author": "claude[bot]",
+  "language": "PHP",
+  "state": "merged",
+  "created_at": "2026-04-04T14:11:40Z",
+  "head_sha": "0d8f17da0bc604b461444331f6d8e251b5268c2e",
+  "description": "Contributor\n\n## Summary\n\n\nOriginally reported during review of PR [#24](https://github.com/niklas-joh/plume-ai/pull/24).\n\n- `handle_generate()` in `SeoModule.php` was returning raw exception messages (`$e->getMessage()`) directly in the REST response body with 500/502 status codes.\n- Raw exception messages can leak internal implementation details, file paths, or provider credentials even though the endpoint is guarded by `edit_posts` capability.\n- Fix: log the full exception server-side via `error_log()` and return a generic, translated error string to the client.\n\n## Test plan\n\n- [ ]  CI passes\n- [ ]  Manually verified the fix addresses the reported problem\n- [ ]  Confirmed that exceptions are still logged in the server error log for debugging",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "includes/Modules/Seo/SeoModule.php",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "changes": 6,
+      "patch": "@@ -168,9 +168,11 @@ public static function handle_generate( \\WP_REST_Request $request ): \\WP_REST_Re\n \t\t\t$provider = $factory->make_default();\n \t\t\t$response = $provider->complete( $req );\n \t\t} catch ( ProviderException $e ) {\n-\t\t\treturn new \\WP_REST_Response( [ 'error' => $e->getMessage() ], 502 );\n+\t\t\t\\error_log( 'WP AI Mind SeoModule provider error: ' . $e->getMessage() );\n+\t\t\treturn new \\WP_REST_Response( [ 'error' => __( 'Provider error. Please try again later.', 'wp-ai-mind' ) ], 502 );\n \t\t} catch ( \\Exception $e ) {\n-\t\t\treturn new \\WP_REST_Response( [ 'error' => $e->getMessage() ], 500 );\n+\t\t\t\\error_log( 'WP AI Mind SeoModule unexpected error: ' . $e->getMessage() );\n+\t\t\treturn new \\WP_REST_Response( [ 'error' => __( 'An unexpected error occurred. Please try again later.', 'wp-ai-mind' ) ], 500 );\n \t\t}\n \n \t\t$raw  = trim( $response->content );"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "claude-review",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0d8f17da0bc604b461444331f6d8e251b5268c2e",
+      "details_url": "https://github.com/niklas-joh/plume-ai/actions/runs/23980589753/job/69944260445",
+      "started_at": "2026-04-04T14:12:53Z",
+      "completed_at": "2026-04-04T14:13:01Z",
+      "id": 69944260445
+    },
+    {
+      "name": "PHPCS",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0d8f17da0bc604b461444331f6d8e251b5268c2e",
+      "details_url": "https://github.com/niklas-joh/plume-ai/actions/runs/23980589731/job/69944260390",
+      "started_at": "2026-04-04T14:12:53Z",
+      "completed_at": "2026-04-04T14:13:12Z",
+      "id": 69944260390
+    },
+    {
+      "name": "PHPUnit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0d8f17da0bc604b461444331f6d8e251b5268c2e",
+      "details_url": "https://github.com/niklas-joh/plume-ai/actions/runs/23980589731/job/69944260365",
+      "started_at": "2026-04-04T14:12:53Z",
+      "completed_at": "2026-04-04T14:13:07Z",
+      "id": 69944260365
+    },
+    {
+      "name": "JS / CSS Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0d8f17da0bc604b461444331f6d8e251b5268c2e",
+      "details_url": "https://github.com/niklas-joh/plume-ai/actions/runs/23980589731/job/69944260355",
+      "started_at": "2026-04-04T14:12:53Z",
+      "completed_at": "2026-04-04T14:13:21Z",
+      "id": 69944260355
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 4,
+  "deletions": 2
+}

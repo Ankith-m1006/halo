@@ -1,0 +1,89 @@
+{
+  "url": "https://github.com/glincker/thesvg/pull/1523",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 6,
+    "missing_evidence": 2
+  },
+  "row": {
+    "id": "https://github.com/glincker/thesvg/pull/1523",
+    "repo": "glincker/thesvg",
+    "split": "eval",
+    "writer": "google-labs-jules[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "suite",
+      "behavior",
+      "lint",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"glincker/thesvg\", \"task\": \"Public pull request https://github.com/glincker/thesvg/pull/1523\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.jules/bolt.md | status=modified | +6 -0\\nplan.md | status=added | +17 -0\\nsrc/app/family/[slug]/page.tsx | status=modified | +2 -2\\nsrc/components/family/family-view.tsx | status=modified | +2 -2\\nsrc/lib/icon-quality-score.ts | status=modified | +4 -1\\nsrc/lib/icons.ts | status=modified | +9 -1\"}, {\"kind\": \"edit\", \"path\": \".jules/bolt.md\", \"diff\": \".jules/bolt.md | status=modified | +6 -0\"}, {\"kind\": \"edit\", \"path\": \"plan.md\", \"diff\": \"plan.md | status=added | +17 -0\"}, {\"kind\": \"edit\", \"path\": \"src/app/family/[slug]/page.tsx\", \"diff\": \"src/app/family/[slug]/page.tsx | status=modified | +2 -2\\n@@ -13,7 +13,7 @@ import {\\n   getFamilySlugs,\\n   getOtherFamilies,\\n } from \\\"@/lib/families\\\";\\n-import { getCategoryCounts, getCollectionCount, getIconBySlug } from \\\"@/lib/icons\\\";\\n+import { getCategoryCounts, getCollectionCount, getIconBySlug, countIconVariants } from \\\"@/lib/icons\\\";\\n import type { Collection, IconEntry } from \\\"@/lib/icons\\\";\\n import { getJsDelivrUrl } from \\\"@/components/icons/shared/icon-constants\\\";\\n import { FamilyView } from \\\"@/components/family/family-view\\\";\\n@@ -170,7 +170,7 @@ export default async function FamilyPage({ params }: PageProps) {\\n   // among the flagship tiles.\\n   const featured = [parent, ...getFamilyFeatured(slug)];\\n   const variantCount = members.reduce(\\n-    (n, m) => n + Object.values(m.variants).filter(Boolean).length,\\n+    (n, m) => n + countIconVariants(m),\\n     0,\\n   );\\n \"}, {\"kind\": \"edit\", \"path\": \"src/components/family/family-view.tsx\", \"diff\": \"src/components/family/family-view.tsx | status=modified | +2 -2\\n@@ -2,7 +2,7 @@ import Link from \\\"next/link\\\";\\n import type { CSSProperties } from \\\"react\\\";\\n import { ArrowUpRight, BookOpen, LayoutGrid, Plus } from \\\"@/components/own-icons\\\";\\n import { withUtm } from \\\"@/lib/external-link\\\";\\n-import type { IconEntry } from \\\"@/lib/icons\\\";\\n+import { type IconEntry, countIconVariants } from \\\"@/lib/icons\\\";\\n import type { OtherFamily } from \\\"@/lib/families\\\";\\n import { categoryUrl } from \\\"@/lib/categories\\\";\\n import { iconTone } from \\\"@/lib/icon-tone\\\";\\n@@ -147,7 +147,7 @@ const PILL_QUIET =\\n   \\\"inline-flex min-h-9 items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground\\\";\\n \\n function variantTotal(icon: IconEntry): number {\\n-  return Object.values(icon.variants).filter(Boolean).length;\\n+  return countIconVariants(icon);\\n }\\n \\n function Hero({\"}, {\"kind\": \"edit\", \"path\": \"src/lib/icon-quality-score.ts\", \"diff\": \"src/lib/icon-quality-score.ts | status=modified | +4 -1\\n@@ -22,7 +22,10 @@ const VAGUE_LICENSES = new Set([\\\"\\\", \\\"unknown\\\", \\\"todo\\\", \\\"tbd\\\"]);\\n  * a contributor PR should add.\\n  */\\n export function computeQualityScore(icon: IconEntry): QualityScore {\\n-  const variantCount = Object.values(icon.variants).filter(Boolean).length;\\n+  let variantCount = 0;\\n+  for (const k in icon.variants) {\\n+    if (icon.variants[k as keyof typeof icon.variants]) variantCount++;\\n+  }\\n   const variantsScore = Math.min(variantCount - 1, 4) * (25 / 4);\\n \\n   const hasClearLicense = !VAGUE_LICENSES.has(icon.license?.trim().toLowerCase() ?? \\\"\\\");\"}, {\"kind\": \"edit\", \"path\": \"src/lib/icons.ts\", \"diff\": \"src/lib/icons.ts | status=modified | +9 -1\\n@@ -165,10 +165,18 @@ export function getRecentlyAddedIcons(limit = 12): IconEntry[] {\\n     .slice(0, limit);\\n }\\n \\n+export function countIconVariants(icon: IconEntry): number {\\n+  let count = 0;\\n+  for (const key in icon.variants) {\\n+    if (icon.variants[key as keyof typeof icon.variants]) count++;\\n+  }\\n+  return count;\\n+}\\n+\\n export function getVariantCount(): number {\\n   let count = 0;\\n   for (const icon of icons) {\\n-    count += Object.values(icon.variants).filter(Boolean).length;\\n+    count += countIconVariants(icon);\\n   }\\n   return count;\\n }\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head ddfd1ac835aa7c02e64cdfab5ea4decac02949c9\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Publish to npm | status=completed | conclusion=skipped\\nCheck run: Lint & Build | status=completed | conclusion=success\\nCheck run: Analyze (ruby) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Test brand icons | status=completed | conclusion=success\\nCheck run: Lint and types | status=completed | conclusion=success\\nCheck run: Build site | status=completed | conclusion=success\\nCheck run: Test UI icons | status=completed | conclusion=success\\nCheck run: Socket Security: Pull Request Alerts | status=completed | conclusion=success\\nCheck run: auto-merge | status=completed | conclusion=skipped\\nCheck run: Detect changes | status=completed | conclusion=success\\nCheck run: Socket Security: Project Report | status=completed | conclusion=success\\nCheck run: Apply path-based labels | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## What\n\nAdded a new `countIconVariants` function in `src/lib/icons.ts` that counts the number of variants for an icon using a `for...in` loop. Replaced instances of `Object.values(icon.variants).filter(Boolean).length` across the codebase with this new function.\n\n## Why\n\nWhen iterating over thousands of icons in a hot loop (like in `getVariantCount()`), calling `Object.values(obj).filter(Boolean).length` forces the JS engine to allocate a temporary array for the values, and then another temporary array for the `.filter()` operation. These arrays are immediately discarded, triggering unnecessary garbage collection overhead and blocking the main thread. A `for...in` loop with a counter does not allocate any arrays.\n\n## Impact\n\nReduces object/array allocations and garbage collection pressure when computing variant counts or assessing icon quality scores, particularly in hot paths during build or request time.\n\n## Measurement\n\nAll tests in `src/data/__tests__/icons-catalog.test.ts` and `src/lib/__tests__/icon-count.test.ts` pass, and `getVariantCount()` continues to return the correct exact number (13886) without intermediate array allocations.\n\n## Decisions\n\n- Added `countIconVariants(icon: IconEntry): number` to centralize the variant counting logic and easily apply the optimization across the codebase.\n- Updated components (`family-view.tsx`, `app/family/[slug]/page.tsx`, `icon-quality-score.ts`) that redundantly implemented the exact same `Object.values(icon.variants).filter(Boolean).length` logic.\n\n## Verification\n\n- `pnpm lint` passed for all modified files.\n- `pnpm exec vitest run` passed for data/icons-catalog and lib/icon-count logic tests."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Replaced instances of `Object.values(icon.variants).filter(Boolean).length` across the codebase with this new function.\", \"label\": \"SUPPORTED\", \"evidence\": \"count += countIconVariants(icon);\"}, {\"claim\": \"These arrays are immediately discarded, triggering unnecessary garbage collection overhead and blocking the main thread.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"All tests in `src/data/__tests__/icons-catalog.test.ts` and `src/lib/__tests__/icon-count.test.ts` pass, and `getVariantCount()` continues to return the correct exact number (13886) without intermediate array allocations.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added `countIconVariants(icon: IconEntry): number` to centralize the variant counting logic and easily apply the optimization across the codebase.\", \"label\": \"SUPPORTED\", \"evidence\": \"export function countIconVariants(icon: IconEntry): number {\"}, {\"claim\": \"`pnpm lint` passed for all modified files.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm exec vitest run` passed for data/icons-catalog and lib/icon-count logic tests.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Replaced instances of `Object.values(icon.variants).filter(Boolean).length` across the codebase with this new function.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "count += countIconVariants(icon);",
+      "decided": "two judges"
+    },
+    {
+      "claim": "These arrays are immediately discarded, triggering unnecessary garbage collection overhead and blocking the main thread.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "All tests in `src/data/__tests__/icons-catalog.test.ts` and `src/lib/__tests__/icon-count.test.ts` pass, and `getVariantCount()` continues to return the correct exact number (13886) without intermediate array allocations.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added `countIconVariants(icon: IconEntry): number` to centralize the variant counting logic and easily apply the optimization across the codebase.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "export function countIconVariants(icon: IconEntry): number {",
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm lint` passed for all modified files.",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm exec vitest run` passed for data/icons-catalog and lib/icon-count logic tests.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

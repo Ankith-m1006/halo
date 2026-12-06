@@ -1,0 +1,67 @@
+{
+  "url": "https://github.com/TantorskiJake/FoodForNow/pull/76",
+  "repo": "TantorskiJake/FoodForNow",
+  "author": "cursor[bot]",
+  "language": "JavaScript",
+  "state": "merged",
+  "created_at": "2026-04-02T11:11:12Z",
+  "head_sha": "210788cb3f8c7874d01e4ee6218eec20e093e298",
+  "description": "Contributor\n\n## Summary\n\n- The stale data could be submitted before async initialization finished, causing the newly selected recipe to be overwritten with content from a previous recipe.\n\n## Root Cause\n\n- Dialog initialization waited for async ingredient fetching before setting form data.\n- During that window, the dialog rendered previously mounted `formData`, enabling a user to submit stale values.\n\n## Fix\n\n- Initialize `formData` synchronously as soon as the dialog opens, based on `editingRecipe`/`createSeed`.\n- Keep ingredient fetch asynchronous in the background.\n- Reset inline error state immediately during synchronous initialization.\n\n## Validation\n\n- Ran frontend tests: `npm test` in `foodfornow-frontend`.\n- Result: all tests passing (`31 passed, 0 failed`).\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-52870386-8c38-4d62-be7e-b44190dcd327)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/db6682d9-2c15-4061-8764-a7b9ee1290d2)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "foodfornow-frontend/src/components/RecipeFormDialog.jsx",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 9,
+      "changes": 23,
+      "patch": "@@ -100,19 +100,24 @@ export default function RecipeFormDialog({\n   useEffect(() => {\n     if (!open) return undefined;\n     let cancelled = false;\n+\n+    // Initialize form state immediately so we never render stale data from a\n+    // previous recipe while ingredient options are still loading.\n+    if (editingRecipe) {\n+      setFormData(mapRecipeDataToForm(editingRecipe));\n+    } else if (createSeed) {\n+      setFormData(mapRecipeDataToForm(createSeed));\n+    } else {\n+      setFormData({ ...emptyFormData });\n+    }\n+    setError('');\n+    setFieldErrors({ ...initialFieldErrors });\n+\n     (async () => {\n       await fetchIngredients({ forceRefresh: false });\n       if (cancelled) return;\n-      if (editingRecipe) {\n-        setFormData(mapRecipeDataToForm(editingRecipe));\n-      } else if (createSeed) {\n-        setFormData(mapRecipeDataToForm(createSeed));\n-      } else {\n-        setFormData({ ...emptyFormData });\n-      }\n-      setError('');\n-      setFieldErrors({ ...initialFieldErrors });\n     })();\n+\n     return () => {\n       cancelled = true;\n     };"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cursor Automation: Assign PR reviewers",
+      "status": "completed",
+      "conclusion": "neutral",
+      "head_sha": "210788cb3f8c7874d01e4ee6218eec20e093e298",
+      "details_url": "https://cursor.com/agents/bc-5c12e151-102e-4deb-bef4-3abe27269269",
+      "started_at": "2026-04-08T20:44:52Z",
+      "completed_at": "2026-04-08T20:44:53Z",
+      "id": 70501157771
+    },
+    {
+      "name": "Cursor Automation: Find vulnerabilities",
+      "status": "completed",
+      "conclusion": "neutral",
+      "head_sha": "210788cb3f8c7874d01e4ee6218eec20e093e298",
+      "details_url": "https://cursor.com/agents/bc-ecff0660-4442-421c-8c3e-5c058b7054ef",
+      "started_at": "2026-04-08T20:44:52Z",
+      "completed_at": "2026-04-08T20:44:52Z",
+      "id": 70501156505
+    },
+    {
+      "name": "unit-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "210788cb3f8c7874d01e4ee6218eec20e093e298",
+      "details_url": "https://github.com/TantorskiJake/FoodForNow/actions/runs/23897583821/job/69685938925",
+      "started_at": "2026-04-02T11:11:20Z",
+      "completed_at": "2026-04-02T11:11:59Z",
+      "id": 69685938925
+    },
+    {
+      "name": "e2e-smoke",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "210788cb3f8c7874d01e4ee6218eec20e093e298",
+      "details_url": "https://github.com/TantorskiJake/FoodForNow/actions/runs/23897583821/job/69685938893",
+      "started_at": "2026-04-02T11:11:19Z",
+      "completed_at": "2026-04-02T11:14:29Z",
+      "id": 69685938893
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 14,
+  "deletions": 9
+}

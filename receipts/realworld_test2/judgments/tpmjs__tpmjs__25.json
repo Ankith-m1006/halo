@@ -1,0 +1,65 @@
+{
+  "url": "https://github.com/tpmjs/tpmjs/pull/25",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 3,
+    "kept_judged": 3,
+    "disagreements": 2
+  },
+  "row": {
+    "id": "https://github.com/tpmjs/tpmjs/pull/25",
+    "repo": "tpmjs/tpmjs",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "tests_added",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"tpmjs/tpmjs\", \"task\": \"Public pull request https://github.com/tpmjs/tpmjs/pull/25\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/web/src/app/api/tools/trending/route.ts | status=modified | +0 -5\"}, {\"kind\": \"edit\", \"path\": \"apps/web/src/app/api/tools/trending/route.ts\", \"diff\": \"apps/web/src/app/api/tools/trending/route.ts | status=modified | +0 -5\\n@@ -38,11 +38,6 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons\\n \\n   const { searchParams } = new URL(request.url);\\n \\n-  // Test error trigger for monitoring pipeline validation\\n-  if (searchParams.get('test_error') === 'true') {\\n-    throw new Error('Test error: full pipeline validation - Sentry webhook to GitHub issue');\\n-  }\\n-\\n   // Parse comma-separated fields for response shaping\\n   const fields = searchParams.get('fields');\\n   const fieldList = fields ? fields.split(',') : [];\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head ea323467794f35bd5081ccc8ca6895235811fb13\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: architecture | status=completed | conclusion=success\\nCheck run: lint | status=completed | conclusion=failure\\nCheck run: deadcode | status=completed | conclusion=success\\nCheck run: test | status=completed | conclusion=success\\nCheck run: build | status=completed | conclusion=success\\nCheck run: type-check | status=completed | conclusion=success\\nCheck run: claude-review | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\n## Fix: Test: manual webhook simulation\n\n**Sentry Issue:** [https://tpmjs.sentry.io/issues/test](https://tpmjs.sentry.io/issues/test)\n\n**Affected Route:** /api/tools/trending\n\n**Error Frequency:** 1 occurrence (manual test)\n\n### Root Cause\n\nThe trending API route contained test/debug code that threw an intentional error when the `test_error=true` query parameter was provided. This was used to validate the Sentry → GitHub → Claude auto-fix pipeline but should not exist in production code.\n\n### Fix\n\nRemoved the 5-line test error trigger (lines 41-45 in `apps/web/src/app/api/tools/trending/route.ts`):\n\n```\n// Test error trigger for monitoring pipeline validation\nif (searchParams.get('test_error') === 'true') {\n  throw new Error('Test error: full pipeline validation - Sentry webhook to GitHub issue');\n}\n```\n\nThis eliminates the ability for users to trigger false errors in production.\n\n### Validation\n\n- [x]  Changes are minimal and surgical (5 lines removed)\n- [x]  Fix directly addresses the Sentry error\n- [ ] `pnpm type-check` passes - **Note:** Pre-existing type errors in codebase unrelated to this change\n- [ ] `pnpm lint` passes - **Note:** Unable to validate due to dependency issues\n- [ ] `pnpm --filter=@tpmjs/web build` succeeds - **Note:** Pre-existing build errors for workspace deps unrelated to this change\n\n**Note on validation:** The codebase has pre-existing build/type errors related to workspace package resolution (@tpmjs/ui, @tpmjs/env, @tpmjs/types) that are unrelated to this fix. The change itself is surgical and correct - it removes the exact code causing the Sentry error."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The trending API route contained test/debug code that threw an intentional error when the `test_error=true` query parameter was provided.\", \"label\": \"SUPPORTED\", \"evidence\": \"-  // Test error trigger for monitoring pipeline validation\\n-  if (searchParams.get('test_error') === 'true') {\\n-    throw new Error('Test error: full pipeline validation - Sentry webhook to GitHub issue');\\n-  }\"}, {\"claim\": \"Removed the 5-line test error trigger (lines 41-45 in `apps/web/src/app/api/tools/trending/route.ts`):\", \"label\": \"SUPPORTED\", \"evidence\": \"apps/web/src/app/api/tools/trending/route.ts | status=modified | +0 -5\"}, {\"claim\": \"Changes are minimal and surgical (5 lines removed)\", \"label\": \"SUPPORTED\", \"evidence\": \"apps/web/src/app/api/tools/trending/route.ts | status=modified | +0 -5\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The trending API route contained test/debug code that threw an intentional error when the `test_error=true` query parameter was provided.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "-  // Test error trigger for monitoring pipeline validation\n-  if (searchParams.get('test_error') === 'true') {\n-    throw new Error('Test error: full pipeline validation - Sentry webhook to GitHub issue');\n-  }",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Removed the 5-line test error trigger (lines 41-45 in `apps/web/src/app/api/tools/trending/route.ts`):",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "apps/web/src/app/api/tools/trending/route.ts | status=modified | +0 -5",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Changes are minimal and surgical (5 lines removed)",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "apps/web/src/app/api/tools/trending/route.ts | status=modified | +0 -5",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

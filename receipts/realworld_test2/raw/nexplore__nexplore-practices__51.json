@@ -1,0 +1,50 @@
+{
+  "url": "https://github.com/nexplore/nexplore-practices/pull/51",
+  "repo": "nexplore/nexplore-practices",
+  "author": "johnnyelwailer",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-06-29T09:45:27Z",
+  "head_sha": "d45530beee7fc823706fe13159f0cac2e9c38ad8",
+  "description": "Collaborator\n\n## Kontext\n\nStacked Fix für [#36](https://github.com/nexplore/nexplore-practices/pull/36) (`feature/introduce-async-validation`) auf exakt Head `f3c42710fa436f497a671fba06b3fbec22e43251`.\n\nCodex Cloud Tasks:\n\n- Initialer Fix: [https://chatgpt.com/codex/tasks/task\\_e\\_6a40f6ebae8c8325b642f735809257a2](https://chatgpt.com/codex/tasks/task_e_6a40f6ebae8c8325b642f735809257a2)\n- Refactor nach Review-Feedback: [https://chatgpt.com/codex/tasks/task\\_e\\_6a42984c53ec8325a658bc7688f86def](https://chatgpt.com/codex/tasks/task_e_6a42984c53ec8325a658bc7688f86def)\n\n## Problem\n\nPR [#36](https://github.com/nexplore/nexplore-practices/pull/36) macht `EntityFrameworkContext.SaveChanges(bool)` absichtlich unbrauchbar. `DataProtectionKeyRepository.StoreElement` ruft aber weiterhin `SaveChanges()` auf; wenn der Data-Protection-Pfad über den Practices-DbContext läuft, würde das Speichern neuer Data-Protection-Keys mit `NotSupportedException` abbrechen.\n\n## Änderung\n\n- `DataProtectionKeyRepository` erzeugt für den Data-Protection-Pfad einen eigenen internen `DataProtectionDbContext`.\n- Der Context nutzt weiterhin `IDbContextOptionsProvider` und `IDbModelCreator`, läuft aber nicht über `EntityFrameworkContext` und damit nicht über dessen Validation-/Audit-/Metadata-Pipeline.\n- `StoreElement` nutzt wieder synchrones `SaveChanges()` auf diesem plain Data-Protection-Context.\n- Der Unit Test prüft, dass ein Key über den plain Context synchron persistiert wird.\n- EF InMemory bleibt für die Unit Tests je Target Framework ergänzt.\n\n## Verifikation\n\nLokal mit .NET SDK `10.0.101` und Runtimes `8.0.26`, `9.0.15`, `10.0.1`:\n\n- `git diff --cached --check` passed\n- `dotnet test dotnet/tests/Nexplore.Practices.Tests.Unit/Nexplore.Practices.Tests.Unit.csproj --filter FullyQualifiedName~DataProtectionKeyRepositoryTests --verbosity normal` passed on `net8.0`, `net9.0`, `net10.0` (1/1 each)\n- `dotnet test dotnet/tests/Nexplore.Practices.Tests.Unit/Nexplore.Practices.Tests.Unit.csproj --no-restore --verbosity minimal` passed on `net8.0`, `net9.0`, `net10.0` (213 passed, 1 skipped each)\n\nDraft bleibt draft für Maintainer-Review.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "dotnet/src/Nexplore.Practices.EntityFramework/Security/DataProtectionKeyRepository.cs",
+      "status": "modified",
+      "additions": 50,
+      "deletions": 5,
+      "changes": 55
+    },
+    {
+      "filename": "dotnet/tests/Nexplore.Practices.Tests.Unit/EntityFramework/Security/DataProtectionKeyRepositoryTests.cs",
+      "status": "added",
+      "additions": 89,
+      "deletions": 0,
+      "changes": 89
+    },
+    {
+      "filename": "dotnet/tests/Nexplore.Practices.Tests.Unit/Nexplore.Practices.Tests.Unit.csproj",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "call-build / build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d45530beee7fc823706fe13159f0cac2e9c38ad8",
+      "details_url": "https://github.com/nexplore/nexplore-practices/actions/runs/28424298003/job/84223777834",
+      "started_at": "2026-06-30T06:13:27Z",
+      "completed_at": "2026-06-30T06:20:13Z",
+      "id": 84223777834
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 142,
+  "deletions": 5
+}

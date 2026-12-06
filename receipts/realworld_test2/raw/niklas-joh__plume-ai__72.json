@@ -1,0 +1,97 @@
+{
+  "url": "https://github.com/niklas-joh/plume-ai/pull/72",
+  "repo": "niklas-joh/plume-ai",
+  "author": "claude[bot]",
+  "language": "PHP",
+  "state": "merged",
+  "created_at": "2026-04-04T14:11:36Z",
+  "head_sha": "5f7202e9a2ea548d035594fa4c5660911e133d5b",
+  "description": "Contributor\n\n## Summary\n\n\nOriginally reported during review of PR [#22](https://github.com/niklas-joh/plume-ai/pull/22).\n\nWhen `apiFetch` is called with `parse: false` to access `X-WP-Total` headers, the built-in error throwing is bypassed. On non-2xx responses (e.g. 403, 500), `response.ok` is `false` but no exception is raised — causing the subsequent spread of `postsRes.data` to throw a cryptic `TypeError` instead of the actual WP REST error message.\n\n**Change:** after `response.json()`, check `response.ok` and throw an `Error` using the parsed body's `message` field (or a fallback with the HTTP status code).\n\n## Test plan\n\n- [ ]  CI passes\n- [ ]  Manually verified the fix addresses the reported problem: simulate a 403/500 from the REST API and confirm the error UI now shows the WP REST error message instead of a `TypeError`",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/shared/PostListTable.jsx",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "patch": "@@ -20,6 +20,12 @@ export default function PostListTable( { tabs, WorkArea, columns = [] } ) {\n \t\t\t\tconst fetchEndpoint = async ( path ) => {\n \t\t\t\t\tconst response = await apiFetch( { path, parse: false } );\n \t\t\t\t\tconst data = await response.json();\n+\t\t\t\t\tif ( ! response.ok ) {\n+\t\t\t\t\t\tthrow new Error(\n+\t\t\t\t\t\t\tdata?.message ??\n+\t\t\t\t\t\t\t\t`Request failed with status ${ response.status }`\n+\t\t\t\t\t\t);\n+\t\t\t\t\t}\n \t\t\t\t\tconst total = parseInt(\n \t\t\t\t\t\tresponse.headers.get( 'X-WP-Total' ) ?? '0',\n \t\t\t\t\t\t10"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f7202e9a2ea548d035594fa4c5660911e133d5b",
+      "details_url": "https://github.com/niklas-joh/plume-ai/runs/69944236431",
+      "started_at": "2026-04-04T14:12:21Z",
+      "completed_at": "2026-04-04T14:12:22Z",
+      "id": 69944236431
+    },
+    {
+      "name": "claude-review",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "5f7202e9a2ea548d035594fa4c5660911e133d5b",
+      "details_url": "https://github.com/niklas-joh/plume-ai/actions/runs/23980569125/job/69944207993",
+      "started_at": "2026-04-04T14:11:42Z",
+      "completed_at": "2026-04-04T14:11:53Z",
+      "id": 69944207993
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f7202e9a2ea548d035594fa4c5660911e133d5b",
+      "details_url": "https://github.com/niklas-joh/plume-ai/actions/runs/23980568836/job/69944207943",
+      "started_at": "2026-04-04T14:11:42Z",
+      "completed_at": "2026-04-04T14:12:30Z",
+      "id": 69944207943
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f7202e9a2ea548d035594fa4c5660911e133d5b",
+      "details_url": "https://github.com/niklas-joh/plume-ai/actions/runs/23980568836/job/69944207942",
+      "started_at": "2026-04-04T14:11:42Z",
+      "completed_at": "2026-04-04T14:12:43Z",
+      "id": 69944207942
+    },
+    {
+      "name": "JS / CSS Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f7202e9a2ea548d035594fa4c5660911e133d5b",
+      "details_url": "https://github.com/niklas-joh/plume-ai/actions/runs/23980569104/job/69944207920",
+      "started_at": "2026-04-04T14:11:42Z",
+      "completed_at": "2026-04-04T14:12:11Z",
+      "id": 69944207920
+    },
+    {
+      "name": "PHPCS",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f7202e9a2ea548d035594fa4c5660911e133d5b",
+      "details_url": "https://github.com/niklas-joh/plume-ai/actions/runs/23980569104/job/69944207899",
+      "started_at": "2026-04-04T14:11:41Z",
+      "completed_at": "2026-04-04T14:11:57Z",
+      "id": 69944207899
+    },
+    {
+      "name": "PHPUnit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f7202e9a2ea548d035594fa4c5660911e133d5b",
+      "details_url": "https://github.com/niklas-joh/plume-ai/actions/runs/23980569104/job/69944207898",
+      "started_at": "2026-04-04T14:11:42Z",
+      "completed_at": "2026-04-04T14:12:01Z",
+      "id": 69944207898
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 6,
+  "deletions": 0
+}

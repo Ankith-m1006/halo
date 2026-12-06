@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/Thomas05000005/CineSort/pull/548",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2
+  },
+  "row": {
+    "id": "https://github.com/Thomas05000005/CineSort/pull/548",
+    "repo": "Thomas05000005/CineSort",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "lint",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Thomas05000005/CineSort\", \"task\": \"Public pull request https://github.com/Thomas05000005/CineSort/pull/548\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ncinesort/app/omdb_cross_check.py | status=modified | +10 -1\"}, {\"kind\": \"edit\", \"path\": \"cinesort/app/omdb_cross_check.py\", \"diff\": \"cinesort/app/omdb_cross_check.py | status=modified | +10 -1\\n@@ -21,6 +21,7 @@\\n import logging\\n import re\\n import unicodedata\\n+from functools import lru_cache\\n from typing import Any, Callable, List, Optional, Tuple\\n \\n from cinesort.domain.confidence_thresholds import confidence_label\\n@@ -79,8 +80,16 @@ def resync_confidence_fields(row: Any, new_confidence: int) -> None:\\n         row.notes = updated\\n \\n \\n+@lru_cache(maxsize=2048)\\n def _normalize_title_for_compare(title: str) -> str:\\n-    \\\"\\\"\\\"Normalise un titre pour comparaison (lowercase, strip whitespace + punct).\\\"\\\"\\\"\\n+    \\\"\\\"\\\"Normalise un titre pour comparaison (lowercase, strip whitespace + punct).\\n+\\n+    Cf #542 audit 2026-06-06 : la fonction execute 3 re.sub + 2\\n+    unicodedata.normalize a chaque appel. Sur 5000 rows + multiple comparisons\\n+    par row, c'est ~20k appels avec haute redondance (memes titres TMDb / OMDb\\n+    apparaissent regulierement). lru_cache(2048) garde une emp reinte memoire\\n+    minime (~200 KB) pour eviter la recomputation.\\n+    \\\"\\\"\\\"\\n     if not title:\\n         return \\\"\\\"\\n     s = title.lower().strip()\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 83fa701bc284983af4b28ace9ba0f61da488fdd8\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: build | status=completed | conclusion=skipped\\nCheck run: Bandit | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Codacy Static Code Analysis | status=completed | conclusion=success\\nCheck run: Sourcery review | status=completed | conclusion=success\\nCheck run: Auto-merge safe Dependabot updates | status=completed | conclusion=skipped\\nCheck run: pip-audit | status=completed | conclusion=success\\nCheck run: verify | status=completed | conclusion=failure\\nCheck run: Scan secrets | status=completed | conclusion=success\\nCheck run: Generate/Verify uv.lock | status=completed | conclusion=success\\nCheck run: Update release draft | status=completed | conclusion=success\\nCheck run: mypy check | status=completed | conclusion=success\\nCheck run: Apply labels | status=completed | conclusion=success\\nCheck run: Lint, Tests, Build | status=completed | conclusion=success\\nCheck run: Validate PR title | status=completed | conclusion=success\\nCheck run: Analyze python | status=completed | conclusion=success\\nCheck run: bandit scan | status=completed | conclusion=success\\nCheck run: Analyze javascript-typescript | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n- `_normalize_title_for_compare` executait 3 `re.sub` \\+ 2 `unicodedata.normalize` a chaque appel, dans une boucle iterant sur tous les rows. lru\\_cache(2048) garde les normalisations en memoire (~200 KB max) pour eviter le retraitement des memes titres : haute redondance entre TMDb et OMDb pour le meme film, et entre runs successifs.\n- ROI : ~5-10 % du temps total OMDb cross-check sur grosse lib (5000+ films), ~10 lignes de code.\n\n## Couverture audit\n\n- Closes[perf(app-omdb-cross-check): \\_normalize\\_title\\_for\\_compare sans cache -> 3 re.sub × N rows hot loop \\[audit-bot:2026-06-06-A4\\] #542](https://github.com/Thomas05000005/CineSort/issues/542)\n\n## Test plan\n\n- [x] `python -m ruff format` : 1 file left unchanged\n- [x] `python -m ruff check` : All checks passed\n- [x] `python -m unittest tests.test_omdb_cross_check` : 22 tests OK\n- [ ]  CI\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## Summary by Sourcery\n\nEnhancements:\n\n- Add LRU caching to the title normalization helper to avoid redundant normalization work across repeated comparisons."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`python -m ruff check` : All checks passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add LRU caching to the title normalization helper to avoid redundant normalization work across repeated comparisons.\", \"label\": \"SUPPORTED\", \"evidence\": \"+@lru_cache(maxsize=2048)\\n def _normalize_title_for_compare(title: str) -> str:\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`python -m ruff check` : All checks passed",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add LRU caching to the title normalization helper to avoid redundant normalization work across repeated comparisons.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+@lru_cache(maxsize=2048)\n def _normalize_title_for_compare(title: str) -> str:",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,95 @@
+{
+  "url": "https://github.com/cicero-im/plate/pull/268",
+  "repo": "cicero-im/plate",
+  "author": "google-labs-jules[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-03-31T20:22:06Z",
+  "head_sha": "1a4c05e9810ce1a16c43e7911e62b24707313c6b",
+  "description": "💡 **What:** Replaced O(N) `Array.find` calls within `useMemo` hooks in `TurnIntoToolbarButton` components with O(1) `Map.get` lookups using a module-level Map derived from the static array.\n\n🎯 **Why:** The `TurnIntoToolbarButton` components perform an `Array.find` on the `turnIntoItems` array inside a `useMemo` hook that depends on the `value` of the current selection. In an editor environment, the selection changes frequently (on every keystroke or cursor movement). Creating a static lookup map at the module level avoids O(N) iteration on every selection update.\n\n📊 **Impact:** Reduces lookup time from O(N) to O(1) for the toolbar button re-renders, minimizing CPU overhead during fast typing or rapid selection changes. While the array is small, avoiding array traversal in high-frequency React hooks is a best practice.\n\n🔬 **Measurement:** Verify by ensuring the 'Turn Into' dropdown works correctly and updates its label appropriately as you move the cursor across different block types (e.g., from paragraph to heading to list). Run `pnpm test` and ensure all tests pass.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".jules/bolt.md",
+      "status": "added",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4,
+      "patch": "@@ -0,0 +1,4 @@\n+\n+## 2024-11-20 - Map Lookups over Array Find in High-Frequency React Hooks\n+**Learning:** In React components like toolbar buttons (e.g. TurnIntoToolbarButton), performing an O(N) `Array.find` over static arrays inside a `useMemo` hook runs whenever the underlying state (like editor selection values) changes. For static arrays with predictable values, converting them to a `Map` provides O(1) lookup.\n+**Action:** Replace `Array.find` calls with `Map.get` lookups by defining a module-level `Map` derived from the source static array, particularly effective in frequently updated UI components."
+    },
+    {
+      "filename": "apps/www/public/r/turn-into-toolbar-button.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "apps/www/public/r/turn-into-toolbar-classic-button.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "apps/www/src/registry/ui/turn-into-toolbar-button.tsx",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 3,
+      "changes": 8,
+      "patch": "@@ -139,6 +139,10 @@ export const turnIntoItems = [\n   },\n ];\n \n+const turnIntoItemsMap = new Map(\n+  turnIntoItems.map((item) => [item.value, item])\n+);\n+\n export function TurnIntoToolbarButton(props: DropdownMenuProps) {\n   const editor = useEditorRef();\n   const [open, setOpen] = React.useState(false);\n@@ -148,9 +152,7 @@ export function TurnIntoToolbarButton(props: DropdownMenuProps) {\n     getProp: (node) => getBlockType(node as TElement),\n   });\n   const selectedItem = React.useMemo(\n-    () =>\n-      turnIntoItems.find((item) => item.value === (value ?? KEYS.p)) ??\n-      turnIntoItems[0],\n+    () => turnIntoItemsMap.get(value ?? KEYS.p) ?? turnIntoItems[0],\n     [value]\n   );\n "
+    },
+    {
+      "filename": "apps/www/src/registry/ui/turn-into-toolbar-classic-button.tsx",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 3,
+      "changes": 8,
+      "patch": "@@ -50,6 +50,10 @@ const turnIntoItems = baseTurnIntoItems.map((item) =>\n   item.value in listItemsMap ? listItemsMap[item.value] : item\n );\n \n+const turnIntoItemsMap = new Map(\n+  turnIntoItems.map((item) => [item.value, item])\n+);\n+\n export function TurnIntoToolbarButton(props: DropdownMenuProps) {\n   const editor = useEditorRef();\n   const [open, setOpen] = React.useState(false);\n@@ -59,9 +63,7 @@ export function TurnIntoToolbarButton(props: DropdownMenuProps) {\n     getProp: (node) => getBlockType(node as TElement),\n   });\n   const selectedItem = React.useMemo(\n-    () =>\n-      turnIntoItems.find((item) => item.value === (value ?? KEYS.p)) ??\n-      turnIntoItems[0],\n+    () => turnIntoItemsMap.get(value ?? KEYS.p) ?? turnIntoItems[0],\n     [value]\n   );\n "
+    },
+    {
+      "filename": "templates/plate-playground-template/src/components/ui/turn-into-toolbar-button.tsx",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6,
+      "patch": "@@ -133,6 +133,10 @@ export const turnIntoItems = [\n   },\n ];\n \n+const turnIntoItemsMap = new Map(\n+  turnIntoItems.map((item) => [item.value, item])\n+);\n+\n export function TurnIntoToolbarButton(props: DropdownMenuProps) {\n   const editor = useEditorRef();\n   const [open, setOpen] = React.useState(false);\n@@ -143,7 +147,7 @@ export function TurnIntoToolbarButton(props: DropdownMenuProps) {\n   });\n   const selectedItem = React.useMemo(\n     () =>\n-      turnIntoItems.find((item) => item.value === (value ?? KEYS.p)) ??\n+      turnIntoItemsMap.get(value ?? KEYS.p) ??\n       turnIntoItems[0],\n     [value]\n   );"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Workers Builds: plate",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "1a4c05e9810ce1a16c43e7911e62b24707313c6b",
+      "details_url": "https://dash.cloudflare.com/5651b2fe85f9bbb0fc1b8f4ad2cb4e64/workers/services/view/plate/production/builds/babddf79-6f0b-4184-a845-a8a2fe1245ea",
+      "started_at": "2026-03-31T20:49:13Z",
+      "completed_at": "2026-03-31T20:49:13Z",
+      "id": 69425197670
+    },
+    {
+      "name": "Sourcery review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1a4c05e9810ce1a16c43e7911e62b24707313c6b",
+      "details_url": "https://sourcery.ai",
+      "started_at": "2026-03-31T20:48:23Z",
+      "completed_at": "2026-03-31T20:49:05Z",
+      "id": 69425084688
+    },
+    {
+      "name": "Kilo Code Review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1a4c05e9810ce1a16c43e7911e62b24707313c6b",
+      "details_url": "https://app.kilo.ai/code-reviews/d4190067-cb53-4a8f-83a6-7a8c0bf98628",
+      "started_at": "2026-03-31T20:48:18Z",
+      "completed_at": "2026-04-30T14:02:28Z",
+      "id": 69425071379
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 21,
+  "deletions": 9
+}

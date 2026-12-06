@@ -1,0 +1,108 @@
+{
+  "url": "https://github.com/jkusseoni/cartrenew/pull/27",
+  "repo": "jkusseoni/cartrenew",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-09-24T11:17:21Z",
+  "head_sha": "3ca0640b6b3b24ecca24b90db02f882e3e5e305c",
+  "description": "## Bug and impact\n\nA transient network error, rate limit, or backend 5xx response permanently changed an eligible WooCommerce cart to `send_failed`. Because later cron sweeps only select `tracking` carts, that recovery was silently lost—even when the backend never persisted it.\n\n## Root cause\n\nThe plugin treated every API error as terminal and did not distinguish retryable transport/server failures from permanent request or configuration errors.\n\n## Fix\n\n- classify transport errors, HTTP 408/425/429, and 5xx responses as retryable\n- release retryable carts back to `tracking` without setting `sent_at`\n- preserve permanent failures as `send_failed`\n- condition retry release so a concurrent `recovered` or opt-out transition is never overwritten\n- keep the SVN trunk and extracted plugin copy synchronized\n\n## Validation\n\n- hermetic regression harness passed 5 scenarios against both plugin copies (HTTP 500 retry, transport retry, terminal HTTP 400, terminal configuration error, and concurrent terminal-state preservation)\n- PHP syntax checks passed for all changed production files and the regression harness\n- `git diff --check` passed\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-9f20d5b0-a4c4-4fc9-9204-73f27d40e819?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/01d8fe23-7f8e-11f1-ba66-0e7d0216e441)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "cartrenew-svn/trunk/includes/class-cr-api.php",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 1,
+      "changes": 29
+    },
+    {
+      "filename": "cartrenew-svn/trunk/includes/class-cr-cron.php",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 8,
+      "changes": 20
+    },
+    {
+      "filename": "cartrenew-svn/trunk/includes/class-cr-db.php",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 2,
+      "changes": 22
+    },
+    {
+      "filename": "cartrenew-svn/trunk/tests/transient-send-failure-reproduction.php",
+      "status": "added",
+      "additions": 274,
+      "deletions": 0,
+      "changes": 274
+    },
+    {
+      "filename": "cartrenew-woocommerce-extracted/cartrenew-woocommerce/includes/class-cr-api.php",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 1,
+      "changes": 29
+    },
+    {
+      "filename": "cartrenew-woocommerce-extracted/cartrenew-woocommerce/includes/class-cr-cron.php",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 8,
+      "changes": 20
+    },
+    {
+      "filename": "cartrenew-woocommerce-extracted/cartrenew-woocommerce/includes/class-cr-db.php",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 2,
+      "changes": 22
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3ca0640b6b3b24ecca24b90db02f882e3e5e305c",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-09-24T11:17:56Z",
+      "completed_at": "2026-09-24T11:17:56Z",
+      "id": 107608701533
+    },
+    {
+      "name": "Playwright Tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "3ca0640b6b3b24ecca24b90db02f882e3e5e305c",
+      "details_url": "https://github.com/jkusseoni/cartrenew/actions/runs/35992152802/job/107608534666",
+      "started_at": "2026-09-24T11:17:26Z",
+      "completed_at": "2026-09-24T11:20:39Z",
+      "id": 107608534666
+    },
+    {
+      "name": "Playwright Tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "3ca0640b6b3b24ecca24b90db02f882e3e5e305c",
+      "details_url": "https://github.com/jkusseoni/cartrenew/actions/runs/35992116975/job/107608416202",
+      "started_at": "2026-09-24T11:17:04Z",
+      "completed_at": "2026-09-24T11:20:27Z",
+      "id": 107608416202
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 394,
+  "deletions": 22,
+  "failure_log_excerpts": [
+    {
+      "check": "Playwright Tests",
+      "url": "https://github.com/jkusseoni/cartrenew/actions/runs/35992152802/job/107608534666",
+      "excerpts": [
+        "3 failed",
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

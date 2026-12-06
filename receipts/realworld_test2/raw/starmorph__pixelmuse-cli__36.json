@@ -1,0 +1,90 @@
+{
+  "url": "https://github.com/starmorph/pixelmuse-cli/pull/36",
+  "repo": "starmorph/pixelmuse-cli",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-11-30T11:13:06Z",
+  "head_sha": "f54d79a692684d534fb4af279312dae098f4b545",
+  "description": "## Bug and impact\n\nTyping `q` in the interactive TUI quit the app and discarded whatever was being typed. Generate prompts, the login key field, and the template editor all use a text field, so a normal prompt such as \"a squirrel\" or \"square icon\" could not be entered. The process exited with no error.\n\n## Root cause\n\n`App` registers a global Ink `useInput` handler that calls `exit()` when the input is `q`. Ink delivers each key to every active `useInput` handler, and `@inkjs/ui`'s `TextInput` listens as well. The quit handler ran alongside the text field, so the letter never stayed in the prompt.\n\n## Fix\n\nText fields report when they are capturing keystrokes. The quit binding ignores `q` while that is true, and the status bar stops advertising `q quit` during text entry. `q` still quits on menus and other screens. Escape still goes back.\n\n## Validation\n\n- Decision tests cover `q` with and without an active text field\n- An Ink test mounts a real `TextInput`, sends `q`, and checks that the character is inserted and the app does not exit\n- `pnpm run ci` (lint, typecheck, build, and tests) passed\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-0865ae76-7c80-4184-908c-5ca766905635?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/b4cfe46b-8c18-4195-b7e4-d24d1249b8b2)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/app.tsx",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 7,
+      "changes": 18
+    },
+    {
+      "filename": "src/hooks/useTextEntry.test.ts",
+      "status": "added",
+      "additions": 118,
+      "deletions": 0,
+      "changes": 118
+    },
+    {
+      "filename": "src/hooks/useTextEntry.tsx",
+      "status": "added",
+      "additions": 32,
+      "deletions": 0,
+      "changes": 32
+    },
+    {
+      "filename": "src/screens/Generate.tsx",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3
+    },
+    {
+      "filename": "src/screens/Login.tsx",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3
+    },
+    {
+      "filename": "src/screens/PromptEditor.tsx",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "ci (20)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f54d79a692684d534fb4af279312dae098f4b545",
+      "details_url": "https://github.com/starmorph/pixelmuse-cli/actions/runs/46407250615/job/141808683918",
+      "started_at": "2026-11-30T11:13:12Z",
+      "completed_at": "2026-11-30T11:13:31Z",
+      "id": 141808683918
+    },
+    {
+      "name": "ci (22)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "f54d79a692684d534fb4af279312dae098f4b545",
+      "details_url": "https://github.com/starmorph/pixelmuse-cli/actions/runs/46407250615/job/141808683546",
+      "started_at": "2026-11-30T11:13:12Z",
+      "completed_at": "2026-11-30T11:13:33Z",
+      "id": 141808683546
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 170,
+  "deletions": 7,
+  "failure_log_excerpts": [
+    {
+      "check": "ci (20)",
+      "url": "https://github.com/starmorph/pixelmuse-cli/actions/runs/46407250615/job/141808683918",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

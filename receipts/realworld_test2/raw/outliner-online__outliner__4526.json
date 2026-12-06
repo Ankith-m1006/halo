@@ -1,0 +1,703 @@
+{
+  "url": "https://github.com/outliner-online/outliner/pull/4526",
+  "repo": "outliner-online/outliner",
+  "author": "google-labs-jules[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-07-31T03:19:18Z",
+  "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+  "description": "Contributor\n\n\\[Issues\\]\n\n\nSpecifically:\n\n1. `svelte-check` compilation errors in `client/src/components/yjstable/TableUiDefEditor.svelte` due to union type map assignments.\n2. Missing mocked properties (`tableName`, `createSql`) and broken typing in `client/src/components/yjstable/TableUiDefEditor.test.ts`.\n3. 20-second teardown timeouts in `client/e2e/core/playwright-sanity.spec.ts` caused by `registerAfterEachSnapshot` expecting an initialized application `generalStore` which is never created by the data-uri page load.\n\n\\[Changes\\]\n\n- Added `as Y.Map<unknown>` cast in `TableUiDefEditor.svelte` when asserting/assigning a nested Y.Map config instance.\n- Updated `ParsedTableSchema` mock shape in `TableUiDefEditor.test.ts` to match the newly required `tableName` and `createSql` properties, and fixed the mock `undo` type cast.\n- Removed `import \"../utils/registerAfterEachSnapshot\"` from the `playwright-sanity.spec.ts` file so it skips the full-application Yjs backup flow entirely.\n\n\\[Verification Results\\]\n\n- `npm run check` in client now passes with 0 errors.\n- `npm run lint` passes without warnings in client.\n- `npx vitest run` successfully runs all 1126 tests in the client workspace.\n- `npm run test:e2e:basic` passes with 40/40 successes.\n- `npm run test:e2e -- e2e/core/playwright-sanity.spec.ts` executes in ~2.3 seconds overall, compared to timing out after ~60+ seconds.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "client/e2e/core/playwright-sanity.spec.ts",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 1,
+      "changes": 1,
+      "patch": "@@ -1,4 +1,3 @@\n-import \"../utils/registerAfterEachSnapshot\";\n import { registerCoverageHooks } from \"../utils/registerCoverageHooks\";\n registerCoverageHooks();\n /** @feature TST-0005"
+    },
+    {
+      "filename": "client/src/components/yjstable/TableUiDefEditor.svelte",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -57,7 +57,7 @@ function setColumnLabel(column: string, label: string) {\n         const components = componentsMap();\n         const trimmed = label.trim();\n         const existing = components.get(column);\n-        const cfg = existing instanceof Y.Map ? existing : new Y.Map<unknown>();\n+        const cfg = (existing instanceof Y.Map ? existing : new Y.Map<unknown>()) as Y.Map<unknown>;\n         if (!(existing instanceof Y.Map)) components.set(column, cfg);\n \n         if (trimmed === \"\") {\n@@ -88,7 +88,7 @@ function setComponentType(column: string, type: string) {\n \n         if (!isCellComponentType(type)) return;\n \n-        const cfg = existing instanceof Y.Map ? existing : new Y.Map<unknown>();\n+        const cfg = (existing instanceof Y.Map ? existing : new Y.Map<unknown>()) as Y.Map<unknown>;\n         if (!(existing instanceof Y.Map)) components.set(column, cfg);\n         cfg.set(\"type\", type);\n     });"
+    },
+    {
+      "filename": "client/src/components/yjstable/TableUiDefEditor.test.ts",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 3,
+      "changes": 14,
+      "patch": "@@ -12,16 +12,24 @@ const mockHandles: TableHandles = {\n     schemaText: mockDoc.getText(\"schemaText\"),\n     uiDef: mockDoc.getMap(\"uiDef\"),\n     data: mockDoc.getMap(\"data\"),\n-    undo: { undo: vi.fn(), redo: vi.fn() },\n+    undo: { undo: vi.fn(), redo: vi.fn() } as unknown as Y.UndoManager,\n };\n \n describe(\"TableUiDefEditor\", () => {\n     it(\"sets and clears column labels in Yjs doc\", async () => {\n         const schema: ParsedTableSchema = {\n+            tableName: \"test\",\n+            createSql: \"CREATE TABLE test (col_a text);\",\n             columns: [\n-                { name: \"col_a\", dataType: \"text\", isNullable: true, kind: \"text\", checkOptions: [] },\n+                {\n+                    name: \"col_a\",\n+                    dataType: \"text\",\n+                    isNullable: true,\n+                    kind: \"text\",\n+                    checkOptions: [],\n+                    isPrimaryKey: false,\n+                },\n             ],\n-            primaryKey: [\"id\"],\n         };\n \n         const { getByTestId } = render(TableUiDefEditor, {"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "e2e-test / e2e-test (yjs)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224508",
+      "started_at": "2026-07-31T03:30:29Z",
+      "completed_at": "2026-07-31T03:36:00Z",
+      "id": 91065224508
+    },
+    {
+      "name": "e2e-test / e2e-test (tables)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224506",
+      "started_at": "2026-07-31T03:30:18Z",
+      "completed_at": "2026-07-31T03:34:39Z",
+      "id": 91065224506
+    },
+    {
+      "name": "e2e-test / e2e-test (core-4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224503",
+      "started_at": "2026-07-31T03:31:32Z",
+      "completed_at": "2026-07-31T03:37:29Z",
+      "id": 91065224503
+    },
+    {
+      "name": "e2e-test / e2e-test (server)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224500",
+      "started_at": "2026-07-31T03:31:03Z",
+      "completed_at": "2026-07-31T03:35:29Z",
+      "id": 91065224500
+    },
+    {
+      "name": "e2e-test / e2e-test (new-3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224499",
+      "started_at": "2026-07-31T03:30:32Z",
+      "completed_at": "2026-07-31T03:35:56Z",
+      "id": 91065224499
+    },
+    {
+      "name": "e2e-test / e2e-test (schedule)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224497",
+      "started_at": "2026-07-31T03:30:18Z",
+      "completed_at": "2026-07-31T03:34:35Z",
+      "id": 91065224497
+    },
+    {
+      "name": "e2e-test / e2e-test (core-8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224495",
+      "started_at": "2026-07-31T03:30:54Z",
+      "completed_at": "2026-07-31T03:36:27Z",
+      "id": 91065224495
+    },
+    {
+      "name": "e2e-test / e2e-test (new-1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224488",
+      "started_at": "2026-07-31T03:29:44Z",
+      "completed_at": "2026-07-31T03:34:00Z",
+      "id": 91065224488
+    },
+    {
+      "name": "e2e-test / e2e-test (new-4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224483",
+      "started_at": "2026-07-31T03:26:41Z",
+      "completed_at": "2026-07-31T03:32:35Z",
+      "id": 91065224483
+    },
+    {
+      "name": "e2e-test / e2e-test (new-2)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224481",
+      "started_at": "2026-07-31T03:27:24Z",
+      "completed_at": "2026-07-31T03:32:54Z",
+      "id": 91065224481
+    },
+    {
+      "name": "e2e-test / e2e-test (auth)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224480",
+      "started_at": "2026-07-31T03:28:50Z",
+      "completed_at": "2026-07-31T03:33:13Z",
+      "id": 91065224480
+    },
+    {
+      "name": "e2e-test / e2e-test (utils)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224476",
+      "started_at": "2026-07-31T03:28:17Z",
+      "completed_at": "2026-07-31T03:32:48Z",
+      "id": 91065224476
+    },
+    {
+      "name": "e2e-test / e2e-test (core-7)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224475",
+      "started_at": "2026-07-31T03:28:00Z",
+      "completed_at": "2026-07-31T03:32:23Z",
+      "id": 91065224475
+    },
+    {
+      "name": "e2e-test / e2e-test (core-6)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224474",
+      "started_at": "2026-07-31T03:26:54Z",
+      "completed_at": "2026-07-31T03:31:40Z",
+      "id": 91065224474
+    },
+    {
+      "name": "e2e-test / e2e-test (core-2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224461",
+      "started_at": "2026-07-31T03:28:13Z",
+      "completed_at": "2026-07-31T03:33:26Z",
+      "id": 91065224461
+    },
+    {
+      "name": "e2e-test / e2e-test (core-1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224457",
+      "started_at": "2026-07-31T03:27:38Z",
+      "completed_at": "2026-07-31T03:34:27Z",
+      "id": 91065224457
+    },
+    {
+      "name": "e2e-test / e2e-test (core-3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224454",
+      "started_at": "2026-07-31T03:26:25Z",
+      "completed_at": "2026-07-31T03:31:53Z",
+      "id": 91065224454
+    },
+    {
+      "name": "e2e-test / e2e-test (core-5)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224450",
+      "started_at": "2026-07-31T03:26:56Z",
+      "completed_at": "2026-07-31T03:31:22Z",
+      "id": 91065224450
+    },
+    {
+      "name": "e2e-test / e2e-test (basic)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065224449",
+      "started_at": "2026-07-31T03:26:41Z",
+      "completed_at": "2026-07-31T03:32:15Z",
+      "id": 91065224449
+    },
+    {
+      "name": "checks / firebase-validation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91065012820",
+      "started_at": "2026-07-31T03:26:10Z",
+      "completed_at": "2026-07-31T03:30:23Z",
+      "id": 91065012820
+    },
+    {
+      "name": "checks / firebase-validation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064947824",
+      "started_at": "2026-07-31T03:26:21Z",
+      "completed_at": "2026-07-31T03:30:16Z",
+      "id": 91064947824
+    },
+    {
+      "name": "server-test / server-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91064607199",
+      "started_at": "2026-07-31T03:22:50Z",
+      "completed_at": "2026-07-31T03:28:14Z",
+      "id": 91064607199
+    },
+    {
+      "name": "e2e-test / prepare-container",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91064607197",
+      "started_at": "2026-07-31T03:26:16Z",
+      "completed_at": "2026-07-31T03:26:21Z",
+      "id": 91064607197
+    },
+    {
+      "name": "unit-test / unit-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91064607195",
+      "started_at": "2026-07-31T03:23:25Z",
+      "completed_at": "2026-07-31T03:30:16Z",
+      "id": 91064607195
+    },
+    {
+      "name": "integration-test / integration-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91064607194",
+      "started_at": "2026-07-31T03:24:51Z",
+      "completed_at": "2026-07-31T03:28:47Z",
+      "id": 91064607194
+    },
+    {
+      "name": "e2e-test / e2e-test (tables)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589389",
+      "started_at": "2026-07-31T03:26:17Z",
+      "completed_at": "2026-07-31T03:30:47Z",
+      "id": 91064589389
+    },
+    {
+      "name": "e2e-test / e2e-test (schedule)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589362",
+      "started_at": "2026-07-31T03:26:05Z",
+      "completed_at": "2026-07-31T03:30:26Z",
+      "id": 91064589362
+    },
+    {
+      "name": "e2e-test / e2e-test (utils)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589347",
+      "started_at": "2026-07-31T03:21:34Z",
+      "completed_at": "2026-07-31T03:26:14Z",
+      "id": 91064589347
+    },
+    {
+      "name": "e2e-test / e2e-test (new-4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589282",
+      "started_at": "2026-07-31T03:26:02Z",
+      "completed_at": "2026-07-31T03:32:29Z",
+      "id": 91064589282
+    },
+    {
+      "name": "e2e-test / e2e-test (core-1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589272",
+      "started_at": "2026-07-31T03:26:08Z",
+      "completed_at": "2026-07-31T03:33:08Z",
+      "id": 91064589272
+    },
+    {
+      "name": "e2e-test / e2e-test (server)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589243",
+      "started_at": "2026-07-31T03:21:43Z",
+      "completed_at": "2026-07-31T03:26:08Z",
+      "id": 91064589243
+    },
+    {
+      "name": "e2e-test / e2e-test (core-6)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589236",
+      "started_at": "2026-07-31T03:26:01Z",
+      "completed_at": "2026-07-31T03:30:54Z",
+      "id": 91064589236
+    },
+    {
+      "name": "e2e-test / e2e-test (core-8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589233",
+      "started_at": "2026-07-31T03:21:34Z",
+      "completed_at": "2026-07-31T03:27:57Z",
+      "id": 91064589233
+    },
+    {
+      "name": "e2e-test / e2e-test (auth)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589231",
+      "started_at": "2026-07-31T03:21:34Z",
+      "completed_at": "2026-07-31T03:25:59Z",
+      "id": 91064589231
+    },
+    {
+      "name": "e2e-test / e2e-test (basic)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589225",
+      "started_at": "2026-07-31T03:24:20Z",
+      "completed_at": "2026-07-31T03:29:42Z",
+      "id": 91064589225
+    },
+    {
+      "name": "e2e-test / e2e-test (new-3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589223",
+      "started_at": "2026-07-31T03:21:34Z",
+      "completed_at": "2026-07-31T03:26:38Z",
+      "id": 91064589223
+    },
+    {
+      "name": "e2e-test / e2e-test (new-1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589222",
+      "started_at": "2026-07-31T03:21:34Z",
+      "completed_at": "2026-07-31T03:26:03Z",
+      "id": 91064589222
+    },
+    {
+      "name": "e2e-test / e2e-test (core-3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589221",
+      "started_at": "2026-07-31T03:21:34Z",
+      "completed_at": "2026-07-31T03:26:38Z",
+      "id": 91064589221
+    },
+    {
+      "name": "e2e-test / e2e-test (new-2)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589216",
+      "started_at": "2026-07-31T03:21:34Z",
+      "completed_at": "2026-07-31T03:27:29Z",
+      "id": 91064589216
+    },
+    {
+      "name": "e2e-test / e2e-test (core-2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589214",
+      "started_at": "2026-07-31T03:21:34Z",
+      "completed_at": "2026-07-31T03:26:49Z",
+      "id": 91064589214
+    },
+    {
+      "name": "e2e-test / e2e-test (yjs)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589212",
+      "started_at": "2026-07-31T03:21:34Z",
+      "completed_at": "2026-07-31T03:27:21Z",
+      "id": 91064589212
+    },
+    {
+      "name": "e2e-test / e2e-test (core-4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589210",
+      "started_at": "2026-07-31T03:21:34Z",
+      "completed_at": "2026-07-31T03:26:51Z",
+      "id": 91064589210
+    },
+    {
+      "name": "e2e-test / e2e-test (core-7)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589208",
+      "started_at": "2026-07-31T03:21:34Z",
+      "completed_at": "2026-07-31T03:26:05Z",
+      "id": 91064589208
+    },
+    {
+      "name": "e2e-test / e2e-test (core-5)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064589203",
+      "started_at": "2026-07-31T03:21:34Z",
+      "completed_at": "2026-07-31T03:26:14Z",
+      "id": 91064589203
+    },
+    {
+      "name": "unit-test / unit-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064558383",
+      "started_at": "2026-07-31T03:21:20Z",
+      "completed_at": "2026-07-31T03:28:04Z",
+      "id": 91064558383
+    },
+    {
+      "name": "integration-test / integration-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064558368",
+      "started_at": "2026-07-31T03:21:19Z",
+      "completed_at": "2026-07-31T03:25:52Z",
+      "id": 91064558368
+    },
+    {
+      "name": "server-test / server-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064558351",
+      "started_at": "2026-07-31T03:21:19Z",
+      "completed_at": "2026-07-31T03:26:14Z",
+      "id": 91064558351
+    },
+    {
+      "name": "e2e-test / prepare-container",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064558321",
+      "started_at": "2026-07-31T03:21:25Z",
+      "completed_at": "2026-07-31T03:21:31Z",
+      "id": 91064558321
+    },
+    {
+      "name": "checks / lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91064459168",
+      "started_at": "2026-07-31T03:20:38Z",
+      "completed_at": "2026-07-31T03:24:48Z",
+      "id": 91064459168
+    },
+    {
+      "name": "Docker Build / Build server image",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91064459062",
+      "started_at": "2026-07-31T03:20:31Z",
+      "completed_at": "2026-07-31T03:21:04Z",
+      "id": 91064459062
+    },
+    {
+      "name": "Docker Build / Build server debug image",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91064459039",
+      "started_at": "2026-07-31T03:20:37Z",
+      "completed_at": "2026-07-31T03:20:51Z",
+      "id": 91064459039
+    },
+    {
+      "name": "yaml-tests-check / check-yaml-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91064458964",
+      "started_at": "2026-07-31T03:20:31Z",
+      "completed_at": "2026-07-31T03:20:38Z",
+      "id": 91064458964
+    },
+    {
+      "name": "Playwright Version Check / playwright-version",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91064458927",
+      "started_at": "2026-07-31T03:20:31Z",
+      "completed_at": "2026-07-31T03:20:38Z",
+      "id": 91064458927
+    },
+    {
+      "name": "lint-diff-lines / lint-diff-lines",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91064458903",
+      "started_at": "2026-07-31T03:20:38Z",
+      "completed_at": "2026-07-31T03:21:28Z",
+      "id": 91064458903
+    },
+    {
+      "name": "checks / lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064424220",
+      "started_at": "2026-07-31T03:20:16Z",
+      "completed_at": "2026-07-31T03:24:17Z",
+      "id": 91064424220
+    },
+    {
+      "name": "Docker Build / Build server debug image",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064424211",
+      "started_at": "2026-07-31T03:20:23Z",
+      "completed_at": "2026-07-31T03:20:37Z",
+      "id": 91064424211
+    },
+    {
+      "name": "Docker Build / Build server image",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064424191",
+      "started_at": "2026-07-31T03:20:16Z",
+      "completed_at": "2026-07-31T03:20:51Z",
+      "id": 91064424191
+    },
+    {
+      "name": "yaml-tests-check / check-yaml-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064424123",
+      "started_at": "2026-07-31T03:20:23Z",
+      "completed_at": "2026-07-31T03:20:33Z",
+      "id": 91064424123
+    },
+    {
+      "name": "Playwright Version Check / playwright-version",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064424119",
+      "started_at": "2026-07-31T03:20:22Z",
+      "completed_at": "2026-07-31T03:20:27Z",
+      "id": 91064424119
+    },
+    {
+      "name": "lint-diff-lines / lint-diff-lines",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064424101",
+      "started_at": "2026-07-31T03:20:16Z",
+      "completed_at": "2026-07-31T03:21:05Z",
+      "id": 91064424101
+    },
+    {
+      "name": "PR Guards / pr-guards",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91064411623",
+      "started_at": "2026-07-31T03:20:17Z",
+      "completed_at": "2026-07-31T03:20:26Z",
+      "id": 91064411623
+    },
+    {
+      "name": "Lint Code with ESLint / eslint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91064411551",
+      "started_at": "2026-07-31T03:20:17Z",
+      "completed_at": "2026-07-31T03:21:39Z",
+      "id": 91064411551
+    },
+    {
+      "name": "Format Check and Auto-Fix / Format Check and Auto-Fix",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601302698/job/91064411499",
+      "started_at": "2026-07-31T03:20:10Z",
+      "completed_at": "2026-07-31T03:20:28Z",
+      "id": 91064411499
+    },
+    {
+      "name": "PR Guards / pr-guards",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064369984",
+      "started_at": "2026-07-31T03:19:51Z",
+      "completed_at": "2026-07-31T03:19:59Z",
+      "id": 91064369984
+    },
+    {
+      "name": "Format Check and Auto-Fix / Format Check and Auto-Fix",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064369974",
+      "started_at": "2026-07-31T03:19:51Z",
+      "completed_at": "2026-07-31T03:20:13Z",
+      "id": 91064369974
+    },
+    {
+      "name": "Lint Code with ESLint / eslint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f59660580c2bd04ac2ea30838fb67156705b7b3f",
+      "details_url": "https://github.com/outliner-online/outliner/actions/runs/30601300096/job/91064369957",
+      "started_at": "2026-07-31T03:19:57Z",
+      "completed_at": "2026-07-31T03:21:16Z",
+      "id": 91064369957
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 13,
+  "deletions": 6
+}

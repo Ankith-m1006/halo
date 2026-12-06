@@ -1,0 +1,43 @@
+{
+  "url": "https://github.com/base2Services/bastion-cli/pull/32",
+  "repo": "base2Services/bastion-cli",
+  "author": "claude[bot]",
+  "language": "Go",
+  "state": "open",
+  "created_at": "2026-09-30T13:24:02Z",
+  "head_sha": "2df65f1e713fafa7253ea4ca1a7664b919e0a9c3",
+  "description": "**Before:**`bastion launch-windows` with the default `--ami windows` launched an Amazon Linux 2023 instance, not Windows Server 2019. With `--rdp`, no Windows password is ever produced, so the command fails after the instance is already running.\n\n**After:**`launch-windows` launches from the Windows Server 2019 Base image (`/aws/service/ami-windows-latest/Windows_Server-2019-English-Full-Base`) as the flag help says. `launch` and `port-forward` behave as before: `amazon-linux` still picks the x86\\_64 or arm64 AL2023 image to match the instance type.\n\n**How:**`GetAndValidateAmi` overwrote every named alias with the output of `GetArchitecture`, which only ever returns `amazon-linux` or `amazon-linux-arm64`, so the `windows` entry in the `amis` map could never be reached. Architecture detection was added in [#16](https://github.com/base2Services/bastion-cli/pull/16) for Amazon Linux. Alias resolution now lives in a small `amiParameterForAlias` helper. Amazon Linux aliases, and unrecognised names (unchanged fallback), are still resolved by architecture. Any other named alias, currently just `windows`, maps straight to its own SSM parameter. AMI IDs (`ami-...`) and SSM parameter paths (`/...`) are handled exactly as before.\n\n**Verification**\n\n- `go build ./...` and `go vet ./bastion/` are clean, and `gofmt -l .` reports nothing.\n- Added `bastion/ami_test.go`, which tests alias resolution with a stubbed architecture lookup: windows is not replaced, amazon-linux follows x86\\_64/arm64, unknown names fall back to architecture detection, and lookup errors are passed back. `go test ./bastion/` passes on Go 1.24. The code only uses APIs that exist in Go 1.16, the version CI uses.\n- Not tested against AWS. Please verify that `bastion launch-windows` in an account launches an instance whose `Platform` is `windows`.\n\nNo version file to bump: the release version comes from the git tag through ldflags/goreleaser.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "bastion/ami.go",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 4,
+      "changes": 23
+    },
+    {
+      "filename": "bastion/ami_test.go",
+      "status": "added",
+      "additions": 51,
+      "deletions": 0,
+      "changes": 51
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2df65f1e713fafa7253ea4ca1a7664b919e0a9c3",
+      "details_url": "https://github.com/base2Services/bastion-cli/actions/runs/36721364204/job/109907023907",
+      "started_at": "2026-09-30T13:24:09Z",
+      "completed_at": "2026-09-30T13:24:36Z",
+      "id": 109907023907
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 70,
+  "deletions": 4
+}

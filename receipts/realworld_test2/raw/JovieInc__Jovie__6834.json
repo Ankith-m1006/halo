@@ -1,0 +1,491 @@
+{
+  "url": "https://github.com/JovieInc/Jovie/pull/6834",
+  "repo": "JovieInc/Jovie",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-03-29T17:43:05Z",
+  "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+  "description": "Contributor\n\n## Summary\n\n- replace regex-based SoundCloud slug cleanup with deterministic string parsing in `normalizeSoundCloudSlug`\n- add unit tests for SoundCloud slug normalization edge cases\n- remove sibling trailing-slash regex in YouTube URL normalization to avoid similar Sonar hotspot pattern\n\n## Validation\n\n- `pnpm --filter web exec vitest run tests/unit/lib/ingestion/soundcloud-pro-badge.test.ts`\n- `pnpm --filter web typecheck`\n- pre-push checks passed on push (`biome check .`, web `typecheck`, web `lint`)\n\n## Root cause\n\nSonarCloud `typescript:S5852` flagged two regexes in SoundCloud slug normalization as potentially vulnerable to super-linear runtime (ReDoS hotspot), causing Quality Gate failure.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-f5a2f961-eaaf-460b-8f41-475f3df0aa9f)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/a07b9f8e-1d61-40f7-a7c3-3afcb277ac79)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/web/lib/ingestion/strategies/soundcloud/pro-badge.ts",
+      "status": "modified",
+      "additions": 33,
+      "deletions": 4,
+      "changes": 37
+    },
+    {
+      "filename": "apps/web/lib/ingestion/strategies/youtube.ts",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 3,
+      "changes": 10,
+      "patch": "@@ -58,9 +58,13 @@ export function validateYouTubeChannelUrl(url: string): string | null {\n     if (!CHANNEL_PATTERNS.some(rx => rx.test(candidate))) {\n       return null;\n     }\n-    const aboutUrl = candidate.endsWith('/about')\n-      ? candidate\n-      : `${candidate.replace(/\\/+$/, '')}/about`;\n+    let sanitizedCandidate = candidate;\n+    while (sanitizedCandidate.endsWith('/')) {\n+      sanitizedCandidate = sanitizedCandidate.slice(0, -1);\n+    }\n+    const aboutUrl = sanitizedCandidate.endsWith('/about')\n+      ? sanitizedCandidate\n+      : `${sanitizedCandidate}/about`;\n     const result = validatePlatformUrl(aboutUrl, YOUTUBE_CONFIG);\n     return result.valid && result.normalized ? result.normalized : null;\n   } catch {"
+    },
+    {
+      "filename": "apps/web/tests/unit/lib/ingestion/soundcloud-pro-badge.test.ts",
+      "status": "modified",
+      "additions": 27,
+      "deletions": 1,
+      "changes": 28
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "PR Summary",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69081101334",
+      "started_at": "2026-03-29T17:49:00Z",
+      "completed_at": "2026-03-29T17:49:04Z",
+      "id": 69081101334
+    },
+    {
+      "name": "PR Ready",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69081086555",
+      "started_at": "2026-03-29T17:48:40Z",
+      "completed_at": "2026-03-29T17:48:42Z",
+      "id": 69081086555
+    },
+    {
+      "name": "Lighthouse (PR, informational)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080953755",
+      "started_at": "2026-03-29T17:45:48Z",
+      "completed_at": "2026-03-29T17:46:54Z",
+      "id": 69080953755
+    },
+    {
+      "name": "A11y (axe)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080953745",
+      "started_at": "2026-03-29T17:45:48Z",
+      "completed_at": "2026-03-29T17:47:06Z",
+      "id": 69080953745
+    },
+    {
+      "name": "Layout Guard (informational)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080953740",
+      "started_at": "2026-03-29T17:45:48Z",
+      "completed_at": "2026-03-29T17:46:44Z",
+      "id": 69080953740
+    },
+    {
+      "name": "Lighthouse CI (Production)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942314",
+      "started_at": "2026-03-29T17:45:31Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080942314
+    },
+    {
+      "name": "Post-Deploy Auth Smoke (Production)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942300",
+      "started_at": "2026-03-29T17:45:31Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080942300
+    },
+    {
+      "name": "Extended Smoke (Preview)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942296",
+      "started_at": "2026-03-29T17:45:31Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080942296
+    },
+    {
+      "name": "Sentry Error Gate (production)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942231",
+      "started_at": "2026-03-29T17:45:31Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080942231
+    },
+    {
+      "name": "Canary Health Gate (staging)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942167",
+      "started_at": "2026-03-29T17:45:31Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080942167
+    },
+    {
+      "name": "Promote to Production",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942166",
+      "started_at": "2026-03-29T17:45:31Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080942166
+    },
+    {
+      "name": "Post-Deploy Smoke (Production)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942165",
+      "started_at": "2026-03-29T17:45:31Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080942165
+    },
+    {
+      "name": "Notify production deploy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942156",
+      "started_at": "2026-03-29T17:45:33Z",
+      "completed_at": "2026-03-29T17:45:37Z",
+      "id": 69080942156
+    },
+    {
+      "name": "E2E Smoke (PR Fast Feedback)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942134",
+      "started_at": "2026-03-29T17:45:31Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080942134
+    },
+    {
+      "name": "Admin E2E Smoke",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942132",
+      "started_at": "2026-03-29T17:45:31Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080942132
+    },
+    {
+      "name": "deploy-staging",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942114",
+      "started_at": "2026-03-29T17:45:31Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080942114
+    },
+    {
+      "name": "E2E DB Migrate",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942098",
+      "started_at": "2026-03-29T17:45:31Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080942098
+    },
+    {
+      "name": "Full E2E (Preview)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942097",
+      "started_at": "2026-03-29T17:45:31Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080942097
+    },
+    {
+      "name": "Homepage Smoke (Informational)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942081",
+      "started_at": "2026-03-29T17:45:31Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080942081
+    },
+    {
+      "name": "Preview Deploy (PR)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080942011",
+      "started_at": "2026-03-29T17:45:34Z",
+      "completed_at": "2026-03-29T17:48:57Z",
+      "id": 69080942011
+    },
+    {
+      "name": "ci-fast",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080936307",
+      "started_at": "2026-03-29T17:45:28Z",
+      "completed_at": "2026-03-29T17:45:31Z",
+      "id": 69080936307
+    },
+    {
+      "name": "SonarCloud Code Analysis",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://sonarcloud.io",
+      "started_at": "2026-03-29T17:43:18Z",
+      "completed_at": "2026-03-29T17:44:24Z",
+      "id": 69080887119
+    },
+    {
+      "name": "Drizzle Check",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832682",
+      "started_at": "2026-03-29T17:43:20Z",
+      "completed_at": "2026-03-29T17:43:19Z",
+      "id": 69080832682
+    },
+    {
+      "name": "Knip (dead code)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832671",
+      "started_at": "2026-03-29T17:43:20Z",
+      "completed_at": "2026-03-29T17:43:19Z",
+      "id": 69080832671
+    },
+    {
+      "name": "DB Migrate (PR main)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832667",
+      "started_at": "2026-03-29T17:43:20Z",
+      "completed_at": "2026-03-29T17:43:19Z",
+      "id": 69080832667
+    },
+    {
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832665",
+      "started_at": "2026-03-29T17:43:20Z",
+      "completed_at": "2026-03-29T17:43:19Z",
+      "id": 69080832665
+    },
+    {
+      "name": "Test Performance Budgets",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832622",
+      "started_at": "2026-03-29T17:43:20Z",
+      "completed_at": "2026-03-29T17:43:19Z",
+      "id": 69080832622
+    },
+    {
+      "name": "Typecheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832567",
+      "started_at": "2026-03-29T17:43:22Z",
+      "completed_at": "2026-03-29T17:45:24Z",
+      "id": 69080832567
+    },
+    {
+      "name": "Unit Tests (1/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832558",
+      "started_at": "2026-03-29T17:43:22Z",
+      "completed_at": "2026-03-29T17:48:37Z",
+      "id": 69080832558
+    },
+    {
+      "name": "Unit Tests (3/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832542",
+      "started_at": "2026-03-29T17:43:22Z",
+      "completed_at": "2026-03-29T17:48:18Z",
+      "id": 69080832542
+    },
+    {
+      "name": "Unit Tests (4/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832537",
+      "started_at": "2026-03-29T17:43:22Z",
+      "completed_at": "2026-03-29T17:48:22Z",
+      "id": 69080832537
+    },
+    {
+      "name": "Unit Tests (2/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832535",
+      "started_at": "2026-03-29T17:43:22Z",
+      "completed_at": "2026-03-29T17:48:17Z",
+      "id": 69080832535
+    },
+    {
+      "name": "Build (public routes)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832533",
+      "started_at": "2026-03-29T17:43:22Z",
+      "completed_at": "2026-03-29T17:45:44Z",
+      "id": 69080832533
+    },
+    {
+      "name": "Guardrails (proxy)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832531",
+      "started_at": "2026-03-29T17:43:22Z",
+      "completed_at": "2026-03-29T17:43:59Z",
+      "id": 69080832531
+    },
+    {
+      "name": "Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832528",
+      "started_at": "2026-03-29T17:43:22Z",
+      "completed_at": "2026-03-29T17:43:58Z",
+      "id": 69080832528
+    },
+    {
+      "name": "Migration Guard",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832524",
+      "started_at": "2026-03-29T17:43:22Z",
+      "completed_at": "2026-03-29T17:43:30Z",
+      "id": 69080832524
+    },
+    {
+      "name": "ESLint Server Boundaries",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080832521",
+      "started_at": "2026-03-29T17:43:22Z",
+      "completed_at": "2026-03-29T17:43:55Z",
+      "id": 69080832521
+    },
+    {
+      "name": "Neon DB",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080824851",
+      "started_at": "2026-03-29T17:43:09Z",
+      "completed_at": "2026-03-29T17:43:09Z",
+      "id": 69080824851
+    },
+    {
+      "name": "Scope Alignment Check",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102774/job/69080824718",
+      "started_at": "2026-03-29T17:43:09Z",
+      "completed_at": "2026-03-29T17:43:09Z",
+      "id": 69080824718
+    },
+    {
+      "name": "Env Example Guard",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080824656",
+      "started_at": "2026-03-29T17:43:12Z",
+      "completed_at": "2026-03-29T17:43:16Z",
+      "id": 69080824656
+    },
+    {
+      "name": "Path Changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102834/job/69080824652",
+      "started_at": "2026-03-29T17:43:12Z",
+      "completed_at": "2026-03-29T17:43:19Z",
+      "id": 69080824652
+    },
+    {
+      "name": "Fork PR Gate",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102792/job/69080824648",
+      "started_at": "2026-03-29T17:43:09Z",
+      "completed_at": "2026-03-29T17:43:09Z",
+      "id": 69080824648
+    },
+    {
+      "name": "SonarCloud",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102780/job/69080824517",
+      "started_at": "2026-03-29T17:43:12Z",
+      "completed_at": "2026-03-29T17:43:15Z",
+      "id": 69080824517
+    },
+    {
+      "name": "Fork PR Gate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102792/job/69080824513",
+      "started_at": "2026-03-29T17:43:11Z",
+      "completed_at": "2026-03-29T17:43:16Z",
+      "id": 69080824513
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9b5223952dfd17a67f3246e9850c1c7ec0523b7f",
+      "details_url": "https://github.com/JovieInc/Jovie/actions/runs/23715102353/job/69080824303",
+      "started_at": "2026-03-29T17:43:11Z",
+      "completed_at": "2026-03-29T17:45:58Z",
+      "id": 69080824303
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 67,
+  "deletions": 8
+}

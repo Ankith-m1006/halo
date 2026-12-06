@@ -1,0 +1,264 @@
+{
+  "url": "https://github.com/Thomas05000005/CineSort/pull/546",
+  "repo": "Thomas05000005/CineSort",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-06-06T06:59:06Z",
+  "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+  "description": "Contributor\n\n## Summary\n\n- Cap dur de taille (`_TMDB_CACHE_MAX_BYTES` = 100 MB, `_CACHE_MAX_BYTES` OMDb = 50 MB) verifie avant `read_text()` sur les 3 sites (TMDb `_load_cache` \\+ `_cache_get_stale`, OMDb `_load_cache`). Au-dela, on repart sur cache vide plutot que de charger un fichier corrompu/géant en RAM.\n- `_save_cache_atomic` OMDb : ajoute `f.flush()` \\+ `os.fsync()` (via `contextlib.suppress`) entre l'ecriture du tmp et `os.replace()`. Symetrique avec PR [rel(infra-state): fsync avant os.replace pour durabilite atomic\\_write\\_json #531](https://github.com/Thomas05000005/CineSort/pull/531) (atomic\\_write\\_json fsync) qui n'avait pas couvert les caches clients.\n\n## Couverture audit\n\n- Closes[sec(infra-tmdb,omdb): cache JSON read\\_text sans limite de taille -> OOM possible (DoS local) \\[audit-bot:2026-06-06-A1\\] #539](https://github.com/Thomas05000005/CineSort/issues/539) (cache JSON sans limite -> OOM possible)\n- Closes[rel(infra-omdb): \\_save\\_cache\\_atomic sans fsync avant tmp.replace -> cache tronqué au crash \\[audit-bot:2026-06-06-A2\\] #540](https://github.com/Thomas05000005/CineSort/issues/540) (OMDb fsync manquant -> cache tronque au crash)\n\n## Test plan\n\n- [x] `python -m ruff format` : 2 files left unchanged\n- [x] `python -m ruff check` : All checks passed\n- [x] `python -m unittest tests.test_tmdb_client tests.test_omdb_client` : 49 tests OK\n- [ ]  CI verifie integration restante\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## Summary by Sourcery\n\nEnforce size limits and safer atomic writes for TMDb and OMDb JSON caches to prevent OOM and truncated cache files.\n\nBug Fixes:\n\n- Discard TMDb cache files larger than 100 MB before loading to avoid out-of-memory errors and corrupted cache usage.\n- Discard OMDb cache files larger than 50 MB before loading to prevent excessive memory usage or DoS via oversized cache files.\n- Add fsync-based durability to OMDb cache atomic saves to avoid truncated or empty cache files after crashes.\n\nEnhancements:\n\n- Add hard byte-size caps for TMDb and OMDb on-disk cache files to protect against corrupted or unbounded JSON caches being read into memory.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "cinesort/infra/fs_safety.py",
+      "status": "modified",
+      "additions": 57,
+      "deletions": 0,
+      "changes": 57
+    },
+    {
+      "filename": "cinesort/infra/omdb_client.py",
+      "status": "modified",
+      "additions": 40,
+      "deletions": 1,
+      "changes": 41
+    },
+    {
+      "filename": "cinesort/infra/tmdb_client.py",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 3,
+      "changes": 22
+    },
+    {
+      "filename": "tests/test_cache_disk_size_limit.py",
+      "status": "added",
+      "additions": 167,
+      "deletions": 0,
+      "changes": 167
+    },
+    {
+      "filename": "tests/test_omdb_cache_surdimensionne_546.py",
+      "status": "added",
+      "additions": 90,
+      "deletions": 0,
+      "changes": 90
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139901/job/92241013771",
+      "started_at": "2026-08-05T07:42:43Z",
+      "completed_at": "2026-08-05T07:42:42Z",
+      "id": 92241013771
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/runs/92238380300",
+      "started_at": "2026-08-05T07:29:42Z",
+      "completed_at": "2026-08-05T07:29:46Z",
+      "id": 92238380300
+    },
+    {
+      "name": "Codacy Static Code Analysis",
+      "status": "completed",
+      "conclusion": "action_required",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://app.codacy.com/gh/Thomas05000005/CineSort/pull-requests/546",
+      "started_at": "2026-08-05T07:29:07Z",
+      "completed_at": "2026-08-05T07:29:07Z",
+      "id": 92238261839
+    },
+    {
+      "name": "Bandit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/runs/92238185224",
+      "started_at": "2026-08-05T07:28:44Z",
+      "completed_at": "2026-08-05T07:28:47Z",
+      "id": 92238185224
+    },
+    {
+      "name": "Claude Code session",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985158896/job/92238164965",
+      "started_at": "2026-08-05T07:28:38Z",
+      "completed_at": "2026-08-05T07:28:30Z",
+      "id": 92238164965
+    },
+    {
+      "name": "Claude Code session",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985157934/job/92238139295",
+      "started_at": "2026-08-05T07:28:30Z",
+      "completed_at": "2026-08-05T07:28:29Z",
+      "id": 92238139295
+    },
+    {
+      "name": "Sourcery review",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://sourcery.ai",
+      "started_at": "2026-08-05T07:28:14Z",
+      "completed_at": "2026-08-05T07:28:14Z",
+      "id": 92238084816
+    },
+    {
+      "name": "Auto-merge safe Dependabot updates",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139841/job/92238082905",
+      "started_at": "2026-08-05T07:28:13Z",
+      "completed_at": "2026-08-05T07:28:12Z",
+      "id": 92238082905
+    },
+    {
+      "name": "Analyze javascript-typescript",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139905/job/92238082739",
+      "started_at": "2026-08-05T07:28:42Z",
+      "completed_at": "2026-08-05T07:29:50Z",
+      "id": 92238082739
+    },
+    {
+      "name": "Analyze python",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139905/job/92238082682",
+      "started_at": "2026-08-05T07:28:40Z",
+      "completed_at": "2026-08-05T07:31:11Z",
+      "id": 92238082682
+    },
+    {
+      "name": "Update release draft",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139934/job/92238082604",
+      "started_at": "2026-08-05T07:28:29Z",
+      "completed_at": "2026-08-05T07:28:34Z",
+      "id": 92238082604
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139901/job/92238082557",
+      "started_at": "2026-08-05T07:28:31Z",
+      "completed_at": "2026-08-05T07:42:42Z",
+      "id": 92238082557
+    },
+    {
+      "name": "bandit scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139833/job/92238082380",
+      "started_at": "2026-08-05T07:28:28Z",
+      "completed_at": "2026-08-05T07:28:52Z",
+      "id": 92238082380
+    },
+    {
+      "name": "Scan secrets",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139887/job/92238082308",
+      "started_at": "2026-08-05T07:28:15Z",
+      "completed_at": "2026-08-05T07:28:29Z",
+      "id": 92238082308
+    },
+    {
+      "name": "Validate PR title",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139874/job/92238082306",
+      "started_at": "2026-08-05T07:28:15Z",
+      "completed_at": "2026-08-05T07:28:20Z",
+      "id": 92238082306
+    },
+    {
+      "name": "Syntaxe JS (web/)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139826/job/92238082247",
+      "started_at": "2026-08-05T07:28:15Z",
+      "completed_at": "2026-08-05T07:28:26Z",
+      "id": 92238082247
+    },
+    {
+      "name": "pip-audit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139828/job/92238082235",
+      "started_at": "2026-08-05T07:28:14Z",
+      "completed_at": "2026-08-05T07:28:55Z",
+      "id": 92238082235
+    },
+    {
+      "name": "Apply labels",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139819/job/92238082223",
+      "started_at": "2026-08-05T07:28:15Z",
+      "completed_at": "2026-08-05T07:28:18Z",
+      "id": 92238082223
+    },
+    {
+      "name": "Lint, Tests, Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139826/job/92238082216",
+      "started_at": "2026-08-05T07:28:21Z",
+      "completed_at": "2026-08-05T07:59:16Z",
+      "id": 92238082216
+    },
+    {
+      "name": "Generate/Verify uv.lock",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139826/job/92238082202",
+      "started_at": "2026-08-05T07:28:21Z",
+      "completed_at": "2026-08-05T07:28:33Z",
+      "id": 92238082202
+    },
+    {
+      "name": "mypy check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2ade0f590cc20868e93376b4ab0e8a085939f9d",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30985139825/job/92238082115",
+      "started_at": "2026-08-05T07:28:15Z",
+      "completed_at": "2026-08-05T07:28:40Z",
+      "id": 92238082115
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 373,
+  "deletions": 4
+}

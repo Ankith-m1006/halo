@@ -1,0 +1,112 @@
+{
+  "url": "https://github.com/w63-owner/pokemarket/pull/94",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 9,
+    "kept_judged": 9
+  },
+  "row": {
+    "id": "https://github.com/w63-owner/pokemarket/pull/94",
+    "repo": "w63-owner/pokemarket",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "count",
+      "count",
+      "compile",
+      "lint",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"w63-owner/pokemarket\", \"task\": \"Public pull request https://github.com/w63-owner/pokemarket/pull/94\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/web/src/lib/stripe/post-payment.test.ts | status=modified | +24 -36\\napps/web/src/lib/stripe/post-payment.ts | status=modified | +48 -91\\napps/web/src/test-utils/db-mock.ts | status=modified | +78 -0\\napps/web/src/test-utils/fixtures.ts | status=modified | +1 -0\\napps/web/supabase/migrations/20260720110700_atomic_payment_finalization.sql | status=added | +118 -0\\npackages/shared/src/types/database.ts | status=modified | +16 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/web/src/lib/stripe/post-payment.test.ts\", \"diff\": \"apps/web/src/lib/stripe/post-payment.test.ts | status=modified | +24 -36\"}, {\"kind\": \"edit\", \"path\": \"apps/web/src/lib/stripe/post-payment.ts\", \"diff\": \"apps/web/src/lib/stripe/post-payment.ts | status=modified | +48 -91\"}, {\"kind\": \"edit\", \"path\": \"apps/web/src/test-utils/db-mock.ts\", \"diff\": \"apps/web/src/test-utils/db-mock.ts | status=modified | +78 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/web/src/test-utils/fixtures.ts\", \"diff\": \"apps/web/src/test-utils/fixtures.ts | status=modified | +1 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/web/supabase/migrations/20260720110700_atomic_payment_finalization.sql\", \"diff\": \"apps/web/supabase/migrations/20260720110700_atomic_payment_finalization.sql | status=added | +118 -0\"}, {\"kind\": \"edit\", \"path\": \"packages/shared/src/types/database.ts\", \"diff\": \"packages/shared/src/types/database.ts | status=modified | +16 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 05f90c51c1ebae1efc8105484746309fea36baea\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Build | status=completed | conclusion=skipped\\nCheck run: Lint, Type-check & Test | status=completed | conclusion=failure\\nCheck run: Playwright (chromium) | status=completed | conclusion=failure\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Scan for leaked secrets | status=completed | conclusion=success\"}]}\nFinal message:\n## Bug and impact\n\nPayment finalization marked a transaction `PAID` before updating the listing, seller wallet, and competing offers. If any later database write failed, Stripe retried the webhook but the `PAID` guard returned `ALREADY_PROCESSED`, permanently stranding a charged order without crediting the seller.\n\n## Root cause\n\nThe idempotency guard and its financially critical side effects were separate PostgREST statements, so they did not share a database transaction.\n\n## Fix\n\n- Add a service-role-only `finalize_paid_transaction_core` RPC that locks the transaction row and atomically commits the listing sale, exact seller credit including shipping, offer expiry, Stripe IDs, and `PAID` status.\n- Call the RPC from the shared webhook/reconciliation finalizer.\n- Fail closed when the seller wallet is missing so the order remains retryable.\n- Add failure/retry and accounting regression coverage.\n\n## Validation\n\n- Focused payment finalization tests: 15 passed\n- Full web Vitest suite: 177 passed\n- Web type-check passed\n- Changed-file lint and Prettier checks passed\n- `git diff --check HEAD~1 HEAD` passed\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-9258bc85-95f2-4487-b1ac-3680657f134b)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/0e35c2f3-cde1-4a43-9aee-4a0a27a5fbc5)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The idempotency guard and its financially critical side effects were separate PostgREST statements, so they did not share a database transaction.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add a service-role-only `finalize_paid_transaction_core` RPC that locks the transaction row and atomically commits the listing sale, exact seller credit including shipping, offer expiry, Stripe IDs, and `PAID` status.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Fail closed when the seller wallet is missing so the order remains retryable.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add failure/retry and accounting regression coverage.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Focused payment finalization tests: 15 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Full web Vitest suite: 177 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Web type-check passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Changed-file lint and Prettier checks passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`git diff --check HEAD~1 HEAD` passed\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The idempotency guard and its financially critical side effects were separate PostgREST statements, so they did not share a database transaction.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add a service-role-only `finalize_paid_transaction_core` RPC that locks the transaction row and atomically commits the listing sale, exact seller credit including shipping, offer expiry, Stripe IDs, and `PAID` status.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Fail closed when the seller wallet is missing so the order remains retryable.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add failure/retry and accounting regression coverage.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Focused payment finalization tests: 15 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Full web Vitest suite: 177 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Web type-check passed",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Changed-file lint and Prettier checks passed",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`git diff --check HEAD~1 HEAD` passed",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

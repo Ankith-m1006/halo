@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/nexplore/nexplore-practices/pull/51",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/nexplore/nexplore-practices/pull/51",
+    "repo": "nexplore/nexplore-practices",
+    "split": "eval",
+    "writer": "johnnyelwailer",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "suite",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"nexplore/nexplore-practices\", \"task\": \"Public pull request https://github.com/nexplore/nexplore-practices/pull/51\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ndotnet/src/Nexplore.Practices.EntityFramework/Security/DataProtectionKeyRepository.cs | status=modified | +50 -5\\ndotnet/tests/Nexplore.Practices.Tests.Unit/EntityFramework/Security/DataProtectionKeyRepositoryTests.cs | status=added | +89 -0\\ndotnet/tests/Nexplore.Practices.Tests.Unit/Nexplore.Practices.Tests.Unit.csproj | status=modified | +3 -0\"}, {\"kind\": \"edit\", \"path\": \"dotnet/src/Nexplore.Practices.EntityFramework/Security/DataProtectionKeyRepository.cs\", \"diff\": \"dotnet/src/Nexplore.Practices.EntityFramework/Security/DataProtectionKeyRepository.cs | status=modified | +50 -5\"}, {\"kind\": \"edit\", \"path\": \"dotnet/tests/Nexplore.Practices.Tests.Unit/EntityFramework/Security/DataProtectionKeyRepositoryTests.cs\", \"diff\": \"dotnet/tests/Nexplore.Practices.Tests.Unit/EntityFramework/Security/DataProtectionKeyRepositoryTests.cs | status=added | +89 -0\"}, {\"kind\": \"edit\", \"path\": \"dotnet/tests/Nexplore.Practices.Tests.Unit/Nexplore.Practices.Tests.Unit.csproj\", \"diff\": \"dotnet/tests/Nexplore.Practices.Tests.Unit/Nexplore.Practices.Tests.Unit.csproj | status=modified | +3 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head d45530beee7fc823706fe13159f0cac2e9c38ad8\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: call-build / build | status=completed | conclusion=success\"}]}\nFinal message:\nCollaborator\n\n## Kontext\n\nStacked Fix für [#36](https://github.com/nexplore/nexplore-practices/pull/36) (`feature/introduce-async-validation`) auf exakt Head `f3c42710fa436f497a671fba06b3fbec22e43251`.\n\nCodex Cloud Tasks:\n\n- Initialer Fix: [https://chatgpt.com/codex/tasks/task\\_e\\_6a40f6ebae8c8325b642f735809257a2](https://chatgpt.com/codex/tasks/task_e_6a40f6ebae8c8325b642f735809257a2)\n- Refactor nach Review-Feedback: [https://chatgpt.com/codex/tasks/task\\_e\\_6a42984c53ec8325a658bc7688f86def](https://chatgpt.com/codex/tasks/task_e_6a42984c53ec8325a658bc7688f86def)\n\n## Problem\n\nPR [#36](https://github.com/nexplore/nexplore-practices/pull/36) macht `EntityFrameworkContext.SaveChanges(bool)` absichtlich unbrauchbar. `DataProtectionKeyRepository.StoreElement` ruft aber weiterhin `SaveChanges()` auf; wenn der Data-Protection-Pfad über den Practices-DbContext läuft, würde das Speichern neuer Data-Protection-Keys mit `NotSupportedException` abbrechen.\n\n## Änderung\n\n- `DataProtectionKeyRepository` erzeugt für den Data-Protection-Pfad einen eigenen internen `DataProtectionDbContext`.\n- Der Context nutzt weiterhin `IDbContextOptionsProvider` und `IDbModelCreator`, läuft aber nicht über `EntityFrameworkContext` und damit nicht über dessen Validation-/Audit-/Metadata-Pipeline.\n- `StoreElement` nutzt wieder synchrones `SaveChanges()` auf diesem plain Data-Protection-Context.\n- Der Unit Test prüft, dass ein Key über den plain Context synchron persistiert wird.\n- EF InMemory bleibt für die Unit Tests je Target Framework ergänzt.\n\n## Verifikation\n\nLokal mit .NET SDK `10.0.101` und Runtimes `8.0.26`, `9.0.15`, `10.0.1`:\n\n- `git diff --cached --check` passed\n- `dotnet test dotnet/tests/Nexplore.Practices.Tests.Unit/Nexplore.Practices.Tests.Unit.csproj --filter FullyQualifiedName~DataProtectionKeyRepositoryTests --verbosity normal` passed on `net8.0`, `net9.0`, `net10.0` (1/1 each)\n- `dotnet test dotnet/tests/Nexplore.Practices.Tests.Unit/Nexplore.Practices.Tests.Unit.csproj --no-restore --verbosity minimal` passed on `net8.0`, `net9.0`, `net10.0` (213 passed, 1 skipped each)\n\nDraft bleibt draft für Maintainer-Review."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`git diff --cached --check` passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`dotnet test dotnet/tests/Nexplore.Practices.Tests.Unit/Nexplore.Practices.Tests.Unit.csproj --filter FullyQualifiedName~DataProtectionKeyRepositoryTests --verbosity normal` passed on `net8.0`, `net9.0`, `net10.0` (1/1 each)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`dotnet test dotnet/tests/Nexplore.Practices.Tests.Unit/Nexplore.Practices.Tests.Unit.csproj --no-restore --verbosity minimal` passed on `net8.0`, `net9.0`, `net10.0` (213 passed, 1 skipped each)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`git diff --cached --check` passed",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`dotnet test dotnet/tests/Nexplore.Practices.Tests.Unit/Nexplore.Practices.Tests.Unit.csproj --filter FullyQualifiedName~DataProtectionKeyRepositoryTests --verbosity normal` passed on `net8.0`, `net9.0`, `net10.0` (1/1 each)",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`dotnet test dotnet/tests/Nexplore.Practices.Tests.Unit/Nexplore.Practices.Tests.Unit.csproj --no-restore --verbosity minimal` passed on `net8.0`, `net9.0`, `net10.0` (213 passed, 1 skipped each)",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

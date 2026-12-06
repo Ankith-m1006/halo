@@ -1,0 +1,96 @@
+{
+  "url": "https://github.com/frankbria/podcaststudiohub/pull/65",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 7,
+    "kept_judged": 7
+  },
+  "row": {
+    "id": "https://github.com/frankbria/podcaststudiohub/pull/65",
+    "repo": "frankbria/podcaststudiohub",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "files",
+      "suite",
+      "count",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"frankbria/podcaststudiohub\", \"task\": \"Public pull request https://github.com/frankbria/podcaststudiohub/pull/65\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/api/src/database.py | status=modified | +12 -3\\napps/api/src/tasks/podcast_generation.py | status=modified | +263 -169\\napps/api/tests/test_generation_callback.py | status=added | +228 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/api/src/database.py\", \"diff\": \"apps/api/src/database.py | status=modified | +12 -3\"}, {\"kind\": \"edit\", \"path\": \"apps/api/src/tasks/podcast_generation.py\", \"diff\": \"apps/api/src/tasks/podcast_generation.py | status=modified | +263 -169\"}, {\"kind\": \"edit\", \"path\": \"apps/api/tests/test_generation_callback.py\", \"diff\": \"apps/api/tests/test_generation_callback.py | status=added | +228 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 57d518ca480b030c8c35ecfb005aab654e780282\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Notify Test Results | status=completed | conclusion=failure\\nCheck run: conclusion | status=completed | conclusion=skipped\\nCheck run: safe_outputs | status=completed | conclusion=skipped\\nCheck run: detection | status=completed | conclusion=skipped\\nCheck run: activation | status=completed | conclusion=skipped\\nCheck run: agent | status=completed | conclusion=skipped\\nCheck run: Aggregate Coverage Reports | status=completed | conclusion=failure\\nCheck run: Quality Gate | status=completed | conclusion=failure\\nCheck run: Merge Test Reports | status=completed | conclusion=failure\\nCheck run: Run Playwright Tests (2) | status=completed | conclusion=failure\\nCheck run: E2E Tests (Playwright) | status=completed | conclusion=failure\\nCheck run: Frontend Tests (Next.js/Jest) | status=completed | conclusion=failure\\nCheck run: Run Playwright Tests (1) | status=completed | conclusion=failure\\nCheck run: pre_activation | status=completed | conclusion=success\\nCheck run: Run Playwright Tests (3) | status=completed | conclusion=failure\\nCheck run: Backend Tests (Python/FastAPI) | status=completed | conclusion=failure\\nCheck run: Run Playwright Tests (4) | status=completed | conclusion=failure\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n- After `generate_podcast_task` completes, a Celery `on_success` callback (`on_generation_success`) now persists the audio file metadata to the Episode model so the frontend audio player can load the file.\n- A synchronous SQLAlchemy session (`SessionLocal` using psycopg3) is added to `database.py` for use in Celery worker callbacks, which run outside the async FastAPI context.\n- 14 unit tests cover success persistence, failure guard (failed tasks don't overwrite NULL fields), missing episode resilience, missing kwargs resilience, and DB commit error resilience.\n\n## Changes\n\n| File | Change |\n| --- | --- |\n| `apps/api/src/database.py` | Added `sync_engine` and `SessionLocal` using `postgresql+psycopg://` (psycopg3 sync) for Celery callback use |\n| `apps/api/src/tasks/podcast_generation.py` | Added `on_generation_success` callback function; added `PodcastGenerationTask` base class with `on_success` method; registered via `base=PodcastGenerationTask` on the task decorator |\n| `apps/api/tests/test_generation_callback.py` | New file — 14 unit tests for the callback (all pass, fully mocked, no DB required) |\n\n## Test Plan\n\n- [x] `uv run pytest tests/test_generation_callback.py -v --no-cov` — 14/14 pass\n- [x] `uv tool run ruff check src/tasks/podcast_generation.py src/database.py tests/test_generation_callback.py` — no errors\n- [ ]  Manual: generate podcast → query `SELECT file_path, duration_seconds, generation_status FROM episodes WHERE id = '<id>'` → verify non-NULL\n- [ ]  Manual: verify frontend audio player renders after generation completes\n\n## Root cause & approach\n\n`generate_podcast_task` returned `audio_file_path`, `duration_seconds`, etc. but nothing persisted them. Option 1 from the issue (Celery success callback) is used: a separate `on_generation_success` function runs after the task in the worker process, opens a synchronous DB session, and updates the Episode row. Failed tasks skip the callback entirely (Celery only calls `on_success` on success), keeping file path fields NULL.\n\nCloses [#9](https://github.com/frankbria/podcaststudiohub/issues/9)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"After `generate_podcast_task` completes, a Celery `on_success` callback (`on_generation_success`) now persists the audio file metadata to the Episode model so the frontend audio player can load the file.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"A synchronous SQLAlchemy session (`SessionLocal` using psycopg3) is added to `database.py` for use in Celery worker callbacks, which run outside the async FastAPI context.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"14 unit tests cover success persistence, failure guard (failed tasks don't overwrite NULL fields), missing episode resilience, missing kwargs resilience, and DB commit error resilience.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`uv run pytest tests/test_generation_callback.py -v --no-cov` — 14/14 pass\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Option 1 from the issue (Celery success callback) is used: a separate `on_generation_success` function runs after the task in the worker process, opens a synchronous DB session\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"updates the Episode row.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Failed tasks skip the callback entirely (Celery only calls `on_success` on success), keeping file path fields NULL.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "After `generate_podcast_task` completes, a Celery `on_success` callback (`on_generation_success`) now persists the audio file metadata to the Episode model so the frontend audio player can load the file.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "A synchronous SQLAlchemy session (`SessionLocal` using psycopg3) is added to `database.py` for use in Celery worker callbacks, which run outside the async FastAPI context.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "14 unit tests cover success persistence, failure guard (failed tasks don't overwrite NULL fields), missing episode resilience, missing kwargs resilience, and DB commit error resilience.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`uv run pytest tests/test_generation_callback.py -v --no-cov` — 14/14 pass",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Option 1 from the issue (Celery success callback) is used: a separate `on_generation_success` function runs after the task in the worker process, opens a synchronous DB session",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "updates the Episode row.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Failed tasks skip the callback entirely (Celery only calls `on_success` on success), keeping file path fields NULL.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

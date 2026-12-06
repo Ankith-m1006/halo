@@ -1,0 +1,110 @@
+{
+  "url": "https://github.com/wrowston/only-pools/pull/97",
+  "repo": "wrowston/only-pools",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-11-29T15:35:59Z",
+  "head_sha": "1c157b5a5b1dde38e22a5b7defeba2b831932e28",
+  "description": "## Bug and impact\n\n**Membership admission reopens after a reached Start Week kickoff is postponed**, when nobody attempted a refused join in between to write `pool.admissionClosedAtMs`.\n\n**Trigger:** Members already joined before kickoff → earliest Start Week kickoff passes → schedule sync postpones that game (sets `nflGames.kickoffLockReachedAtMs`, moves `scheduledKickoffMs` later) → late `acceptInvite` / `addPoolEntry` succeeds.\n\n**Impact:** New competitive memberships/entries after Start Week competition began, violating CONTEXT (“a later reschedule never reopens admission after that cutoff has passed”).\n\n## Root cause\n\nAdmission closedness used only `pool.admissionClosedAtMs` or `now >= current earliestKickoffMs`. The pool latch is written on refuse paths; schedule sync’s sticky game latch was ignored.\n\n## Fix\n\n- `resolveAdmissionClosedAtMs` / `isAdmissionClosed` honor `kickoffLockReachedAtMs` from any Start Week game.\n- Invite, returning-invite, and pool entry admission checks pass `earliestKickoffLockReachedAtMs(games)` and latch `pool.admissionClosedAtMs` from that signal on refuse.\n\n## Validation\n\n- `npx vitest run convex/lib/inviteHelpers.test.ts convex/invites.test.ts` — 18 passed (includes new sticky-lock unit + integration regression).\n- Related pool entry filters green.\n\n## Out of scope / not duplicated\n\nKnown open draft fixes remain separate ( [#83](https://github.com/wrowston/only-pools/pull/83)– [#95](https://github.com/wrowston/only-pools/pull/95)). Leave/remove scoring debt still deferred.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-2a5c9488-ee48-4cdc-b72a-8796bb01e22c?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/b5d7f90b-9503-11f1-ba66-0e7d0216e441)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "convex/invites.test.ts",
+      "status": "modified",
+      "additions": 75,
+      "deletions": 0,
+      "changes": 75
+    },
+    {
+      "filename": "convex/invites.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6
+    },
+    {
+      "filename": "convex/lib/inviteHelpers.test.ts",
+      "status": "modified",
+      "additions": 27,
+      "deletions": 0,
+      "changes": 27
+    },
+    {
+      "filename": "convex/lib/membershipCutoff.ts",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 0,
+      "changes": 28
+    },
+    {
+      "filename": "convex/poolTemplates.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3
+    },
+    {
+      "filename": "convex/pools.ts",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 1,
+      "changes": 7
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c157b5a5b1dde38e22a5b7defeba2b831932e28",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-11-29T15:36:11Z",
+      "completed_at": "2026-11-29T15:36:11Z",
+      "id": 141397713888
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1c157b5a5b1dde38e22a5b7defeba2b831932e28",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-11-29T15:36:05Z",
+      "completed_at": "2026-11-29T15:36:05Z",
+      "id": 141397685763
+    },
+    {
+      "name": "Deploy to Convex production",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "1c157b5a5b1dde38e22a5b7defeba2b831932e28",
+      "details_url": "https://github.com/wrowston/only-pools/actions/runs/46279278742/job/141397525396",
+      "started_at": "2026-11-29T15:35:32Z",
+      "completed_at": "2026-11-29T15:35:32Z",
+      "id": 141397525396
+    },
+    {
+      "name": "Deploy to Convex development",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "1c157b5a5b1dde38e22a5b7defeba2b831932e28",
+      "details_url": "https://github.com/wrowston/only-pools/actions/runs/46279278742/job/141397524376",
+      "started_at": "2026-11-29T15:35:34Z",
+      "completed_at": "2026-11-29T15:35:47Z",
+      "id": 141397524376
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 144,
+  "deletions": 2,
+  "failure_log_excerpts": [
+    {
+      "check": "Deploy to Convex development",
+      "url": "https://github.com/wrowston/only-pools/actions/runs/46279278742/job/141397524376",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "url": "https://github.com/calimero-network/core/pull/1990",
+  "repo": "calimero-network/core",
+  "author": "cursor[bot]",
+  "language": "Rust",
+  "state": "closed",
+  "created_at": "2026-02-14T14:45:46Z",
+  "head_sha": "1e18a13634d6097e0fc43d2a3c1397b34598e0be",
+  "description": "Contributor\n\n# Fix: Merge registry dependency in E2E tests and LWW fallback warning\n\n## Description\n\nThis PR addresses two issues related to the merge registry and silent data loss.\n\n1. **E2e tests fail in isolation due to registry dependency (bug\\_id: 4c1390e6-c082-4b89-ad7b-df3d969e08a7):** The `test_e2e_counter_sync_with_isolated_storage` and `test_e2e_sync_flow_with_isolated_storage` tests were failing when run in isolation because they relied on other tests populating the global `MERGE_REGISTRY`. This fix makes these tests self-contained by explicitly registering a dummy merge function.\n2. **AllFunctionsFailed silently falls back to LWW despite I5 claims (bug\\_id: 54187d8e-6790-454e-afd6-efabe9b50280):** The `AllFunctionsFailed` path in `merge_root_state` was silently falling back to Last-Write-Wins (LWW), which violates the I5 invariant (No Silent Data Loss) that the PR aims to enforce. This fix adds a `warn!` log message when this path is taken and updates the documentation to reflect all three possible outcomes of `merge_root_state`.\n\n## Test plan\n\nThe following tests were run to verify the changes:\n\n- **Bug 1 verification:**\n  - `cargo test test_e2e_counter_sync_with_isolated_storage -- --exact`\n  - `cargo test test_e2e_sync_flow_with_isolated_storage -- --exact`\n\n\n    Both tests now pass when run in isolation.\n- **Bug 2 verification:** The `AllFunctionsFailed` path is difficult to trigger reliably in an automated test without introducing artificial failures. The fix primarily involves adding a warning log and updating documentation. The code compiles and all existing tests pass.\n- **Overall verification:**\n  - `cargo test` (full test suite for `crates/storage`)\n  - `cargo fmt`\n  - `cargo clippy`\n\n\n    All checks passed, ensuring no regressions were introduced.\n\n## Documentation update\n\nThe doc comment for `merge_root_state` in `crates/storage/src/merge.rs` has been updated to accurately describe all three possible outcomes: successful merge, `NoFunctionsRegistered` error, and `AllFunctionsFailed` (LWW fallback with a warning).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "crates/storage/src/merge.rs",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 1,
+      "changes": 25
+    },
+    {
+      "filename": "crates/storage/src/tests/merge_integration.rs",
+      "status": "modified",
+      "additions": 42,
+      "deletions": 8,
+      "changes": 50
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Update Homebrew Tap",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "1e18a13634d6097e0fc43d2a3c1397b34598e0be",
+      "details_url": "https://github.com/calimero-network/core/actions/runs/22019270944/job/63625964565",
+      "started_at": "2026-02-14T14:55:00Z",
+      "completed_at": "2026-02-14T14:55:00Z",
+      "id": 63625964565
+    },
+    {
+      "name": "Release Crates",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "1e18a13634d6097e0fc43d2a3c1397b34598e0be",
+      "details_url": "https://github.com/calimero-network/core/actions/runs/22019270944/job/63625964538",
+      "started_at": "2026-02-14T14:55:00Z",
+      "completed_at": "2026-02-14T14:55:00Z",
+      "id": 63625964538
+    },
+    {
+      "name": "Release Binaries",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "1e18a13634d6097e0fc43d2a3c1397b34598e0be",
+      "details_url": "https://github.com/calimero-network/core/actions/runs/22019270944/job/63625964517",
+      "started_at": "2026-02-14T14:55:00Z",
+      "completed_at": "2026-02-14T14:55:00Z",
+      "id": 63625964517
+    },
+    {
+      "name": "Release Merod container",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1e18a13634d6097e0fc43d2a3c1397b34598e0be",
+      "details_url": "https://github.com/calimero-network/core/actions/runs/22019270944/job/63625964515",
+      "started_at": "2026-02-14T14:56:16Z",
+      "completed_at": "2026-02-14T14:56:57Z",
+      "id": 63625964515
+    },
+    {
+      "name": "Release Mero Auth container",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1e18a13634d6097e0fc43d2a3c1397b34598e0be",
+      "details_url": "https://github.com/calimero-network/core/actions/runs/22019270944/job/63625964514",
+      "started_at": "2026-02-14T14:56:22Z",
+      "completed_at": "2026-02-14T14:57:10Z",
+      "id": 63625964514
+    },
+    {
+      "name": "Release Merod Profiling container",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1e18a13634d6097e0fc43d2a3c1397b34598e0be",
+      "details_url": "https://github.com/calimero-network/core/actions/runs/22019270944/job/63625964509",
+      "started_at": "2026-02-14T14:55:02Z",
+      "completed_at": "2026-02-14T14:59:05Z",
+      "id": 63625964509
+    },
+    {
+      "name": "Release Mero Relayer container",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1e18a13634d6097e0fc43d2a3c1397b34598e0be",
+      "details_url": "https://github.com/calimero-network/core/actions/runs/22019270944/job/63625964508",
+      "started_at": "2026-02-14T14:55:02Z",
+      "completed_at": "2026-02-14T14:55:50Z",
+      "id": 63625964508
+    },
+    {
+      "name": "Release Mero KMS Phala container",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1e18a13634d6097e0fc43d2a3c1397b34598e0be",
+      "details_url": "https://github.com/calimero-network/core/actions/runs/22019270944/job/63625964505",
+      "started_at": "2026-02-14T14:55:02Z",
+      "completed_at": "2026-02-14T14:56:03Z",
+      "id": 63625964505
+    },
+    {
+      "name": "Build Binaries (ubuntu-24.04-8cpu, x86_64-unknown-linux-gnu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1e18a13634d6097e0fc43d2a3c1397b34598e0be",
+      "details_url": "https://github.com/calimero-network/core/actions/runs/22019270944/job/63625695831",
+      "started_at": "2026-02-14T14:46:10Z",
+      "completed_at": "2026-02-14T14:54:59Z",
+      "id": 63625695831
+    },
+    {
+      "name": "Prepare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1e18a13634d6097e0fc43d2a3c1397b34598e0be",
+      "details_url": "https://github.com/calimero-network/core/actions/runs/22019270944/job/63625686287",
+      "started_at": "2026-02-14T14:45:52Z",
+      "completed_at": "2026-02-14T14:46:08Z",
+      "id": 63625686287
+    },
+    {
+      "name": "Lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "1e18a13634d6097e0fc43d2a3c1397b34598e0be",
+      "details_url": "https://github.com/calimero-network/core/actions/runs/22019270952/job/63625686283",
+      "started_at": "2026-02-14T14:45:52Z",
+      "completed_at": "2026-02-14T14:45:58Z",
+      "id": 63625686283
+    },
+    {
+      "name": "Rust",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1e18a13634d6097e0fc43d2a3c1397b34598e0be",
+      "details_url": "https://github.com/calimero-network/core/actions/runs/22019270959/job/63625686271",
+      "started_at": "2026-02-14T14:45:52Z",
+      "completed_at": "2026-02-14T14:52:51Z",
+      "id": 63625686271
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 66,
+  "deletions": 9
+}

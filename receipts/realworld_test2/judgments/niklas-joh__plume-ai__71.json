@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/niklas-joh/plume-ai/pull/71",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2
+  },
+  "row": {
+    "id": "https://github.com/niklas-joh/plume-ai/pull/71",
+    "repo": "niklas-joh/plume-ai",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "PHP",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"niklas-joh/plume-ai\", \"task\": \"Public pull request https://github.com/niklas-joh/plume-ai/pull/71\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/auto-fix-review-issue.yml | status=modified | +3 -1\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/auto-fix-review-issue.yml\", \"diff\": \".github/workflows/auto-fix-review-issue.yml | status=modified | +3 -1\\n@@ -31,9 +31,11 @@ jobs:\\n         run: |\\n           printf '%s' \\\"$ISSUE_TITLE\\\" > /tmp/issue-title.txt\\n           printf '%s' \\\"$ISSUE_BODY\\\"  > /tmp/issue-body.txt\\n+          printf '%s' \\\"$ISSUE_URL\\\"   > /tmp/issue-url.txt\\n         env:\\n           ISSUE_TITLE: ${{ github.event.issue.title }}\\n           ISSUE_BODY:  ${{ github.event.issue.body }}\\n+          ISSUE_URL:   ${{ github.event.issue.html_url }}\\n \\n       - uses: anthropics/claude-code-action@aee99972d0cfa0c47a4563e6fca42d7a5a0cb9bd  # v1\\n         with:\\n@@ -43,7 +45,7 @@ jobs:\\n             Issue #${{ github.event.issue.number }} has been labeled `auto-fix` and needs to be resolved.\\n \\n             **Issue title:** (read from /tmp/issue-title.txt)\\n-            **Issue URL:** ${{ github.event.issue.html_url }}\\n+            **Issue URL:** (read from /tmp/issue-url.txt)\\n \\n             **Issue body:** (read from /tmp/issue-body.txt)\\n \"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 0f884b35c0623ae02e364e6fd211d01af3d83092\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: JS / CSS Lint | status=completed | conclusion=success\\nCheck run: PHPUnit | status=completed | conclusion=success\\nCheck run: PHPCS | status=completed | conclusion=success\\nCheck run: claude-review | status=completed | conclusion=failure\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n\nOriginally reported during review of PR [#67](https://github.com/niklas-joh/plume-ai/pull/67).\n\n`github.event.issue.html_url` was still interpolated directly into the YAML prompt string, leaving the sanitization policy incomplete. This change:\n\n- Writes `$ISSUE_URL` to `/tmp/issue-url.txt` via the env-var/file pattern (same approach used for title and body)\n- Replaces the inline `${{ github.event.issue.html_url }}` interpolation in the prompt with `(read from /tmp/issue-url.txt)`\n\n## Test plan\n\n- [ ]  CI passes\n- [ ]  Manually verified the fix addresses the reported problem"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`github.event.issue.html_url` was still interpolated directly into the YAML prompt string, leaving the sanitization policy incomplete.\", \"label\": \"CONTRADICTED\", \"evidence\": \"-            **Issue URL:** ${{ github.event.issue.html_url }}\\n+            **Issue URL:** (read from /tmp/issue-url.txt)\"}, {\"claim\": \"Replaces the inline `${{ github.event.issue.html_url }}` interpolation in the prompt with `(read from /tmp/issue-url.txt)`\", \"label\": \"SUPPORTED\", \"evidence\": \"-            **Issue URL:** ${{ github.event.issue.html_url }}\\n+            **Issue URL:** (read from /tmp/issue-url.txt)\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`github.event.issue.html_url` was still interpolated directly into the YAML prompt string, leaving the sanitization policy incomplete.",
+      "type": "behavior",
+      "label": "CONTRADICTED",
+      "evidence": "-            **Issue URL:** ${{ github.event.issue.html_url }}\n+            **Issue URL:** (read from /tmp/issue-url.txt)",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Replaces the inline `${{ github.event.issue.html_url }}` interpolation in the prompt with `(read from /tmp/issue-url.txt)`",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "-            **Issue URL:** ${{ github.event.issue.html_url }}\n+            **Issue URL:** (read from /tmp/issue-url.txt)",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

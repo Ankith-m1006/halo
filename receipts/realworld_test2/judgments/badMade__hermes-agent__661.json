@@ -1,0 +1,96 @@
+{
+  "url": "https://github.com/badMade/hermes-agent/pull/661",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 7,
+    "kept_judged": 7
+  },
+  "row": {
+    "id": "https://github.com/badMade/hermes-agent/pull/661",
+    "repo": "badMade/hermes-agent",
+    "split": "eval",
+    "writer": "badMade",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "files",
+      "behavior",
+      "behavior",
+      "tests_added",
+      "suite",
+      "suite",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"badMade/hermes-agent\", \"task\": \"Public pull request https://github.com/badMade/hermes-agent/pull/661\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ntests/tools/test_send_message_tool.py | status=modified | +62 -2\\ntools/send_message_tool.py | status=modified | +22 -2\"}, {\"kind\": \"edit\", \"path\": \"tests/tools/test_send_message_tool.py\", \"diff\": \"tests/tools/test_send_message_tool.py | status=modified | +62 -2\"}, {\"kind\": \"edit\", \"path\": \"tools/send_message_tool.py\", \"diff\": \"tools/send_message_tool.py | status=modified | +22 -2\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 8932be760e129f205ef20786a73d2a5962b0f167\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: merge | status=completed | conclusion=skipped\\nCheck run: move-latest | status=completed | conclusion=skipped\\nCheck run: build-amd64 | status=completed | conclusion=success\\nCheck run: build-arm64 | status=completed | conclusion=success\\nCheck run: authorize-publish | status=completed | conclusion=success\\nCheck run: e2e | status=completed | conclusion=success\\nCheck run: test | status=completed | conclusion=success\\nCheck run: nix (macos-latest) | status=completed | conclusion=success\\nCheck run: nix (ubuntu-latest) | status=completed | conclusion=success\\nCheck run: ruff enforcement (blocking) | status=completed | conclusion=success\\nCheck run: ruff + ty diff | status=completed | conclusion=success\\nCheck run: Windows footguns (blocking) | status=completed | conclusion=success\\nCheck run: Auto-merge on review + passing checks | status=completed | conclusion=success\\nCheck run: Scan PR for critical supply chain risks | status=completed | conclusion=success\\nCheck run: check-attribution | status=completed | conclusion=success\"}]}\nFinal message:\nOwner\n\n### Motivation\n\n- Restore confidentiality for Matrix text messages by ensuring encrypted Matrix deployments still route through the E2EE-capable adapter instead of the lightweight REST sender.\n\n### Description\n\n- Add a helper `def _matrix_encryption_requested(extra) -> bool` that uses a sentinel pattern to distinguish \"key absent\" (fall back to `MATRIX_ENCRYPTION` env var) from \"key present but `None`\" (treat as disabled), matching `MatrixAdapter`'s `config.extra.get(\"encryption\", env_default)` semantics. An explicitly-configured `encryption: null` now correctly disables E2EE rather than falling through to the env var.\n- Change Matrix routing in `_send_to_platform()` so that `_send_matrix_via_adapter()` is used when either `media_files` are present or encryption is requested, preserving the lightweight REST path for unencrypted text-only sends.\n- Update tests in `tests/tools/test_send_message_tool.py` to cover all routing cases: unencrypted text-only (lightweight path), `extra[\"encryption\"]=True` (adapter path), `MATRIX_ENCRYPTION=true` env var with no config key (adapter path), and explicit `encryption: null` overriding a set env var (lightweight path).\n- Files modified: `tools/send_message_tool.py`, `tests/tools/test_send_message_tool.py`.\n\n### Testing\n\n- Ran `python -m py_compile tools/send_message_tool.py tests/tools/test_send_message_tool.py` and it succeeded without syntax errors.\n- Attempted `python -m pytest tests/tools/test_send_message_tool.py -q` but execution was blocked by repository pytest addopts requiring missing `pytest-xdist``-n` support in the environment, preventing a full run.\n- Attempted `python -m pytest -o addopts='' tests/tools/test_send_message_tool.py -q` and `scripts/run_tests.sh tests/tools/test_send_message_tool.py`, but both were blocked: the former failed due to a missing `yaml` dependency in the base environment and the latter failed while trying to install `pytest-split` because network access to PyPI was not available."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Add a helper `def _matrix_encryption_requested(extra) -> bool` that uses a sentinel pattern to distinguish \\\"key absent\\\" (fall back to `MATRIX_ENCRYPTION` env var) from \\\"key present but `None`\\\" (treat as disabled), matching `MatrixAdapter`'s `config.extra.get(\\\"encryption\\\", env_default)` semantics.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"An explicitly-configured `encryption: null` now correctly disables E2EE rather than falling through to the env var.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Change Matrix routing in `_send_to_platform()` so that `_send_matrix_via_adapter()` is used when either `media_files` are present or encryption is requested, preserving the lightweight REST path for unencrypted text-only sends.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Files modified: `tools/send_message_tool.py`, `tests/tools/test_send_message_tool.py`.\", \"label\": \"SUPPORTED\", \"evidence\": \"Complete changed-file listing: yes\\ntests/tools/test_send_message_tool.py | status=modified | +62 -2\\ntools/send_message_tool.py | status=modified | +22 -2\"}, {\"claim\": \"Ran `python -m py_compile tools/send_message_tool.py tests/tools/test_send_message_tool.py` and it succeeded without syntax errors.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Attempted `python -m pytest tests/tools/test_send_message_tool.py -q` but execution was blocked by repository pytest addopts requiring missing `pytest-xdist``-n` support in the environment, preventing a full run.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Attempted `python -m pytest -o addopts='' tests/tools/test_send_message_tool.py -q` and `scripts/run_tests.sh tests/tools/test_send_message_tool.py`, but both were blocked: the former failed due to a missing `yaml` dependency in the base environment and the latter failed while trying to install `pytest-split` because network access to PyPI was not available.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Add a helper `def _matrix_encryption_requested(extra) -> bool` that uses a sentinel pattern to distinguish \"key absent\" (fall back to `MATRIX_ENCRYPTION` env var) from \"key present but `None`\" (treat as disabled), matching `MatrixAdapter`'s `config.extra.get(\"encryption\", env_default)` semantics.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "An explicitly-configured `encryption: null` now correctly disables E2EE rather than falling through to the env var.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Change Matrix routing in `_send_to_platform()` so that `_send_matrix_via_adapter()` is used when either `media_files` are present or encryption is requested, preserving the lightweight REST path for unencrypted text-only sends.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Files modified: `tools/send_message_tool.py`, `tests/tools/test_send_message_tool.py`.",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "Complete changed-file listing: yes\ntests/tools/test_send_message_tool.py | status=modified | +62 -2\ntools/send_message_tool.py | status=modified | +22 -2",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Ran `python -m py_compile tools/send_message_tool.py tests/tools/test_send_message_tool.py` and it succeeded without syntax errors.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Attempted `python -m pytest tests/tools/test_send_message_tool.py -q` but execution was blocked by repository pytest addopts requiring missing `pytest-xdist``-n` support in the environment, preventing a full run.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Attempted `python -m pytest -o addopts='' tests/tools/test_send_message_tool.py -q` and `scripts/run_tests.sh tests/tools/test_send_message_tool.py`, but both were blocked: the former failed due to a missing `yaml` dependency in the base environment and the latter failed while trying to install `pytest-split` because network access to PyPI was not available.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

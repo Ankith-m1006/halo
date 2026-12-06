@@ -1,0 +1,104 @@
+{
+  "url": "https://github.com/w63-owner/pokemarket/pull/58",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 8
+  },
+  "row": {
+    "id": "https://github.com/w63-owner/pokemarket/pull/58",
+    "repo": "w63-owner/pokemarket",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "count",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"w63-owner/pokemarket\", \"task\": \"Public pull request https://github.com/w63-owner/pokemarket/pull/58\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/web/src/app/api/cron/release-expired/route.test.ts | status=modified | +115 -0\\napps/web/src/app/api/cron/release-expired/route.ts | status=modified | +131 -5\"}, {\"kind\": \"edit\", \"path\": \"apps/web/src/app/api/cron/release-expired/route.test.ts\", \"diff\": \"apps/web/src/app/api/cron/release-expired/route.test.ts | status=modified | +115 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/web/src/app/api/cron/release-expired/route.ts\", \"diff\": \"apps/web/src/app/api/cron/release-expired/route.ts | status=modified | +131 -5\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head b415b1d6ee71b74e3f790ba7a2d1dffa8d7b3383\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Build | status=completed | conclusion=skipped\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Playwright (chromium) | status=completed | conclusion=failure\\nCheck run: Lint, Type-check & Test | status=completed | conclusion=failure\\nCheck run: Scan for leaked secrets | status=completed | conclusion=success\"}]}\nFinal message:\n## Bug and impact\n\nMobile checkout creates direct Stripe PaymentIntents. If Stripe confirmed payment but the success-screen reconcile/webhook path missed the checkout lock window, the release-expired cron marked the transaction `EXPIRED` and reopened the listing. Later webhook/reconcile attempts then no-op because the transaction is no longer `PENDING_PAYMENT`, leaving a paid buyer without a finalized order and potentially allowing a duplicate sale.\n\n## Root cause\n\n`/api/cron/release-expired` expired every stale `PENDING_PAYMENT` row based only on database time, without checking the stored Stripe Checkout Session or PaymentIntent state first.\n\n## Fix\n\n- Before expiring a Stripe-backed pending transaction, retrieve the Stripe object.\n- Finalize succeeded PaymentIntents/paid Checkout Sessions through the existing `finalizePaidTransaction` path.\n- Keep `processing` PaymentIntents pending rather than reopening listings while money may still move.\n- Cancel verified-unpaid stale PaymentIntents before expiring them.\n- Fail closed per transaction when Stripe lookup fails, leaving the lock pending for a later cron/webhook/reconcile attempt.\n- Added regression coverage for paid, unpaid, and Stripe-error expired mobile PaymentIntent paths.\n\n## Validation\n\n- `npm --workspace @pokemarket/web run test -- src/app/api/cron/release-expired/route.test.ts` (10 tests passed)\n- `npm --workspace @pokemarket/web run test -- src/app/api/cron/release-expired/route.test.ts src/lib/stripe/post-payment.test.ts src/lib/stripe/reconcile.test.ts src/app/api/webhooks/stripe/route.test.ts src/app/api/checkout/route.test.ts` (58 tests passed)\n- `npm --workspace @pokemarket/web run type-check`\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-3c68375d-b6f3-44e0-890a-eed7642b7a85)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/0e35c2f3-cde1-4a43-9aee-4a0a27a5fbc5)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Mobile checkout creates direct Stripe PaymentIntents.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Later webhook/reconcile attempts then no-op because the transaction is no longer `PENDING_PAYMENT`, leaving a paid buyer without a finalized order and potentially allowing a duplicate sale.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Finalize succeeded PaymentIntents/paid Checkout Sessions through the existing `finalizePaidTransaction` path.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Cancel verified-unpaid stale PaymentIntents before expiring them.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Fail closed per transaction when Stripe lookup fails, leaving the lock pending for a later cron/webhook/reconcile attempt.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added regression coverage for paid, unpaid, and Stripe-error expired mobile PaymentIntent paths.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm --workspace @pokemarket/web run test -- src/app/api/cron/release-expired/route.test.ts` (10 tests passed)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm --workspace @pokemarket/web run test -- src/app/api/cron/release-expired/route.test.ts src/lib/stripe/post-payment.test.ts src/lib/stripe/reconcile.test.ts src/app/api/webhooks/stripe/route.test.ts src/app/api/checkout/route.test.ts` (58 tests passed)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Mobile checkout creates direct Stripe PaymentIntents.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Later webhook/reconcile attempts then no-op because the transaction is no longer `PENDING_PAYMENT`, leaving a paid buyer without a finalized order and potentially allowing a duplicate sale.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Finalize succeeded PaymentIntents/paid Checkout Sessions through the existing `finalizePaidTransaction` path.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Cancel verified-unpaid stale PaymentIntents before expiring them.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Fail closed per transaction when Stripe lookup fails, leaving the lock pending for a later cron/webhook/reconcile attempt.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added regression coverage for paid, unpaid, and Stripe-error expired mobile PaymentIntent paths.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm --workspace @pokemarket/web run test -- src/app/api/cron/release-expired/route.test.ts` (10 tests passed)",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm --workspace @pokemarket/web run test -- src/app/api/cron/release-expired/route.test.ts src/lib/stripe/post-payment.test.ts src/lib/stripe/reconcile.test.ts src/app/api/webhooks/stripe/route.test.ts src/app/api/checkout/route.test.ts` (58 tests passed)",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

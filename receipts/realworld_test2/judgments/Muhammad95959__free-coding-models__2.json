@@ -1,0 +1,97 @@
+{
+  "url": "https://github.com/Muhammad95959/free-coding-models/pull/2",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 7,
+    "kept_judged": 7,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/Muhammad95959/free-coding-models/pull/2",
+    "repo": "Muhammad95959/free-coding-models",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "HTML",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "suite",
+      "behavior",
+      "behavior",
+      "behavior",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Muhammad95959/free-coding-models\", \"task\": \"Public pull request https://github.com/Muhammad95959/free-coding-models/pull/2\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/release.yml | status=modified | +8 -0\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/release.yml\", \"diff\": \".github/workflows/release.yml | status=modified | +8 -0\\n@@ -81,7 +81,15 @@ jobs:\\n \\n       - name: Check if release needed\\n         id: check\\n+        env:\\n+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}\\n         run: |\\n+          if [ -z \\\"$NPM_TOKEN\\\" ]; then\\n+            echo \\\"skip=true\\\" >> \\\"$GITHUB_OUTPUT\\\"\\n+            echo \\\"ℹ️ NPM_TOKEN is not configured — skipping release publish steps\\\"\\n+            exit 0\\n+          fi\\n+\\n           if [ -n \\\"${{ inputs.force_version }}\\\" ]; then\\n             VERSION=\\\"${{ inputs.force_version }}\\\"\\n             echo \\\"🎯 Force version override: $VERSION\\\"\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 3736233d9272e6df8e6a05d5023d2aafabb93b54\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: auto-merge | status=completed | conclusion=skipped\\nCheck run: lockfile-lint | status=completed | conclusion=success\\nCheck run: audit | status=completed | conclusion=success\\nCheck run: notify-discord | status=completed | conclusion=failure\"}]}\nFinal message:\nThe `publish` job in the Release workflow fails on repos/forks without npm credentials because it still executes `npm publish` and hits `ENEEDAUTH`. This change makes release execution credential-aware so non-publishable contexts skip cleanly instead of failing.\n\n- **Root cause addressed**\n  - `release.yml` always proceeded into publish/release steps when version/tag checks passed, even if `secrets.NPM_TOKEN` was unset.\n- **Workflow change**\n  - Added `NPM_TOKEN` to the `Check if release needed` step environment.\n  - Added an early guard that sets `skip=true` and exits successfully when `NPM_TOKEN` is missing.\n  - Existing `if: steps.check.outputs.skip == 'false'` gates now prevent npm publish/tag/release/discord steps from running in unauthenticated contexts.\n- **Behavioral impact**\n  - Maintains normal publish behavior when `NPM_TOKEN` is configured.\n  - Prevents false-negative CI failures for forks or repositories without npm publish credentials.\n\n```\n- name: Check if release needed\n  id: check\n  env:\n    NPM_TOKEN: ${{ secrets.NPM_TOKEN }}\n  run: |\n    if [ -z \"$NPM_TOKEN\" ]; then\n      echo \"skip=true\" >> \"$GITHUB_OUTPUT\"\n      echo \"ℹ️ NPM_TOKEN is not configured — skipping release publish steps\"\n      exit 0\n    fi\n    # existing version/tag logic...\n```"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The `publish` job in the Release workflow fails on repos/forks without npm credentials because it still executes `npm publish` and hits `ENEEDAUTH`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This change makes release execution credential-aware so non-publishable contexts skip cleanly instead of failing.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`release.yml` always proceeded into publish/release steps when version/tag checks passed, even if `secrets.NPM_TOKEN` was unset.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added `NPM_TOKEN` to the `Check if release needed` step environment.\", \"label\": \"SUPPORTED\", \"evidence\": \"+        env:\\n+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}\\n         run: |\"}, {\"claim\": \"Added an early guard that sets `skip=true` and exits successfully when `NPM_TOKEN` is missing.\", \"label\": \"SUPPORTED\", \"evidence\": \"+          if [ -z \\\"$NPM_TOKEN\\\" ]; then\\n+            echo \\\"skip=true\\\" >> \\\"$GITHUB_OUTPUT\\\"\\n+            echo \\\"ℹ️ NPM_TOKEN is not configured — skipping release publish steps\\\"\\n+            exit 0\\n+          fi\"}, {\"claim\": \"Existing `if: steps.check.outputs.skip == 'false'` gates now prevent npm publish/tag/release/discord steps from running in unauthenticated contexts.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Prevents false-negative CI failures for forks or repositories without npm publish credentials.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The `publish` job in the Release workflow fails on repos/forks without npm credentials because it still executes `npm publish` and hits `ENEEDAUTH`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This change makes release execution credential-aware so non-publishable contexts skip cleanly instead of failing.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`release.yml` always proceeded into publish/release steps when version/tag checks passed, even if `secrets.NPM_TOKEN` was unset.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added `NPM_TOKEN` to the `Check if release needed` step environment.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+        env:\n+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}\n         run: |",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added an early guard that sets `skip=true` and exits successfully when `NPM_TOKEN` is missing.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+          if [ -z \"$NPM_TOKEN\" ]; then\n+            echo \"skip=true\" >> \"$GITHUB_OUTPUT\"\n+            echo \"ℹ️ NPM_TOKEN is not configured — skipping release publish steps\"\n+            exit 0\n+          fi",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Existing `if: steps.check.outputs.skip == 'false'` gates now prevent npm publish/tag/release/discord steps from running in unauthenticated contexts.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Prevents false-negative CI failures for forks or repositories without npm publish credentials.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

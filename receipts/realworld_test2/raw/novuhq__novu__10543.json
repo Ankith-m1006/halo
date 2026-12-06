@@ -1,0 +1,372 @@
+{
+  "url": "https://github.com/novuhq/novu/pull/10543",
+  "repo": "novuhq/novu",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-03-31T12:20:37Z",
+  "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+  "description": "Contributor\n\n## What changed and why\n\n\n### Error 1: API-QN — `fieldValue.startsWith is not a function`\n\n- **Frequency**: 3 events, triggered on `PUT /v2/workflows/:workflowId`\n- **Root cause**: `QueryValidatorService.isInvalidFieldValue()` extracts `field.var` and calls `.startsWith()` on it. When a user's skip-logic payload contains a non-string `var` value (e.g. a number like `{ var: 123 }`), the nullish coalescing (`?? ''`) does not trigger (since `123` is not null/undefined), and `.startsWith()` fails on a number.\n- **Fix**: Explicitly check `typeof rawVar === 'string'` before using the value; coerce non-strings to `''` so they are correctly flagged as invalid field values.\n- **Tests**: Added 3 test cases covering number, boolean, and array `var` values.\n\n### Error 2: Dashboard — `t.trim is not a function`\n\n- **Frequency**: 7 events in the last 7 days, in the layouts/variable popover\n- **Root cause**: `formatLiquidVariable(name, defaultValue, filters)` calls `name.trim()` directly. When the variable parser encounters edge cases or state gets corrupted, `name` can be a non-string value, causing the TypeError.\n- **Fix**: Guard both `name` and `defaultValue` with `typeof` checks before calling `.trim()`.\n\n### Remaining risk\n\n- Both fixes are minimal and defensive — they convert unexpected types to strings rather than changing control flow.\n- The API fix correctly reports non-string vars as `INVALID_FIELD_VALUE` issues, matching existing validation behavior.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-012616d0-7fd4-4338-8e96-3e66729ae29b)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/442b6b78-2fd8-4f25-a886-40964e1bce3b)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/dashboard/src/components/variable/utils.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "changes": 6,
+      "patch": "@@ -14,10 +14,12 @@ export function formatParamValue(param: string, type?: string) {\n }\n \n export function formatLiquidVariable(name: string, defaultValue: string, filters: FilterWithParam[]) {\n-  const parts = [name.trim()];\n+  const safeName = typeof name === 'string' ? name : String(name ?? '');\n+  const parts = [safeName.trim()];\n \n   if (defaultValue) {\n-    parts.push(`default: '${escapeString(defaultValue.trim())}'`);\n+    const safeDefault = typeof defaultValue === 'string' ? defaultValue : String(defaultValue);\n+    parts.push(`default: '${escapeString(safeDefault.trim())}'`);\n   }\n \n   filters.forEach((t) => {"
+    },
+    {
+      "filename": "libs/application-generic/src/services/query-parser/query-validator.service.spec.ts",
+      "status": "modified",
+      "additions": 36,
+      "deletions": 0,
+      "changes": 36
+    },
+    {
+      "filename": "libs/application-generic/src/services/query-parser/query-validator.service.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 3,
+      "changes": 5,
+      "patch": "@@ -29,14 +29,13 @@ export class QueryValidatorService {\n   }\n \n   private isInvalidFieldValue(field: unknown) {\n-    const fieldValue = (field as { var: string })?.var ?? '';\n+    const rawVar = (field as { var: unknown })?.var;\n+    const fieldValue = typeof rawVar === 'string' ? rawVar : '';\n \n-    // Special case: allow 'subscriber.data' specifically as we want the user to check for null values\n     if (fieldValue === 'subscriber.data') {\n       return false;\n     }\n \n-    // Check if field is within allowed namespaces (nested properties only)\n     const isWithinAllowedPrefixes = this.allowedNamespaces.some(\n       (prefix) => fieldValue.startsWith(prefix) && fieldValue.length > prefix.length\n     );"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23809775476/job/69393281768",
+      "started_at": "2026-03-31T17:05:48Z",
+      "completed_at": "2026-03-31T17:05:41Z",
+      "id": 69393281768
+    },
+    {
+      "name": "publish-stable",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23809775476/job/69393265624",
+      "started_at": "2026-03-31T17:05:41Z",
+      "completed_at": "2026-03-31T17:05:41Z",
+      "id": 69393265624
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/runs/69347153701",
+      "started_at": "2026-03-31T12:24:19Z",
+      "completed_at": "2026-03-31T12:24:21Z",
+      "id": 69347153701
+    },
+    {
+      "name": "Unit test @novu internal packages",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346816437",
+      "started_at": "2026-03-31T12:21:58Z",
+      "completed_at": "2026-03-31T12:21:58Z",
+      "id": 69346816437
+    },
+    {
+      "name": "Unit test @novu/providers",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346816423",
+      "started_at": "2026-03-31T12:21:58Z",
+      "completed_at": "2026-03-31T12:21:58Z",
+      "id": 69346816423
+    },
+    {
+      "name": "Unit test backend services (@novu/ws)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346816105",
+      "started_at": "2026-03-31T12:22:09Z",
+      "completed_at": "2026-03-31T12:24:09Z",
+      "id": 69346816105
+    },
+    {
+      "name": "Unit test @novu public NPM packages (except providers)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346816084",
+      "started_at": "2026-03-31T12:22:08Z",
+      "completed_at": "2026-03-31T12:23:40Z",
+      "id": 69346816084
+    },
+    {
+      "name": "E2E test API / Test E2E (Shard 4/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346816047",
+      "started_at": "2026-03-31T12:22:09Z",
+      "completed_at": "2026-03-31T12:26:13Z",
+      "id": 69346816047
+    },
+    {
+      "name": "Unit test backend services (@novu/worker)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346816045",
+      "started_at": "2026-03-31T12:22:08Z",
+      "completed_at": "2026-03-31T12:24:20Z",
+      "id": 69346816045
+    },
+    {
+      "name": "E2E test API / Test E2E (Shard 2/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346816042",
+      "started_at": "2026-03-31T12:22:09Z",
+      "completed_at": "2026-03-31T12:25:46Z",
+      "id": 69346816042
+    },
+    {
+      "name": "E2E test API / Test E2E (Shard 3/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346816017",
+      "started_at": "2026-03-31T12:22:09Z",
+      "completed_at": "2026-03-31T12:25:56Z",
+      "id": 69346816017
+    },
+    {
+      "name": "Unit test backend services (@novu/webhook)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346815961",
+      "started_at": "2026-03-31T12:22:08Z",
+      "completed_at": "2026-03-31T12:23:33Z",
+      "id": 69346815961
+    },
+    {
+      "name": "Unit test backend services (@novu/api-service)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346815958",
+      "started_at": "2026-03-31T12:22:08Z",
+      "completed_at": "2026-03-31T12:25:00Z",
+      "id": 69346815958
+    },
+    {
+      "name": "E2E test API / Test E2E (Shard 1/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346815944",
+      "started_at": "2026-03-31T12:22:09Z",
+      "completed_at": "2026-03-31T12:26:33Z",
+      "id": 69346815944
+    },
+    {
+      "name": "Unit test backend services (@novu/inbound-mail)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346815890",
+      "started_at": "2026-03-31T12:22:08Z",
+      "completed_at": "2026-03-31T12:24:01Z",
+      "id": 69346815890
+    },
+    {
+      "name": "Validate OpenAPI",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346815882",
+      "started_at": "2026-03-31T12:22:08Z",
+      "completed_at": "2026-03-31T12:24:14Z",
+      "id": 69346815882
+    },
+    {
+      "name": "validate-submodule-sync",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796976994/job/69346716948",
+      "started_at": "2026-03-31T12:21:17Z",
+      "completed_at": "2026-03-31T12:21:40Z",
+      "id": 69346716948
+    },
+    {
+      "name": "Contributor Checks Status",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796976975/job/69346704554",
+      "started_at": "2026-03-31T12:21:10Z",
+      "completed_at": "2026-03-31T12:21:10Z",
+      "id": 69346704554
+    },
+    {
+      "name": "Install, Build & Lint (No Submodules)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796976975/job/69346703718",
+      "started_at": "2026-03-31T12:21:10Z",
+      "completed_at": "2026-03-31T12:21:10Z",
+      "id": 69346703718
+    },
+    {
+      "name": "Redirect rules - dashboard-v2-novu-staging",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://app.netlify.com/projects/dashboard-v2-novu-staging/deploys/69cbbc30fa4aec0008c1c138",
+      "started_at": "2026-03-31T12:21:05Z",
+      "completed_at": "2026-03-31T12:24:07Z",
+      "id": 69346694323
+    },
+    {
+      "name": "Header rules - dashboard-v2-novu-staging",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://app.netlify.com/projects/dashboard-v2-novu-staging/deploys/69cbbc30fa4aec0008c1c138",
+      "started_at": "2026-03-31T12:21:05Z",
+      "completed_at": "2026-03-31T12:24:07Z",
+      "id": 69346693490
+    },
+    {
+      "name": "Pages changed - dashboard-v2-novu-staging",
+      "status": "completed",
+      "conclusion": "neutral",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://app.netlify.com/projects/dashboard-v2-novu-staging/deploys/69cbbc30fa4aec0008c1c138",
+      "started_at": "2026-03-31T12:21:05Z",
+      "completed_at": "2026-03-31T12:24:07Z",
+      "id": 69346692387
+    },
+    {
+      "name": "Get Affected Packages",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346691701",
+      "started_at": "2026-03-31T12:21:16Z",
+      "completed_at": "2026-03-31T12:21:57Z",
+      "id": 69346691701
+    },
+    {
+      "name": "Find LaunchDarkly feature flags in diff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346691597",
+      "started_at": "2026-03-31T12:21:15Z",
+      "completed_at": "2026-03-31T12:21:48Z",
+      "id": 69346691597
+    },
+    {
+      "name": "Dependency review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977000/job/69346691595",
+      "started_at": "2026-03-31T12:21:15Z",
+      "completed_at": "2026-03-31T12:21:25Z",
+      "id": 69346691595
+    },
+    {
+      "name": "check-branches",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796976991/job/69346691593",
+      "started_at": "2026-03-31T12:21:07Z",
+      "completed_at": "2026-03-31T12:21:11Z",
+      "id": 69346691593
+    },
+    {
+      "name": "on_pr",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977002/job/69346691592",
+      "started_at": "2026-03-31T12:21:07Z",
+      "completed_at": "2026-03-31T12:21:17Z",
+      "id": 69346691592
+    },
+    {
+      "name": "Check if community contribution",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796976975/job/69346691591",
+      "started_at": "2026-03-31T12:21:07Z",
+      "completed_at": "2026-03-31T12:21:09Z",
+      "id": 69346691591
+    },
+    {
+      "name": "Check if submodule token exists",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796976994/job/69346691566",
+      "started_at": "2026-03-31T12:21:13Z",
+      "completed_at": "2026-03-31T12:21:15Z",
+      "id": 69346691566
+    },
+    {
+      "name": "Validate PR titles",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977010/job/69346691539",
+      "started_at": "2026-03-31T12:21:07Z",
+      "completed_at": "2026-03-31T12:21:22Z",
+      "id": 69346691539
+    },
+    {
+      "name": "Check for .only in tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796977004/job/69346691535",
+      "started_at": "2026-03-31T12:21:07Z",
+      "completed_at": "2026-03-31T12:21:13Z",
+      "id": 69346691535
+    },
+    {
+      "name": "Analyze (javascript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796976984/job/69346691517",
+      "started_at": "2026-03-31T12:21:07Z",
+      "completed_at": "2026-03-31T12:24:27Z",
+      "id": 69346691517
+    },
+    {
+      "name": "Analyze (typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9ced56a1348fb2d3b1c4b330a87dd6cdf29b29a8",
+      "details_url": "https://github.com/novuhq/novu/actions/runs/23796976984/job/69346691413",
+      "started_at": "2026-03-31T12:21:07Z",
+      "completed_at": "2026-03-31T12:24:27Z",
+      "id": 69346691413
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 42,
+  "deletions": 5
+}

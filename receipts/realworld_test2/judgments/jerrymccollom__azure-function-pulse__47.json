@@ -1,0 +1,50 @@
+{
+  "url": "https://github.com/jerrymccollom/azure-function-pulse/pull/47",
+  "stats": {
+    "rules": 1,
+    "pending": 9,
+    "pairs": 0,
+    "agreements": 0,
+    "kept_judged": 0,
+    "missing_votes": 9
+  },
+  "row": {
+    "id": "https://github.com/jerrymccollom/azure-function-pulse/pull/47",
+    "repo": "jerrymccollom/azure-function-pulse",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "C#",
+    "state": "merged",
+    "claim_types": [
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"jerrymccollom/azure-function-pulse\", \"task\": \"Public pull request https://github.com/jerrymccollom/azure-function-pulse/pull/47\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/FuncPulse.Web/Program.cs | status=modified | +9 -2\\nsrc/FuncPulse.Web/Services/AzureCredentialService.cs | status=modified | +18 -0\"}, {\"kind\": \"edit\", \"path\": \"src/FuncPulse.Web/Program.cs\", \"diff\": \"src/FuncPulse.Web/Program.cs | status=modified | +9 -2\\n@@ -115,6 +115,10 @@\\n     builder.Services.AddScoped<IMetricsService, MetricsService>();\\r\\n     builder.Services.AddScoped<ILogsService, LogsService>();\\r\\n     builder.Services.AddScoped<IFunctionManagementService, FunctionManagementService>();\\r\\n+\\r\\n+    // Razor components (MainLayout, LoginDisplay, Home) inject IAzureCredentialService directly,\\r\\n+    // so a fallback registration is required even when Azure AD sign-in isn't configured.\\r\\n+    builder.Services.AddScoped<IAzureCredentialService, DefaultAzureCredentialService>();\\r\\n }\\r\\n \\r\\n builder.Services.AddScoped<DashboardState>();\\r\\n@@ -135,8 +139,11 @@\\n app.UseStatusCodePagesWithReExecute(\\\"/not-found\\\", createScopeForStatusCodePages: true);\\r\\n app.UseHttpsRedirection();\\r\\n \\r\\n-app.UseAuthentication();\\r\\n-app.UseAuthorization();\\r\\n+if (isAzureAdConfigured)\\r\\n+{\\r\\n+    app.UseAuthentication();\\r\\n+    app.UseAuthorization();\\r\\n+}\\r\\n \\r\\n app.UseAntiforgery();\\r\\n \\r\"}, {\"kind\": \"edit\", \"path\": \"src/FuncPulse.Web/Services/AzureCredentialService.cs\", \"diff\": \"src/FuncPulse.Web/Services/AzureCredentialService.cs | status=modified | +18 -0\\n@@ -83,3 +83,21 @@ public async Task<string> GetCredentialDescriptionAsync()\\n         return FuncPulse.Core.Services.AzureCredentialFactory.GetCredentialDescription();\\n     }\\n }\\n+\\n+/// <summary>\\n+/// Fallback implementation of <see cref=\\\"IAzureCredentialService\\\"/> used when Azure AD sign-in\\n+/// is not configured (e.g. running locally or in demo mode). There is no authenticated user in\\n+/// this scenario, so credentials always come from the default factory (Azure CLI/Managed Identity).\\n+/// </summary>\\n+public class DefaultAzureCredentialService : IAzureCredentialService\\n+{\\n+    public bool IsUserAuthenticated => false;\\n+\\n+    public string? UserDisplayName => null;\\n+\\n+    public Task<TokenCredential> CreateCredentialAsync()\\n+        => Task.FromResult(FuncPulse.Core.Services.AzureCredentialFactory.CreateCredential());\\n+\\n+    public Task<string> GetCredentialDescriptionAsync()\\n+        => Task.FromResult(FuncPulse.Core.Services.AzureCredentialFactory.GetCredentialDescription());\\n+}\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 455366f225fb7846bf145b881b9c88d6d4efec78\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: up-to-date-with-main | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\n## Description\n\nApp crashed on startup outside of Azure with `InvalidOperationException: Unable to resolve service for type 'IAuthenticationSchemeProvider'`. `app.UseAuthentication()`/`app.UseAuthorization()` were wired unconditionally, but their backing DI services (`AddAuthentication`/`AddAuthorization`) are only registered when Azure AD is configured for a hosted Azure environment (`isAzureAdConfigured`). Locally, that flag is `false`, so the middleware had nothing to resolve.\n\n**Fix**\n\n- Gate `app.UseAuthentication()` and `app.UseAuthorization()` behind the same `isAzureAdConfigured` check already used for service registration, so middleware and services stay in sync.\n\n```\nif (isAzureAdConfigured)\n{\n    app.UseAuthentication();\n    app.UseAuthorization();\n}\n```\n\n## Related Issue\n\n## Type of Change\n\n- [x]  Bug fix (non-breaking change which fixes an issue)\n- [ ]  New feature (non-breaking change which adds functionality)\n- [ ]  Breaking change (fix or feature that would cause existing functionality to not work as expected)\n- [ ]  Documentation update\n\n## Checklist\n\n- [x]  My branch is based on the latest `main` (or I have rebased/merged main into my branch)\n- [x]  I have tested my changes locally\n- [x]  My code follows the existing code style\n- [ ]  I have updated documentation if needed\n- [ ]  All CI checks pass, including the `up-to-date-with-main` check\n\n## Testing\n\n- Built `FuncPulse.Web` and confirmed no compile errors.\n- Ran the app locally in demo mode; it now starts and serves requests instead of crashing on startup.\n- Ran the full `FuncPulse.Tests` suite (51 tests) — all passing.\n\n## Additional Notes\n\nNo change to Azure-hosted behavior: when `isAzureAdConfigured` is `true`, authentication/authorization middleware and services are registered exactly as before.\n\n- Fixes[Running locally, crash on startup #46](https://github.com/jerrymccollom/azure-function-pulse/issues/46)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Bug fix (non-breaking change which fixes an issue)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Bug fix (non-breaking change which fixes an issue)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "deterministic",
+      "detail": "No pertinent benchmark/compatibility verification recorded"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

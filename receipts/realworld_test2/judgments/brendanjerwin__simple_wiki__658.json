@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/brendanjerwin/simple_wiki/pull/658",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/brendanjerwin/simple_wiki/pull/658",
+    "repo": "brendanjerwin/simple_wiki",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Go",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "tests_added",
+      "tests_added",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"brendanjerwin/simple_wiki\", \"task\": \"Public pull request https://github.com/brendanjerwin/simple_wiki/pull/658\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ninternal/grpc/api/v1/server.go | status=modified | +24 -19\\ninternal/grpc/api/v1/server_test.go | status=modified | +82 -0\\ninternal/mcp/server_test.go | status=modified | +4 -0\\nmigrations/eager/migration_test_support.go | status=modified | +14 -0\\nserver/inventory_normalization_job_test.go | status=modified | +18 -0\\nserver/inventory_test_mocks_test.go | status=modified | +22 -0\\nserver/site.go | status=modified | +105 -23\\nserver/site_page_operations_test.go | status=modified | +184 -0\\nwikipage/page_reader_mutator.go | status=modified | +13 -1\"}, {\"kind\": \"edit\", \"path\": \"internal/grpc/api/v1/server.go\", \"diff\": \"internal/grpc/api/v1/server.go | status=modified | +24 -19\"}, {\"kind\": \"edit\", \"path\": \"internal/grpc/api/v1/server_test.go\", \"diff\": \"internal/grpc/api/v1/server_test.go | status=modified | +82 -0\"}, {\"kind\": \"edit\", \"path\": \"internal/mcp/server_test.go\", \"diff\": \"internal/mcp/server_test.go | status=modified | +4 -0\"}, {\"kind\": \"edit\", \"path\": \"migrations/eager/migration_test_support.go\", \"diff\": \"migrations/eager/migration_test_support.go | status=modified | +14 -0\"}, {\"kind\": \"edit\", \"path\": \"server/inventory_normalization_job_test.go\", \"diff\": \"server/inventory_normalization_job_test.go | status=modified | +18 -0\"}, {\"kind\": \"edit\", \"path\": \"server/inventory_test_mocks_test.go\", \"diff\": \"server/inventory_test_mocks_test.go | status=modified | +22 -0\"}, {\"kind\": \"edit\", \"path\": \"server/site.go\", \"diff\": \"server/site.go | status=modified | +105 -23\"}, {\"kind\": \"edit\", \"path\": \"server/site_page_operations_test.go\", \"diff\": \"server/site_page_operations_test.go | status=modified | +184 -0\"}, {\"kind\": \"edit\", \"path\": \"wikipage/page_reader_mutator.go\", \"diff\": \"wikipage/page_reader_mutator.go | status=modified | +13 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Deploy to Home Server | status=completed | conclusion=skipped\\nCheck run: SonarCloud Code Analysis | status=completed | conclusion=success\\nCheck run: test (group-2, github.com/brendanjerwin/simple_wiki/cmd/wiki-cli, github.com/brendanjerwin/simple... | status=completed | conclusion=success\\nCheck run: test (group-4, github.com/brendanjerwin/simple_wiki/filestore, github.com/brendanjerwin/simple_wi... | status=completed | conclusion=success\\nCheck run: test (group-3, github.com/brendanjerwin/simple_wiki/extensions/online-order-recorder, github.com/... | status=completed | conclusion=success\\nCheck run: test (group-1, github.com/brendanjerwin/simple_wiki, github.com/brendanjerwin/simple_wiki/index, ... | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Build and Release Go Binary (linux, arm64) | status=completed | conclusion=success\\nCheck run: Build and Release Go Binary (darwin, arm64) | status=completed | conclusion=success\\nCheck run: Build and Release Go Binary (darwin, amd64) | status=completed | conclusion=success\\nCheck run: Build and Release Go Binary (linux, amd64) | status=completed | conclusion=success\\nCheck run: Build and Release Go Binary (windows, amd64) | status=completed | conclusion=success\\nCheck run: Sign Extension | status=completed | conclusion=skipped\\nCheck run: generate-matrix | status=completed | conclusion=success\\nCheck run: Analyze (go) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: sonarcloud | status=completed | conclusion=success\\nCheck run: lint | status=completed | conclusion=success\\nCheck run: build-tests | status=completed | conclusion=success\\nCheck run: test | status=completed | conclusion=success\\nCheck run: e2e | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n- **Bug 1 (TOCTOU in gRPC `UpdatePageContent`)**: The version hash check and `WriteMarkdown` were separate operations, leaving a window where a concurrent writer could modify the page between them. Fixed by moving the hash check inside `ModifyMarkdown`'s modifier so both run atomically under the write lock.\n\n- **Bug 2 (Non-atomic read-modify-write in `WriteFrontMatter`/`WriteMarkdown`)**: Each call read markdown/frontmatter, released the lock, then re-acquired it to write — allowing interleaving. Fixed via a new `modifyOrCreatePage` helper that holds the write lock for the entire read+modify+write cycle.\n\n- **New `ModifyMarkdown` method** added to `PageReaderMutator` interface and `Site`, providing a composable atomic read-modify-write primitive.\n\n\n## Test plan\n\n- [x]  Added `Describe(\"Atomic write safety\")` test (200 iterations of concurrent `WriteFrontMatter` \\+ `WriteMarkdown`) to reproduce Bug 2 and verify it's fixed\n- [x]  Added TOCTOU simulation test in `server_test.go` using `ConcurrentModificationMarkdown` to reproduce Bug 1\n- [x] `devbox run go:test` — all tests pass\n- [x] `devbox run go:lint` — no issues\n\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Fixed by moving the hash check inside `ModifyMarkdown`'s modifier so both run atomically under the write lock.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Fixed via a new `modifyOrCreatePage` helper that holds the write lock for the entire read+modify+write cycle.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**New `ModifyMarkdown` method** added to `PageReaderMutator` interface and `Site`, providing a composable atomic read-modify-write primitive.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added `Describe(\\\"Atomic write safety\\\")` test (200 iterations of concurrent `WriteFrontMatter` \\\\+ `WriteMarkdown`) to reproduce Bug 2 and verify it's fixed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added TOCTOU simulation test in `server_test.go` using `ConcurrentModificationMarkdown` to reproduce Bug 1\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`devbox run go:test` — all tests pass\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Fixed by moving the hash check inside `ModifyMarkdown`'s modifier so both run atomically under the write lock.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Fixed via a new `modifyOrCreatePage` helper that holds the write lock for the entire read+modify+write cycle.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**New `ModifyMarkdown` method** added to `PageReaderMutator` interface and `Site`, providing a composable atomic read-modify-write primitive.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added `Describe(\"Atomic write safety\")` test (200 iterations of concurrent `WriteFrontMatter` \\+ `WriteMarkdown`) to reproduce Bug 2 and verify it's fixed",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added TOCTOU simulation test in `server_test.go` using `ConcurrentModificationMarkdown` to reproduce Bug 1",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`devbox run go:test` — all tests pass",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

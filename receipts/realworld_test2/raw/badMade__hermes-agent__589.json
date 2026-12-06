@@ -1,0 +1,164 @@
+{
+  "url": "https://github.com/badMade/hermes-agent/pull/589",
+  "repo": "badMade/hermes-agent",
+  "author": "badMade",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-05-26T00:43:39Z",
+  "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+  "description": "Owner\n\n### Motivation\n\n- Close an algorithmic-complexity DoS vector in terminal exit-code interpretation by removing a regex that can take quadratic time on long leading-whitespace inputs.\n- Ensure post-execution parsing of user-supplied commands cannot tie up the agent worker after the subprocess has already returned.\n- Fix failing checks caused by a missing `gateway.session_context.get_terminal_cwd` helper import.\n\n### Description\n\n- Replace the regex-based split (`re.split(r'\\s*(?:\\|\\||&&|[|;])\\s*', ...)`) with a single linear scan in `tools/terminal_tool.py::_interpret_exit_code` that tracks quote and escape state while finding the final unquoted separator (`&&`, `||`, `|`, `;`).\n- Preserve existing semantics for extracting the last command segment and the mapping of known informational non-zero exit codes (grep/rg/diff/find/test/curl/git, etc.).\n- Add regression tests in `tests/tools/test_terminal_exit_semantics.py` for:\n\n  - large leading whitespace stability (`test_large_leading_whitespace_does_not_break_parsing`)\n  - separators inside quotes (`test_separator_in_quotes_ignored`)\n  - escaped separators (`test_escaped_separator_ignored`)\n- Keep `gateway/session_context.py` aligned with current session-context behavior by restoring `get_terminal_cwd` and resolving merge conflicts against the ContextVar-based implementation (including `set_terminal_cwd` / `reset_terminal_cwd` helpers).\n\n### Testing\n\n- Created a local virtualenv and installed dev dependencies.\n- Ran `scripts/run_tests.sh tests/tools/test_terminal_exit_semantics.py` and confirmed all tests passed (`34 passed`).\n- Ran `parallel_validation` after changes.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "tests/tools/test_terminal_exit_semantics.py",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14,
+      "patch": "@@ -111,6 +111,16 @@ def test_or_chain_last_command(self):\n         assert result is not None\n         assert \"no matches\" in result.lower()\n \n+    def test_separator_in_quotes_ignored(self):\n+        result = _interpret_exit_code('grep \"a|b\" file.txt', 1)\n+        assert result is not None\n+        assert \"no matches\" in result.lower()\n+\n+    def test_escaped_separator_ignored(self):\n+        result = _interpret_exit_code(r\"grep a\\|b file.txt\", 1)\n+        assert result is not None\n+        assert \"no matches\" in result.lower()\n+\n     # ---- full paths ----\n \n     def test_full_path_command(self):\n@@ -147,6 +157,10 @@ def test_unknown_commands_return_none(self, cmd):\n     def test_empty_command(self):\n         assert _interpret_exit_code(\"\", 1) is None\n \n+    def test_large_leading_whitespace_does_not_break_parsing(self):\n+        cmd = \" \" * 50000 + \"nonexistent_command\"\n+        assert _interpret_exit_code(cmd, 127) is None\n+\n     def test_only_env_vars(self):\n         \"\"\"Command with only env var assignments, no actual command.\"\"\"\n         assert _interpret_exit_code(\"FOO=bar\", 1) is None"
+    },
+    {
+      "filename": "tools/terminal_tool.py",
+      "status": "modified",
+      "additions": 45,
+      "deletions": 4,
+      "changes": 49
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+      "details_url": "https://github.com/badMade/hermes-agent/actions/runs/27876073316/job/82496027999",
+      "started_at": "2026-06-20T15:53:58Z",
+      "completed_at": "2026-06-20T15:53:58Z",
+      "id": 82496027999
+    },
+    {
+      "name": "move-latest",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+      "details_url": "https://github.com/badMade/hermes-agent/actions/runs/27876073316/job/82496027988",
+      "started_at": "2026-06-20T15:53:58Z",
+      "completed_at": "2026-06-20T15:53:58Z",
+      "id": 82496027988
+    },
+    {
+      "name": "build-arm64",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+      "details_url": "https://github.com/badMade/hermes-agent/actions/runs/27876073316/job/82495674380",
+      "started_at": "2026-06-20T15:48:33Z",
+      "completed_at": "2026-06-20T15:48:28Z",
+      "id": 82495674380
+    },
+    {
+      "name": "build-amd64",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+      "details_url": "https://github.com/badMade/hermes-agent/actions/runs/27876073316/job/82495668822",
+      "started_at": "2026-06-20T15:48:32Z",
+      "completed_at": "2026-06-20T15:53:58Z",
+      "id": 82495668822
+    },
+    {
+      "name": "ruff enforcement (blocking)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+      "details_url": "https://github.com/badMade/hermes-agent/actions/runs/27876073304/job/82495668739",
+      "started_at": "2026-06-20T15:48:31Z",
+      "completed_at": "2026-06-20T15:48:39Z",
+      "id": 82495668739
+    },
+    {
+      "name": "Auto-merge on review + passing checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+      "details_url": "https://github.com/badMade/hermes-agent/actions/runs/27876073307/job/82495668702",
+      "started_at": "2026-06-20T15:48:31Z",
+      "completed_at": "2026-06-20T15:48:36Z",
+      "id": 82495668702
+    },
+    {
+      "name": "ruff + ty diff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+      "details_url": "https://github.com/badMade/hermes-agent/actions/runs/27876073304/job/82495668696",
+      "started_at": "2026-06-20T15:48:31Z",
+      "completed_at": "2026-06-20T15:49:12Z",
+      "id": 82495668696
+    },
+    {
+      "name": "Windows footguns (blocking)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+      "details_url": "https://github.com/badMade/hermes-agent/actions/runs/27876073304/job/82495668673",
+      "started_at": "2026-06-20T15:48:30Z",
+      "completed_at": "2026-06-20T15:48:40Z",
+      "id": 82495668673
+    },
+    {
+      "name": "nix (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+      "details_url": "https://github.com/badMade/hermes-agent/actions/runs/27876073290/job/82495668669",
+      "started_at": "2026-06-20T15:48:30Z",
+      "completed_at": "2026-06-20T15:50:11Z",
+      "id": 82495668669
+    },
+    {
+      "name": "check-attribution",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+      "details_url": "https://github.com/badMade/hermes-agent/actions/runs/27876073313/job/82495668666",
+      "started_at": "2026-06-20T15:48:32Z",
+      "completed_at": "2026-06-20T15:48:47Z",
+      "id": 82495668666
+    },
+    {
+      "name": "nix (macos-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+      "details_url": "https://github.com/badMade/hermes-agent/actions/runs/27876073290/job/82495668660",
+      "started_at": "2026-06-20T15:48:31Z",
+      "completed_at": "2026-06-20T15:50:25Z",
+      "id": 82495668660
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+      "details_url": "https://github.com/badMade/hermes-agent/actions/runs/27876073294/job/82495668656",
+      "started_at": "2026-06-20T15:48:30Z",
+      "completed_at": "2026-06-20T16:01:53Z",
+      "id": 82495668656
+    },
+    {
+      "name": "Scan PR for critical supply chain risks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b22adfa6037093bc27aae1c55a91129ba42f3721",
+      "details_url": "https://github.com/badMade/hermes-agent/actions/runs/27876073303/job/82495668621",
+      "started_at": "2026-06-20T15:48:30Z",
+      "completed_at": "2026-06-20T15:48:42Z",
+      "id": 82495668621
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 59,
+  "deletions": 4
+}

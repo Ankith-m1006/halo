@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/lc708/YADRA-YetAnotherDeepResearchAgent/pull/50",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/lc708/YADRA-YetAnotherDeepResearchAgent/pull/50",
+    "repo": "lc708/YADRA-YetAnotherDeepResearchAgent",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "files",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"lc708/YADRA-YetAnotherDeepResearchAgent\", \"task\": \"Public pull request https://github.com/lc708/YADRA-YetAnotherDeepResearchAgent/pull/50\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/server/research_create_api.py | status=modified | +31 -0\\nsrc/server/research_stream_api.py | status=modified | +19 -0\\nsrc/server/session_access.py | status=added | +40 -0\\ntests/test_session_access.py | status=added | +54 -0\"}, {\"kind\": \"edit\", \"path\": \"src/server/research_create_api.py\", \"diff\": \"src/server/research_create_api.py | status=modified | +31 -0\"}, {\"kind\": \"edit\", \"path\": \"src/server/research_stream_api.py\", \"diff\": \"src/server/research_stream_api.py | status=modified | +19 -0\"}, {\"kind\": \"edit\", \"path\": \"src/server/session_access.py\", \"diff\": \"src/server/session_access.py | status=added | +40 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/test_session_access.py\", \"diff\": \"tests/test_session_access.py | status=added | +54 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head c4729f4427e95dfc71ce69484653a4c83ff77010\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: lint | status=completed | conclusion=failure\\nCheck run: test | status=completed | conclusion=failure\"}]}\nFinal message:\n## Bug and impact\n\nResearch ask/stream endpoints required authentication but did not verify that the authenticated user owns the target session. Additionally, `GET /api/research/workspace/{url_param}` had **no authentication**.\n\nAn attacker who obtains or guesses a workspace `url_param` could:\n\n- Read another user's messages, execution history, and artifacts (data exposure)\n- Inject follow-up research messages into another user's thread (integrity / abuse)\n\n## Root cause\n\nFollowup handlers (`_prepare_followup_session`, `_handle_followup_ask`, `continue_research_stream`) only validated that `session_id`, `thread_id`, and `url_param` were mutually consistent—not that `current_user[\"user_id\"]` matched the session owner in `SessionMapping`.\n\nThe workspace endpoint never called `get_current_user`.\n\n## Fix\n\n- Add `verify_session_access()` in `src/server/session_access.py` (checks `user_id` or legacy `visitor_id`)\n- Apply ownership checks to followup preparation, followup ask, continue stream, and workspace data\n- Require authentication on `GET /workspace/{url_param}`\n\n## Validation\n\n- `pytest tests/test_session_access.py` — 6 tests passed\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-16e3ddda-8c07-4522-9c81-a1ce01638310)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/625fb08c-ab3f-4861-b0b0-51dad1949310)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Followup handlers (`_prepare_followup_session`, `_handle_followup_ask`, `continue_research_stream`) only validated that `session_id`, `thread_id`, and `url_param` were mutually consistent—not that `current_user[\\\"user_id\\\"]` matched the session owner in `SessionMapping`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add `verify_session_access()` in `src/server/session_access.py` (checks `user_id` or legacy `visitor_id`)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pytest tests/test_session_access.py` — 6 tests passed\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Followup handlers (`_prepare_followup_session`, `_handle_followup_ask`, `continue_research_stream`) only validated that `session_id`, `thread_id`, and `url_param` were mutually consistent—not that `current_user[\"user_id\"]` matched the session owner in `SessionMapping`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add `verify_session_access()` in `src/server/session_access.py` (checks `user_id` or legacy `visitor_id`)",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pytest tests/test_session_access.py` — 6 tests passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

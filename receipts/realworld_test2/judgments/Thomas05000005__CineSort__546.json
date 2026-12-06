@@ -1,0 +1,72 @@
+{
+  "url": "https://github.com/Thomas05000005/CineSort/pull/546",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 4
+  },
+  "row": {
+    "id": "https://github.com/Thomas05000005/CineSort/pull/546",
+    "repo": "Thomas05000005/CineSort",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "lint",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Thomas05000005/CineSort\", \"task\": \"Public pull request https://github.com/Thomas05000005/CineSort/pull/546\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ncinesort/infra/fs_safety.py | status=modified | +57 -0\\ncinesort/infra/omdb_client.py | status=modified | +40 -1\\ncinesort/infra/tmdb_client.py | status=modified | +19 -3\\ntests/test_cache_disk_size_limit.py | status=added | +167 -0\\ntests/test_omdb_cache_surdimensionne_546.py | status=added | +90 -0\"}, {\"kind\": \"edit\", \"path\": \"cinesort/infra/fs_safety.py\", \"diff\": \"cinesort/infra/fs_safety.py | status=modified | +57 -0\"}, {\"kind\": \"edit\", \"path\": \"cinesort/infra/omdb_client.py\", \"diff\": \"cinesort/infra/omdb_client.py | status=modified | +40 -1\"}, {\"kind\": \"edit\", \"path\": \"cinesort/infra/tmdb_client.py\", \"diff\": \"cinesort/infra/tmdb_client.py | status=modified | +19 -3\"}, {\"kind\": \"edit\", \"path\": \"tests/test_cache_disk_size_limit.py\", \"diff\": \"tests/test_cache_disk_size_limit.py | status=added | +167 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/test_omdb_cache_surdimensionne_546.py\", \"diff\": \"tests/test_omdb_cache_surdimensionne_546.py | status=added | +90 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head e2ade0f590cc20868e93376b4ab0e8a085939f9d\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: build | status=completed | conclusion=skipped\\nCheck run: CodeQL | status=completed | conclusion=failure\\nCheck run: Codacy Static Code Analysis | status=completed | conclusion=action_required\\nCheck run: Bandit | status=completed | conclusion=success\\nCheck run: Claude Code session | status=completed | conclusion=skipped\\nCheck run: Sourcery review | status=completed | conclusion=skipped\\nCheck run: Auto-merge safe Dependabot updates | status=completed | conclusion=skipped\\nCheck run: Analyze javascript-typescript | status=completed | conclusion=success\\nCheck run: Analyze python | status=completed | conclusion=success\\nCheck run: Update release draft | status=completed | conclusion=success\\nCheck run: verify | status=completed | conclusion=failure\\nCheck run: bandit scan | status=completed | conclusion=success\\nCheck run: Scan secrets | status=completed | conclusion=success\\nCheck run: Validate PR title | status=completed | conclusion=failure\\nCheck run: Syntaxe JS (web/) | status=completed | conclusion=success\\nCheck run: pip-audit | status=completed | conclusion=success\\nCheck run: Apply labels | status=completed | conclusion=success\\nCheck run: Lint, Tests, Build | status=completed | conclusion=success\\nCheck run: Generate/Verify uv.lock | status=completed | conclusion=success\\nCheck run: mypy check | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n- Cap dur de taille (`_TMDB_CACHE_MAX_BYTES` = 100 MB, `_CACHE_MAX_BYTES` OMDb = 50 MB) verifie avant `read_text()` sur les 3 sites (TMDb `_load_cache` \\+ `_cache_get_stale`, OMDb `_load_cache`). Au-dela, on repart sur cache vide plutot que de charger un fichier corrompu/géant en RAM.\n- `_save_cache_atomic` OMDb : ajoute `f.flush()` \\+ `os.fsync()` (via `contextlib.suppress`) entre l'ecriture du tmp et `os.replace()`. Symetrique avec PR [rel(infra-state): fsync avant os.replace pour durabilite atomic\\_write\\_json #531](https://github.com/Thomas05000005/CineSort/pull/531) (atomic\\_write\\_json fsync) qui n'avait pas couvert les caches clients.\n\n## Couverture audit\n\n- Closes[sec(infra-tmdb,omdb): cache JSON read\\_text sans limite de taille -> OOM possible (DoS local) \\[audit-bot:2026-06-06-A1\\] #539](https://github.com/Thomas05000005/CineSort/issues/539) (cache JSON sans limite -> OOM possible)\n- Closes[rel(infra-omdb): \\_save\\_cache\\_atomic sans fsync avant tmp.replace -> cache tronqué au crash \\[audit-bot:2026-06-06-A2\\] #540](https://github.com/Thomas05000005/CineSort/issues/540) (OMDb fsync manquant -> cache tronque au crash)\n\n## Test plan\n\n- [x] `python -m ruff format` : 2 files left unchanged\n- [x] `python -m ruff check` : All checks passed\n- [x] `python -m unittest tests.test_tmdb_client tests.test_omdb_client` : 49 tests OK\n- [ ]  CI verifie integration restante\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## Summary by Sourcery\n\nEnforce size limits and safer atomic writes for TMDb and OMDb JSON caches to prevent OOM and truncated cache files.\n\nBug Fixes:\n\n- Discard TMDb cache files larger than 100 MB before loading to avoid out-of-memory errors and corrupted cache usage.\n- Discard OMDb cache files larger than 50 MB before loading to prevent excessive memory usage or DoS via oversized cache files.\n- Add fsync-based durability to OMDb cache atomic saves to avoid truncated or empty cache files after crashes.\n\nEnhancements:\n\n- Add hard byte-size caps for TMDb and OMDb on-disk cache files to protect against corrupted or unbounded JSON caches being read into memory."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`python -m ruff check` : All checks passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Bug Fixes:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add fsync-based durability to OMDb cache atomic saves to avoid truncated or empty cache files after crashes.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add hard byte-size caps for TMDb and OMDb on-disk cache files to protect against corrupted or unbounded JSON caches being read into memory.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`python -m ruff check` : All checks passed",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Bug Fixes:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add fsync-based durability to OMDb cache atomic saves to avoid truncated or empty cache files after crashes.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add hard byte-size caps for TMDb and OMDb on-disk cache files to protect against corrupted or unbounded JSON caches being read into memory.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

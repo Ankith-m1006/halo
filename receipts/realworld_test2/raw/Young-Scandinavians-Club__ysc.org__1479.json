@@ -1,0 +1,212 @@
+{
+  "url": "https://github.com/Young-Scandinavians-Club/ysc.org/pull/1479",
+  "repo": "Young-Scandinavians-Club/ysc.org",
+  "author": "cursor[bot]",
+  "language": "Elixir",
+  "state": "merged",
+  "created_at": "2026-09-30T22:23:58Z",
+  "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+  "description": "Contributor\n\n## Summary\n\nCI Tests on main (`2e90e4cb`, [run 36781150875](https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36781150875)) failed one ExUnit case:\n\n`Ysc.TicketsTest` — `maybe_refund_unfulfilled_ticket_payment/3 refunds captured payments when fulfillment rejects stale amount`\n\n```\n** (Mox.UnexpectedCallError) no expectation found for\nYsc.StripeMock.retrieve_payment_intent/2 … with args\n[\"pi_unfulfilled_ticket_973859\", %{expand: [\"latest_charge\"]}]\n```\n\n`TicketsTest` is `async: true` and relies on `Ysc.TestStripeClient`. `:stripe_client` is VM-global Application env, so a concurrent test can switch it to `Ysc.StripeMock` mid-test. `create_stripe_refund_for_admin/3` then hits the mock with no expectation in this process.\n\n## Fix\n\n- Add `Ysc.DataCase.stub_stripe_mock_retrieve_for_test_refunds/0` to stub `retrieve_payment_intent/2` in-process (delegating to `TestStripeClient`).\n- Use it in the unfulfilled ticket/booking refund describes.\n- Add a regression that sets `:stripe_client` to `Ysc.StripeMock` and still refunds.\n\nUnrelated to [#1476](https://github.com/Young-Scandinavians-Club/ysc.org/pull/1476) (QR modal extract); this test has been racy since it was added.\n\n## Test plan\n\n- [x] `mix test test/ysc/tickets_test.exs --seed 908386` (failing CI seed) — 141 passed\n- [x]  Line-filtered refund tests in `tickets_test` \\+ `bookings_test` — 22 passed, including the leaked-StripeMock case\n- [x] `mix precommit`\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-e734dead-7825-4cac-8232-91bfd841bac1?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/fa9bc8b3-ee2f-42e3-bc27-d0f67503da78)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "test/support/data_case.ex",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 0,
+      "changes": 20,
+      "patch": "@@ -182,6 +182,26 @@ defmodule Ysc.DataCase do\n     Application.put_env(:ysc, :stripe_client, Ysc.TestStripeClient)\n   end\n \n+  @doc \"\"\"\n+  Makes refund helpers in this process survive a leaked `Ysc.StripeMock`.\n+\n+  `:stripe_client` is VM-global Application env. `stub_default_external_mocks/0`\n+  resets it to `Ysc.TestStripeClient`, but a concurrent async test can switch\n+  it to `Ysc.StripeMock` mid-test. `create_stripe_refund_for_admin/3` then\n+  calls `retrieve_payment_intent/2` on the mock and raises\n+  `Mox.UnexpectedCallError` unless this process has a stub.\n+\n+  Do not use in tests that `deny/3` `retrieve_payment_intent/2`.\n+  \"\"\"\n+  def stub_stripe_mock_retrieve_for_test_refunds do\n+    stub(Ysc.StripeMock, :retrieve_payment_intent, fn id, opts ->\n+      Ysc.TestStripeClient.retrieve_payment_intent(id, opts)\n+    end)\n+\n+    Application.put_env(:ysc, :stripe_client, Ysc.TestStripeClient)\n+    :ok\n+  end\n+\n   @doc \"\"\"\n   Sets up the sandbox based on the test tags.\n   Returns the owner PID so it can be passed to concurrent tasks."
+    },
+    {
+      "filename": "test/ysc/bookings_test.exs",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 0,
+      "changes": 12,
+      "patch": "@@ -4162,6 +4162,10 @@ defmodule Ysc.BookingsTest do\n   end\n \n   describe \"create_stripe_refund_for_admin/3\" do\n+    setup do\n+      stub_stripe_mock_retrieve_for_test_refunds()\n+    end\n+\n     test \"creates a refund in test stub mode\" do\n       assert {:ok, %Stripe.Refund{id: id}} =\n                Bookings.create_stripe_refund_for_admin(\n@@ -4189,6 +4193,10 @@ defmodule Ysc.BookingsTest do\n   end\n \n   describe \"maybe_refund_unfulfilled_checkout_payment/3\" do\n+    setup do\n+      stub_stripe_mock_retrieve_for_test_refunds()\n+    end\n+\n     test \"refunds captured hold payments when entitlement pricing is stale\" do\n       booking = booking_fixture(%{status: :hold})\n \n@@ -4372,6 +4380,10 @@ defmodule Ysc.BookingsTest do\n   end\n \n   describe \"maybe_refund_unfulfilled_modification_payment/3\" do\n+    setup do\n+      stub_stripe_mock_retrieve_for_test_refunds()\n+    end\n+\n     test \"refunds captured modification payments when fulfillment fails\" do\n       user = Ysc.AccountsFixtures.user_fixture()\n "
+    },
+    {
+      "filename": "test/ysc/tickets_test.exs",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 0,
+      "changes": 26
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Delete stale PR branches",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36894210044/job/110476998730",
+      "started_at": "2026-10-01T16:44:08Z",
+      "completed_at": "2026-10-01T16:44:08Z",
+      "id": 110476998730
+    },
+    {
+      "name": "Delete branch on PR close",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36894210044/job/110476996677",
+      "started_at": "2026-10-01T16:44:10Z",
+      "completed_at": "2026-10-01T16:44:19Z",
+      "id": 110476996677
+    },
+    {
+      "name": "codecov/patch",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://app.codecov.io/gh/Young-Scandinavians-Club/ysc.org/pull/1479",
+      "started_at": "2026-09-30T22:46:33Z",
+      "completed_at": "2026-09-30T22:46:33Z",
+      "id": 110132263835
+    },
+    {
+      "name": "PR Email Previews",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36785343496/job/110126987789",
+      "started_at": "2026-09-30T22:29:30Z",
+      "completed_at": "2026-09-30T22:36:47Z",
+      "id": 110126987789
+    },
+    {
+      "name": "Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36785343496/job/110126987573",
+      "started_at": "2026-09-30T22:29:29Z",
+      "completed_at": "2026-09-30T22:45:43Z",
+      "id": 110126987573
+    },
+    {
+      "name": "PR Query EXPLAIN",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36785343496/job/110126987501",
+      "started_at": "2026-09-30T22:29:31Z",
+      "completed_at": "2026-09-30T22:36:33Z",
+      "id": 110126987501
+    },
+    {
+      "name": "Code Quality (Credo)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36785343496/job/110125947958",
+      "started_at": "2026-09-30T22:26:08Z",
+      "completed_at": "2026-09-30T22:31:15Z",
+      "id": 110125947958
+    },
+    {
+      "name": "Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36785343496/job/110125947901",
+      "started_at": "2026-09-30T22:26:08Z",
+      "completed_at": "2026-09-30T22:29:28Z",
+      "id": 110125947901
+    },
+    {
+      "name": "Dialyzer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36785343496/job/110125947895",
+      "started_at": "2026-09-30T22:26:09Z",
+      "completed_at": "2026-09-30T22:37:27Z",
+      "id": 110125947895
+    },
+    {
+      "name": "PR Email Previews (detect)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36785343496/job/110125299003",
+      "started_at": "2026-09-30T22:24:04Z",
+      "completed_at": "2026-09-30T22:24:12Z",
+      "id": 110125299003
+    },
+    {
+      "name": "Build (dev env)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36785343496/job/110125298980",
+      "started_at": "2026-09-30T22:24:04Z",
+      "completed_at": "2026-09-30T22:26:06Z",
+      "id": 110125298980
+    },
+    {
+      "name": "Code Formatting",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36785343496/job/110125298939",
+      "started_at": "2026-09-30T22:24:04Z",
+      "completed_at": "2026-09-30T22:24:41Z",
+      "id": 110125298939
+    },
+    {
+      "name": "Shell Scripts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36785343496/job/110125298882",
+      "started_at": "2026-09-30T22:24:04Z",
+      "completed_at": "2026-09-30T22:24:29Z",
+      "id": 110125298882
+    },
+    {
+      "name": "Build (test env)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36785343496/job/110125298659",
+      "started_at": "2026-09-30T22:24:04Z",
+      "completed_at": "2026-09-30T22:29:27Z",
+      "id": 110125298659
+    },
+    {
+      "name": "Aikido Security: check code",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://www.aikido.dev",
+      "started_at": "2026-09-30T22:24:02Z",
+      "completed_at": "2026-09-30T22:24:02Z",
+      "id": 110125297670
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36785340206/job/110125293780",
+      "started_at": "2026-09-30T22:24:03Z",
+      "completed_at": "2026-09-30T22:24:56Z",
+      "id": 110125293780
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad888b92d5e1b289ecb22020e3d27e71498ae71a",
+      "details_url": "https://github.com/Young-Scandinavians-Club/ysc.org/actions/runs/36785340206/job/110125293722",
+      "started_at": "2026-09-30T22:24:03Z",
+      "completed_at": "2026-09-30T22:24:51Z",
+      "id": 110125293722
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 58,
+  "deletions": 0
+}

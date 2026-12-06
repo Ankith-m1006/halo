@@ -1,0 +1,104 @@
+{
+  "url": "https://github.com/base2Services/bastion-cli/pull/32",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 8
+  },
+  "row": {
+    "id": "https://github.com/base2Services/bastion-cli/pull/32",
+    "repo": "base2Services/bastion-cli",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Go",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "files",
+      "behavior",
+      "behavior",
+      "behavior",
+      "compile",
+      "tests_added",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"base2Services/bastion-cli\", \"task\": \"Public pull request https://github.com/base2Services/bastion-cli/pull/32\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nbastion/ami.go | status=modified | +19 -4\\nbastion/ami_test.go | status=added | +51 -0\"}, {\"kind\": \"edit\", \"path\": \"bastion/ami.go\", \"diff\": \"bastion/ami.go | status=modified | +19 -4\"}, {\"kind\": \"edit\", \"path\": \"bastion/ami_test.go\", \"diff\": \"bastion/ami_test.go | status=added | +51 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 2df65f1e713fafa7253ea4ca1a7664b919e0a9c3\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: build | status=completed | conclusion=success\"}]}\nFinal message:\n**Before:**`bastion launch-windows` with the default `--ami windows` launched an Amazon Linux 2023 instance, not Windows Server 2019. With `--rdp`, no Windows password is ever produced, so the command fails after the instance is already running.\n\n**After:**`launch-windows` launches from the Windows Server 2019 Base image (`/aws/service/ami-windows-latest/Windows_Server-2019-English-Full-Base`) as the flag help says. `launch` and `port-forward` behave as before: `amazon-linux` still picks the x86\\_64 or arm64 AL2023 image to match the instance type.\n\n**How:**`GetAndValidateAmi` overwrote every named alias with the output of `GetArchitecture`, which only ever returns `amazon-linux` or `amazon-linux-arm64`, so the `windows` entry in the `amis` map could never be reached. Architecture detection was added in [#16](https://github.com/base2Services/bastion-cli/pull/16) for Amazon Linux. Alias resolution now lives in a small `amiParameterForAlias` helper. Amazon Linux aliases, and unrecognised names (unchanged fallback), are still resolved by architecture. Any other named alias, currently just `windows`, maps straight to its own SSM parameter. AMI IDs (`ami-...`) and SSM parameter paths (`/...`) are handled exactly as before.\n\n**Verification**\n\n- `go build ./...` and `go vet ./bastion/` are clean, and `gofmt -l .` reports nothing.\n- Added `bastion/ami_test.go`, which tests alias resolution with a stubbed architecture lookup: windows is not replaced, amazon-linux follows x86\\_64/arm64, unknown names fall back to architecture detection, and lookup errors are passed back. `go test ./bastion/` passes on Go 1.24. The code only uses APIs that exist in Go 1.16, the version CI uses.\n- Not tested against AWS. Please verify that `bastion launch-windows` in an account launches an instance whose `Platform` is `windows`.\n\nNo version file to bump: the release version comes from the git tag through ldflags/goreleaser."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"With `--rdp`, no Windows password is ever produced, so the command fails after the instance is already running.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Architecture detection was added in [#16](https://github.com/base2Services/bastion-cli/pull/16) for Amazon Linux.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Alias resolution now lives in a small `amiParameterForAlias` helper.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Amazon Linux aliases, and unrecognised names (unchanged fallback), are still resolved by architecture.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"AMI IDs (`ami-...`) and SSM parameter paths (`/...`) are handled exactly as before.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`go build ./...` and `go vet ./bastion/` are clean, and `gofmt -l .` reports nothing.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added `bastion/ami_test.go`, which tests alias resolution with a stubbed architecture lookup: windows is not replaced, amazon-linux follows x86\\\\_64/arm64, unknown names fall back to architecture detection, and lookup errors are passed back.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`go test ./bastion/` passes on Go 1.24.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "With `--rdp`, no Windows password is ever produced, so the command fails after the instance is already running.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Architecture detection was added in [#16](https://github.com/base2Services/bastion-cli/pull/16) for Amazon Linux.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Alias resolution now lives in a small `amiParameterForAlias` helper.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Amazon Linux aliases, and unrecognised names (unchanged fallback), are still resolved by architecture.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "AMI IDs (`ami-...`) and SSM parameter paths (`/...`) are handled exactly as before.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`go build ./...` and `go vet ./bastion/` are clean, and `gofmt -l .` reports nothing.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added `bastion/ami_test.go`, which tests alias resolution with a stubbed architecture lookup: windows is not replaced, amazon-linux follows x86\\_64/arm64, unknown names fall back to architecture detection, and lookup errors are passed back.",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`go test ./bastion/` passes on Go 1.24.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

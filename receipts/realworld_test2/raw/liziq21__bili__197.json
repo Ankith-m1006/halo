@@ -1,0 +1,217 @@
+{
+  "url": "https://github.com/liziq21/bili/pull/197",
+  "repo": "liziq21/bili",
+  "author": "google-labs-jules[bot]",
+  "language": "Dart",
+  "state": "closed",
+  "created_at": "2026-09-30T21:49:55Z",
+  "head_sha": "6589f0a601f43570a1efcd3798c9d9f18aec60e3",
+  "description": "Contributor\n\n打回重做。核实结果如下，均为实测（2026-10-01，client=WEB 2.20230818.00.00，hl=zh-CN）。\n\n**1\\. fixture 是错误响应（Greptile P1 ×2 + CodeRabbit Minor）**\n\n`testing/browse.json` 的 `alerts[0].alertRenderer.type` 为 `ERROR`，文本「此频道不存在。」。独立实抓复现：`browseId=UCwXdFgeE9KYzlDUR7te5Suq`（`testing/README.md` 记录的频道）当前返回同样的 ERROR alert。该端点因此没有任何成功响应的 fixture，测试断言的是一个失败响应。\n\n**2\\. header 解析分支已与真实响应脱节（Greptile P1 :52）**\n\n代码的 `pageHeaderRenderer.pageHeaderViewModel` 分支（含 channelId / title / avatar）在 2026 年的真实响应里不再出现。实测三个频道，header 只有两种形态：\n\n- 有效频道（`UCuAXFkgsw1L7xaCfnd5JJOw`、`UCXuqSBlHAE6Xw-yeJA0Tunw`）→ `pageHeaderRenderer{pageTitle, content}`，channelId 在 `metadata.channelMetadataRenderer.externalId`\n- 已失效频道（`UCwXdFgeE9KYzlDUR7te5Suq`、`UCBkDlPUvpTO5kMGxRzCvhXA`）→ `c4TabbedHeaderRenderer` \\+ ERROR alert\n\n所以「channelId 静默变空串」在当前响应下已升级为整条分支不可达。\n\n**3\\. 续页丢条目（Greptile P1 :203 + CodeRabbit Major :207，同一处）**\n\n`onResponseReceivedActions[].appendContinuationItemsAction.continuationItems` 中的 `richItemRenderer` 未被解析，条目丢弃但 continuation token 仍被读取，后续页返回空。此条不依赖上述结论，重做时须一并处理。\n\n**重做要求**：实抓真实成功响应作为 fixture；按 2026 真实 header 形态重写解析；`alerts[].alertRenderer.type == ERROR` 必须变成类型化失败而非空列表；抓取脚本须在保存前拒绝错误响应。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "packages/youtube/ypi/AGENTS.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "packages/youtube/ypi/lib/src/api/yt_api.chopper.dart",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8
+    },
+    {
+      "filename": "packages/youtube/ypi/lib/src/api/yt_api.dart",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    },
+    {
+      "filename": "packages/youtube/ypi/lib/src/models/network_youtube_browse.dart",
+      "status": "added",
+      "additions": 337,
+      "deletions": 0,
+      "changes": 337
+    },
+    {
+      "filename": "packages/youtube/ypi/lib/src/service/youtube_service.dart",
+      "status": "modified",
+      "additions": 39,
+      "deletions": 0,
+      "changes": 39
+    },
+    {
+      "filename": "packages/youtube/ypi/lib/ypi.dart",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "packages/youtube/ypi/test/from_json_test.dart",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9
+    },
+    {
+      "filename": "packages/youtube/ypi/test/youtube_service_test.dart",
+      "status": "modified",
+      "additions": 107,
+      "deletions": 0,
+      "changes": 107
+    },
+    {
+      "filename": "packages/youtube/ypi/testing/README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "packages/youtube/ypi/testing/browse.json",
+      "status": "added",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "packages/youtube/ypi/testing/search_channel.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 63301,
+      "changes": 63302
+    },
+    {
+      "filename": "packages/youtube/ypi/testing/search_playlist.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "packages/youtube/ypi/testing/search_video.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 39159,
+      "changes": 39160
+    },
+    {
+      "filename": "packages/youtube/ypi/tool/capture/fetch_fixtures.dart",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 5,
+      "changes": 37
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Build Flutter App (android) (3.47.5, 3.13.4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6589f0a601f43570a1efcd3798c9d9f18aec60e3",
+      "details_url": "https://github.com/liziq21/bili/actions/runs/36781916490/job/110115088503",
+      "started_at": "2026-09-30T21:53:12Z",
+      "completed_at": "2026-09-30T21:57:08Z",
+      "id": 110115088503
+    },
+    {
+      "name": "enable-automerge",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6589f0a601f43570a1efcd3798c9d9f18aec60e3",
+      "details_url": "https://github.com/liziq21/bili/actions/runs/36782198036/job/110114928956",
+      "started_at": "2026-09-30T21:52:44Z",
+      "completed_at": "2026-09-30T21:52:49Z",
+      "id": 110114928956
+    },
+    {
+      "name": "dart analyze",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6589f0a601f43570a1efcd3798c9d9f18aec60e3",
+      "details_url": "https://github.com/liziq21/bili/runs/110114604611",
+      "started_at": "2026-09-30T21:51:44Z",
+      "completed_at": "2026-09-30T21:51:46Z",
+      "id": 110114604611
+    },
+    {
+      "name": "skills_lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6589f0a601f43570a1efcd3798c9d9f18aec60e3",
+      "details_url": "https://github.com/liziq21/bili/runs/110114089210",
+      "started_at": "2026-09-30T21:50:15Z",
+      "completed_at": "2026-09-30T21:50:18Z",
+      "id": 110114089210
+    },
+    {
+      "name": "Run Flutter Test (3.47.5, 3.13.4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6589f0a601f43570a1efcd3798c9d9f18aec60e3",
+      "details_url": "https://github.com/liziq21/bili/actions/runs/36781916490/job/110114036909",
+      "started_at": "2026-09-30T21:50:09Z",
+      "completed_at": "2026-09-30T21:53:10Z",
+      "id": 110114036909
+    },
+    {
+      "name": "Greptile Review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6589f0a601f43570a1efcd3798c9d9f18aec60e3",
+      "details_url": "https://greptile.com/",
+      "started_at": "2026-09-30T21:50:05Z",
+      "completed_at": "2026-09-30T21:53:35Z",
+      "id": 110114026509
+    },
+    {
+      "name": "enable-automerge",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6589f0a601f43570a1efcd3798c9d9f18aec60e3",
+      "details_url": "https://github.com/liziq21/bili/actions/runs/36781916455/job/110113994455",
+      "started_at": "2026-09-30T21:50:01Z",
+      "completed_at": "2026-09-30T21:50:04Z",
+      "id": 110113994455
+    },
+    {
+      "name": "pubspec",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6589f0a601f43570a1efcd3798c9d9f18aec60e3",
+      "details_url": "https://github.com/liziq21/bili/actions/runs/36781916490/job/110113993343",
+      "started_at": "2026-09-30T21:50:01Z",
+      "completed_at": "2026-09-30T21:50:05Z",
+      "id": 110113993343
+    },
+    {
+      "name": "scan-skills",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6589f0a601f43570a1efcd3798c9d9f18aec60e3",
+      "details_url": "https://github.com/liziq21/bili/actions/runs/36781916396/job/110113992170",
+      "started_at": "2026-09-30T21:50:00Z",
+      "completed_at": "2026-09-30T21:50:23Z",
+      "id": 110113992170
+    },
+    {
+      "name": "enable-automerge",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6589f0a601f43570a1efcd3798c9d9f18aec60e3",
+      "details_url": "https://github.com/liziq21/bili/actions/runs/36781916074/job/110113991099",
+      "started_at": "2026-09-30T21:50:00Z",
+      "completed_at": "2026-09-30T21:50:04Z",
+      "id": 110113991099
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 544,
+  "deletions": 102467
+}

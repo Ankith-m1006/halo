@@ -1,0 +1,65 @@
+{
+  "url": "https://github.com/rodoHasArrived/Meridian-main/pull/1139",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 3,
+    "kept_judged": 3,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/rodoHasArrived/Meridian-main/pull/1139",
+    "repo": "rodoHasArrived/Meridian-main",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "C#",
+    "state": "merged",
+    "claim_types": [
+      "suite",
+      "suite",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"rodoHasArrived/Meridian-main\", \"task\": \"Public pull request https://github.com/rodoHasArrived/Meridian-main/pull/1139\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nscripts/dev/run-desktop-workflow.ps1 | status=modified | +5 -1\\nscripts/dev/summarize-desktop-workflow-bundle.ps1 | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"scripts/dev/run-desktop-workflow.ps1\", \"diff\": \"scripts/dev/run-desktop-workflow.ps1 | status=modified | +5 -1\\n@@ -1526,7 +1526,11 @@ try {\\n                 New-Item -ItemType Directory -Force -Path $publishDirectory | Out-Null\\n                 foreach ($step in @($manifest.steps | Where-Object { $_.status -eq 'ok' -and $_.capturePath })) {\\n                     $destination = Join-Path $publishDirectory ([System.IO.Path]::GetFileName([string]$step.capturePath))\\n-                    Copy-Item -LiteralPath $step.capturePath -Destination $destination -Force\\n+                    $resolvedSource = [System.IO.Path]::GetFullPath([string]$step.capturePath)\\n+                    $resolvedDest = [System.IO.Path]::GetFullPath($destination)\\n+                    if ($resolvedSource -ne $resolvedDest) {\\n+                        Copy-Item -LiteralPath $step.capturePath -Destination $destination -Force\\n+                    }\\n                     $publishedFiles += $destination\\n                 }\\n             }\"}, {\"kind\": \"edit\", \"path\": \"scripts/dev/summarize-desktop-workflow-bundle.ps1\", \"diff\": \"scripts/dev/summarize-desktop-workflow-bundle.ps1 | status=modified | +2 -2\\n@@ -66,8 +66,8 @@ $summary = @(\\n     '# Desktop Workflow Bundle Summary'\\n     ''\\n     \\\"- Generated (UTC): $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))\\\"\\n-    \\\"- Bundle path: `$resolvedBundlePath`\\\"\\n-    \\\"- Manifest path: `$resolvedManifestPath`\\\"\\n+    \\\"- Bundle path: $resolvedBundlePath\\\"\\n+    \\\"- Manifest path: $resolvedManifestPath\\\"\\n     ''\\n     '## Outcome'\\n     \\\"- Status: $($manifest.run.status)\\\"\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 08bd2b9a1cf6aef365c535ab98ac23ade23415ba\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Cleanup artifacts | status=completed | conclusion=success\\nCheck run: PR Summary | status=completed | conclusion=failure\\nCheck run: Upload results | status=completed | conclusion=success\\nCheck run: IBAPI Smoke Build | status=completed | conclusion=skipped\\nCheck run: Golden Fixture Tests | status=completed | conclusion=skipped\\nCheck run: Config Schema Check | status=completed | conclusion=skipped\\nCheck run: Kernel Parity Suite | status=completed | conclusion=skipped\\nCheck run: AI PR Review | status=completed | conclusion=success\\nCheck run: doctor / environment | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=neutral\\nCheck run: Agent | status=completed | conclusion=success\\nCheck run: ledger / targeted | status=completed | conclusion=skipped\\nCheck run: docs / drift | status=completed | conclusion=skipped\\nCheck run: maintenance / light | status=completed | conclusion=skipped\\nCheck run: maintenance / full | status=completed | conclusion=failure\\nCheck run: Prepare | status=completed | conclusion=success\\nCheck run: Sync Repository Labels | status=completed | conclusion=skipped\\nCheck run: Build & Test / Build & Test | status=completed | conclusion=failure\\nCheck run: Code Formatting Check | status=completed | conclusion=failure\\nCheck run: Contract Compatibility Gate | status=completed | conclusion=success\\nCheck run: maintenance / route | status=completed | conclusion=success\\nCheck run: Maintenance Route | status=completed | conclusion=failure\\nCheck run: Auto Label PR | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Six-Lens Code Review | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (csharp) | status=completed | conclusion=success\\nCheck run: build-linux | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\nTwo bugs causing the \"Refresh UI Screenshots\" CI job to fail after all screenshots were captured successfully.\n\n## `summarize-desktop-workflow-bundle.ps1` — `ParserError` on line 70\n\nThe pattern ``\"`$var`\"`` uses ```\"`` as an escape sequence for a literal `\"` inside the string, leaving the string unclosed across lines 69–70. PowerShell consumed line 70's opening `\"` as the closing delimiter of line 69's string, then saw `- Manifest path: ...` as a bare expression with `-` as an operator without a left operand.\n\n```\n# Before — line 69's string is never closed; line 70's \" closes it\n\"- Bundle path: `$resolvedBundlePath`\"\n\"- Manifest path: `$resolvedManifestPath`\"\n\n# After — standard interpolation, strings close correctly\n\"- Bundle path: $resolvedBundlePath\"\n\"- Manifest path: $resolvedManifestPath\"\n```\n\n## `run-desktop-workflow.ps1` — `Copy-Item` self-overwrite on line 1529\n\nThe CI passes `-ScreenshotDirectory docs/screenshots/desktop`, which matches `publish.directory` in `desktop-workflows.json`. Screenshots captured directly into that directory were then copied to themselves in the publish stage.\n\nFixed by resolving both source and destination to full paths and skipping the copy when they are equal."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Two bugs causing the \\\"Refresh UI Screenshots\\\" CI job to fail after all screenshots were captured successfully.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The CI passes `-ScreenshotDirectory docs/screenshots/desktop`, which matches `publish.directory` in `desktop-workflows.json`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Screenshots captured directly into that directory were then copied to themselves in the publish stage.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Two bugs causing the \"Refresh UI Screenshots\" CI job to fail after all screenshots were captured successfully.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The CI passes `-ScreenshotDirectory docs/screenshots/desktop`, which matches `publish.directory` in `desktop-workflows.json`.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Screenshots captured directly into that directory were then copied to themselves in the publish stage.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

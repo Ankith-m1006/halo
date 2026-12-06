@@ -1,0 +1,225 @@
+{
+  "url": "https://github.com/glincker/thesvg/pull/1523",
+  "repo": "glincker/thesvg",
+  "author": "google-labs-jules[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-11-11T17:25:48Z",
+  "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+  "description": "Contributor\n\n## What\n\nAdded a new `countIconVariants` function in `src/lib/icons.ts` that counts the number of variants for an icon using a `for...in` loop. Replaced instances of `Object.values(icon.variants).filter(Boolean).length` across the codebase with this new function.\n\n## Why\n\nWhen iterating over thousands of icons in a hot loop (like in `getVariantCount()`), calling `Object.values(obj).filter(Boolean).length` forces the JS engine to allocate a temporary array for the values, and then another temporary array for the `.filter()` operation. These arrays are immediately discarded, triggering unnecessary garbage collection overhead and blocking the main thread. A `for...in` loop with a counter does not allocate any arrays.\n\n## Impact\n\nReduces object/array allocations and garbage collection pressure when computing variant counts or assessing icon quality scores, particularly in hot paths during build or request time.\n\n## Measurement\n\nAll tests in `src/data/__tests__/icons-catalog.test.ts` and `src/lib/__tests__/icon-count.test.ts` pass, and `getVariantCount()` continues to return the correct exact number (13886) without intermediate array allocations.\n\n## Decisions\n\n- Added `countIconVariants(icon: IconEntry): number` to centralize the variant counting logic and easily apply the optimization across the codebase.\n- Updated components (`family-view.tsx`, `app/family/[slug]/page.tsx`, `icon-quality-score.ts`) that redundantly implemented the exact same `Object.values(icon.variants).filter(Boolean).length` logic.\n\n## Verification\n\n- `pnpm lint` passed for all modified files.\n- `pnpm exec vitest run` passed for data/icons-catalog and lib/icon-count logic tests.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".jules/bolt.md",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6
+    },
+    {
+      "filename": "plan.md",
+      "status": "added",
+      "additions": 17,
+      "deletions": 0,
+      "changes": 17
+    },
+    {
+      "filename": "src/app/family/[slug]/page.tsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -13,7 +13,7 @@ import {\n   getFamilySlugs,\n   getOtherFamilies,\n } from \"@/lib/families\";\n-import { getCategoryCounts, getCollectionCount, getIconBySlug } from \"@/lib/icons\";\n+import { getCategoryCounts, getCollectionCount, getIconBySlug, countIconVariants } from \"@/lib/icons\";\n import type { Collection, IconEntry } from \"@/lib/icons\";\n import { getJsDelivrUrl } from \"@/components/icons/shared/icon-constants\";\n import { FamilyView } from \"@/components/family/family-view\";\n@@ -170,7 +170,7 @@ export default async function FamilyPage({ params }: PageProps) {\n   // among the flagship tiles.\n   const featured = [parent, ...getFamilyFeatured(slug)];\n   const variantCount = members.reduce(\n-    (n, m) => n + Object.values(m.variants).filter(Boolean).length,\n+    (n, m) => n + countIconVariants(m),\n     0,\n   );\n "
+    },
+    {
+      "filename": "src/components/family/family-view.tsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -2,7 +2,7 @@ import Link from \"next/link\";\n import type { CSSProperties } from \"react\";\n import { ArrowUpRight, BookOpen, LayoutGrid, Plus } from \"@/components/own-icons\";\n import { withUtm } from \"@/lib/external-link\";\n-import type { IconEntry } from \"@/lib/icons\";\n+import { type IconEntry, countIconVariants } from \"@/lib/icons\";\n import type { OtherFamily } from \"@/lib/families\";\n import { categoryUrl } from \"@/lib/categories\";\n import { iconTone } from \"@/lib/icon-tone\";\n@@ -147,7 +147,7 @@ const PILL_QUIET =\n   \"inline-flex min-h-9 items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground\";\n \n function variantTotal(icon: IconEntry): number {\n-  return Object.values(icon.variants).filter(Boolean).length;\n+  return countIconVariants(icon);\n }\n \n function Hero({"
+    },
+    {
+      "filename": "src/lib/icon-quality-score.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 1,
+      "changes": 5,
+      "patch": "@@ -22,7 +22,10 @@ const VAGUE_LICENSES = new Set([\"\", \"unknown\", \"todo\", \"tbd\"]);\n  * a contributor PR should add.\n  */\n export function computeQualityScore(icon: IconEntry): QualityScore {\n-  const variantCount = Object.values(icon.variants).filter(Boolean).length;\n+  let variantCount = 0;\n+  for (const k in icon.variants) {\n+    if (icon.variants[k as keyof typeof icon.variants]) variantCount++;\n+  }\n   const variantsScore = Math.min(variantCount - 1, 4) * (25 / 4);\n \n   const hasClearLicense = !VAGUE_LICENSES.has(icon.license?.trim().toLowerCase() ?? \"\");"
+    },
+    {
+      "filename": "src/lib/icons.ts",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 1,
+      "changes": 10,
+      "patch": "@@ -165,10 +165,18 @@ export function getRecentlyAddedIcons(limit = 12): IconEntry[] {\n     .slice(0, limit);\n }\n \n+export function countIconVariants(icon: IconEntry): number {\n+  let count = 0;\n+  for (const key in icon.variants) {\n+    if (icon.variants[key as keyof typeof icon.variants]) count++;\n+  }\n+  return count;\n+}\n+\n export function getVariantCount(): number {\n   let count = 0;\n   for (const icon of icons) {\n-    count += Object.values(icon.variants).filter(Boolean).length;\n+    count += countIconVariants(icon);\n   }\n   return count;\n }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Publish to npm",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43161195607/job/130992522432",
+      "started_at": "2026-11-12T05:24:35Z",
+      "completed_at": "2026-11-12T05:24:34Z",
+      "id": 130992522432
+    },
+    {
+      "name": "Lint & Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43070204489/job/130698797997",
+      "started_at": "2026-11-11T17:44:39Z",
+      "completed_at": "2026-11-11T17:44:42Z",
+      "id": 130698797997
+    },
+    {
+      "name": "Analyze (ruby)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43070192151/job/130695908426",
+      "started_at": "2026-11-11T17:39:42Z",
+      "completed_at": "2026-11-11T17:40:12Z",
+      "id": 130695908426
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43070192151/job/130695908258",
+      "started_at": "2026-11-11T17:39:42Z",
+      "completed_at": "2026-11-11T17:40:21Z",
+      "id": 130695908258
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43070192151/job/130695907891",
+      "started_at": "2026-11-11T17:39:42Z",
+      "completed_at": "2026-11-11T17:40:46Z",
+      "id": 130695907891
+    },
+    {
+      "name": "Test brand icons",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43070204489/job/130695813175",
+      "started_at": "2026-11-11T17:39:18Z",
+      "completed_at": "2026-11-11T17:40:08Z",
+      "id": 130695813175
+    },
+    {
+      "name": "Lint and types",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43070204489/job/130695813054",
+      "started_at": "2026-11-11T17:39:19Z",
+      "completed_at": "2026-11-11T17:40:26Z",
+      "id": 130695813054
+    },
+    {
+      "name": "Build site",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43070204489/job/130695813021",
+      "started_at": "2026-11-11T17:39:18Z",
+      "completed_at": "2026-11-11T17:44:37Z",
+      "id": 130695813021
+    },
+    {
+      "name": "Test UI icons",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43070204489/job/130695812994",
+      "started_at": "2026-11-11T17:39:18Z",
+      "completed_at": "2026-11-11T17:40:09Z",
+      "id": 130695812994
+    },
+    {
+      "name": "Socket Security: Pull Request Alerts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://socket.dev",
+      "started_at": "2026-11-11T17:39:08Z",
+      "completed_at": "2026-11-11T17:39:10Z",
+      "id": 130695747097
+    },
+    {
+      "name": "auto-merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43070204439/job/130695717454",
+      "started_at": "2026-11-11T17:39:06Z",
+      "completed_at": "2026-11-11T17:39:05Z",
+      "id": 130695717454
+    },
+    {
+      "name": "auto-merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43070204367/job/130695713756",
+      "started_at": "2026-11-11T17:39:05Z",
+      "completed_at": "2026-11-11T17:39:05Z",
+      "id": 130695713756
+    },
+    {
+      "name": "auto-merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43070204397/job/130695713586",
+      "started_at": "2026-11-11T17:39:05Z",
+      "completed_at": "2026-11-11T17:39:05Z",
+      "id": 130695713586
+    },
+    {
+      "name": "Detect changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43070204489/job/130695711163",
+      "started_at": "2026-11-11T17:39:07Z",
+      "completed_at": "2026-11-11T17:39:16Z",
+      "id": 130695711163
+    },
+    {
+      "name": "Socket Security: Project Report",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://socket.dev/dashboard/org/glincker/sbom/651fde6f-548e-4834-9f53-61edde36251c",
+      "started_at": "2026-11-11T17:39:04Z",
+      "completed_at": "2026-11-11T17:39:07Z",
+      "id": 130695703767
+    },
+    {
+      "name": "Apply path-based labels",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ddfd1ac835aa7c02e64cdfab5ea4decac02949c9",
+      "details_url": "https://github.com/glincker/thesvg/actions/runs/43070199307/job/130695699409",
+      "started_at": "2026-11-11T17:39:05Z",
+      "completed_at": "2026-11-11T17:39:10Z",
+      "id": 130695699409
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 40,
+  "deletions": 6
+}

@@ -1,0 +1,135 @@
+{
+  "url": "https://github.com/kipyin/handoff/pull/210",
+  "repo": "kipyin/handoff",
+  "author": "cursor[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-03-31T20:10:34Z",
+  "head_sha": "f2c7b79dec4693baa0b98547d946db1a325ac297",
+  "description": "Contributor\n\n## Summary\n\n- Fix `handoff.bat` generation so staged updates are **not deleted** when update copy fails.\n- Add failure handling after `xcopy` in the launcher template:\n\n  - prints a clear retry message\n  - exits with non-zero status\n  - keeps `./update/` intact for retry\n- Add regression assertions in `tests/test_build_dry_run.py` to lock this behavior in generated launcher content.\n\n## Critical bug\n\nWhen applying a staged update from `./update/`, the launcher always removed `./update/` immediately after `xcopy` without checking for copy failure.\n\nIf `xcopy` failed (for example due to locked files, permissions, disk issues), users could be left with a **partially copied app** and the only staged patch copy deleted. This creates a high-risk broken state and blocks straightforward recovery.\n\n## Validation\n\n- `uv run pytest tests/test_build_dry_run.py` (pass)\n- `uv run pytest tests/test_launchers.py` (skipped on Linux, expected due to Windows-only marker)\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-90baafe8-c18c-46df-9a31-13ac3b0b97b4)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/12e5aab7-83dd-49d0-969a-6853be0b122e)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "scripts/build_full.py",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "patch": "@@ -328,6 +328,12 @@ def _write_handoff_bat() -> None:\n         if exist \"%SCRIPT_DIR%update\\*\" (\n             echo Applying update...\n             xcopy /E /Y \"%SCRIPT_DIR%update\\*\" \"%SCRIPT_DIR%\" >nul\n+            if errorlevel 1 (\n+                echo Update failed. Staged files are still in .\\update\\ for retry.\n+                echo Close running apps and run handoff.bat again.\n+                endlocal\n+                exit /b 1\n+            )\n             rmdir /s /q \"%SCRIPT_DIR%update\" 2>nul\n             echo Update applied.\n         )"
+    },
+    {
+      "filename": "tests/test_build_dry_run.py",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "patch": "@@ -35,6 +35,12 @@ def test_build_full_dry_run_creates_build_structure(\n     assert (app_dir / \"src\" / \"handoff\").exists()\n     # Windows dry-run writes handoff.bat\n     assert (app_dir / \"handoff.bat\").exists()\n+    bat_content = (app_dir / \"handoff.bat\").read_text(encoding=\"utf-8\")\n+    assert 'xcopy /E /Y \"%SCRIPT_DIR%update\\\\*\" \"%SCRIPT_DIR%\" >nul' in bat_content\n+    # If xcopy fails, launcher must keep update/ and abort.\n+    assert \"if errorlevel 1 (\" in bat_content\n+    assert \"staged files are still in .\\\\update\\\\ for retry\" in bat_content.lower()\n+    assert \"exit /b 1\" in bat_content\n \n \n def test_build_full_dry_run_mac_creates_sh_launcher("
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cleanup artifacts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2c7b79dec4693baa0b98547d946db1a325ac297",
+      "details_url": "https://github.com/kipyin/handoff/actions/runs/24301726753/job/70956194933",
+      "started_at": "2026-04-12T07:45:54Z",
+      "completed_at": "2026-04-12T07:45:57Z",
+      "id": 70956194933
+    },
+    {
+      "name": "Upload results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2c7b79dec4693baa0b98547d946db1a325ac297",
+      "details_url": "https://github.com/kipyin/handoff/actions/runs/24301726753/job/70956184075",
+      "started_at": "2026-04-12T07:45:39Z",
+      "completed_at": "2026-04-12T07:45:50Z",
+      "id": 70956184075
+    },
+    {
+      "name": "Agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2c7b79dec4693baa0b98547d946db1a325ac297",
+      "details_url": "https://github.com/kipyin/handoff/actions/runs/24301726753/job/70956140795",
+      "started_at": "2026-04-12T07:44:35Z",
+      "completed_at": "2026-04-12T07:45:34Z",
+      "id": 70956140795
+    },
+    {
+      "name": "Prepare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2c7b79dec4693baa0b98547d946db1a325ac297",
+      "details_url": "https://github.com/kipyin/handoff/actions/runs/24301726753/job/70956136763",
+      "started_at": "2026-04-12T07:44:27Z",
+      "completed_at": "2026-04-12T07:44:30Z",
+      "id": 70956136763
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2c7b79dec4693baa0b98547d946db1a325ac297",
+      "details_url": "https://github.com/kipyin/handoff/runs/69419948262",
+      "started_at": "2026-03-31T20:11:20Z",
+      "completed_at": "2026-03-31T20:11:21Z",
+      "id": 69419948262
+    },
+    {
+      "name": "ci (ubuntu-latest, 3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2c7b79dec4693baa0b98547d946db1a325ac297",
+      "details_url": "https://github.com/kipyin/handoff/actions/runs/23817222738/job/69419841352",
+      "started_at": "2026-03-31T20:10:40Z",
+      "completed_at": "2026-03-31T20:11:34Z",
+      "id": 69419841352
+    },
+    {
+      "name": "ci (windows-latest, 3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2c7b79dec4693baa0b98547d946db1a325ac297",
+      "details_url": "https://github.com/kipyin/handoff/actions/runs/23817222738/job/69419841249",
+      "started_at": "2026-03-31T20:10:40Z",
+      "completed_at": "2026-03-31T20:12:31Z",
+      "id": 69419841249
+    },
+    {
+      "name": "ci (macos-latest, 3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2c7b79dec4693baa0b98547d946db1a325ac297",
+      "details_url": "https://github.com/kipyin/handoff/actions/runs/23817222738/job/69419841104",
+      "started_at": "2026-03-31T20:10:41Z",
+      "completed_at": "2026-03-31T20:11:42Z",
+      "id": 69419841104
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2c7b79dec4693baa0b98547d946db1a325ac297",
+      "details_url": "https://github.com/kipyin/handoff/actions/runs/23817221483/job/69419840484",
+      "started_at": "2026-03-31T20:10:40Z",
+      "completed_at": "2026-03-31T20:11:39Z",
+      "id": 69419840484
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2c7b79dec4693baa0b98547d946db1a325ac297",
+      "details_url": "https://github.com/kipyin/handoff/actions/runs/23817221483/job/69419840444",
+      "started_at": "2026-03-31T20:10:40Z",
+      "completed_at": "2026-03-31T20:11:30Z",
+      "id": 69419840444
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 12,
+  "deletions": 0
+}

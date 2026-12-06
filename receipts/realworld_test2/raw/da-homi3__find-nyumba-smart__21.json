@@ -1,0 +1,178 @@
+{
+  "url": "https://github.com/da-homi3/find-nyumba-smart/pull/21",
+  "repo": "da-homi3/find-nyumba-smart",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-07-14T11:52:01Z",
+  "head_sha": "f1377d0d80c93cb5a05b32c8d97f60f5ae72e5ff",
+  "description": "## Summary\n\n- Sync package-lock with Nitro's `lru-cache` optional peer so `npm ci` succeeds.\n- Give duplicate Supabase migrations unique version prefixes and move performance indexes after dependent tables exist.\n- Apply formatter-only lint fixes and split revenue plan limits into a pure module to break the unit-test import cycle.\n\n## Verification\n\n- `npm ci`\n- migration duplicate check: `OK: 50 unique migration versions`\n- migration index-order sanity check\n- `npm run lint` (passes with warnings only)\n- `npm run test:unit`\n- `npm run build`\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-d5526afb-10a4-4c09-b4b1-3606ea8cdd8e)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/81e5c0d7-3591-4870-99c5-6c6323f4b6a0)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "package-lock.json",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 0,
+      "changes": 12,
+      "patch": "@@ -9574,6 +9574,18 @@\n         }\n       }\n     },\n+    \"node_modules/nitro/node_modules/lru-cache\": {\n+      \"version\": \"11.5.2\",\n+      \"resolved\": \"https://registry.npmjs.org/lru-cache/-/lru-cache-11.5.2.tgz\",\n+      \"integrity\": \"sha512-4pfM1Ff0x50o0tQwb5ucw/RzNyD0/YJME6IVcStalZuMWxdt3sR3huStTtxz4PUmvZfRguvDejasvQ2kifR11g==\",\n+      \"dev\": true,\n+      \"license\": \"BlueOak-1.0.0\",\n+      \"optional\": true,\n+      \"peer\": true,\n+      \"engines\": {\n+        \"node\": \"20 || >=22\"\n+      }\n+    },\n     \"node_modules/nitro/node_modules/unstorage\": {\n       \"version\": \"2.0.0-alpha.7\",\n       \"resolved\": \"https://registry.npmjs.org/unstorage/-/unstorage-2.0.0-alpha.7.tgz\","
+    },
+    {
+      "filename": "scripts/inspect-email-accounts.mjs",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 4,
+      "changes": 5,
+      "patch": "@@ -21,10 +21,7 @@ function loadEnv() {\n     const eq = t.indexOf(\"=\");\n     if (eq === -1) continue;\n     let val = t.slice(eq + 1).trim();\n-    if (\n-      (val.startsWith('\"') && val.endsWith('\"')) ||\n-      (val.startsWith(\"'\") && val.endsWith(\"'\"))\n-    ) {\n+    if ((val.startsWith('\"') && val.endsWith('\"')) || (val.startsWith(\"'\") && val.endsWith(\"'\"))) {\n       val = val.slice(1, -1);\n     }\n     env[t.slice(0, eq).trim()] = val;"
+    },
+    {
+      "filename": "scripts/link-portal-accounts-by-email.mjs",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 9,
+      "changes": 22
+    },
+    {
+      "filename": "src/lib/api/auth.functions.ts",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 2,
+      "changes": 11,
+      "patch": "@@ -161,7 +161,9 @@ async function verifyUserPassword(email: string, password: string): Promise<bool\n   if (!url || !anonKey) return false;\n \n   const { createClient } = await import(\"@supabase/supabase-js\");\n-  const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });\n+  const client = createClient(url, anonKey, {\n+    auth: { persistSession: false, autoRefreshToken: false },\n+  });\n   const { error } = await client.auth.signInWithPassword({ email, password });\n   if (error) {\n     console.debug(\"[auth] link-account password check failed:\", error.message);\n@@ -260,7 +262,12 @@ async function handleDuplicateSignup(\n       organizationName: data.organizationName,\n     });\n     const foundingMember = await claimFoundingMemberIfEligible(supabaseAdmin, existing.id, data);\n-    return { userId: existing.id, recovered: false as const, linked: true as const, foundingMember };\n+    return {\n+      userId: existing.id,\n+      recovered: false as const,\n+      linked: true as const,\n+      foundingMember,\n+    };\n   }\n \n   const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(existing.id, {"
+    },
+    {
+      "filename": "src/lib/promo/listing-cap.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,7 +1,7 @@\n import type { SupabaseClient } from \"@supabase/supabase-js\";\n import type { Database } from \"@/integrations/supabase/types\";\n import type { LandlordPlan } from \"@/lib/revenue/types\";\n-import { LISTING_LIMITS } from \"@/lib/revenue/plans\";\n+import { LISTING_LIMITS } from \"@/lib/revenue/plan-limits\";\n import { getActiveLandlordPlan } from \"@/lib/revenue/subscription-store\";\n \n type Db = SupabaseClient<Database>;"
+    },
+    {
+      "filename": "src/lib/revenue/entitlements.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 15,
+      "changes": 17,
+      "patch": "@@ -1,5 +1,5 @@\n import type { LandlordPlan, TenantPlan } from \"@/lib/revenue/types\";\n-import { LISTING_LIMITS } from \"@/lib/revenue/plans\";\n+import { LISTING_LIMITS, planRank } from \"@/lib/revenue/plan-limits\";\n \n export type PortalSubscriptionStatus = \"active\" | \"trialing\" | \"past_due\" | \"none\";\n \n@@ -72,17 +72,4 @@ export function maxSavedSearchAlerts(plan: TenantPlan): number {\n   return plan === \"plus\" ? 999 : 1;\n }\n \n-export function planRank(plan: LandlordPlan): number {\n-  const order: LandlordPlan[] = [\n-    \"free\",\n-    \"pro\",\n-    \"premium\",\n-    \"manager-solo\",\n-    \"manager-team\",\n-    \"manager-enterprise\",\n-    \"agency-starter\",\n-    \"agency-pro\",\n-    \"agency-enterprise\",\n-  ];\n-  return order.indexOf(plan);\n-}\n+export { planRank };"
+    },
+    {
+      "filename": "src/lib/revenue/plan-limits.ts",
+      "status": "added",
+      "additions": 28,
+      "deletions": 0,
+      "changes": 28,
+      "patch": "@@ -0,0 +1,28 @@\n+import type { LandlordPlan } from \"@/lib/revenue/types\";\n+\n+export const LISTING_LIMITS: Record<LandlordPlan, number> = {\n+  free: 9,\n+  pro: 10,\n+  premium: 30,\n+  \"manager-solo\": 25,\n+  \"manager-team\": 100,\n+  \"manager-enterprise\": 9999,\n+  \"agency-starter\": 20,\n+  \"agency-pro\": 100,\n+  \"agency-enterprise\": 9999,\n+};\n+\n+export function planRank(plan: LandlordPlan): number {\n+  const order: LandlordPlan[] = [\n+    \"free\",\n+    \"pro\",\n+    \"premium\",\n+    \"manager-solo\",\n+    \"manager-team\",\n+    \"manager-enterprise\",\n+    \"agency-starter\",\n+    \"agency-pro\",\n+    \"agency-enterprise\",\n+  ];\n+  return order.indexOf(plan);\n+}"
+    },
+    {
+      "filename": "src/lib/revenue/plans.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 12,
+      "changes": 13,
+      "patch": "@@ -1,6 +1,7 @@\n import { formatKes } from \"@/lib/properties\";\n import type { BoostPackage, LandlordPlan, VerificationTier } from \"@/lib/revenue/types\";\n import type { ListingPortal } from \"@/lib/portal-paths\";\n+export { LISTING_LIMITS } from \"@/lib/revenue/plan-limits\";\n \n export type PlanCardDef = {\n   id: string;\n@@ -308,18 +309,6 @@ export const VERIFICATION_TIERS: {\n   { id: \"express\", name: \"Express verification\", priceKes: 5000, turnaround: \"24 hours\" },\n ];\n \n-export const LISTING_LIMITS: Record<LandlordPlan, number> = {\n-  free: 9,\n-  pro: 10,\n-  premium: 30,\n-  \"manager-solo\": 25,\n-  \"manager-team\": 100,\n-  \"manager-enterprise\": 9999,\n-  \"agency-starter\": 20,\n-  \"agency-pro\": 100,\n-  \"agency-enterprise\": 9999,\n-};\n-\n export function planPriceLabel(plan: PlanCardDef): string {\n   if (plan.priceLabel) return plan.priceLabel;\n   return formatKes(plan.priceKes);"
+    },
+    {
+      "filename": "src/lib/revenue/subscription-store.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,7 +1,7 @@\n import type { SupabaseClient } from \"@supabase/supabase-js\";\n import type { Database } from \"@/integrations/supabase/types\";\n import type { Property } from \"@/lib/properties\";\n-import { planRank } from \"@/lib/revenue/entitlements\";\n+import { planRank } from \"@/lib/revenue/plan-limits\";\n import type { LandlordPlan, TenantPlan } from \"@/lib/revenue/types\";\n \n type Db = SupabaseClient<Database>;"
+    },
+    {
+      "filename": "supabase/migrations/20260611130000_whatsapp.sql",
+      "status": "renamed",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0,
+      "previous_filename": "supabase/migrations/20260611120000_whatsapp.sql",
+      "patch": ""
+    },
+    {
+      "filename": "supabase/migrations/20260619120000_performance_indexes.sql",
+      "status": "renamed",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0,
+      "previous_filename": "supabase/migrations/20260611140000_performance_indexes.sql",
+      "patch": ""
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Deploy (optional)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f1377d0d80c93cb5a05b32c8d97f60f5ae72e5ff",
+      "details_url": "https://github.com/da-homi3/find-nyumba-smart/actions/runs/29330396066/job/87076922376",
+      "started_at": "2026-07-14T11:53:19Z",
+      "completed_at": "2026-07-14T11:53:18Z",
+      "id": 87076922376
+    },
+    {
+      "name": "Route audit & smoke (production)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f1377d0d80c93cb5a05b32c8d97f60f5ae72e5ff",
+      "details_url": "https://github.com/da-homi3/find-nyumba-smart/actions/runs/29330396066/job/87076922220",
+      "started_at": "2026-07-14T11:53:19Z",
+      "completed_at": "2026-07-14T11:53:18Z",
+      "id": 87076922220
+    },
+    {
+      "name": "Apply database migrations",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f1377d0d80c93cb5a05b32c8d97f60f5ae72e5ff",
+      "details_url": "https://github.com/da-homi3/find-nyumba-smart/actions/runs/29330396066/job/87076922134",
+      "started_at": "2026-07-14T11:53:19Z",
+      "completed_at": "2026-07-14T11:53:18Z",
+      "id": 87076922134
+    },
+    {
+      "name": "SonarCloud Code Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f1377d0d80c93cb5a05b32c8d97f60f5ae72e5ff",
+      "details_url": "https://sonarcloud.io/dashboard?id=da-homi3_find-nyumba-smart&pullRequest=21",
+      "started_at": "2026-07-14T11:52:10Z",
+      "completed_at": "2026-07-14T11:53:02Z",
+      "id": 87076873541
+    },
+    {
+      "name": "Supabase Preview",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f1377d0d80c93cb5a05b32c8d97f60f5ae72e5ff",
+      "details_url": "https://supabase.com/dashboard/project/fnycwcbxorhreidhbers/settings/integrations",
+      "started_at": "2026-07-14T11:52:04Z",
+      "completed_at": "2026-07-14T11:52:04Z",
+      "id": 87076685213
+    },
+    {
+      "name": "Lint, unit tests & build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f1377d0d80c93cb5a05b32c8d97f60f5ae72e5ff",
+      "details_url": "https://github.com/da-homi3/find-nyumba-smart/actions/runs/29330396066/job/87076683252",
+      "started_at": "2026-07-14T11:52:06Z",
+      "completed_at": "2026-07-14T11:53:18Z",
+      "id": 87076683252
+    },
+    {
+      "name": "Workers Builds: nyumbasearch",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f1377d0d80c93cb5a05b32c8d97f60f5ae72e5ff",
+      "details_url": "https://dash.cloudflare.com/2f9ae70dfb228529cc5e91d230ab2cfc/workers/services/view/nyumbasearch/production/builds/f9f26ffd-5cae-46a8-844d-bfade0b8dc8d",
+      "started_at": "2026-07-14T11:50:30Z",
+      "completed_at": "2026-07-14T11:50:30Z",
+      "id": 87076390571
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 68,
+  "deletions": 44
+}

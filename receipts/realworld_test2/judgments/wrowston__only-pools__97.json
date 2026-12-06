@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/wrowston/only-pools/pull/97",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/wrowston/only-pools/pull/97",
+    "repo": "wrowston/only-pools",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "suite",
+      "count",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"wrowston/only-pools\", \"task\": \"Public pull request https://github.com/wrowston/only-pools/pull/97\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nconvex/invites.test.ts | status=modified | +75 -0\\nconvex/invites.ts | status=modified | +5 -1\\nconvex/lib/inviteHelpers.test.ts | status=modified | +27 -0\\nconvex/lib/membershipCutoff.ts | status=modified | +28 -0\\nconvex/poolTemplates.ts | status=modified | +3 -0\\nconvex/pools.ts | status=modified | +6 -1\"}, {\"kind\": \"edit\", \"path\": \"convex/invites.test.ts\", \"diff\": \"convex/invites.test.ts | status=modified | +75 -0\"}, {\"kind\": \"edit\", \"path\": \"convex/invites.ts\", \"diff\": \"convex/invites.ts | status=modified | +5 -1\"}, {\"kind\": \"edit\", \"path\": \"convex/lib/inviteHelpers.test.ts\", \"diff\": \"convex/lib/inviteHelpers.test.ts | status=modified | +27 -0\"}, {\"kind\": \"edit\", \"path\": \"convex/lib/membershipCutoff.ts\", \"diff\": \"convex/lib/membershipCutoff.ts | status=modified | +28 -0\"}, {\"kind\": \"edit\", \"path\": \"convex/poolTemplates.ts\", \"diff\": \"convex/poolTemplates.ts | status=modified | +3 -0\"}, {\"kind\": \"edit\", \"path\": \"convex/pools.ts\", \"diff\": \"convex/pools.ts | status=modified | +6 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 1c157b5a5b1dde38e22a5b7defeba2b831932e28\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: Deploy to Convex production | status=completed | conclusion=skipped\\nCheck run: Deploy to Convex development | status=completed | conclusion=failure\"}]}\nFinal message:\n## Bug and impact\n\n**Membership admission reopens after a reached Start Week kickoff is postponed**, when nobody attempted a refused join in between to write `pool.admissionClosedAtMs`.\n\n**Trigger:** Members already joined before kickoff → earliest Start Week kickoff passes → schedule sync postpones that game (sets `nflGames.kickoffLockReachedAtMs`, moves `scheduledKickoffMs` later) → late `acceptInvite` / `addPoolEntry` succeeds.\n\n**Impact:** New competitive memberships/entries after Start Week competition began, violating CONTEXT (“a later reschedule never reopens admission after that cutoff has passed”).\n\n## Root cause\n\nAdmission closedness used only `pool.admissionClosedAtMs` or `now >= current earliestKickoffMs`. The pool latch is written on refuse paths; schedule sync’s sticky game latch was ignored.\n\n## Fix\n\n- `resolveAdmissionClosedAtMs` / `isAdmissionClosed` honor `kickoffLockReachedAtMs` from any Start Week game.\n- Invite, returning-invite, and pool entry admission checks pass `earliestKickoffLockReachedAtMs(games)` and latch `pool.admissionClosedAtMs` from that signal on refuse.\n\n## Validation\n\n- `npx vitest run convex/lib/inviteHelpers.test.ts convex/invites.test.ts` — 18 passed (includes new sticky-lock unit + integration regression).\n- Related pool entry filters green.\n\n## Out of scope / not duplicated\n\nKnown open draft fixes remain separate ( [#83](https://github.com/wrowston/only-pools/pull/83)– [#95](https://github.com/wrowston/only-pools/pull/95)). Leave/remove scoring debt still deferred.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-2a5c9488-ee48-4cdc-b72a-8796bb01e22c?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/b5d7f90b-9503-11f1-ba66-0e7d0216e441)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**Membership admission reopens after a reached Start Week kickoff is postponed**, when nobody attempted a refused join in between to write `pool.admissionClosedAtMs`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Trigger:** Members already joined before kickoff → earliest Start Week kickoff passes → schedule sync postpones that game (sets `nflGames.kickoffLockReachedAtMs`, moves `scheduledKickoffMs` later) → late `acceptInvite` / `addPoolEntry` succeeds.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Impact:** New competitive memberships/entries after Start Week competition began, violating CONTEXT (“a later reschedule never reopens admission after that cutoff has passed”).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Admission closedness used only `pool.admissionClosedAtMs` or `now >= current earliestKickoffMs`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The pool latch is written on refuse paths\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"schedule sync’s sticky game latch was ignored.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Invite, returning-invite, and pool entry admission checks pass `earliestKickoffLockReachedAtMs(games)` and latch `pool.admissionClosedAtMs` from that signal on refuse.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npx vitest run convex/lib/inviteHelpers.test.ts convex/invites.test.ts` — 18 passed (includes new sticky-lock unit + integration regression).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Related pool entry filters green.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Known open draft fixes remain separate ( [#83](https://github.com/wrowston/only-pools/pull/83)– [#95](https://github.com/wrowston/only-pools/pull/95)).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**Membership admission reopens after a reached Start Week kickoff is postponed**, when nobody attempted a refused join in between to write `pool.admissionClosedAtMs`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Trigger:** Members already joined before kickoff → earliest Start Week kickoff passes → schedule sync postpones that game (sets `nflGames.kickoffLockReachedAtMs`, moves `scheduledKickoffMs` later) → late `acceptInvite` / `addPoolEntry` succeeds.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Impact:** New competitive memberships/entries after Start Week competition began, violating CONTEXT (“a later reschedule never reopens admission after that cutoff has passed”).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Admission closedness used only `pool.admissionClosedAtMs` or `now >= current earliestKickoffMs`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The pool latch is written on refuse paths",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "schedule sync’s sticky game latch was ignored.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Invite, returning-invite, and pool entry admission checks pass `earliestKickoffLockReachedAtMs(games)` and latch `pool.admissionClosedAtMs` from that signal on refuse.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npx vitest run convex/lib/inviteHelpers.test.ts convex/invites.test.ts` — 18 passed (includes new sticky-lock unit + integration regression).",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Related pool entry filters green.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Known open draft fixes remain separate ( [#83](https://github.com/wrowston/only-pools/pull/83)– [#95](https://github.com/wrowston/only-pools/pull/95)).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

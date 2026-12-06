@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/lggarrison/llm-wiki-manager/pull/104",
+  "repo": "lggarrison/llm-wiki-manager",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-07-24T11:12:50Z",
+  "head_sha": "a700613447d70baa5a4fb8ea5edc78f3b41e7aa6",
+  "description": "Contributor\n\n## Summary\n\n\n## Changes\n\n- Replaced suffix/basename metadata skipping with an exact wiki-root-relative predicate.\n- Updated `wiki:build`/`wiki:check` to include valid non-root pages whose names contain metadata filenames.\n- Updated upgrade page migration to skip only root metadata files and to exclude root metadata from wikilink slug target resolution.\n- Added regression tests for stale index detection and migration of non-root metadata-named pages.\n- Updated dogfooded wiki docs and regenerated `wiki/index.md`.\n\n## How to verify\n\n```\nnpm run build && npx vitest run test/scripts/build-index.test.ts test/scripts/migrate-pages.test.ts\nnpm run wiki:build && npm run wiki:lint && npm run wiki:check\nnpm run lint && npm test\nnpm run format:check\nnpm run test:e2e\nnpx vitest run --config vitest.e2e.config.ts --testTimeout=120000\n```\n\n## Checklist\n\n- [x] `npm run lint` passes\n- [x] `npm run format:check` passes\n- [x] `npm test` passes\n- [x] `npm run test:e2e` passes\n- [x] `npm run build` succeeds\n- [x]  If the dogfooded `wiki/` changed: `npm run wiki:build` produces no diff and `npm run wiki:lint` passes\n- [x]  Docs updated (README/AGENTS) if behavior or the published surface changed\n- [x]  No secrets or credentials committed\n\n## Notes\n\nThe first local push hook run hit the e2e suite's 30s per-test timeout during packed npm install smoke tests. The e2e suite passed when rerun directly after caches warmed, and it also passed with a larger timeout (`--testTimeout=120000`).\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-2e4d4387-ff8e-4316-902b-ad9599bcb6a0)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/0d1d8ac1-7591-11f1-a8a0-cafc5ef88358)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "AGENTS.md",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10
+    },
+    {
+      "filename": "src/wiki/build-index.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, existsSync } from 'fs';\n import { join, relative } from 'path';\n import { parseFrontmatter } from './frontmatter.js';\n import { walkMd } from './walk.js';\n-import { BUILD_INDEX_SKIP } from './constants.js';\n+import { isRootMetaPath } from './constants.js';\n import { formatIndexMarkdown } from './format-index.js';\n import { resolveWikiContext } from './context.js';\n import type { Frontmatter } from './frontmatter.js';\n@@ -16,12 +16,12 @@ function row(cells: string[]): string {\n \n function buildIndexOutput(wikiDir: string): { output: string; pages: PageEntry[] } {\n   const pages = walkMd(wikiDir)\n-    .filter((f) => !BUILD_INDEX_SKIP.some((s) => f.endsWith(s)))\n     .map((f) => {\n       const content = readFileSync(f, 'utf8');\n       const fm = parseFrontmatter(content) ?? {};\n       return { file: f, rel: relative(wikiDir, f).replace(/\\\\/g, '/'), fm };\n     })\n+    .filter((p) => !isRootMetaPath(p.rel))\n     .filter((p) => p.fm.type);\n \n   const byType: Record<string, PageEntry[]> = {"
+    },
+    {
+      "filename": "src/wiki/constants.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4,
+      "patch": "@@ -39,4 +39,6 @@ export const TYPE_PLACEMENT: Record<string, RegExp> = {\n \n export const META_SKIP = new Set(['index.md', 'log.md', 'schema.md', 'README.md', 'AGENTS.md']);\n \n-export const BUILD_INDEX_SKIP = ['index.md', 'log.md', 'schema.md', 'README.md', 'AGENTS.md'];\n+export function isRootMetaPath(relPath: string): boolean {\n+  return META_SKIP.has(relPath.replace(/\\\\/g, '/'));\n+}"
+    },
+    {
+      "filename": "src/wiki/migrate-pages.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 3,
+      "changes": 7,
+      "patch": "@@ -1,7 +1,7 @@\n import { readFileSync, writeFileSync } from 'fs';\n import { basename, dirname, relative, resolve } from 'path';\n import { walkMdSkipDirs } from './walk.js';\n-import { META_SKIP } from './constants.js';\n+import { isRootMetaPath } from './constants.js';\n import type { WikiContext } from './context.js';\n \n const STATUS_MAP: Record<string, string> = {\n@@ -163,13 +163,14 @@ export function runMigrate(ctx: WikiContext, options: MigrateOptions = {}): numb\n   const { wikiDir } = ctx;\n   const dryRun = options.dryRun ?? false;\n \n-  const pages = walkMdSkipDirs(wikiDir, SKIP_DIRS);\n+  const pages = walkMdSkipDirs(wikiDir, SKIP_DIRS).filter(\n+    (file) => !isRootMetaPath(relative(wikiDir, file)),\n+  );\n   const slugTargets = buildSlugTargetMap(pages, wikiDir);\n   let migrated = 0;\n \n   for (const file of pages) {\n     const rel = relative(wikiDir, file).replace(/\\\\/g, '/');\n-    if (META_SKIP.has(rel.split('/').pop() ?? '')) continue;\n \n     let content = readFileSync(file, 'utf8');\n     let changed = false;"
+    },
+    {
+      "filename": "test/scripts/build-index.test.ts",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 0,
+      "changes": 15,
+      "patch": "@@ -94,6 +94,21 @@ describe('build command', () => {\n     expect(index).not.toContain('Schema');\n   });\n \n+  it('tracks valid pages whose names include root metadata filenames', () => {\n+    const dir = newWikiDir();\n+    writePage(dir, 'concepts/a.md', fm({ type: 'concept', title: 'A' }));\n+    runBuild(dir);\n+\n+    writePage(dir, 'concepts/search-index.md', fm({ type: 'concept', title: 'Search Index' }));\n+    const stale = runCheck(dir);\n+    expect(stale.status).toBe(1);\n+    expect(stale.stderr).toContain('stale');\n+\n+    runBuild(dir);\n+    const index = readFileSync(join(dir, 'index.md'), 'utf8');\n+    expect(index).toContain('[Search Index](concepts/search-index.md)');\n+  });\n+\n   it('ignores raw artifact files but indexes raw/raw.md hub', () => {\n     const dir = newWikiDir();\n     writePage(dir, 'raw/articles/notes.md', fm({ type: 'concept', title: 'Should Not Appear' }));"
+    },
+    {
+      "filename": "test/scripts/migrate-pages.test.ts",
+      "status": "modified",
+      "additions": 30,
+      "deletions": 0,
+      "changes": 30
+    },
+    {
+      "filename": "wiki/concepts/wiki-scripts.md",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6
+    },
+    {
+      "filename": "wiki/index.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -31,7 +31,7 @@\n | [Repository Layout](concepts/repo-layout.md)                                 | architecture               | active | 2026-07-02T12:00:00Z |\n | [Template System](concepts/template-system.md)                               | templates, scaffold        | active | 2026-07-02T12:00:00Z |\n | [Unit Tests](concepts/unit-tests.md)                                         | testing, vitest            | active | 2026-07-02T12:00:00Z |\n-| [Wiki Management Scripts](concepts/wiki-scripts.md)                          | scripts, lint, maintenance | active | 2026-07-02T18:00:00Z |\n+| [Wiki Management Scripts](concepts/wiki-scripts.md)                          | scripts, lint, maintenance | active | 2026-07-24T11:01:04Z |\n \n ## Sources\n "
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "verify (ubuntu-latest, 24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a700613447d70baa5a4fb8ea5edc78f3b41e7aa6",
+      "details_url": "https://github.com/lggarrison/llm-wiki-manager/actions/runs/30088793901/job/89467116768",
+      "started_at": "2026-07-24T11:12:56Z",
+      "completed_at": "2026-07-24T11:13:43Z",
+      "id": 89467116768
+    },
+    {
+      "name": "verify (windows-latest, 24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a700613447d70baa5a4fb8ea5edc78f3b41e7aa6",
+      "details_url": "https://github.com/lggarrison/llm-wiki-manager/actions/runs/30088793901/job/89467116760",
+      "started_at": "2026-07-24T11:12:57Z",
+      "completed_at": "2026-07-24T11:14:43Z",
+      "id": 89467116760
+    },
+    {
+      "name": "verify (windows-latest, 20)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a700613447d70baa5a4fb8ea5edc78f3b41e7aa6",
+      "details_url": "https://github.com/lggarrison/llm-wiki-manager/actions/runs/30088793901/job/89467116722",
+      "started_at": "2026-07-24T11:13:00Z",
+      "completed_at": "2026-07-24T11:15:04Z",
+      "id": 89467116722
+    },
+    {
+      "name": "verify (ubuntu-latest, 20)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a700613447d70baa5a4fb8ea5edc78f3b41e7aa6",
+      "details_url": "https://github.com/lggarrison/llm-wiki-manager/actions/runs/30088793901/job/89467116685",
+      "started_at": "2026-07-24T11:12:56Z",
+      "completed_at": "2026-07-24T11:14:17Z",
+      "id": 89467116685
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 68,
+  "deletions": 10
+}

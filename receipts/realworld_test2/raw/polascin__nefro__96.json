@@ -1,0 +1,100 @@
+{
+  "url": "https://github.com/polascin/nefro/pull/96",
+  "repo": "polascin/nefro",
+  "author": "cursor[bot]",
+  "language": "PHP",
+  "state": "open",
+  "created_at": "2026-11-15T11:11:06Z",
+  "head_sha": "feaaa410f43856855ce2106c9594f210f15352cd",
+  "description": "## Bug and impact\n\nAfter a Nefris cumulative table (header with two or more collection dates), the ambulatory lab parser stayed in column mode. A following flow-style line such as `Hb 98 g/l` or `Na 140 mmol/l   K 4,2 mmol/l` was mapped to the nearest date column by horizontal position.\n\nConcrete trigger: paste a cumulative table with older dates on the left, then a normal row-format line. Default „latest draw“ output then silently drops those values (they were tagged with the oldest column). K on a two-parameter line was lost entirely. Wrong dates can also be copied into a medical report.\n\n## Root cause\n\n`$columns` was cleared only on a line with exactly one date (or an empty column parse). Typical addendum lines have no date, so `labsParseColumnLine` kept running.\n\n## Fix\n\nDetect flow-shaped lines (unit comes after the value, unlike table rows where the unit column precedes values). Exit column mode, re-extract unbracketed reference ranges, and parse with `labsParseFlowLine` so the addendum is undated rather than assigned a table column.\n\nTrue table rows (`Urea mmol/l 18,4 17,9`, sparse `PTH pmol/l 48,2`) still parse as columns.\n\n## Validation\n\n- New regression in `tools/test_ambulatory_labs.php` (sticky table + Hb + Na/K).\n- `php tools/test_ambulatory_labs.php` — 66 assertions PASS\n- `php tools/test_ambulatory_calculator.php` — 160 checks PASS\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-6e0ec743-2df8-4842-b4b6-d6e94b305238?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/dd3c2776-a782-11f1-a7d1-d6b4613131ce)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "ambulatory_labs.php",
+      "status": "modified",
+      "additions": 42,
+      "deletions": 1,
+      "changes": 43
+    },
+    {
+      "filename": "site_changelog.php",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7,
+      "patch": "@@ -54,6 +54,13 @@ function siteChangelogCategoryLabels(): array\n     function siteChangelogEntries(): array\n     {\n         return [\n+            [\n+                'date' => '2026-11-15 12:15',\n+                'category' => 'calculators',\n+                'title' => 'Ambulantná kalkulačka: dátumy po kumulatívnej tabuľke z Nefrisu',\n+                'description' => 'Ak za kumulatívnym výpisom s viacerými dátumami odberu nasledoval bežný riadok (napríklad „Hb 98 g/l“ alebo dva parametre v jednom riadku), hodnoty sa predtým priradili k najbližšiemu stĺpcu tabuľky. Mohli dostať nesprávny dátum, pri starších odberoch vľavo aj vypadnúť z výberu posledného odberu. Teraz sa taký riadok číta ako samostatný výpis bez dátumu zo stĺpca.',\n+                'url' => 'calculator_ambulatory.php#nefris-labs',\n+            ],\n             [\n                 'date' => '2026-11-08 21:35',\n                 'category' => 'calculators',"
+    },
+    {
+      "filename": "tools/test_ambulatory_labs.php",
+      "status": "modified",
+      "additions": 29,
+      "deletions": 0,
+      "changes": 29
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Trunk Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "feaaa410f43856855ce2106c9594f210f15352cd",
+      "details_url": "https://github.com/polascin/nefro/runs/132792412033",
+      "started_at": "2026-11-15T11:11:57Z",
+      "completed_at": "2026-11-15T11:11:57Z",
+      "id": 132792412033
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "feaaa410f43856855ce2106c9594f210f15352cd",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-11-15T11:11:11Z",
+      "completed_at": "2026-11-15T11:11:12Z",
+      "id": 132792222454
+    },
+    {
+      "name": "Trunk Check Runner",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "feaaa410f43856855ce2106c9594f210f15352cd",
+      "details_url": "https://github.com/polascin/nefro/actions/runs/43707688935/job/132792220141",
+      "started_at": "2026-11-15T11:11:12Z",
+      "completed_at": "2026-11-15T11:12:02Z",
+      "id": 132792220141
+    },
+    {
+      "name": "regressions / Regression gate",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "feaaa410f43856855ce2106c9594f210f15352cd",
+      "details_url": "https://github.com/polascin/nefro/actions/runs/43707688898/job/132792219445",
+      "started_at": "2026-11-15T11:11:12Z",
+      "completed_at": "2026-11-15T11:14:14Z",
+      "id": 132792219445
+    },
+    {
+      "name": "regressions / Regression gate",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "feaaa410f43856855ce2106c9594f210f15352cd",
+      "details_url": "https://github.com/polascin/nefro/actions/runs/43707674111/job/132792175527",
+      "started_at": "2026-11-15T11:11:02Z",
+      "completed_at": "2026-11-15T11:13:35Z",
+      "id": 132792175527
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 78,
+  "deletions": 1,
+  "failure_log_excerpts": [
+    {
+      "check": "regressions / Regression gate",
+      "url": "https://github.com/polascin/nefro/actions/runs/43707688898/job/132792219445",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

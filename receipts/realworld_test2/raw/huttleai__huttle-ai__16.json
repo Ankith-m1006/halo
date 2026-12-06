@@ -1,0 +1,46 @@
+{
+  "url": "https://github.com/huttleai/huttle-ai/pull/16",
+  "repo": "huttleai/huttle-ai",
+  "author": "cursor[bot]",
+  "language": "JavaScript",
+  "state": "merged",
+  "created_at": "2026-03-31T11:11:14Z",
+  "head_sha": "9209b37b93d3eaf526a5a10548a636405f847624",
+  "description": "## Summary\n\n- The cache entry in `SubscriptionContext` is now bound to the active `userId`.\n- Cache is cleared whenever auth identity changes (including logout/login account switches).\n\n## Bug and Impact\n\n- **Impact:** In a shared browser session, Account B could temporarily inherit Account A's cached paid subscription state for up to 60 seconds after switching accounts.\n- **Severity:** High. This can incorrectly unlock paid features for the wrong user, causing significant entitlement breakage and potential unauthorized usage.\n\n## Root Cause\n\n- A module-level cache (`subscriptionCache`) stored Stripe subscription status globally without user scoping.\n- Cache validation checked only TTL, not identity, so a fresh cache from one user could be reused by another user during account switching.\n\n## Fix\n\n- Added `userId` to the cache payload.\n- Updated cache validation to require `subscriptionCache.userId === userId`.\n- Set cache `userId` when writing successful subscription status.\n- Extended `clearSubscriptionCache()` to clear `userId`.\n- Added an effect to clear cache on auth identity change.\n\n## Validation\n\n- Code-path review confirms cache reuse now requires matching authenticated user identity.\n- Verified diff and branch state after commit/push.\n- Lint execution was attempted, but the environment is missing `eslint` (`sh: 1: eslint: not found`).\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-5ac5ec1a-543f-4f4a-bdc1-ca54c91ef453)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/90847bbe-f493-485f-a3e9-b5a276235ec4)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/context/SubscriptionContext.jsx",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 1,
+      "changes": 10
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9209b37b93d3eaf526a5a10548a636405f847624",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-08-28T03:20:56Z",
+      "completed_at": "2026-08-28T03:20:56Z",
+      "id": 98744201594
+    },
+    {
+      "name": "Supabase Preview",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9209b37b93d3eaf526a5a10548a636405f847624",
+      "details_url": "https://supabase.com/dashboard/project/wpkqwstofpacynssbitc/branches",
+      "started_at": "2026-08-28T03:20:03Z",
+      "completed_at": "2026-08-28T03:20:03Z",
+      "id": 98744065150
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 9,
+  "deletions": 1
+}

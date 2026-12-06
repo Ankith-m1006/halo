@@ -1,0 +1,48 @@
+{
+  "url": "https://github.com/niklas-joh/plume-ai/pull/72",
+  "stats": {
+    "rules": 0,
+    "pending": 1,
+    "pairs": 1,
+    "agreements": 1,
+    "kept_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/niklas-joh/plume-ai/pull/72",
+    "repo": "niklas-joh/plume-ai",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "PHP",
+    "state": "merged",
+    "claim_types": [
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"niklas-joh/plume-ai\", \"task\": \"Public pull request https://github.com/niklas-joh/plume-ai/pull/72\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/shared/PostListTable.jsx | status=modified | +6 -0\"}, {\"kind\": \"edit\", \"path\": \"src/shared/PostListTable.jsx\", \"diff\": \"src/shared/PostListTable.jsx | status=modified | +6 -0\\n@@ -20,6 +20,12 @@ export default function PostListTable( { tabs, WorkArea, columns = [] } ) {\\n \\t\\t\\t\\tconst fetchEndpoint = async ( path ) => {\\n \\t\\t\\t\\t\\tconst response = await apiFetch( { path, parse: false } );\\n \\t\\t\\t\\t\\tconst data = await response.json();\\n+\\t\\t\\t\\t\\tif ( ! response.ok ) {\\n+\\t\\t\\t\\t\\t\\tthrow new Error(\\n+\\t\\t\\t\\t\\t\\t\\tdata?.message ??\\n+\\t\\t\\t\\t\\t\\t\\t\\t`Request failed with status ${ response.status }`\\n+\\t\\t\\t\\t\\t\\t);\\n+\\t\\t\\t\\t\\t}\\n \\t\\t\\t\\t\\tconst total = parseInt(\\n \\t\\t\\t\\t\\t\\tresponse.headers.get( 'X-WP-Total' ) ?? '0',\\n \\t\\t\\t\\t\\t\\t10\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 5f7202e9a2ea548d035594fa4c5660911e133d5b\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: claude-review | status=completed | conclusion=failure\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: JS / CSS Lint | status=completed | conclusion=success\\nCheck run: PHPCS | status=completed | conclusion=success\\nCheck run: PHPUnit | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n\nOriginally reported during review of PR [#22](https://github.com/niklas-joh/plume-ai/pull/22).\n\nWhen `apiFetch` is called with `parse: false` to access `X-WP-Total` headers, the built-in error throwing is bypassed. On non-2xx responses (e.g. 403, 500), `response.ok` is `false` but no exception is raised — causing the subsequent spread of `postsRes.data` to throw a cryptic `TypeError` instead of the actual WP REST error message.\n\n**Change:** after `response.json()`, check `response.ok` and throw an `Error` using the parsed body's `message` field (or a fallback with the HTTP status code).\n\n## Test plan\n\n- [ ]  CI passes\n- [ ]  Manually verified the fix addresses the reported problem: simulate a 403/500 from the REST API and confirm the error UI now shows the WP REST error message instead of a `TypeError`"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"403, 500), `response.ok` is `false` but no exception is raised — causing the subsequent spread of `postsRes.data` to throw a cryptic `TypeError` instead of the actual WP REST error message.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "403, 500), `response.ok` is `false` but no exception is raised — causing the subsequent spread of `postsRes.data` to throw a cryptic `TypeError` instead of the actual WP REST error message.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

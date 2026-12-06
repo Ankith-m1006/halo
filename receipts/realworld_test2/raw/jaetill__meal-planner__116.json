@@ -1,0 +1,166 @@
+{
+  "url": "https://github.com/jaetill/meal-planner/pull/116",
+  "repo": "jaetill/meal-planner",
+  "author": "claude[bot]",
+  "language": "JavaScript",
+  "state": "merged",
+  "created_at": "2026-06-06T03:22:53Z",
+  "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+  "description": "Contributor\n\n## What\n\n\n## Fix\n\nRemoved the `aws_iam_role_policy_attachment.iac_drift_read_only` block entirely and replaced it with an inline `aws_iam_role_policy.iac_drift_plan` backed by a tightly-scoped policy document. The new policy grants only the describe/list actions `tofu plan` needs for the services actually managed in this config:\n\n| SID | Actions granted |\n| --- | --- |\n| `IAMRead` | GetPolicy, GetPolicyVersion, GetRole, GetRolePolicy, ListAttachedRolePolicies, ListPolicyVersions, ListRolePolicies, ListRoleTags |\n| `LambdaRead` | GetFunction, GetFunctionConfiguration, GetPolicy, ListFunctions |\n| `APIGatewayRead` | apigateway:GET (covers REST v1 and HTTP v2) |\n| `CloudFrontRead` | GetDistribution, GetDistributionConfig, GetOriginAccessControl, ListDistributions, ListOriginAccessControls |\n| `S3BucketMetaRead` | 14 GetBucket\\* + ListAllMyBuckets + ListBucket — **no GetObject** |\n| `SecretsManagerDescribe` | DescribeSecret, ListSecrets, ListSecretVersionIds — **no GetSecretValue** |\n| `CloudWatchLogsRead` | DescribeLogGroups, ListTagsForResource, ListTagsLogGroup |\n\nThe existing `iac_drift_tfstate` inline policy (S3 GetObject on `jaetill-tfstate/*`, DynamoDB GetItem on the lock table) is unchanged — it's already scoped to the tfstate bucket.\n\n## Test plan\n\n- [ ] `tofu plan` in `terraform/envs/prod` passes with the new role (iac-guard CI check green)\n- [ ]  IAM simulator confirms `s3:GetObject` on `arn:aws:s3:::jaetill-meal-planner/*` → **Denied** for `meal-planner-iac-drift`\n- [ ]  IAM simulator confirms `secretsmanager:GetSecretValue` on `arn:aws:secretsmanager:us-east-2:*:secret:meal-planner/*` → **Denied**\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "terraform/envs/prod/iac-drift.tf",
+      "status": "modified",
+      "additions": 105,
+      "deletions": 5,
+      "changes": 110
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "review / invoke-architect-if-gated",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220482/job/79847078264",
+      "started_at": "2026-06-06T03:23:06Z",
+      "completed_at": "2026-06-06T03:23:06Z",
+      "id": 79847078264
+    },
+    {
+      "name": "review / functional-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220482/job/79847077827",
+      "started_at": "2026-06-06T03:23:10Z",
+      "completed_at": "2026-06-06T03:24:16Z",
+      "id": 79847077827
+    },
+    {
+      "name": "review / test-writer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220482/job/79847077821",
+      "started_at": "2026-06-06T03:23:09Z",
+      "completed_at": "2026-06-06T03:24:02Z",
+      "id": 79847077821
+    },
+    {
+      "name": "review / e2e-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220482/job/79847077811",
+      "started_at": "2026-06-06T03:23:08Z",
+      "completed_at": "2026-06-06T03:25:17Z",
+      "id": 79847077811
+    },
+    {
+      "name": "release-readiness",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220460/job/79847076411",
+      "started_at": "2026-06-06T03:23:04Z",
+      "completed_at": "2026-06-06T03:22:57Z",
+      "id": 79847076411
+    },
+    {
+      "name": "review / code-review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220482/job/79847069529",
+      "started_at": "2026-06-06T03:23:00Z",
+      "completed_at": "2026-06-06T03:25:28Z",
+      "id": 79847069529
+    },
+    {
+      "name": "review / detect-node",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220482/job/79847069522",
+      "started_at": "2026-06-06T03:23:00Z",
+      "completed_at": "2026-06-06T03:23:05Z",
+      "id": 79847069522
+    },
+    {
+      "name": "review / destructive-change-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220482/job/79847069521",
+      "started_at": "2026-06-06T03:23:00Z",
+      "completed_at": "2026-06-06T03:23:06Z",
+      "id": 79847069521
+    },
+    {
+      "name": "review / security-review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220482/job/79847069520",
+      "started_at": "2026-06-06T03:23:00Z",
+      "completed_at": "2026-06-06T03:25:32Z",
+      "id": 79847069520
+    },
+    {
+      "name": "review / doc-keeper",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220482/job/79847069516",
+      "started_at": "2026-06-06T03:23:00Z",
+      "completed_at": "2026-06-06T03:24:14Z",
+      "id": 79847069516
+    },
+    {
+      "name": "review / ensure-labels",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220482/job/79847069495",
+      "started_at": "2026-06-06T03:23:00Z",
+      "completed_at": "2026-06-06T03:23:07Z",
+      "id": 79847069495
+    },
+    {
+      "name": "guard / iac-additive-guard",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220488/job/79847069399",
+      "started_at": "2026-06-06T03:23:00Z",
+      "completed_at": "2026-06-06T03:23:21Z",
+      "id": 79847069399
+    },
+    {
+      "name": "gitleaks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220464/job/79847069372",
+      "started_at": "2026-06-06T03:23:00Z",
+      "completed_at": "2026-06-06T03:23:11Z",
+      "id": 79847069372
+    },
+    {
+      "name": "npm-audit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "971134aa76b3a18002ec2964c9a2c5dfb9d4b329",
+      "details_url": "https://github.com/jaetill/meal-planner/actions/runs/27051220464/job/79847069367",
+      "started_at": "2026-06-06T03:23:00Z",
+      "completed_at": "2026-06-06T03:23:09Z",
+      "id": 79847069367
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 105,
+  "deletions": 5
+}

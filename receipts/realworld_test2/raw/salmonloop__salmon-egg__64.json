@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/salmonloop/salmon-egg/pull/64",
+  "repo": "salmonloop/salmon-egg",
+  "author": "google-labs-jules[bot]",
+  "language": "C#",
+  "state": "closed",
+  "created_at": "2026-06-30T22:59:49Z",
+  "head_sha": "d1609b868000d130aa7b18e4c531a20aa82930ad",
+  "description": "Contributor\n\nThe bug reported loading layout state regressions for the Chat component when temporary overlays are presented. As detailed in the repository lifecycle guidelines, `ShouldLoad...` properties governing visual tree realizations must be kept distinct from visual visibility `ShouldShow...` and importantly must be monotonic (never unset) after being loaded. This fixes it in `ChatConversationSurfaceProjectionCoordinator` and enforces it in tests.\n\n- Observed problem: `ShouldLoadActiveConversationRoot` and `ShouldLoadTranscriptSurface` were directly tied to visibility and lost state when overlaid.\n- Root cause: `ChatConversationSurfaceProjectionCoordinator` didn't maintain internal latching for the `ShouldLoad` projections.\n- Why fix is safe: By preserving standard WinUI/Uno XAML cross-platform optimization, layout inflation doesn't occur unnecessarily and XAML state correctly persists while hidden. No business logic is pushed to the views.\n- Exact verification run: `dotnet test tests/SalmonEgg.Presentation.Core.Tests/SalmonEgg.Presentation.Core.Tests.csproj --configuration Debug --no-build`\n- Remaining risks: GUI smoke checks around hydration transitions should ideally run on targeted WASM devices but unit tests guarantee view-model expectations strictly adhere to the contract.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/SalmonEgg.Presentation.Core/ViewModels/Chat/Overlay/ChatConversationSurfaceProjectionCoordinator.cs",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 2,
+      "changes": 10
+    },
+    {
+      "filename": "tests/SalmonEgg.Presentation.Core.Tests/Chat/ChatViewModelTests.cs",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 6,
+      "changes": 12
+    },
+    {
+      "filename": "tests/SalmonEgg.Presentation.Core.Tests/Chat/Overlay/ChatConversationSurfaceProjectionCoordinatorTests.cs",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -50,7 +50,7 @@ public void Project_WhenActiveConversationRootWasShown_KeepsLoadStateWhenLaterHi\n         Assert.True(visible.ShouldShowActiveConversationRoot);\n         Assert.True(visible.ShouldLoadActiveConversationRoot);\n         Assert.False(hidden.ShouldShowActiveConversationRoot);\n-        Assert.False(hidden.ShouldLoadActiveConversationRoot);\n+        Assert.True(hidden.ShouldLoadActiveConversationRoot);\n     }\n \n     [Fact]\n@@ -97,6 +97,6 @@ public void Project_WhenTranscriptSurfaceWasShown_KeepsLoadStateWhenLaterHidden(\n         Assert.True(visible.ShouldShowTranscriptSurface);\n         Assert.True(visible.ShouldLoadTranscriptSurface);\n         Assert.False(hidden.ShouldShowTranscriptSurface);\n-        Assert.False(hidden.ShouldLoadTranscriptSurface);\n+        Assert.True(hidden.ShouldLoadTranscriptSurface);\n     }\n }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d1609b868000d130aa7b18e4c531a20aa82930ad",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-06-30T23:05:23Z",
+      "completed_at": "2026-06-30T23:05:23Z",
+      "id": 84418977757
+    },
+    {
+      "name": "Build and Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d1609b868000d130aa7b18e4c531a20aa82930ad",
+      "details_url": "https://github.com/salmonloop/salmon-egg/actions/runs/28481349432/job/84418217293",
+      "started_at": "2026-06-30T22:59:56Z",
+      "completed_at": "2026-06-30T23:12:01Z",
+      "id": 84418217293
+    },
+    {
+      "name": "Code Quality Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d1609b868000d130aa7b18e4c531a20aa82930ad",
+      "details_url": "https://github.com/salmonloop/salmon-egg/actions/runs/28481349462/job/84418217279",
+      "started_at": "2026-06-30T22:59:56Z",
+      "completed_at": "2026-06-30T23:10:08Z",
+      "id": 84418217279
+    },
+    {
+      "name": "Browser WASM Smoke Gates",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d1609b868000d130aa7b18e4c531a20aa82930ad",
+      "details_url": "https://github.com/salmonloop/salmon-egg/actions/runs/28481349427/job/84418217139",
+      "started_at": "2026-06-30T22:59:56Z",
+      "completed_at": "2026-06-30T23:03:18Z",
+      "id": 84418217139
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 16,
+  "deletions": 10
+}

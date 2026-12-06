@@ -1,0 +1,77 @@
+{
+  "url": "https://github.com/JuliaNLSolvers/Optim.jl/pull/1281",
+  "repo": "JuliaNLSolvers/Optim.jl",
+  "author": "ChrisRackauckas-Claude",
+  "language": "Julia",
+  "state": "open",
+  "created_at": "2026-08-26T18:33:25Z",
+  "head_sha": "cb51771e6cc3b8511685740dc7a678c4b7be2ba3",
+  "description": "Adds SciMLStyle constructor documentation at the original definitions of `AcceleratedGradientDescent` and `MomentumGradientDescent`, plus a rendered algorithm reference page. The new API test requires both owner doc bindings, so the public doc contract is covered at its source.\n\nPlease ignore this PR until reviewed by [@ChrisRackauckas](https://github.com/ChrisRackauckas).\n\n## Verification\n\n- Before this change, the new binding check fails on `0842dbc7`: `Test Failed at none:1` for `haskey(Base.Docs.meta(Optim), binding)`.\n- After this change, the same binding assertions and representative `optimize` calls passed locally.\n- `julia --startup-file=no --project=. -e 'using Pkg; Pkg.test()'` passed: `213571` pass, `88` broken, `213659` total, zero failures.\\\\n- `git diff --check` and `typos` over the changed files passed.\\\\n- `julia --startup-file=no --project=docs docs/make.jl` remains red on generated-notebook links (`ipnewton_basics.md`, `maxlikenlm.md`, and `rasch.md`). The same failure was reproduced on an untouched `master` worktree; this PR adds no docs-build diagnostic.\\\\n\\\\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\\\\nhttps://chatgpt.com/codex/tasks/019f4028-d2ae-7a12-aff0-7d996bd9c791",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "docs/make.jl",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -54,6 +54,7 @@ makedocs(\n                 \"Adam and AdaMax\" => \"algo/adam_adamax.md\",\n                 \"Conjugate Gradient\" => \"algo/cg.md\",\n                 \"Gradient Descent\" => \"algo/gradientdescent.md\",\n+                \"Accelerated and Momentum Gradient Descent\" => \"algo/accelerated_gradient_descent.md\",\n                 \"(L-)BFGS\" => \"algo/lbfgs.md\",\n                 \"L-BFGS-B (box constrained)\" => \"algo/lbfgsb.md\",\n                 \"Acceleration\" => \"algo/ngmres.md\","
+    },
+    {
+      "filename": "docs/src/algo/accelerated_gradient_descent.md",
+      "status": "added",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10,
+      "patch": "@@ -0,0 +1,10 @@\n+# Accelerated and Momentum Gradient Descent\n+\n+`AcceleratedGradientDescent` and `MomentumGradientDescent` are first-order methods for\n+unconstrained objectives with an available gradient. Both use a line search and accept\n+the same `alphaguess`, `linesearch`, and `manifold` keyword arguments.\n+\n+```@docs\n+AcceleratedGradientDescent\n+MomentumGradientDescent\n+```"
+    },
+    {
+      "filename": "src/multivariate/solvers/first_order/accelerated_gradient_descent.jl",
+      "status": "modified",
+      "additions": 30,
+      "deletions": 0,
+      "changes": 30
+    },
+    {
+      "filename": "src/multivariate/solvers/first_order/momentum_gradient_descent.jl",
+      "status": "modified",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33
+    },
+    {
+      "filename": "test/general/api.jl",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -4,6 +4,14 @@\n     @test Optim.minimum !== minimum\n     @test Optim.maximum !== maximum\n \n+    @testset \"first-order optimizer documentation\" begin\n+        for optimizer in (AcceleratedGradientDescent, MomentumGradientDescent)\n+            binding = Base.Docs.Binding(Optim, Symbol(optimizer))\n+            @test haskey(Base.Docs.meta(Optim), binding)\n+            @test occursin(string(optimizer), sprint(show, Base.Docs.meta(Optim)[binding]))\n+        end\n+    end\n+\n     rosenbrock = MultivariateProblems.UnconstrainedProblems.examples[\"Rosenbrock\"]\n     f = MVP.objective(rosenbrock)\n     g! = MVP.gradient(rosenbrock)"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "bench (1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cb51771e6cc3b8511685740dc7a678c4b7be2ba3",
+      "details_url": "https://github.com/JuliaNLSolvers/Optim.jl/actions/runs/33000334235/job/98280189002",
+      "started_at": "2026-08-26T18:33:33Z",
+      "completed_at": "2026-08-26T18:41:25Z",
+      "id": 98280189002
+    },
+    {
+      "name": "bench (lts)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cb51771e6cc3b8511685740dc7a678c4b7be2ba3",
+      "details_url": "https://github.com/JuliaNLSolvers/Optim.jl/actions/runs/33000334235/job/98280188490",
+      "started_at": "2026-08-26T18:33:43Z",
+      "completed_at": "2026-08-26T18:40:53Z",
+      "id": 98280188490
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 82,
+  "deletions": 0
+}

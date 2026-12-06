@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/lggarrison/llm-wiki-manager/pull/71",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/lggarrison/llm-wiki-manager/pull/71",
+    "repo": "lggarrison/llm-wiki-manager",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "files",
+      "lint",
+      "behavior",
+      "suite",
+      "suite",
+      "files",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"lggarrison/llm-wiki-manager\", \"task\": \"Public pull request https://github.com/lggarrison/llm-wiki-manager/pull/71\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/commands/upgrade.ts | status=modified | +11 -2\\nsrc/utils/fs.test.ts | status=modified | +8 -2\\nsrc/utils/fs.ts | status=modified | +5 -1\\ntest/e2e/cli-workflow.test.ts | status=modified | +23 -3\\nwiki/concepts/e2e-tests.md | status=modified | +16 -16\\nwiki/concepts/repo-layout.md | status=modified | +13 -13\\nwiki/concepts/template-system.md | status=modified | +2 -2\\nwiki/concepts/unit-tests.md | status=modified | +9 -9\\nwiki/entities/cli.md | status=modified | +13 -13\\nwiki/entities/commands.md | status=modified | +7 -5\\nwiki/entities/templates.md | status=modified | +2 -2\\nwiki/entities/utils.md | status=modified | +11 -11\\nwiki/index.md | status=modified | +8 -8\"}, {\"kind\": \"edit\", \"path\": \"src/commands/upgrade.ts\", \"diff\": \"src/commands/upgrade.ts | status=modified | +11 -2\"}, {\"kind\": \"edit\", \"path\": \"src/utils/fs.test.ts\", \"diff\": \"src/utils/fs.test.ts | status=modified | +8 -2\"}, {\"kind\": \"edit\", \"path\": \"src/utils/fs.ts\", \"diff\": \"src/utils/fs.ts | status=modified | +5 -1\"}, {\"kind\": \"edit\", \"path\": \"test/e2e/cli-workflow.test.ts\", \"diff\": \"test/e2e/cli-workflow.test.ts | status=modified | +23 -3\"}, {\"kind\": \"edit\", \"path\": \"wiki/concepts/e2e-tests.md\", \"diff\": \"wiki/concepts/e2e-tests.md | status=modified | +16 -16\"}, {\"kind\": \"edit\", \"path\": \"wiki/concepts/repo-layout.md\", \"diff\": \"wiki/concepts/repo-layout.md | status=modified | +13 -13\"}, {\"kind\": \"edit\", \"path\": \"wiki/concepts/template-system.md\", \"diff\": \"wiki/concepts/template-system.md | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"wiki/concepts/unit-tests.md\", \"diff\": \"wiki/concepts/unit-tests.md | status=modified | +9 -9\"}, {\"kind\": \"edit\", \"path\": \"wiki/entities/cli.md\", \"diff\": \"wiki/entities/cli.md | status=modified | +13 -13\"}, {\"kind\": \"edit\", \"path\": \"wiki/entities/commands.md\", \"diff\": \"wiki/entities/commands.md | status=modified | +7 -5\"}, {\"kind\": \"edit\", \"path\": \"wiki/entities/templates.md\", \"diff\": \"wiki/entities/templates.md | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"wiki/entities/utils.md\", \"diff\": \"wiki/entities/utils.md | status=modified | +11 -11\"}, {\"kind\": \"edit\", \"path\": \"wiki/index.md\", \"diff\": \"wiki/index.md | status=modified | +8 -8\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 9110c9340854b9cf03181b4d00ef780d9b022b7d\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: verify (ubuntu-latest, 20) | status=completed | conclusion=failure\\nCheck run: verify (windows-latest, 20) | status=completed | conclusion=failure\\nCheck run: verify (ubuntu-latest, 24) | status=completed | conclusion=failure\\nCheck run: verify (windows-latest, 24) | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\n## Summary\n\nPrevents an older `llm-wiki-manager upgrade` invocation from overwriting a project whose local `node_modules` already contains a newer package version. This avoids silently regressing managed wiki metadata and `.llm-wiki-manager.json` when users run a stale cached or pinned CLI.\n\n## Changes\n\n- Add an explicit `ahead` package-install status for local installs newer than the running CLI.\n- Make `upgrade` preflight that status before refreshing templates or writing install metadata, and fail with guidance to run the local/latest CLI instead.\n- Add regression coverage proving the unsafe upgrade exits without mutating `wiki/schema.md` or `.llm-wiki-manager.json`.\n- Update the dogfooded wiki pages and regenerated index for the new upgrade preflight behavior.\n\n## How to verify\n\n```\nnpm run build\nnpx vitest run src/utils/fs.test.ts\nnpx vitest run --config vitest.e2e.config.ts test/e2e/cli-workflow.test.ts\nnpm run release:check\n```\n\n## Checklist\n\n- [x] `npm run lint` passes\n- [x] `npm run format:check` passes\n- [x] `npm test` passes\n- [x] `npm run test:e2e` passes\n- [x] `npm run build` succeeds\n- [x]  If the dogfooded `wiki/` changed: `npm run wiki:build` produces no diff and `npm run wiki:lint` passes\n- [x]  Docs updated (README/AGENTS) if behavior or the published surface changed\n- [x]  No secrets or credentials committed\n\n## Notes\n\nValidation performed locally through the pre-push hook twice; the final run of `npm run release:check` passed end-to-end after the regenerated `wiki/index.md` commit.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-38a1cd22-4e35-41d0-bbbf-e7fa49a1044b)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/3e56b832-75b1-11f1-a7d1-d6b4613131ce)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Prevents an older `llm-wiki-manager upgrade` invocation from overwriting a project whose local `node_modules` already contains a newer package version.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add an explicit `ahead` package-install status for local installs newer than the running CLI.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Make `upgrade` preflight that status before refreshing templates or writing install metadata, and fail with guidance to run the local/latest CLI instead.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add regression coverage proving the unsafe upgrade exits without mutating `wiki/schema.md` or `.llm-wiki-manager.json`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm run lint` passes\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm run format:check` passes\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm test` passes\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm run test:e2e` passes\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Docs updated (README/AGENTS) if behavior or the published surface changed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"the final run of `npm run release:check` passed end-to-end after the regenerated `wiki/index.md` commit.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Prevents an older `llm-wiki-manager upgrade` invocation from overwriting a project whose local `node_modules` already contains a newer package version.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add an explicit `ahead` package-install status for local installs newer than the running CLI.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Make `upgrade` preflight that status before refreshing templates or writing install metadata, and fail with guidance to run the local/latest CLI instead.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add regression coverage proving the unsafe upgrade exits without mutating `wiki/schema.md` or `.llm-wiki-manager.json`.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm run lint` passes",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm run format:check` passes",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm test` passes",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm run test:e2e` passes",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Docs updated (README/AGENTS) if behavior or the published surface changed",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "the final run of `npm run release:check` passed end-to-end after the regenerated `wiki/index.md` commit.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,131 @@
+{
+  "url": "https://github.com/w63-owner/pokemarket/pull/94",
+  "repo": "w63-owner/pokemarket",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-07-20T11:12:16Z",
+  "head_sha": "05f90c51c1ebae1efc8105484746309fea36baea",
+  "description": "## Bug and impact\n\nPayment finalization marked a transaction `PAID` before updating the listing, seller wallet, and competing offers. If any later database write failed, Stripe retried the webhook but the `PAID` guard returned `ALREADY_PROCESSED`, permanently stranding a charged order without crediting the seller.\n\n## Root cause\n\nThe idempotency guard and its financially critical side effects were separate PostgREST statements, so they did not share a database transaction.\n\n## Fix\n\n- Add a service-role-only `finalize_paid_transaction_core` RPC that locks the transaction row and atomically commits the listing sale, exact seller credit including shipping, offer expiry, Stripe IDs, and `PAID` status.\n- Call the RPC from the shared webhook/reconciliation finalizer.\n- Fail closed when the seller wallet is missing so the order remains retryable.\n- Add failure/retry and accounting regression coverage.\n\n## Validation\n\n- Focused payment finalization tests: 15 passed\n- Full web Vitest suite: 177 passed\n- Web type-check passed\n- Changed-file lint and Prettier checks passed\n- `git diff --check HEAD~1 HEAD` passed\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-9258bc85-95f2-4487-b1ac-3680657f134b)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/0e35c2f3-cde1-4a43-9aee-4a0a27a5fbc5)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/web/src/lib/stripe/post-payment.test.ts",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 36,
+      "changes": 60
+    },
+    {
+      "filename": "apps/web/src/lib/stripe/post-payment.ts",
+      "status": "modified",
+      "additions": 48,
+      "deletions": 91,
+      "changes": 139
+    },
+    {
+      "filename": "apps/web/src/test-utils/db-mock.ts",
+      "status": "modified",
+      "additions": 78,
+      "deletions": 0,
+      "changes": 78
+    },
+    {
+      "filename": "apps/web/src/test-utils/fixtures.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "apps/web/supabase/migrations/20260720110700_atomic_payment_finalization.sql",
+      "status": "added",
+      "additions": 118,
+      "deletions": 0,
+      "changes": 118
+    },
+    {
+      "filename": "packages/shared/src/types/database.ts",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 0,
+      "changes": 16
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "05f90c51c1ebae1efc8105484746309fea36baea",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-07-20T11:15:00Z",
+      "completed_at": "2026-07-20T11:15:00Z",
+      "id": 88337442445
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "05f90c51c1ebae1efc8105484746309fea36baea",
+      "details_url": "https://github.com/w63-owner/pokemarket/runs/88337175060",
+      "started_at": "2026-07-20T11:13:34Z",
+      "completed_at": "2026-07-20T11:13:37Z",
+      "id": 88337175060
+    },
+    {
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "05f90c51c1ebae1efc8105484746309fea36baea",
+      "details_url": "https://github.com/w63-owner/pokemarket/actions/runs/29737726357/job/88337138734",
+      "started_at": "2026-07-20T11:13:23Z",
+      "completed_at": "2026-07-20T11:13:22Z",
+      "id": 88337138734
+    },
+    {
+      "name": "Lint, Type-check & Test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "05f90c51c1ebae1efc8105484746309fea36baea",
+      "details_url": "https://github.com/w63-owner/pokemarket/actions/runs/29737726357/job/88336934337",
+      "started_at": "2026-07-20T11:12:21Z",
+      "completed_at": "2026-07-20T11:13:22Z",
+      "id": 88336934337
+    },
+    {
+      "name": "Playwright (chromium)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "05f90c51c1ebae1efc8105484746309fea36baea",
+      "details_url": "https://github.com/w63-owner/pokemarket/actions/runs/29737726320/job/88336934153",
+      "started_at": "2026-07-20T11:12:21Z",
+      "completed_at": "2026-07-20T11:16:41Z",
+      "id": 88336934153
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "05f90c51c1ebae1efc8105484746309fea36baea",
+      "details_url": "https://github.com/w63-owner/pokemarket/actions/runs/29737726224/job/88336934141",
+      "started_at": "2026-07-20T11:12:21Z",
+      "completed_at": "2026-07-20T11:13:42Z",
+      "id": 88336934141
+    },
+    {
+      "name": "Scan for leaked secrets",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "05f90c51c1ebae1efc8105484746309fea36baea",
+      "details_url": "https://github.com/w63-owner/pokemarket/actions/runs/29737726272/job/88336934060",
+      "started_at": "2026-07-20T11:12:21Z",
+      "completed_at": "2026-07-20T11:12:28Z",
+      "id": 88336934060
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 285,
+  "deletions": 127
+}

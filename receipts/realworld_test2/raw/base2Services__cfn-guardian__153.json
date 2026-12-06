@@ -1,0 +1,61 @@
+{
+  "url": "https://github.com/base2Services/cfn-guardian/pull/153",
+  "repo": "base2Services/cfn-guardian",
+  "author": "claude[bot]",
+  "language": "Ruby",
+  "state": "open",
+  "created_at": "2026-09-30T13:25:44Z",
+  "head_sha": "cb95df2264e9d2c774cd9b73f69d48bf527e1b4e",
+  "description": "Contributor\n\n**Before:** DomainExpiry checks ran on schedule but never published an `ExpiresInDays` metric, so the `ExpiresInDaysCritical` and `ExpiresInDaysWarning` alarms stayed in INSUFFICIENT\\_DATA and no domain-expiry alert could fire.\n\n**After:** each DomainExpiry event now carries the region, so the check publishes `DNS/ExpiresInDays` and the alarms evaluate.\n\n**How:** the check function (aws-lambda-dns-check `main.go`) only calls `PutMetricData` when `len(event.Region) > 0`; otherwise it logs \"No region, skipping metrics push.\" `DomainExpiryEvent` already reads `Region` (defaulting to `${AWS::Region}`, which is resolved by the `FnSub` around the event rule `Input`) but its `payload` sent only `Domain`. This change adds `'Region' => @region`, matching `SslEvent`. The shared Lambda role already grants `cloudwatch:PutMetricData`. Existing check functions pick this up when the event rule input updates; the functions themselves are not redeployed.\n\n**Behaviour to be aware of before merging:** in the current dns-check handler, a WHOIS lookup or parse failure (rate limiting, a TLD whose WHOIS has no expiry date, a non-RFC3339 expiry) leaves the value at 0 and still publishes it. Once metrics start flowing, such domains will breach the `< 7` Critical threshold. That needs a separate fix in aws-lambda-dns-check. Reviewers may want that fix to land first, or to check which configured domains resolve cleanly.\n\nAlso bumps `lib/cfnguardian/version.rb` to 0.14.1. [#152](https://github.com/base2Services/cfn-guardian/pull/152) also bumps to 0.14.1, so whichever merges second will need its version rebased.\n\n**Verification:**\n\n- Added `spec/domain_expiry_event_spec.rb`, which asserts that the payload contains `Region`, both for the default and when it is set explicitly. It fails on `master` and passes with this change.\n- Full suite: `bundle exec rspec`, 63 examples, 0 failures (local Ruby 3.3; CI runs 2.7).\n- Not tested in a deployed stack. Please verify that a DomainExpiry check publishes `DNS/ExpiresInDays` after deploying.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "Gemfile.lock",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,7 +1,7 @@\n PATH\n   remote: .\n   specs:\n-    cfn-guardian (0.15.0)\n+    cfn-guardian (0.15.1)\n       aws-sdk-cloudformation (~> 1.76, < 2)\n       aws-sdk-cloudwatch (~> 1.72, < 2)\n       aws-sdk-codecommit (~> 1.53, < 2)"
+    },
+    {
+      "filename": "lib/cfnguardian/models/event.rb",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 1,
+      "changes": 5,
+      "patch": "@@ -243,7 +243,10 @@ def initialize(resource)\n       end\n       \n       def payload\n-        return {'Domain' => @domain}.to_json\n+        return {\n+          'Domain' => @domain,\n+          'Region' => @region\n+        }.to_json\n       end\n     end\n     "
+    },
+    {
+      "filename": "lib/cfnguardian/version.rb",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,4 +1,4 @@\n module CfnGuardian\n-  VERSION = \"0.15.0\"\n+  VERSION = \"0.15.1\"\n   CHANGE_SET_VERSION = VERSION.gsub('.', '-').freeze\n end"
+    },
+    {
+      "filename": "spec/domain_expiry_event_spec.rb",
+      "status": "added",
+      "additions": 24,
+      "deletions": 0,
+      "changes": 24,
+      "patch": "@@ -0,0 +1,24 @@\n+require 'spec_helper'\n+require 'json'\n+require 'digest'\n+require 'term/ansicolor'\n+require 'cfnguardian/string'\n+require 'cfnguardian/models/event'\n+\n+RSpec.describe CfnGuardian::Models::DomainExpiryEvent do\n+  describe '#payload' do\n+    it 'includes the region so the check publishes its metric' do\n+      event = described_class.new('Id' => 'example.com')\n+\n+      payload = JSON.parse(event.payload)\n+\n+      expect(payload).to eq('Domain' => 'example.com', 'Region' => '${AWS::Region}')\n+    end\n+\n+    it 'uses the configured region when one is set' do\n+      event = described_class.new('Id' => 'example.com', 'Region' => 'us-east-1')\n+\n+      expect(JSON.parse(event.payload)['Region']).to eq('us-east-1')\n+    end\n+  end\n+end"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test + build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cb95df2264e9d2c774cd9b73f69d48bf527e1b4e",
+      "details_url": "https://github.com/base2Services/cfn-guardian/actions/runs/41949980294/job/126991369844",
+      "started_at": "2026-11-05T01:39:27Z",
+      "completed_at": "2026-11-05T01:40:16Z",
+      "id": 126991369844
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 30,
+  "deletions": 3
+}

@@ -1,0 +1,140 @@
+{
+  "url": "https://github.com/jorbush/jorbites/pull/1291",
+  "repo": "jorbush/jorbites",
+  "author": "google-labs-jules[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-06-19T06:42:17Z",
+  "head_sha": "efe6cc98b1e17673b9bd54815dbcd43c045f512d",
+  "description": "Contributor\n\nThis PR addresses performance warnings related to `useRef` initialization. Previously, `debounce()` was called on every render, creating a new function and timers that were immediately discarded by React's `useRef` logic.\n\nThe fix involves:\n\n1. Initializing the ref with `null`.\n2. Assigning the debounced function only if `ref.current` is `null` during the render phase.\n3. Adding a `useEffect` cleanup hook to call `.cancel()` on the debounced function when the component unmounts.\n\nAffected components:\n\n- `app/components/inputs/MentionInput.tsx`\n- `app/components/modals/workshop-steps/WhitelistUsersStep.tsx`\n- `app/components/modals/RecipeSelectModal.tsx`\n- `app/components/modals/recipe-steps/RelatedContentStep.tsx`\n\nTests for these components were run and passed.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "app/components/inputs/MentionInput.tsx",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 4,
+      "changes": 16,
+      "patch": "@@ -170,8 +170,9 @@ const MentionInput: React.FC<MentionInputProps> = ({\n     const textareaRef = useRef<HTMLTextAreaElement>(null);\n     const dropdownRef = useRef<HTMLDivElement>(null);\n \n-    const debouncedSearch = useRef(\n-        debounce(async (query: string) => {\n+    const debouncedSearchRef = useRef<any>(null);\n+    if (debouncedSearchRef.current === null) {\n+        debouncedSearchRef.current = debounce(async (query: string) => {\n             if (query.length < 1) {\n                 setUsers([]);\n                 return;\n@@ -186,8 +187,15 @@ const MentionInput: React.FC<MentionInputProps> = ({\n                 console.error('Search failed:', error);\n                 setUsers([]);\n             }\n-        }, 300)\n-    ).current;\n+        }, 300);\n+    }\n+    const debouncedSearch = debouncedSearchRef.current;\n+\n+    useEffect(() => {\n+        return () => {\n+            debouncedSearchRef.current?.cancel();\n+        };\n+    }, []);\n \n     const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {\n         const newValue = e.target.value;"
+    },
+    {
+      "filename": "app/components/modals/RecipeSelectModal.tsx",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 5,
+      "changes": 18
+    },
+    {
+      "filename": "app/components/modals/recipe-steps/RelatedContentStep.tsx",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 6,
+      "changes": 14,
+      "patch": "@@ -81,8 +81,9 @@ const RelatedContentStep: React.FC<RelatedContentStepProps> = ({\n         },\n     ];\n \n-    const debouncedSearch = useRef(\n-        debounce(\n+    const debouncedSearchRef = useRef<any>(null);\n+    if (debouncedSearchRef.current === null) {\n+        debouncedSearchRef.current = debounce(\n             async (\n                 query: string,\n                 type: string,\n@@ -116,8 +117,9 @@ const RelatedContentStep: React.FC<RelatedContentStepProps> = ({\n                 }\n             },\n             300\n-        )\n-    ).current;\n+        );\n+    }\n+    const debouncedSearch = debouncedSearchRef.current;\n \n     const handleSearch = useCallback(\n         (query: string) => {\n@@ -135,9 +137,9 @@ const RelatedContentStep: React.FC<RelatedContentStepProps> = ({\n         handleSearch(searchQuery);\n \n         return () => {\n-            debouncedSearch.cancel();\n+            debouncedSearchRef.current?.cancel();\n         };\n-    }, [searchQuery, handleSearch, debouncedSearch]);\n+    }, [searchQuery, handleSearch]);\n \n     return (\n         <div className=\"flex flex-col gap-8\">"
+    },
+    {
+      "filename": "app/components/modals/workshop-steps/WhitelistUsersStep.tsx",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 4,
+      "changes": 16,
+      "patch": "@@ -30,8 +30,9 @@ const WhitelistUsersStep: React.FC<WhitelistUsersStepProps> = ({\n         recipes: any[];\n     }>({ users: [], recipes: [] });\n \n-    const debouncedSearch = useRef(\n-        debounce(\n+    const debouncedSearchRef = useRef<any>(null);\n+    if (debouncedSearchRef.current === null) {\n+        debouncedSearchRef.current = debounce(\n             async (\n                 query: string,\n                 tFunction: Function,\n@@ -53,8 +54,15 @@ const WhitelistUsersStep: React.FC<WhitelistUsersStepProps> = ({\n                 }\n             },\n             300\n-        )\n-    ).current;\n+        );\n+    }\n+    const debouncedSearch = debouncedSearchRef.current;\n+\n+    useEffect(() => {\n+        return () => {\n+            debouncedSearchRef.current?.cancel();\n+        };\n+    }, []);\n \n     const handleSearch = useCallback(\n         (query: string) => {"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "efe6cc98b1e17673b9bd54815dbcd43c045f512d",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-06-19T06:43:43Z",
+      "completed_at": "2026-06-19T06:43:43Z",
+      "id": 82298233268
+    },
+    {
+      "name": "Socket Security: Pull Request Alerts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "efe6cc98b1e17673b9bd54815dbcd43c045f512d",
+      "details_url": "https://socket.dev",
+      "started_at": "2026-06-19T06:42:25Z",
+      "completed_at": "2026-06-19T06:42:27Z",
+      "id": 82298081150
+    },
+    {
+      "name": "Socket Security: Project Report",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "efe6cc98b1e17673b9bd54815dbcd43c045f512d",
+      "details_url": "https://socket.dev/dashboard/org/jorbites/sbom/558cf066-f683-4b34-8365-680457400ddc",
+      "started_at": "2026-06-19T06:42:21Z",
+      "completed_at": "2026-06-19T06:42:28Z",
+      "id": 82298074886
+    },
+    {
+      "name": "cypress",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "efe6cc98b1e17673b9bd54815dbcd43c045f512d",
+      "details_url": "https://github.com/jorbush/jorbites/actions/runs/27810045934/job/82298072268",
+      "started_at": "2026-06-19T06:42:23Z",
+      "completed_at": "2026-06-19T06:46:06Z",
+      "id": 82298072268
+    },
+    {
+      "name": "jest",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "efe6cc98b1e17673b9bd54815dbcd43c045f512d",
+      "details_url": "https://github.com/jorbush/jorbites/actions/runs/27810045982/job/82298072241",
+      "started_at": "2026-06-19T06:42:22Z",
+      "completed_at": "2026-06-19T06:42:57Z",
+      "id": 82298072241
+    },
+    {
+      "name": "react-doctor",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "efe6cc98b1e17673b9bd54815dbcd43c045f512d",
+      "details_url": "https://github.com/jorbush/jorbites/actions/runs/27810045925/job/82298072231",
+      "started_at": "2026-06-19T06:42:23Z",
+      "completed_at": "2026-06-19T06:42:48Z",
+      "id": 82298072231
+    },
+    {
+      "name": "oxlint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "efe6cc98b1e17673b9bd54815dbcd43c045f512d",
+      "details_url": "https://github.com/jorbush/jorbites/actions/runs/27810045952/job/82298072203",
+      "started_at": "2026-06-19T06:42:22Z",
+      "completed_at": "2026-06-19T06:42:33Z",
+      "id": 82298072203
+    },
+    {
+      "name": "prettier",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "efe6cc98b1e17673b9bd54815dbcd43c045f512d",
+      "details_url": "https://github.com/jorbush/jorbites/actions/runs/27810045938/job/82298072181",
+      "started_at": "2026-06-19T06:42:22Z",
+      "completed_at": "2026-06-19T06:43:04Z",
+      "id": 82298072181
+    },
+    {
+      "name": "vitest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "efe6cc98b1e17673b9bd54815dbcd43c045f512d",
+      "details_url": "https://github.com/jorbush/jorbites/actions/runs/27810045947/job/82298072169",
+      "started_at": "2026-06-19T06:42:23Z",
+      "completed_at": "2026-06-19T06:44:21Z",
+      "id": 82298072169
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 45,
+  "deletions": 19
+}

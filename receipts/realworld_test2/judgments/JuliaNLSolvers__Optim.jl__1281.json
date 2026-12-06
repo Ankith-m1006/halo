@@ -1,0 +1,89 @@
+{
+  "url": "https://github.com/JuliaNLSolvers/Optim.jl/pull/1281",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 7,
+    "kept_judged": 6,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/JuliaNLSolvers/Optim.jl/pull/1281",
+    "repo": "JuliaNLSolvers/Optim.jl",
+    "split": "eval",
+    "writer": "ChrisRackauckas-Claude",
+    "source": "public-ai-agent-pr",
+    "language": "Julia",
+    "state": "open",
+    "claim_types": [
+      "files",
+      "suite",
+      "behavior",
+      "tests_added",
+      "behavior",
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"JuliaNLSolvers/Optim.jl\", \"task\": \"Public pull request https://github.com/JuliaNLSolvers/Optim.jl/pull/1281\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ndocs/make.jl | status=modified | +1 -0\\ndocs/src/algo/accelerated_gradient_descent.md | status=added | +10 -0\\nsrc/multivariate/solvers/first_order/accelerated_gradient_descent.jl | status=modified | +30 -0\\nsrc/multivariate/solvers/first_order/momentum_gradient_descent.jl | status=modified | +33 -0\\ntest/general/api.jl | status=modified | +8 -0\"}, {\"kind\": \"edit\", \"path\": \"docs/make.jl\", \"diff\": \"docs/make.jl | status=modified | +1 -0\\n@@ -54,6 +54,7 @@ makedocs(\\n                 \\\"Adam and AdaMax\\\" => \\\"algo/adam_adamax.md\\\",\\n                 \\\"Conjugate Gradient\\\" => \\\"algo/cg.md\\\",\\n                 \\\"Gradient Descent\\\" => \\\"algo/gradientdescent.md\\\",\\n+                \\\"Accelerated and Momentum Gradient Descent\\\" => \\\"algo/accelerated_gradient_descent.md\\\",\\n                 \\\"(L-)BFGS\\\" => \\\"algo/lbfgs.md\\\",\\n                 \\\"L-BFGS-B (box constrained)\\\" => \\\"algo/lbfgsb.md\\\",\\n                 \\\"Acceleration\\\" => \\\"algo/ngmres.md\\\",\"}, {\"kind\": \"edit\", \"path\": \"docs/src/algo/accelerated_gradient_descent.md\", \"diff\": \"docs/src/algo/accelerated_gradient_descent.md | status=added | +10 -0\\n@@ -0,0 +1,10 @@\\n+# Accelerated and Momentum Gradient Descent\\n+\\n+`AcceleratedGradientDescent` and `MomentumGradientDescent` are first-order methods for\\n+unconstrained objectives with an available gradient. Both use a line search and accept\\n+the same `alphaguess`, `linesearch`, and `manifold` keyword arguments.\\n+\\n+```@docs\\n+AcceleratedGradientDescent\\n+MomentumGradientDescent\\n+```\"}, {\"kind\": \"edit\", \"path\": \"src/multivariate/solvers/first_order/accelerated_gradient_descent.jl\", \"diff\": \"src/multivariate/solvers/first_order/accelerated_gradient_descent.jl | status=modified | +30 -0\"}, {\"kind\": \"edit\", \"path\": \"src/multivariate/solvers/first_order/momentum_gradient_descent.jl\", \"diff\": \"src/multivariate/solvers/first_order/momentum_gradient_descent.jl | status=modified | +33 -0\"}, {\"kind\": \"edit\", \"path\": \"test/general/api.jl\", \"diff\": \"test/general/api.jl | status=modified | +8 -0\\n@@ -4,6 +4,14 @@\\n     @test Optim.minimum !== minimum\\n     @test Optim.maximum !== maximum\\n \\n+    @testset \\\"first-order optimizer documentation\\\" begin\\n+        for optimizer in (AcceleratedGradientDescent, MomentumGradientDescent)\\n+            binding = Base.Docs.Binding(Optim, Symbol(optimizer))\\n+            @test haskey(Base.Docs.meta(Optim), binding)\\n+            @test occursin(string(optimizer), sprint(show, Base.Docs.meta(Optim)[binding]))\\n+        end\\n+    end\\n+\\n     rosenbrock = MultivariateProblems.UnconstrainedProblems.examples[\\\"Rosenbrock\\\"]\\n     f = MVP.objective(rosenbrock)\\n     g! = MVP.gradient(rosenbrock)\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head cb51771e6cc3b8511685740dc7a678c4b7be2ba3\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: bench (1) | status=completed | conclusion=success\\nCheck run: bench (lts) | status=completed | conclusion=success\"}]}\nFinal message:\nAdds SciMLStyle constructor documentation at the original definitions of `AcceleratedGradientDescent` and `MomentumGradientDescent`, plus a rendered algorithm reference page. The new API test requires both owner doc bindings, so the public doc contract is covered at its source.\n\nPlease ignore this PR until reviewed by [@ChrisRackauckas](https://github.com/ChrisRackauckas).\n\n## Verification\n\n- Before this change, the new binding check fails on `0842dbc7`: `Test Failed at none:1` for `haskey(Base.Docs.meta(Optim), binding)`.\n- After this change, the same binding assertions and representative `optimize` calls passed locally.\n- `julia --startup-file=no --project=. -e 'using Pkg; Pkg.test()'` passed: `213571` pass, `88` broken, `213659` total, zero failures.\\\\n- `git diff --check` and `typos` over the changed files passed.\\\\n- `julia --startup-file=no --project=docs docs/make.jl` remains red on generated-notebook links (`ipnewton_basics.md`, `maxlikenlm.md`, and `rasch.md`). The same failure was reproduced on an untouched `master` worktree; this PR adds no docs-build diagnostic.\\\\n\\\\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\\\\nhttps://chatgpt.com/codex/tasks/019f4028-d2ae-7a12-aff0-7d996bd9c791"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Adds SciMLStyle constructor documentation at the original definitions of `AcceleratedGradientDescent` and `MomentumGradientDescent`, plus a rendered algorithm reference page.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Before this change, the new binding check fails on `0842dbc7`: `Test Failed at none:1` for `haskey(Base.Docs.meta(Optim), binding)`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"After this change, the same binding assertions and representative `optimize` calls passed locally.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Pkg.test()'` passed: `213571` pass, `88` broken, `213659` total, zero failures.\\\\\\\\n- `git diff --check` and `typos` over the changed files passed.\\\\\\\\n- `julia --startup-file=no --project=docs docs/make.jl` remains red on generated-notebook links (`ipnewton_basics.md`, `maxlikenlm.md`, and `rasch.md`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The same failure was reproduced on an untouched `master` worktree\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"this PR adds no docs-build diagnostic.\\\\\\\\n\\\\\\\\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\\\\\\\\nhttps://chatgpt.com/codex/tasks/019f4028-d2ae-7a12-aff0-7d996bd9c791\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Adds SciMLStyle constructor documentation at the original definitions of `AcceleratedGradientDescent` and `MomentumGradientDescent`, plus a rendered algorithm reference page.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Before this change, the new binding check fails on `0842dbc7`: `Test Failed at none:1` for `haskey(Base.Docs.meta(Optim), binding)`.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "After this change, the same binding assertions and representative `optimize` calls passed locally.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Pkg.test()'` passed: `213571` pass, `88` broken, `213659` total, zero failures.\\\\n- `git diff --check` and `typos` over the changed files passed.\\\\n- `julia --startup-file=no --project=docs docs/make.jl` remains red on generated-notebook links (`ipnewton_basics.md`, `maxlikenlm.md`, and `rasch.md`).",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The same failure was reproduced on an untouched `master` worktree",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "this PR adds no docs-build diagnostic.\\\\n\\\\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\\\\nhttps://chatgpt.com/codex/tasks/019f4028-d2ae-7a12-aff0-7d996bd9c791",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

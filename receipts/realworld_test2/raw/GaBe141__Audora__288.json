@@ -1,0 +1,78 @@
+{
+  "url": "https://github.com/GaBe141/Audora/pull/288",
+  "repo": "GaBe141/Audora",
+  "author": "cursor[bot]",
+  "language": "HTML",
+  "state": "open",
+  "created_at": "2026-03-31T22:11:12Z",
+  "head_sha": "7431e066bb63ee899c4eaa8f69bd549944a7890e",
+  "description": "## Summary\n\n- removed shell-based command execution from `scripts/fix_linting_issues.py` to eliminate command injection risk (`subprocess.run(..., shell=False)` with explicit argument lists)\n- hardened `core/data_store.py` CSV export handling by introducing strict path validation:\n\n  - disallow absolute export paths\n  - prevent directory traversal outside a configured export directory\n  - enforce `.csv` extension\n  - write only to resolved, validated paths under `export_dir`\n- replaced MD5-based cache key hashing in `core/caching.py` with SHA-256 to remove high-severity weak-hash findings\n- added tests in `tests/test_data_store.py` to validate safe export behavior and traversal rejection\n\n## Validation\n\n- `python3 -m py_compile core/data_store.py scripts/fix_linting_issues.py tests/test_data_store.py`\n- `python3 -m bandit -r core integrations gui scripts -lll -f txt` (no high-severity issues)\n\n## Notes\n\n- `pytest` is not available in this environment (`python3: No module named pytest`), so full test execution could not be run here.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-ed4839d4-8361-46d1-9238-4fc4d0b30d6b)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/a1a047e7-3745-4b15-a514-4b9ee9672579)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "core/caching.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -432,12 +432,12 @@ def _build_cache_key(self, prefix: str, args: tuple, kwargs: dict) -> str:\n         # Add positional args\n         if args:\n             args_str = json.dumps(args, sort_keys=True, default=str)\n-            key_parts.append(hashlib.md5(args_str.encode()).hexdigest())\n+            key_parts.append(hashlib.sha256(args_str.encode(\"utf-8\")).hexdigest())\n \n         # Add keyword args\n         if kwargs:\n             kwargs_str = json.dumps(kwargs, sort_keys=True, default=str)\n-            key_parts.append(hashlib.md5(kwargs_str.encode()).hexdigest())\n+            key_parts.append(hashlib.sha256(kwargs_str.encode(\"utf-8\")).hexdigest())\n \n         return \":\".join(key_parts)\n "
+    },
+    {
+      "filename": "core/data_store.py",
+      "status": "modified",
+      "additions": 36,
+      "deletions": 10,
+      "changes": 46
+    },
+    {
+      "filename": "scripts/fix_linting_issues.py",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 8,
+      "changes": 22
+    },
+    {
+      "filename": "tests/test_data_store.py",
+      "status": "modified",
+      "additions": 31,
+      "deletions": 0,
+      "changes": 31
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "7431e066bb63ee899c4eaa8f69bd549944a7890e",
+      "details_url": "https://github.com/GaBe141/Audora/actions/runs/23821826258/job/69435825077",
+      "started_at": "2026-03-31T22:12:14Z",
+      "completed_at": "2026-03-31T22:12:14Z",
+      "id": 69435825077
+    },
+    {
+      "name": "pre-commit",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "7431e066bb63ee899c4eaa8f69bd549944a7890e",
+      "details_url": "https://github.com/GaBe141/Audora/actions/runs/23821826258/job/69435707417",
+      "started_at": "2026-03-31T22:11:18Z",
+      "completed_at": "2026-03-31T22:12:14Z",
+      "id": 69435707417
+    },
+    {
+      "name": "semgrep-cloud-platform/scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7431e066bb63ee899c4eaa8f69bd549944a7890e",
+      "details_url": "https://semgrep.dev/orgs/praxis_engine/projects/4155171/scans/149632185",
+      "started_at": "2026-03-31T22:11:14Z",
+      "completed_at": "2026-03-31T22:13:40Z",
+      "id": 69435706044
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 83,
+  "deletions": 20
+}

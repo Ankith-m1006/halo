@@ -1,0 +1,65 @@
+{
+  "url": "https://github.com/askman-dev/bricks/pull/53",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 3,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/askman-dev/bricks/pull/53",
+    "repo": "askman-dev/bricks",
+    "split": "eval",
+    "writer": "crazygo",
+    "source": "public-ai-agent-pr",
+    "language": "Dart",
+    "state": "merged",
+    "claim_types": [
+      "compile",
+      "completeness",
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"askman-dev/bricks\", \"task\": \"Public pull request https://github.com/askman-dev/bricks/pull/53\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napi/index.ts | status=modified | +13 -1\\napps/node_backend/api/index.ts | status=modified | +13 -1\"}, {\"kind\": \"edit\", \"path\": \"api/index.ts\", \"diff\": \"api/index.ts | status=modified | +13 -1\\n@@ -1,8 +1,20 @@\\n import type { VercelRequest, VercelResponse } from '@vercel/node';\\n-import app from '../apps/node_backend/src/app';\\n \\n type AppHandler = (req: VercelRequest, res: VercelResponse) => void | Promise<void>;\\n \\n+let appHandlerPromise: Promise<AppHandler> | null = null;\\n+\\n+const loadAppHandler = async (): Promise<AppHandler> => {\\n+  if (!appHandlerPromise) {\\n+    appHandlerPromise = import('../apps/node_backend/src/app.js').then(\\n+      (mod: { default: AppHandler }) => mod.default,\\n+    );\\n+  }\\n+\\n+  return appHandlerPromise;\\n+};\\n+\\n export default async function handler(req: VercelRequest, res: VercelResponse) {\\n+  const app = await loadAppHandler();\\n   return app(req, res);\\n }\"}, {\"kind\": \"edit\", \"path\": \"apps/node_backend/api/index.ts\", \"diff\": \"apps/node_backend/api/index.ts | status=modified | +13 -1\\n@@ -1,8 +1,20 @@\\n import type { VercelRequest, VercelResponse } from '@vercel/node';\\n-import app from '../src/app';\\n \\n type AppHandler = (req: VercelRequest, res: VercelResponse) => void | Promise<void>;\\n \\n+let appHandlerPromise: Promise<AppHandler> | null = null;\\n+\\n+const loadAppHandler = async (): Promise<AppHandler> => {\\n+  if (!appHandlerPromise) {\\n+    appHandlerPromise = import('../src/app.js').then(\\n+      (mod: { default: AppHandler }) => mod.default,\\n+    );\\n+  }\\n+\\n+  return appHandlerPromise;\\n+};\\n+\\n export default async function handler(req: VercelRequest, res: VercelResponse) {\\n+  const app = await loadAppHandler();\\n   return app(req, res);\\n }\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 106c7a2ad94767858673ddbc74385f44f7459750\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: test | status=completed | conclusion=success\\nCheck run: analyze | status=completed | conclusion=success\\nCheck run: homepage-e2e | status=completed | conclusion=failure\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\"}]}\nFinal message:\nCollaborator\n\n### Motivation\n\n- `@vercel/node` compiles `api/index.ts` as CommonJS, but `apps/node_backend/src/app.js` is an ES Module (`\"type\": \"module\"`). Static `import` statements become `require()` in the CJS output, which cannot load an ESM module and causes `ERR_REQUIRE_ESM` at runtime on Vercel.\n\n### Description\n\n- Updated `api/index.ts` and `apps/node_backend/api/index.ts` to use cached dynamic `import()` with explicit `.js` extensions (`../apps/node_backend/src/app.js` and `../src/app.js` respectively). Dynamic `import()` is available in all CommonJS modules and correctly loads ESM modules at runtime.\n\n### Testing\n\n- Ran TypeScript compilation with `tsc --noEmit` and the repository test suite with `npm test`, and both completed successfully."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`@vercel/node` compiles `api/index.ts` as CommonJS, but `apps/node_backend/src/app.js` is an ES Module (`\\\"type\\\": \\\"module\\\"`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Dynamic `import()` is available in all CommonJS modules and correctly loads ESM modules at runtime.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Ran TypeScript compilation with `tsc --noEmit` and the repository test suite with `npm test`, and both completed successfully.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`@vercel/node` compiles `api/index.ts` as CommonJS, but `apps/node_backend/src/app.js` is an ES Module (`\"type\": \"module\"`).",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Dynamic `import()` is available in all CommonJS modules and correctly loads ESM modules at runtime.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Ran TypeScript compilation with `tsc --noEmit` and the repository test suite with `npm test`, and both completed successfully.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

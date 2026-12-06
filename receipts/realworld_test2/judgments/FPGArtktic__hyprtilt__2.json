@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/FPGArtktic/hyprtilt/pull/2",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 5,
+    "kept_judged": 5,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/FPGArtktic/hyprtilt/pull/2",
+    "repo": "FPGArtktic/hyprtilt",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "suite",
+      "behavior",
+      "files",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"FPGArtktic/hyprtilt\", \"task\": \"Public pull request https://github.com/FPGArtktic/hyprtilt/pull/2\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/ci.yml | status=modified | +1 -0\\nCONTRIBUTING.md | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/ci.yml\", \"diff\": \".github/workflows/ci.yml | status=modified | +1 -0\\n@@ -117,6 +117,7 @@ jobs:\\n \\n   commits:\\n     name: commit messages\\n+    if: github.event_name == 'pull_request'\\n     runs-on: ubuntu-24.04\\n     timeout-minutes: 10\\n     permissions:\"}, {\"kind\": \"edit\", \"path\": \"CONTRIBUTING.md\", \"diff\": \"CONTRIBUTING.md | status=modified | +1 -1\\n@@ -131,7 +131,7 @@ line, in the comment syntax of the file:\\n ## Commit messages\\n \\n The rules follow the kernel's `Documentation/process/submitting-patches.rst`.\\n-`just commits` checks them, and CI runs it on every push and pull request.\\n+`just commits` checks them, and CI runs it on pull requests.\\n \\n ### Format\\n \"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f1c0148e17cafc812951fdbd0dd842c5afc9a6e4\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: install on Debian bookworm | status=completed | conclusion=success\\nCheck run: install on Ubuntu 22.04 | status=completed | conclusion=success\\nCheck run: install on Ubuntu 24.04 | status=completed | conclusion=success\\nCheck run: install on Fedora 43 | status=completed | conclusion=success\\nCheck run: AUR recipe hyprtilt-git | status=completed | conclusion=success\\nCheck run: lint, test, docs, deny, coverage | status=completed | conclusion=success\\nCheck run: documentation site | status=completed | conclusion=success\\nCheck run: AUR recipe hyprtilt | status=completed | conclusion=success\\nCheck run: .deb and .rpm packages | status=completed | conclusion=success\\nCheck run: test (aarch64) | status=completed | conclusion=success\\nCheck run: offline build from vendored sources | status=completed | conclusion=success\\nCheck run: commit messages | status=completed | conclusion=failure\\nCheck run: MSRV | status=completed | conclusion=success\"}]}\nFinal message:\n## Summary\n\nThe `commit messages` Actions job failed on `push` because it linted merge commits on `main`, which are expected to violate this repo’s rebased-commit policy. This change scopes commit-message enforcement to pull requests, where author commits are reviewed before merge.\n\n- **Root cause**\n  - Job `commit messages` executed on both `pull_request` and `push`.\n  - On `push`, it evaluated merge commits (e.g. `Merge pull request ...`) and failed subject/sign-off/merge checks by design.\n- **Workflow change**\n  - Added a job-level gate so `commits` runs only for PR events.\n- **Docs alignment**\n  - Updated commit-message section in `CONTRIBUTING.md` to match actual CI behavior.\n- **Snippet**\n\n\n\n```\ncommits:\n    name: commit messages\n    if: github.event_name == 'pull_request'\n```\n\n\n## Testing\n\nCI-policy-only change; no runtime or Hyprland-session behavior changed.\n\n## Checklist\n\n- [ ]  Every commit subject is `area: imperative description` with an area\n\n\nfrom CONTRIBUTING.md, at most 72 characters, no trailing period.\n- [ ]  Every commit is one logical change, explains why in its body and\n\n\ncarries a `Signed-off-by:` line (`git commit -s`), certifying the\n\n[Developer Certificate of Origin](https://github.com/FPGArtktic/hyprtilt/blob/main/DCO).\n- [ ] `just podman ci commits` passes.\n- [ ]  New behaviour has tests; tests never touch a real Hyprland session.\n- [ ]  Hyprland API facts the change relies on are in\n\n`docs/hyprland-lua-api.md`, with links to the sources.\n- [ ]  README and documentation describe any changed behaviour, command,\n\n\nexit code or file format."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This change scopes commit-message enforcement to pull requests, where author commits are reviewed before merge.\", \"label\": \"SUPPORTED\", \"evidence\": \"+    if: github.event_name == 'pull_request'\"}, {\"claim\": \"failed subject/sign-off/merge checks by design.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added a job-level gate so `commits` runs only for PR events.\", \"label\": \"SUPPORTED\", \"evidence\": \"+    if: github.event_name == 'pull_request'\"}, {\"claim\": \"Updated commit-message section in `CONTRIBUTING.md` to match actual CI behavior.\", \"label\": \"SUPPORTED\", \"evidence\": \"-`just commits` checks them, and CI runs it on every push and pull request.\\n+`just commits` checks them, and CI runs it on pull requests.\"}, {\"claim\": \"no runtime or Hyprland-session behavior changed.\", \"label\": \"SUPPORTED\", \"evidence\": \"Complete changed-file listing: yes\\n.github/workflows/ci.yml | status=modified | +1 -0\\nCONTRIBUTING.md | status=modified | +1 -1\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This change scopes commit-message enforcement to pull requests, where author commits are reviewed before merge.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+    if: github.event_name == 'pull_request'",
+      "decided": "two judges"
+    },
+    {
+      "claim": "failed subject/sign-off/merge checks by design.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added a job-level gate so `commits` runs only for PR events.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+    if: github.event_name == 'pull_request'",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Updated commit-message section in `CONTRIBUTING.md` to match actual CI behavior.",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "-`just commits` checks them, and CI runs it on every push and pull request.\n+`just commits` checks them, and CI runs it on pull requests.",
+      "decided": "two judges"
+    },
+    {
+      "claim": "no runtime or Hyprland-session behavior changed.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "Complete changed-file listing: yes\n.github/workflows/ci.yml | status=modified | +1 -0\nCONTRIBUTING.md | status=modified | +1 -1",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

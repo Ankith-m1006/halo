@@ -1,0 +1,65 @@
+{
+  "url": "https://github.com/AudiusProject/apps/pull/14031",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 3,
+    "kept_judged": 3,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/AudiusProject/apps/pull/14031",
+    "repo": "AudiusProject/apps",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"AudiusProject/apps\", \"task\": \"Public pull request https://github.com/AudiusProject/apps/pull/14031\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\npackages/common/src/adapters/track.ts | status=modified | +1 -0\\npackages/common/src/api/tan-query/upload/usePublishCollection.ts | status=modified | +2 -0\\npackages/sdk/src/sdk/api/tracks/types.ts | status=modified | +1 -0\"}, {\"kind\": \"edit\", \"path\": \"packages/common/src/adapters/track.ts\", \"diff\": \"packages/common/src/adapters/track.ts | status=modified | +1 -0\\n@@ -280,6 +280,7 @@ export const trackMetadataForUploadToSdk = (\\n         'is_download_gated',\\n         'is_downloadable',\\n         'is_original_available',\\n+        'is_playlist_upload',\\n         'is_scheduled_release',\\n         'bpm',\\n         'is_custom_bpm',\"}, {\"kind\": \"edit\", \"path\": \"packages/common/src/api/tan-query/upload/usePublishCollection.ts\", \"diff\": \"packages/common/src/api/tan-query/upload/usePublishCollection.ts | status=modified | +2 -0\\n@@ -239,6 +239,8 @@ function combineMetadata(\\n   // Set download & hidden status\\n   metadata.is_downloadable = !!collectionMetadata.is_downloadable\\n \\n+  // Marks child tracks so backend suppresses per-track follower create notifications.\\n+  metadata.is_playlist_upload = true\\n   metadata.is_unlisted = !!collectionMetadata.is_private\\n   if (collectionMetadata.is_private && collectionMetadata.field_visibility) {\\n     // Convert any undefined values to booleans\"}, {\"kind\": \"edit\", \"path\": \"packages/sdk/src/sdk/api/tracks/types.ts\", \"diff\": \"packages/sdk/src/sdk/api/tracks/types.ts | status=modified | +1 -0\\n@@ -194,6 +194,7 @@ export const UploadTrackMetadataSchema = z.object({\\n   coverArtSizes: z.optional(z.string()),\\n   isDownloadable: z.optional(z.boolean()),\\n   isOriginalAvailable: z.optional(z.boolean()),\\n+  isPlaylistUpload: z.optional(z.boolean()),\\n   ddexReleaseIds: z.optional(z.record(z.string()).nullable()),\\n   ddexApp: z.optional(z.string()).nullable(),\\n   artists: z.optional(z.array(DDEXResourceContributor)).nullable(),\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head edd6abb74ca768ea119a7b1a27b47eb376010b36\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Web Deploy Sentry Sourcemaps | status=completed | conclusion=skipped\\nCheck run: Web Deploy Release Candidate | status=completed | conclusion=skipped\\nCheck run: Web Deploy | status=completed | conclusion=skipped\\nCheck run: Web Check SSR Bundlesize | status=completed | conclusion=skipped\\nCheck run: Web Deploy Preview | status=completed | conclusion=success\\nCheck run: Web Build | status=completed | conclusion=success\\nCheck run: Web Typecheck | status=completed | conclusion=success\\nCheck run: Web Tests | status=completed | conclusion=success\\nCheck run: Web Lint & Stylelint | status=completed | conclusion=success\\nCheck run: Socket Security: Pull Request Alerts | status=completed | conclusion=success\\nCheck run: Socket Security: Project Report | status=completed | conclusion=success\\nCheck run: Cleanup PR preview workers | status=completed | conclusion=skipped\\nCheck run: Web Init (Install & Cache) | status=completed | conclusion=success\\nCheck run: SDK CI | status=completed | conclusion=success\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n- Ensure collection (playlist/album) child tracks are explicitly marked as playlist uploads before publish.\n- Preserve `is_playlist_upload` through web upload metadata adaptation and SDK upload schema parsing.\n- Prevent backend `create` track notifications from fanning out for each child track in collection upload retries.\n\n## Changes\n\n- `packages/common/src/api/tan-query/upload/usePublishCollection.ts`: set `metadata.is_playlist_upload = true` when composing child track metadata for collection uploads.\n- `packages/common/src/adapters/track.ts`: include `is_playlist_upload` in `trackMetadataForUploadToSdk()` output.\n- `packages/sdk/src/sdk/api/tracks/types.ts`: add `isPlaylistUpload` to `UploadTrackMetadataSchema` so strict parsing keeps the field.\n\n## Notes\n\n- Root cause traced to missing propagation of `is_playlist_upload`; discovery-provider trigger logic only suppresses per-track create notifications when this field is true.\n- Targeted tests were not runnable in this environment because `vitest` is not available in the package runtime path.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-2d121f4b-259a-5b96-9d0e-f1b7d29f50af)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/c63aa103-66df-4558-b31d-675358e5c6a1)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Ensure collection (playlist/album) child tracks are explicitly marked as playlist uploads before publish.\", \"label\": \"SUPPORTED\", \"evidence\": \"// Marks child tracks so backend suppresses per-track follower create notifications.\\n+  metadata.is_playlist_upload = true\"}, {\"claim\": \"discovery-provider trigger logic only suppresses per-track create notifications when this field is true.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Targeted tests were not runnable in this environment because `vitest` is not available in the package runtime path.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Ensure collection (playlist/album) child tracks are explicitly marked as playlist uploads before publish.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "// Marks child tracks so backend suppresses per-track follower create notifications.\n+  metadata.is_playlist_upload = true",
+      "decided": "two judges"
+    },
+    {
+      "claim": "discovery-provider trigger logic only suppresses per-track create notifications when this field is true.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Targeted tests were not runnable in this environment because `vitest` is not available in the package runtime path.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

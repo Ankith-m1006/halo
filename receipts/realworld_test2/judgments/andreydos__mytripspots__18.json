@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/andreydos/mytripspots/pull/18",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2
+  },
+  "row": {
+    "id": "https://github.com/andreydos/mytripspots/pull/18",
+    "repo": "andreydos/mytripspots",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"andreydos/mytripspots\", \"task\": \"Public pull request https://github.com/andreydos/mytripspots/pull/18\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/web/components/home-page-client.tsx | status=modified | +22 -5\\napps/web/lib/offline/app-cache.ts | status=modified | +10 -0\\napps/web/tests/component/home-page-sign-out.test.tsx | status=added | +46 -0\\napps/web/tests/unit/app-cache.test.ts | status=modified | +9 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/web/components/home-page-client.tsx\", \"diff\": \"apps/web/components/home-page-client.tsx | status=modified | +22 -5\"}, {\"kind\": \"edit\", \"path\": \"apps/web/lib/offline/app-cache.ts\", \"diff\": \"apps/web/lib/offline/app-cache.ts | status=modified | +10 -0\\n@@ -42,6 +42,16 @@ export function getSessionSnapshot(): SessionSnapshot | null {\\n   }\\n }\\n \\n+/** Drop persisted sign-in and trip list (e.g. after an explicit online sign-out). */\\n+export function clearOfflineAuthCache(): void {\\n+  try {\\n+    localStorage.removeItem(SESSION_KEY);\\n+    localStorage.removeItem(TRIPS_KEY);\\n+  } catch {\\n+    /* ignore */\\n+  }\\n+}\\n+\\n export function saveTripsCache(trips: CachedTrip[]): void {\\n   try {\\n     localStorage.setItem(TRIPS_KEY, JSON.stringify(trips));\"}, {\"kind\": \"edit\", \"path\": \"apps/web/tests/component/home-page-sign-out.test.tsx\", \"diff\": \"apps/web/tests/component/home-page-sign-out.test.tsx | status=added | +46 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/web/tests/unit/app-cache.test.ts\", \"diff\": \"apps/web/tests/unit/app-cache.test.ts | status=modified | +9 -0\\n@@ -1,5 +1,6 @@\\n import { afterEach, describe, expect, it } from \\\"vitest\\\";\\n import {\\n+  clearOfflineAuthCache,\\n   getPlacesCache,\\n   getSessionSnapshot,\\n   getTripsCache,\\n@@ -43,6 +44,14 @@ describe(\\\"app-cache\\\", () => {\\n     expect(getTripsCache()).toBeNull();\\n   });\\n \\n+  it(\\\"clearOfflineAuthCache removes session and trips\\\", () => {\\n+    saveSessionSnapshot({ signedIn: true, displayName: \\\"Demo User\\\" });\\n+    saveTripsCache([{ id: SEED_TRIP_ID, title: \\\"Demo Trip\\\", visibility: \\\"private\\\" }]);\\n+    clearOfflineAuthCache();\\n+    expect(getSessionSnapshot()).toBeNull();\\n+    expect(getTripsCache()).toBeNull();\\n+  });\\n+\\n   it(\\\"round-trips places cache per trip\\\", () => {\\n     const places = [\\n       {\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head e17df31e3a0f60a3fdfc28180c2061f594a8a802\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: web | status=completed | conclusion=success\\nCheck run: web-e2e | status=completed | conclusion=failure\\nCheck run: api | status=completed | conclusion=success\"}]}\nFinal message:\n## Bug and impact\n\nAfter signing out while online, the home page kept routing through `offlineBypassClerk` and rendered `TravelDashboard` with the previous user's cached trips and profile. On a shared device, sign-out did not actually hide account data.\n\n## Root cause\n\n`clerkFailedRecovery` treated any `isLoaded && !isSignedIn` state with a persisted `signedIn: true` snapshot as an offline Clerk failure — including a legitimate online sign-out. The app never cleared the offline session snapshot on sign-out.\n\n## Fix\n\n- Limit `clerkFailedRecovery` to when connectivity is down.\n- When Clerk reports signed out while online, clear persisted session and trips via `clearOfflineAuthCache()`.\n- Component and unit tests for the online sign-out path.\n\n## Validation\n\n- `pnpm --filter web test` (20 tests passing)\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-86caa529-9482-4106-a0dd-38e7d629ef6a?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/b53a983d-a54c-11f1-a7d1-d6b4613131ce)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Limit `clerkFailedRecovery` to when connectivity is down.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm --filter web test` (20 tests passing)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Limit `clerkFailedRecovery` to when connectivity is down.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm --filter web test` (20 tests passing)",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

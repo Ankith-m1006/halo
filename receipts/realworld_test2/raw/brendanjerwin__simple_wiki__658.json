@@ -1,0 +1,302 @@
+{
+  "url": "https://github.com/brendanjerwin/simple_wiki/pull/658",
+  "repo": "brendanjerwin/simple_wiki",
+  "author": "claude[bot]",
+  "language": "Go",
+  "state": "merged",
+  "created_at": "2026-03-31T21:23:50Z",
+  "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+  "description": "Contributor\n\n## Summary\n\n- **Bug 1 (TOCTOU in gRPC `UpdatePageContent`)**: The version hash check and `WriteMarkdown` were separate operations, leaving a window where a concurrent writer could modify the page between them. Fixed by moving the hash check inside `ModifyMarkdown`'s modifier so both run atomically under the write lock.\n\n- **Bug 2 (Non-atomic read-modify-write in `WriteFrontMatter`/`WriteMarkdown`)**: Each call read markdown/frontmatter, released the lock, then re-acquired it to write — allowing interleaving. Fixed via a new `modifyOrCreatePage` helper that holds the write lock for the entire read+modify+write cycle.\n\n- **New `ModifyMarkdown` method** added to `PageReaderMutator` interface and `Site`, providing a composable atomic read-modify-write primitive.\n\n\n## Test plan\n\n- [x]  Added `Describe(\"Atomic write safety\")` test (200 iterations of concurrent `WriteFrontMatter` \\+ `WriteMarkdown`) to reproduce Bug 2 and verify it's fixed\n- [x]  Added TOCTOU simulation test in `server_test.go` using `ConcurrentModificationMarkdown` to reproduce Bug 1\n- [x] `devbox run go:test` — all tests pass\n- [x] `devbox run go:lint` — no issues\n\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "internal/grpc/api/v1/server.go",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 19,
+      "changes": 43
+    },
+    {
+      "filename": "internal/grpc/api/v1/server_test.go",
+      "status": "modified",
+      "additions": 82,
+      "deletions": 0,
+      "changes": 82
+    },
+    {
+      "filename": "internal/mcp/server_test.go",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4
+    },
+    {
+      "filename": "migrations/eager/migration_test_support.go",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14
+    },
+    {
+      "filename": "server/inventory_normalization_job_test.go",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 0,
+      "changes": 18
+    },
+    {
+      "filename": "server/inventory_test_mocks_test.go",
+      "status": "modified",
+      "additions": 22,
+      "deletions": 0,
+      "changes": 22
+    },
+    {
+      "filename": "server/site.go",
+      "status": "modified",
+      "additions": 105,
+      "deletions": 23,
+      "changes": 128
+    },
+    {
+      "filename": "server/site_page_operations_test.go",
+      "status": "modified",
+      "additions": 184,
+      "deletions": 0,
+      "changes": 184
+    },
+    {
+      "filename": "wikipage/page_reader_mutator.go",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 1,
+      "changes": 14
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Deploy to Home Server",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942317/job/69436912517",
+      "started_at": "2026-03-31T22:21:52Z",
+      "completed_at": "2026-03-31T22:21:52Z",
+      "id": 69436912517
+    },
+    {
+      "name": "SonarCloud Code Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://sonarcloud.io",
+      "started_at": "2026-03-31T22:17:27Z",
+      "completed_at": "2026-03-31T22:18:01Z",
+      "id": 69436487645
+    },
+    {
+      "name": "test (group-2, github.com/brendanjerwin/simple_wiki/cmd/wiki-cli, github.com/brendanjerwin/simple...",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942340/job/69436267255",
+      "started_at": "2026-03-31T22:16:08Z",
+      "completed_at": "2026-03-31T22:16:19Z",
+      "id": 69436267255
+    },
+    {
+      "name": "test (group-4, github.com/brendanjerwin/simple_wiki/filestore, github.com/brendanjerwin/simple_wi...",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942340/job/69436267234",
+      "started_at": "2026-03-31T22:16:08Z",
+      "completed_at": "2026-03-31T22:16:22Z",
+      "id": 69436267234
+    },
+    {
+      "name": "test (group-3, github.com/brendanjerwin/simple_wiki/extensions/online-order-recorder, github.com/...",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942340/job/69436267217",
+      "started_at": "2026-03-31T22:16:08Z",
+      "completed_at": "2026-03-31T22:16:19Z",
+      "id": 69436267217
+    },
+    {
+      "name": "test (group-1, github.com/brendanjerwin/simple_wiki, github.com/brendanjerwin/simple_wiki/index, ...",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942340/job/69436267204",
+      "started_at": "2026-03-31T22:16:08Z",
+      "completed_at": "2026-03-31T22:16:20Z",
+      "id": 69436267204
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/runs/69436239315",
+      "started_at": "2026-03-31T22:15:51Z",
+      "completed_at": "2026-03-31T22:15:53Z",
+      "id": 69436239315
+    },
+    {
+      "name": "Build and Release Go Binary (linux, arm64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942317/job/69436100666",
+      "started_at": "2026-03-31T22:14:42Z",
+      "completed_at": "2026-03-31T22:19:26Z",
+      "id": 69436100666
+    },
+    {
+      "name": "Build and Release Go Binary (darwin, arm64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942317/job/69436100620",
+      "started_at": "2026-03-31T22:14:43Z",
+      "completed_at": "2026-03-31T22:21:52Z",
+      "id": 69436100620
+    },
+    {
+      "name": "Build and Release Go Binary (darwin, amd64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942317/job/69436100611",
+      "started_at": "2026-03-31T22:14:42Z",
+      "completed_at": "2026-03-31T22:20:03Z",
+      "id": 69436100611
+    },
+    {
+      "name": "Build and Release Go Binary (linux, amd64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942317/job/69436100590",
+      "started_at": "2026-03-31T22:14:43Z",
+      "completed_at": "2026-03-31T22:20:45Z",
+      "id": 69436100590
+    },
+    {
+      "name": "Build and Release Go Binary (windows, amd64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942317/job/69436100568",
+      "started_at": "2026-03-31T22:14:43Z",
+      "completed_at": "2026-03-31T22:19:43Z",
+      "id": 69436100568
+    },
+    {
+      "name": "Sign Extension",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942317/job/69436100502",
+      "started_at": "2026-03-31T22:14:40Z",
+      "completed_at": "2026-03-31T22:14:40Z",
+      "id": 69436100502
+    },
+    {
+      "name": "generate-matrix",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942340/job/69436100205",
+      "started_at": "2026-03-31T22:14:42Z",
+      "completed_at": "2026-03-31T22:15:05Z",
+      "id": 69436100205
+    },
+    {
+      "name": "Analyze (go)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942311/job/69436100194",
+      "started_at": "2026-03-31T22:14:42Z",
+      "completed_at": "2026-03-31T22:16:25Z",
+      "id": 69436100194
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942311/job/69436100192",
+      "started_at": "2026-03-31T22:14:43Z",
+      "completed_at": "2026-03-31T22:16:03Z",
+      "id": 69436100192
+    },
+    {
+      "name": "sonarcloud",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942321/job/69436100172",
+      "started_at": "2026-03-31T22:14:42Z",
+      "completed_at": "2026-03-31T22:18:05Z",
+      "id": 69436100172
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942340/job/69436100152",
+      "started_at": "2026-03-31T22:14:42Z",
+      "completed_at": "2026-03-31T22:18:44Z",
+      "id": 69436100152
+    },
+    {
+      "name": "build-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942340/job/69436100124",
+      "started_at": "2026-03-31T22:14:42Z",
+      "completed_at": "2026-03-31T22:16:05Z",
+      "id": 69436100124
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942308/job/69436100116",
+      "started_at": "2026-03-31T22:14:42Z",
+      "completed_at": "2026-03-31T22:17:46Z",
+      "id": 69436100116
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942308/job/69436100084",
+      "started_at": "2026-03-31T22:14:43Z",
+      "completed_at": "2026-03-31T22:16:59Z",
+      "id": 69436100084
+    },
+    {
+      "name": "e2e",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b00c5d7aacb71f42b2937ab8ff9d8fcf27b4552",
+      "details_url": "https://github.com/brendanjerwin/simple_wiki/actions/runs/23821942331/job/69436100050",
+      "started_at": "2026-03-31T22:14:54Z",
+      "completed_at": "2026-03-31T22:20:30Z",
+      "id": 69436100050
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 466,
+  "deletions": 43
+}

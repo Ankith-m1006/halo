@@ -1,0 +1,57 @@
+{
+  "url": "https://github.com/kipyin/handoff/pull/210",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 2,
+    "missing_evidence": 3
+  },
+  "row": {
+    "id": "https://github.com/kipyin/handoff/pull/210",
+    "repo": "kipyin/handoff",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"kipyin/handoff\", \"task\": \"Public pull request https://github.com/kipyin/handoff/pull/210\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nscripts/build_full.py | status=modified | +6 -0\\ntests/test_build_dry_run.py | status=modified | +6 -0\"}, {\"kind\": \"edit\", \"path\": \"scripts/build_full.py\", \"diff\": \"scripts/build_full.py | status=modified | +6 -0\\n@@ -328,6 +328,12 @@ def _write_handoff_bat() -> None:\\n         if exist \\\"%SCRIPT_DIR%update\\\\*\\\" (\\n             echo Applying update...\\n             xcopy /E /Y \\\"%SCRIPT_DIR%update\\\\*\\\" \\\"%SCRIPT_DIR%\\\" >nul\\n+            if errorlevel 1 (\\n+                echo Update failed. Staged files are still in .\\\\update\\\\ for retry.\\n+                echo Close running apps and run handoff.bat again.\\n+                endlocal\\n+                exit /b 1\\n+            )\\n             rmdir /s /q \\\"%SCRIPT_DIR%update\\\" 2>nul\\n             echo Update applied.\\n         )\"}, {\"kind\": \"edit\", \"path\": \"tests/test_build_dry_run.py\", \"diff\": \"tests/test_build_dry_run.py | status=modified | +6 -0\\n@@ -35,6 +35,12 @@ def test_build_full_dry_run_creates_build_structure(\\n     assert (app_dir / \\\"src\\\" / \\\"handoff\\\").exists()\\n     # Windows dry-run writes handoff.bat\\n     assert (app_dir / \\\"handoff.bat\\\").exists()\\n+    bat_content = (app_dir / \\\"handoff.bat\\\").read_text(encoding=\\\"utf-8\\\")\\n+    assert 'xcopy /E /Y \\\"%SCRIPT_DIR%update\\\\\\\\*\\\" \\\"%SCRIPT_DIR%\\\" >nul' in bat_content\\n+    # If xcopy fails, launcher must keep update/ and abort.\\n+    assert \\\"if errorlevel 1 (\\\" in bat_content\\n+    assert \\\"staged files are still in .\\\\\\\\update\\\\\\\\ for retry\\\" in bat_content.lower()\\n+    assert \\\"exit /b 1\\\" in bat_content\\n \\n \\n def test_build_full_dry_run_mac_creates_sh_launcher(\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f2c7b79dec4693baa0b98547d946db1a325ac297\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Cleanup artifacts | status=completed | conclusion=success\\nCheck run: Upload results | status=completed | conclusion=success\\nCheck run: Agent | status=completed | conclusion=success\\nCheck run: Prepare | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: ci (ubuntu-latest, 3.13) | status=completed | conclusion=success\\nCheck run: ci (windows-latest, 3.13) | status=completed | conclusion=success\\nCheck run: ci (macos-latest, 3.13) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n- Fix `handoff.bat` generation so staged updates are **not deleted** when update copy fails.\n- Add failure handling after `xcopy` in the launcher template:\n\n  - prints a clear retry message\n  - exits with non-zero status\n  - keeps `./update/` intact for retry\n- Add regression assertions in `tests/test_build_dry_run.py` to lock this behavior in generated launcher content.\n\n## Critical bug\n\nWhen applying a staged update from `./update/`, the launcher always removed `./update/` immediately after `xcopy` without checking for copy failure.\n\nIf `xcopy` failed (for example due to locked files, permissions, disk issues), users could be left with a **partially copied app** and the only staged patch copy deleted. This creates a high-risk broken state and blocks straightforward recovery.\n\n## Validation\n\n- `uv run pytest tests/test_build_dry_run.py` (pass)\n- `uv run pytest tests/test_launchers.py` (skipped on Linux, expected due to Windows-only marker)\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-90baafe8-c18c-46df-9a31-13ac3b0b97b4)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/12e5aab7-83dd-49d0-969a-6853be0b122e)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This creates a high-risk broken state and blocks straightforward recovery.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`uv run pytest tests/test_build_dry_run.py` (pass)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This creates a high-risk broken state and blocks straightforward recovery.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`uv run pytest tests/test_build_dry_run.py` (pass)",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

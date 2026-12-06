@@ -1,0 +1,251 @@
+{
+  "url": "https://github.com/hyperlocalise/hyperlocalise/pull/2634",
+  "repo": "hyperlocalise/hyperlocalise",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-09-30T22:27:09Z",
+  "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+  "description": "Contributor\n\n## What changed\n\nCritical-bug cron fixes from tip `778f9fa6`:\n\n1. **Glossary async interchange (`#2610`)** — Align SQS worker with legacy sync import:\n   - Refuse moving an existing term UUID onto a different concept (was silently reassigning / corrupting concepts).\n   - Apply concept metadata updates on `merge` (was counting `conceptsMerged` while skipping the UPDATE).\n   - Emit decode diagnostics for invalid/orphan CSV/XLSX rows so `runImport` fail-closes _before_`replace` deletes live concepts.\n2. **MCP source upload (`#2608` regression)** — Wire `next/server``after()` through MCP routes so `upload_sources` defers ingest enqueue like `/api/v1/files`, instead of fire-and-forget `void enqueueIngest()` that can be killed mid-flight.\n\n\n## How to test\n\n- `go test ./apps/glossary-interchange-lambda/`\n- `make fmt` / `make lint` (pass; `make test` suite green aside from known missing `covdata` tool)\n- `CI=true vp test src/lib/projects/files/source-file-upload-service.test.ts`\n- `CI=true vp check --fix` on changed MCP/route files\n\n## Checklist\n\n- [x]  I ran relevant checks locally (`make fmt`, `make lint`, `make test` / focused `vp test`)\n- [x]  I updated docs, comments, or examples when needed\n- [x]  This PR is scoped and ready for review\n\n## Out of scope / carry-forward\n\n- Sequence + Wait → Merge timeout race (`#2594`) — still CRITICAL; needs lazy Sequence edge settlement (larger interpreter change).\n- Pre-existing: synced TMS default-team ACL short-circuit; member delete last-admin TOCTOU.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-d3af073d-c6b0-493b-a5a6-222195dbfac2?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/cfb94aad-b866-496d-b717-4e7619f49657)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/glossary-interchange-lambda/worker.go",
+      "status": "modified",
+      "additions": 159,
+      "deletions": 22,
+      "changes": 181
+    },
+    {
+      "filename": "apps/glossary-interchange-lambda/worker_test.go",
+      "status": "added",
+      "additions": 159,
+      "deletions": 0,
+      "changes": 159
+    },
+    {
+      "filename": "apps/hyperlocalise-web/src/api/routes/mcp/mcp.route.ts",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 7,
+      "changes": 33
+    },
+    {
+      "filename": "apps/hyperlocalise-web/src/app/mcp/[[...route]]/route.ts",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 1,
+      "changes": 9
+    },
+    {
+      "filename": "apps/hyperlocalise-web/src/lib/visual-workflows/runtime/interpreter.ts",
+      "status": "modified",
+      "additions": 192,
+      "deletions": 2,
+      "changes": 194
+    },
+    {
+      "filename": "apps/hyperlocalise-web/src/lib/visual-workflows/runtime/runtime.test.ts",
+      "status": "modified",
+      "additions": 357,
+      "deletions": 0,
+      "changes": 357
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Web Sync CLI Smoke Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36791351607/job/110144736331",
+      "started_at": "2026-09-30T23:29:41Z",
+      "completed_at": "2026-09-30T23:29:50Z",
+      "id": 110144736331
+    },
+    {
+      "name": "Go Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36791351607/job/110144736297",
+      "started_at": "2026-09-30T23:29:40Z",
+      "completed_at": "2026-09-30T23:30:07Z",
+      "id": 110144736297
+    },
+    {
+      "name": "Go Test/Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36791351607/job/110144736292",
+      "started_at": "2026-09-30T23:29:41Z",
+      "completed_at": "2026-09-30T23:30:47Z",
+      "id": 110144736292
+    },
+    {
+      "name": "Bazel Build/Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36791351607/job/110144736236",
+      "started_at": "2026-09-30T23:29:40Z",
+      "completed_at": "2026-09-30T23:30:14Z",
+      "id": 110144736236
+    },
+    {
+      "name": "Action Self Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36791351607/job/110144736048",
+      "started_at": "2026-09-30T23:29:39Z",
+      "completed_at": "2026-09-30T23:29:49Z",
+      "id": 110144736048
+    },
+    {
+      "name": "Hyperlocalise Web Test/Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36791351480/job/110144735586",
+      "started_at": "2026-09-30T23:29:39Z",
+      "completed_at": "2026-09-30T23:38:11Z",
+      "id": 110144735586
+    },
+    {
+      "name": "Hyperlocalise Web Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36791351480/job/110144735434",
+      "started_at": "2026-09-30T23:29:39Z",
+      "completed_at": "2026-09-30T23:30:32Z",
+      "id": 110144735434
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/runs/110134800634",
+      "started_at": "2026-09-30T22:55:05Z",
+      "completed_at": "2026-09-30T22:55:07Z",
+      "id": 110134800634
+    },
+    {
+      "name": "Hyperlocalise Web Test/Build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36788205306/job/110134583669",
+      "started_at": "2026-09-30T22:54:22Z",
+      "completed_at": "2026-09-30T22:54:21Z",
+      "id": 110134583669
+    },
+    {
+      "name": "Go Test/Build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36788205296/job/110134583652",
+      "started_at": "2026-09-30T22:54:22Z",
+      "completed_at": "2026-09-30T22:54:21Z",
+      "id": 110134583652
+    },
+    {
+      "name": "Bazel Build/Test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36788205296/job/110134583419",
+      "started_at": "2026-09-30T22:54:22Z",
+      "completed_at": "2026-09-30T22:54:21Z",
+      "id": 110134583419
+    },
+    {
+      "name": "Web Sync CLI Smoke Test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36788205296/job/110134583359",
+      "started_at": "2026-09-30T22:54:22Z",
+      "completed_at": "2026-09-30T22:54:21Z",
+      "id": 110134583359
+    },
+    {
+      "name": "Action Self Test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36788205296/job/110134583167",
+      "started_at": "2026-09-30T22:54:22Z",
+      "completed_at": "2026-09-30T22:54:21Z",
+      "id": 110134583167
+    },
+    {
+      "name": "Hyperlocalise Web Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36788205306/job/110134582062",
+      "started_at": "2026-09-30T22:54:30Z",
+      "completed_at": "2026-09-30T22:55:15Z",
+      "id": 110134582062
+    },
+    {
+      "name": "Go Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36788205296/job/110134581917",
+      "started_at": "2026-09-30T22:54:30Z",
+      "completed_at": "2026-09-30T22:54:54Z",
+      "id": 110134581917
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-09-30T22:54:20Z",
+      "completed_at": "2026-09-30T22:54:20Z",
+      "id": 110134577002
+    },
+    {
+      "name": "Analyze (go)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36788201393/job/110134573142",
+      "started_at": "2026-09-30T22:54:22Z",
+      "completed_at": "2026-09-30T22:56:19Z",
+      "id": 110134573142
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36788201393/job/110134573071",
+      "started_at": "2026-09-30T22:54:22Z",
+      "completed_at": "2026-09-30T22:56:13Z",
+      "id": 110134573071
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb98db937b18577f65d974b8c852aea3b7b1c5b8",
+      "details_url": "https://github.com/hyperlocalise/hyperlocalise/actions/runs/36788201393/job/110134572896",
+      "started_at": "2026-09-30T22:54:23Z",
+      "completed_at": "2026-09-30T22:55:15Z",
+      "id": 110134572896
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 901,
+  "deletions": 32
+}

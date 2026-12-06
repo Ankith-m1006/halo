@@ -1,0 +1,227 @@
+{
+  "url": "https://github.com/Thomas05000005/CineSort/pull/548",
+  "repo": "Thomas05000005/CineSort",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-06-06T07:01:03Z",
+  "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+  "description": "Contributor\n\n## Summary\n\n- `_normalize_title_for_compare` executait 3 `re.sub` \\+ 2 `unicodedata.normalize` a chaque appel, dans une boucle iterant sur tous les rows. lru\\_cache(2048) garde les normalisations en memoire (~200 KB max) pour eviter le retraitement des memes titres : haute redondance entre TMDb et OMDb pour le meme film, et entre runs successifs.\n- ROI : ~5-10 % du temps total OMDb cross-check sur grosse lib (5000+ films), ~10 lignes de code.\n\n## Couverture audit\n\n- Closes[perf(app-omdb-cross-check): \\_normalize\\_title\\_for\\_compare sans cache -> 3 re.sub × N rows hot loop \\[audit-bot:2026-06-06-A4\\] #542](https://github.com/Thomas05000005/CineSort/issues/542)\n\n## Test plan\n\n- [x] `python -m ruff format` : 1 file left unchanged\n- [x] `python -m ruff check` : All checks passed\n- [x] `python -m unittest tests.test_omdb_cross_check` : 22 tests OK\n- [ ]  CI\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## Summary by Sourcery\n\nEnhancements:\n\n- Add LRU caching to the title normalization helper to avoid redundant normalization work across repeated comparisons.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "cinesort/app/omdb_cross_check.py",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 1,
+      "changes": 11,
+      "patch": "@@ -21,6 +21,7 @@\n import logging\n import re\n import unicodedata\n+from functools import lru_cache\n from typing import Any, Callable, List, Optional, Tuple\n \n from cinesort.domain.confidence_thresholds import confidence_label\n@@ -79,8 +80,16 @@ def resync_confidence_fields(row: Any, new_confidence: int) -> None:\n         row.notes = updated\n \n \n+@lru_cache(maxsize=2048)\n def _normalize_title_for_compare(title: str) -> str:\n-    \"\"\"Normalise un titre pour comparaison (lowercase, strip whitespace + punct).\"\"\"\n+    \"\"\"Normalise un titre pour comparaison (lowercase, strip whitespace + punct).\n+\n+    Cf #542 audit 2026-06-06 : la fonction execute 3 re.sub + 2\n+    unicodedata.normalize a chaque appel. Sur 5000 rows + multiple comparisons\n+    par row, c'est ~20k appels avec haute redondance (memes titres TMDb / OMDb\n+    apparaissent regulierement). lru_cache(2048) garde une emp reinte memoire\n+    minime (~200 KB) pour eviter la recomputation.\n+    \"\"\"\n     if not title:\n         return \"\"\n     s = title.lower().strip()"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135930/job/91614735338",
+      "started_at": "2026-08-03T06:43:48Z",
+      "completed_at": "2026-08-03T06:43:47Z",
+      "id": 91614735338
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135236/job/91614452289",
+      "started_at": "2026-08-03T06:42:01Z",
+      "completed_at": "2026-08-03T06:42:01Z",
+      "id": 91614452289
+    },
+    {
+      "name": "Bandit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/runs/91612260948",
+      "started_at": "2026-08-03T06:28:22Z",
+      "completed_at": "2026-08-03T06:28:25Z",
+      "id": 91612260948
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/runs/91611926210",
+      "started_at": "2026-08-03T06:26:17Z",
+      "completed_at": "2026-08-03T06:26:19Z",
+      "id": 91611926210
+    },
+    {
+      "name": "Codacy Static Code Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://app.codacy.com/gh/Thomas05000005/CineSort/pull-requests/548",
+      "started_at": "2026-08-03T06:09:52Z",
+      "completed_at": "2026-08-03T06:09:52Z",
+      "id": 91609247829
+    },
+    {
+      "name": "Sourcery review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://sourcery.ai",
+      "started_at": "2026-08-03T06:07:20Z",
+      "completed_at": "2026-08-03T06:08:09Z",
+      "id": 91608841427
+    },
+    {
+      "name": "Auto-merge safe Dependabot updates",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135874/job/91608835336",
+      "started_at": "2026-08-03T06:07:18Z",
+      "completed_at": "2026-08-03T06:07:18Z",
+      "id": 91608835336
+    },
+    {
+      "name": "pip-audit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135917/job/91608834980",
+      "started_at": "2026-08-03T06:45:48Z",
+      "completed_at": "2026-08-03T06:46:45Z",
+      "id": 91608834980
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135930/job/91608834852",
+      "started_at": "2026-08-03T06:22:34Z",
+      "completed_at": "2026-08-03T06:43:47Z",
+      "id": 91608834852
+    },
+    {
+      "name": "Scan secrets",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135842/job/91608834744",
+      "started_at": "2026-08-03T06:29:24Z",
+      "completed_at": "2026-08-03T06:29:38Z",
+      "id": 91608834744
+    },
+    {
+      "name": "Generate/Verify uv.lock",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135875/job/91608834679",
+      "started_at": "2026-08-03T07:18:19Z",
+      "completed_at": "2026-08-03T07:18:32Z",
+      "id": 91608834679
+    },
+    {
+      "name": "Update release draft",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135872/job/91608834631",
+      "started_at": "2026-08-03T06:22:48Z",
+      "completed_at": "2026-08-03T06:22:54Z",
+      "id": 91608834631
+    },
+    {
+      "name": "mypy check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135865/job/91608834629",
+      "started_at": "2026-08-03T06:36:34Z",
+      "completed_at": "2026-08-03T06:36:59Z",
+      "id": 91608834629
+    },
+    {
+      "name": "Apply labels",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135873/job/91608834623",
+      "started_at": "2026-08-03T07:22:26Z",
+      "completed_at": "2026-08-03T07:22:31Z",
+      "id": 91608834623
+    },
+    {
+      "name": "Lint, Tests, Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135875/job/91608834620",
+      "started_at": "2026-08-03T06:07:39Z",
+      "completed_at": "2026-08-03T06:35:56Z",
+      "id": 91608834620
+    },
+    {
+      "name": "Validate PR title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135859/job/91608834610",
+      "started_at": "2026-08-03T06:07:30Z",
+      "completed_at": "2026-08-03T06:07:36Z",
+      "id": 91608834610
+    },
+    {
+      "name": "Analyze python",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135867/job/91608834609",
+      "started_at": "2026-08-03T06:47:12Z",
+      "completed_at": "2026-08-03T06:49:22Z",
+      "id": 91608834609
+    },
+    {
+      "name": "bandit scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135856/job/91608834581",
+      "started_at": "2026-08-03T06:28:03Z",
+      "completed_at": "2026-08-03T06:28:31Z",
+      "id": 91608834581
+    },
+    {
+      "name": "Analyze javascript-typescript",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135867/job/91608834514",
+      "started_at": "2026-08-03T06:25:10Z",
+      "completed_at": "2026-08-03T06:26:27Z",
+      "id": 91608834514
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "83fa701bc284983af4b28ace9ba0f61da488fdd8",
+      "details_url": "https://github.com/Thomas05000005/CineSort/actions/runs/30789135236/job/91608833223",
+      "started_at": "2026-08-03T06:24:38Z",
+      "completed_at": "2026-08-03T06:42:01Z",
+      "id": 91608833223
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 10,
+  "deletions": 1
+}

@@ -1,0 +1,49 @@
+{
+  "url": "https://github.com/niklas-joh/plume-ai/pull/73",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 1,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/niklas-joh/plume-ai/pull/73",
+    "repo": "niklas-joh/plume-ai",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "PHP",
+    "state": "merged",
+    "claim_types": [
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"niklas-joh/plume-ai\", \"task\": \"Public pull request https://github.com/niklas-joh/plume-ai/pull/73\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nincludes/Modules/Seo/SeoModule.php | status=modified | +4 -2\"}, {\"kind\": \"edit\", \"path\": \"includes/Modules/Seo/SeoModule.php\", \"diff\": \"includes/Modules/Seo/SeoModule.php | status=modified | +4 -2\\n@@ -168,9 +168,11 @@ public static function handle_generate( \\\\WP_REST_Request $request ): \\\\WP_REST_Re\\n \\t\\t\\t$provider = $factory->make_default();\\n \\t\\t\\t$response = $provider->complete( $req );\\n \\t\\t} catch ( ProviderException $e ) {\\n-\\t\\t\\treturn new \\\\WP_REST_Response( [ 'error' => $e->getMessage() ], 502 );\\n+\\t\\t\\t\\\\error_log( 'WP AI Mind SeoModule provider error: ' . $e->getMessage() );\\n+\\t\\t\\treturn new \\\\WP_REST_Response( [ 'error' => __( 'Provider error. Please try again later.', 'wp-ai-mind' ) ], 502 );\\n \\t\\t} catch ( \\\\Exception $e ) {\\n-\\t\\t\\treturn new \\\\WP_REST_Response( [ 'error' => $e->getMessage() ], 500 );\\n+\\t\\t\\t\\\\error_log( 'WP AI Mind SeoModule unexpected error: ' . $e->getMessage() );\\n+\\t\\t\\treturn new \\\\WP_REST_Response( [ 'error' => __( 'An unexpected error occurred. Please try again later.', 'wp-ai-mind' ) ], 500 );\\n \\t\\t}\\n \\n \\t\\t$raw  = trim( $response->content );\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 0d8f17da0bc604b461444331f6d8e251b5268c2e\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: claude-review | status=completed | conclusion=failure\\nCheck run: PHPCS | status=completed | conclusion=success\\nCheck run: PHPUnit | status=completed | conclusion=success\\nCheck run: JS / CSS Lint | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n\nOriginally reported during review of PR [#24](https://github.com/niklas-joh/plume-ai/pull/24).\n\n- `handle_generate()` in `SeoModule.php` was returning raw exception messages (`$e->getMessage()`) directly in the REST response body with 500/502 status codes.\n- Raw exception messages can leak internal implementation details, file paths, or provider credentials even though the endpoint is guarded by `edit_posts` capability.\n- Fix: log the full exception server-side via `error_log()` and return a generic, translated error string to the client.\n\n## Test plan\n\n- [ ]  CI passes\n- [ ]  Manually verified the fix addresses the reported problem\n- [ ]  Confirmed that exceptions are still logged in the server error log for debugging"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Raw exception messages can leak internal implementation details, file paths, or provider credentials even though the endpoint is guarded by `edit_posts` capability.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Raw exception messages can leak internal implementation details, file paths, or provider credentials even though the endpoint is guarded by `edit_posts` capability.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

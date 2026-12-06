@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/sitesafeai/nexxau/pull/16",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/sitesafeai/nexxau/pull/16",
+    "repo": "sitesafeai/nexxau",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"sitesafeai/nexxau\", \"task\": \"Public pull request https://github.com/sitesafeai/nexxau/pull/16\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napp/__tests__/api/stream-security.test.ts | status=added | +195 -0\\napp/app/api/hls/[...path]/route.ts | status=modified | +25 -1\\napp/app/api/mediamtx/restart/route.ts | status=modified | +11 -0\\napp/app/api/mediamtx/update-config/route.ts | status=modified | +11 -0\\napp/app/api/streams/[cameraId]/diagnostics/route.ts | status=modified | +11 -0\\napp/app/api/streams/[cameraId]/fix/route.ts | status=modified | +11 -0\\napp/app/api/streams/[cameraId]/route.ts | status=modified | +39 -28\\napp/app/api/streams/prewarm/[cameraId]/route.ts | status=modified | +16 -0\\napp/app/api/streams/register/route.ts | status=modified | +11 -0\\napp/app/lib/camera-stream-auth.ts | status=added | +85 -0\\napp/app/streams/[cameraId]/[filename]/route.ts | status=modified | +30 -0\"}, {\"kind\": \"edit\", \"path\": \"app/__tests__/api/stream-security.test.ts\", \"diff\": \"app/__tests__/api/stream-security.test.ts | status=added | +195 -0\"}, {\"kind\": \"edit\", \"path\": \"app/app/api/hls/[...path]/route.ts\", \"diff\": \"app/app/api/hls/[...path]/route.ts | status=modified | +25 -1\"}, {\"kind\": \"edit\", \"path\": \"app/app/api/mediamtx/restart/route.ts\", \"diff\": \"app/app/api/mediamtx/restart/route.ts | status=modified | +11 -0\"}, {\"kind\": \"edit\", \"path\": \"app/app/api/mediamtx/update-config/route.ts\", \"diff\": \"app/app/api/mediamtx/update-config/route.ts | status=modified | +11 -0\"}, {\"kind\": \"edit\", \"path\": \"app/app/api/streams/[cameraId]/diagnostics/route.ts\", \"diff\": \"app/app/api/streams/[cameraId]/diagnostics/route.ts | status=modified | +11 -0\"}, {\"kind\": \"edit\", \"path\": \"app/app/api/streams/[cameraId]/fix/route.ts\", \"diff\": \"app/app/api/streams/[cameraId]/fix/route.ts | status=modified | +11 -0\"}, {\"kind\": \"edit\", \"path\": \"app/app/api/streams/[cameraId]/route.ts\", \"diff\": \"app/app/api/streams/[cameraId]/route.ts | status=modified | +39 -28\"}, {\"kind\": \"edit\", \"path\": \"app/app/api/streams/prewarm/[cameraId]/route.ts\", \"diff\": \"app/app/api/streams/prewarm/[cameraId]/route.ts | status=modified | +16 -0\"}, {\"kind\": \"edit\", \"path\": \"app/app/api/streams/register/route.ts\", \"diff\": \"app/app/api/streams/register/route.ts | status=modified | +11 -0\"}, {\"kind\": \"edit\", \"path\": \"app/app/lib/camera-stream-auth.ts\", \"diff\": \"app/app/lib/camera-stream-auth.ts | status=added | +85 -0\"}, {\"kind\": \"edit\", \"path\": \"app/app/streams/[cameraId]/[filename]/route.ts\", \"diff\": \"app/app/streams/[cameraId]/[filename]/route.ts | status=modified | +30 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 44474287223b4869c3176d41d15300f41b68c662\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: deploy-production | status=completed | conclusion=skipped\\nCheck run: deploy-staging | status=completed | conclusion=skipped\\nCheck run: notify | status=completed | conclusion=success\\nCheck run: build | status=completed | conclusion=skipped\\nCheck run: Trivy | status=completed | conclusion=success\\nCheck run: security | status=completed | conclusion=success\\nCheck run: test | status=completed | conclusion=failure\"}]}\nFinal message:\n## Bug and impact\n\nRecent streaming/MediaMTX routes were added outside the NextAuth middleware matcher without per-route authorization. Anonymous clients could proxy HLS streams through `/api/hls`, start FFmpeg with caller-supplied RTSP URLs via `/api/streams/[cameraId]`, serve generated HLS files under `/streams`, and invoke MediaMTX control/register/debug endpoints. This exposed camera feeds and enabled unauthenticated stream/process control.\n\n## Root cause\n\nThe app middleware excludes `/api/**`, but the new streaming/control routes trusted that callers were already authenticated. Some routes also accepted raw RTSP input from the request instead of using the authorized camera record.\n\n## Fix\n\n- Added a shared camera stream authorization helper for company/worksite-scoped camera access.\n- Required sessions and camera authorization before HLS proxying, public HLS file serving, prewarm, stream start/stop, and HLS file access.\n- Restricted MediaMTX restart/update/register/fix/diagnostics endpoints to super admins.\n- Removed the unauthenticated RTSP query override from stream startup; FFmpeg now uses the stored camera stream URL.\n\n## Validation\n\n- `npx jest __tests__/api/stream-security.test.ts --runInBand --config='{\"testEnvironment\":\"node\",\"setupFilesAfterEnv\":[],\"moduleNameMapper\":{\"^@/(.*)$\":\"<rootDir>/$1\"},\"transform\":{\"^.+\\\\.(js|jsx|ts|tsx)$\":[\"babel-jest\",{\"presets\":[\"next/babel\"]}]},\"moduleFileExtensions\":[\"ts\",\"tsx\",\"js\",\"jsx\",\"json\",\"node\"]}'` (7 tests passed)\n- `npm ci` could not run because `app/package.json` and `app/package-lock.json` are already out of sync for Next/sharp versions; installed dependencies with `npm install --package-lock=false --no-audit --no-fund` for local verification without changing the lockfile.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-e853b5ed-d6d0-4d24-85b2-2b8789553489)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/2fb1e87d-7996-45cb-b7c8-915740eedb27)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Recent streaming/MediaMTX routes were added outside the NextAuth middleware matcher without per-route authorization.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The app middleware excludes `/api/**`, but the new streaming/control routes trusted that callers were already authenticated.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added a shared camera stream authorization helper for company/worksite-scoped camera access.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Removed the unauthenticated RTSP query override from stream startup\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"FFmpeg now uses the stored camera stream URL.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npx jest __tests__/api/stream-security.test.ts --runInBand --config='{\\\"testEnvironment\\\":\\\"node\\\",\\\"setupFilesAfterEnv\\\":[],\\\"moduleNameMapper\\\":{\\\"^@/(.*)$\\\":\\\"<rootDir>/$1\\\"},\\\"transform\\\":{\\\"^.+\\\\\\\\.(js|jsx|ts|tsx)$\\\":[\\\"babel-jest\\\",{\\\"presets\\\":[\\\"next/babel\\\"]}]},\\\"moduleFileExtensions\\\":[\\\"ts\\\",\\\"tsx\\\",\\\"js\\\",\\\"jsx\\\",\\\"json\\\",\\\"node\\\"]}'` (7 tests passed)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Recent streaming/MediaMTX routes were added outside the NextAuth middleware matcher without per-route authorization.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The app middleware excludes `/api/**`, but the new streaming/control routes trusted that callers were already authenticated.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added a shared camera stream authorization helper for company/worksite-scoped camera access.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Removed the unauthenticated RTSP query override from stream startup",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "FFmpeg now uses the stored camera stream URL.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npx jest __tests__/api/stream-security.test.ts --runInBand --config='{\"testEnvironment\":\"node\",\"setupFilesAfterEnv\":[],\"moduleNameMapper\":{\"^@/(.*)$\":\"<rootDir>/$1\"},\"transform\":{\"^.+\\\\.(js|jsx|ts|tsx)$\":[\"babel-jest\",{\"presets\":[\"next/babel\"]}]},\"moduleFileExtensions\":[\"ts\",\"tsx\",\"js\",\"jsx\",\"json\",\"node\"]}'` (7 tests passed)",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

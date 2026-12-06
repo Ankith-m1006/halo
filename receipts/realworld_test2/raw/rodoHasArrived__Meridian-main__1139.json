@@ -1,0 +1,325 @@
+{
+  "url": "https://github.com/rodoHasArrived/Meridian-main/pull/1139",
+  "repo": "rodoHasArrived/Meridian-main",
+  "author": "Copilot",
+  "language": "C#",
+  "state": "merged",
+  "created_at": "2026-05-08T07:17:37Z",
+  "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+  "description": "Contributor\n\nTwo bugs causing the \"Refresh UI Screenshots\" CI job to fail after all screenshots were captured successfully.\n\n## `summarize-desktop-workflow-bundle.ps1` — `ParserError` on line 70\n\nThe pattern ``\"`$var`\"`` uses ```\"`` as an escape sequence for a literal `\"` inside the string, leaving the string unclosed across lines 69–70. PowerShell consumed line 70's opening `\"` as the closing delimiter of line 69's string, then saw `- Manifest path: ...` as a bare expression with `-` as an operator without a left operand.\n\n```\n# Before — line 69's string is never closed; line 70's \" closes it\n\"- Bundle path: `$resolvedBundlePath`\"\n\"- Manifest path: `$resolvedManifestPath`\"\n\n# After — standard interpolation, strings close correctly\n\"- Bundle path: $resolvedBundlePath\"\n\"- Manifest path: $resolvedManifestPath\"\n```\n\n## `run-desktop-workflow.ps1` — `Copy-Item` self-overwrite on line 1529\n\nThe CI passes `-ScreenshotDirectory docs/screenshots/desktop`, which matches `publish.directory` in `desktop-workflows.json`. Screenshots captured directly into that directory were then copied to themselves in the publish stage.\n\nFixed by resolving both source and destination to full paths and skipping the copy when they are equal.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "scripts/dev/run-desktop-workflow.ps1",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6,
+      "patch": "@@ -1526,7 +1526,11 @@ try {\n                 New-Item -ItemType Directory -Force -Path $publishDirectory | Out-Null\n                 foreach ($step in @($manifest.steps | Where-Object { $_.status -eq 'ok' -and $_.capturePath })) {\n                     $destination = Join-Path $publishDirectory ([System.IO.Path]::GetFileName([string]$step.capturePath))\n-                    Copy-Item -LiteralPath $step.capturePath -Destination $destination -Force\n+                    $resolvedSource = [System.IO.Path]::GetFullPath([string]$step.capturePath)\n+                    $resolvedDest = [System.IO.Path]::GetFullPath($destination)\n+                    if ($resolvedSource -ne $resolvedDest) {\n+                        Copy-Item -LiteralPath $step.capturePath -Destination $destination -Force\n+                    }\n                     $publishedFiles += $destination\n                 }\n             }"
+    },
+    {
+      "filename": "scripts/dev/summarize-desktop-workflow-bundle.ps1",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -66,8 +66,8 @@ $summary = @(\n     '# Desktop Workflow Bundle Summary'\n     ''\n     \"- Generated (UTC): $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))\"\n-    \"- Bundle path: `$resolvedBundlePath`\"\n-    \"- Manifest path: `$resolvedManifestPath`\"\n+    \"- Bundle path: $resolvedBundlePath\"\n+    \"- Manifest path: $resolvedManifestPath\"\n     ''\n     '## Outcome'\n     \"- Status: $($manifest.run.status)\""
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cleanup artifacts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542618895/job/74972326423",
+      "started_at": "2026-05-08T07:24:59Z",
+      "completed_at": "2026-05-08T07:25:02Z",
+      "id": 74972326423
+    },
+    {
+      "name": "PR Summary",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615201/job/74972283748",
+      "started_at": "2026-05-08T07:24:42Z",
+      "completed_at": "2026-05-08T07:24:44Z",
+      "id": 74972283748
+    },
+    {
+      "name": "Upload results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542618895/job/74972195954",
+      "started_at": "2026-05-08T07:23:30Z",
+      "completed_at": "2026-05-08T07:23:37Z",
+      "id": 74972195954
+    },
+    {
+      "name": "IBAPI Smoke Build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615201/job/74972131715",
+      "started_at": "2026-05-08T07:22:02Z",
+      "completed_at": "2026-05-08T07:22:02Z",
+      "id": 74972131715
+    },
+    {
+      "name": "Golden Fixture Tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615201/job/74972131566",
+      "started_at": "2026-05-08T07:22:02Z",
+      "completed_at": "2026-05-08T07:22:02Z",
+      "id": 74972131566
+    },
+    {
+      "name": "Config Schema Check",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615201/job/74972131504",
+      "started_at": "2026-05-08T07:22:02Z",
+      "completed_at": "2026-05-08T07:22:02Z",
+      "id": 74972131504
+    },
+    {
+      "name": "Kernel Parity Suite",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615201/job/74972131367",
+      "started_at": "2026-05-08T07:22:02Z",
+      "completed_at": "2026-05-08T07:22:02Z",
+      "id": 74972131367
+    },
+    {
+      "name": "AI PR Review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615201/job/74972131036",
+      "started_at": "2026-05-08T07:22:53Z",
+      "completed_at": "2026-05-08T07:23:17Z",
+      "id": 74972131036
+    },
+    {
+      "name": "doctor / environment",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615156/job/74971947743",
+      "started_at": "2026-05-08T07:23:57Z",
+      "completed_at": "2026-05-08T07:24:37Z",
+      "id": 74971947743
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "neutral",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/runs/74971764426",
+      "started_at": "2026-05-08T07:19:02Z",
+      "completed_at": "2026-05-08T07:19:04Z",
+      "id": 74971764426
+    },
+    {
+      "name": "Agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542618895/job/74971649065",
+      "started_at": "2026-05-08T07:18:42Z",
+      "completed_at": "2026-05-08T07:22:34Z",
+      "id": 74971649065
+    },
+    {
+      "name": "ledger / targeted",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615156/job/74971627729",
+      "started_at": "2026-05-08T07:17:55Z",
+      "completed_at": "2026-05-08T07:17:54Z",
+      "id": 74971627729
+    },
+    {
+      "name": "docs / drift",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615156/job/74971627657",
+      "started_at": "2026-05-08T07:17:55Z",
+      "completed_at": "2026-05-08T07:17:54Z",
+      "id": 74971627657
+    },
+    {
+      "name": "maintenance / light",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615156/job/74971627548",
+      "started_at": "2026-05-08T07:17:55Z",
+      "completed_at": "2026-05-08T07:17:54Z",
+      "id": 74971627548
+    },
+    {
+      "name": "maintenance / full",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615156/job/74971627325",
+      "started_at": "2026-05-08T07:17:57Z",
+      "completed_at": "2026-05-08T07:20:33Z",
+      "id": 74971627325
+    },
+    {
+      "name": "Prepare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542618895/job/74971617119",
+      "started_at": "2026-05-08T07:17:59Z",
+      "completed_at": "2026-05-08T07:18:05Z",
+      "id": 74971617119
+    },
+    {
+      "name": "Sync Repository Labels",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615146/job/74971603826",
+      "started_at": "2026-05-08T07:17:43Z",
+      "completed_at": "2026-05-08T07:17:42Z",
+      "id": 74971603826
+    },
+    {
+      "name": "Build & Test / Build & Test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615201/job/74971603805",
+      "started_at": "2026-05-08T07:17:51Z",
+      "completed_at": "2026-05-08T07:22:02Z",
+      "id": 74971603805
+    },
+    {
+      "name": "Code Formatting Check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615201/job/74971603750",
+      "started_at": "2026-05-08T07:17:52Z",
+      "completed_at": "2026-05-08T07:20:59Z",
+      "id": 74971603750
+    },
+    {
+      "name": "Contract Compatibility Gate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615201/job/74971603738",
+      "started_at": "2026-05-08T07:17:51Z",
+      "completed_at": "2026-05-08T07:18:07Z",
+      "id": 74971603738
+    },
+    {
+      "name": "maintenance / route",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615156/job/74971603557",
+      "started_at": "2026-05-08T07:17:45Z",
+      "completed_at": "2026-05-08T07:17:54Z",
+      "id": 74971603557
+    },
+    {
+      "name": "Maintenance Route",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615097/job/74971603550",
+      "started_at": "2026-05-08T07:17:51Z",
+      "completed_at": "2026-05-08T07:20:44Z",
+      "id": 74971603550
+    },
+    {
+      "name": "Auto Label PR",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615146/job/74971603497",
+      "started_at": "2026-05-08T07:17:45Z",
+      "completed_at": "2026-05-08T07:18:13Z",
+      "id": 74971603497
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615154/job/74971603429",
+      "started_at": "2026-05-08T07:17:51Z",
+      "completed_at": "2026-05-08T07:19:15Z",
+      "id": 74971603429
+    },
+    {
+      "name": "Six-Lens Code Review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615095/job/74971603428",
+      "started_at": "2026-05-08T07:17:45Z",
+      "completed_at": "2026-05-08T07:20:39Z",
+      "id": 74971603428
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615154/job/74971603414",
+      "started_at": "2026-05-08T07:17:51Z",
+      "completed_at": "2026-05-08T07:20:20Z",
+      "id": 74971603414
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615154/job/74971603412",
+      "started_at": "2026-05-08T07:17:51Z",
+      "completed_at": "2026-05-08T07:19:13Z",
+      "id": 74971603412
+    },
+    {
+      "name": "Analyze (csharp)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542615154/job/74971603397",
+      "started_at": "2026-05-08T07:17:50Z",
+      "completed_at": "2026-05-08T07:29:45Z",
+      "id": 74971603397
+    },
+    {
+      "name": "build-linux",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "08bd2b9a1cf6aef365c535ab98ac23ade23415ba",
+      "details_url": "https://github.com/rodoHasArrived/Meridian-main/actions/runs/25542546376/job/74971389155",
+      "started_at": "2026-05-08T07:16:00Z",
+      "completed_at": "2026-05-08T07:17:13Z",
+      "id": 74971389155
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 7,
+  "deletions": 3
+}

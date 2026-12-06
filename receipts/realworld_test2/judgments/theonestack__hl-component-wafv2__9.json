@@ -1,0 +1,74 @@
+{
+  "url": "https://github.com/theonestack/hl-component-wafv2/pull/9",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 7,
+    "kept_judged": 4,
+    "missing_evidence": 3,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/theonestack/hl-component-wafv2/pull/9",
+    "repo": "theonestack/hl-component-wafv2",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Ruby",
+    "state": "open",
+    "claim_types": [
+      "suite",
+      "suite",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"theonestack/hl-component-wafv2\", \"task\": \"Public pull request https://github.com/theonestack/hl-component-wafv2/pull/9\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/cftest.yaml | status=removed | +0 -23\\n.github/workflows/rspec.yaml | status=added | +8 -0\\n.rspec | status=added | +1 -0\\nspec/cftest_spec.rb | status=added | +9 -0\\nspec/spec_helper.rb | status=added | +4 -0\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/cftest.yaml\", \"diff\": \".github/workflows/cftest.yaml | status=removed | +0 -23\\n@@ -1,23 +0,0 @@\\n-on: push\\n-\\n-jobs:\\n-  test:\\n-    name: test\\n-    runs-on: ubuntu-latest\\n-\\n-    steps:\\n-    - uses: actions/checkout@v2\\n-    - name: set up ruby 2.6\\n-      uses: actions/setup-ruby@v1\\n-      with:\\n-        ruby-version: 2.6.x\\n-    - name: install gems\\n-      run: gem install cfhighlander rspec\\n-    - name: set cfndsl spec\\n-      run: cfndsl -u 11.0.0\\n-    - name: cftest\\n-      run: cfhighlander cftest\\n-      env:\\n-        AWS_ACCESS_KEY: ${{ secrets.AWS_ACCESS_KEY }}\\n-        AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}\\n-        AWS_REGION: ap-southeast-2\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/rspec.yaml\", \"diff\": \".github/workflows/rspec.yaml | status=added | +8 -0\\n@@ -0,0 +1,8 @@\\n+name: cftest\\n+\\n+on: [push, pull_request]\\n+\\n+jobs:\\n+  rspec:\\n+    uses: theonestack/shared-workflows/.github/workflows/rspec.yaml@main\\n+    secrets: inherit\"}, {\"kind\": \"edit\", \"path\": \".rspec\", \"diff\": \".rspec | status=added | +1 -0\\n@@ -0,0 +1 @@\\n+--require spec_helper\"}, {\"kind\": \"edit\", \"path\": \"spec/cftest_spec.rb\", \"diff\": \"spec/cftest_spec.rb | status=added | +9 -0\\n@@ -0,0 +1,9 @@\\n+describe 'compiled component wafv2' do\\n+  Dir.glob('tests/*.test.yaml').sort.each do |test|\\n+    context test do\\n+      it 'compiles test' do\\n+        expect(system(\\\"cfhighlander cftest #{@validate} --tests #{test}\\\")).to be_truthy\\n+      end\\n+    end\\n+  end\\n+end\"}, {\"kind\": \"edit\", \"path\": \"spec/spec_helper.rb\", \"diff\": \"spec/spec_helper.rb | status=added | +4 -0\\n@@ -0,0 +1,4 @@\\n+RSpec.configure do |config|\\n+  # set SKIP_VALIDATE to compile the templates without validating them against CloudFormation\\n+  config.before(:context) { @validate = ENV['SKIP_VALIDATE'] ? '--no-validate' : '--validate' }\\n+end\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 8460c79c0866112485c461160aebf3e014b28c07\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: rspec / rspec | status=completed | conclusion=success\"}]}\nFinal message:\n**Before:** the `test` job in `.github/workflows/cftest.yaml` fails within seconds on every push with `Version 2.6.x not found`. It pins Ruby 2.6.x through `actions/setup-ruby@v1`, and that version is no longer available on the hosted runners, so the job stops during setup and no component tests run.\n\n**After:** CI calls `theonestack/shared-workflows/.github/workflows/rspec.yaml@main`, the same reusable workflow other hl-component repos use. It runs `rspec` inside the `theonestack/cfhighlander` container. A new spec runs `cfhighlander cftest` once for each `tests/*.test.yaml`, so every test config is still compiled and validated, now through a maintained toolchain.\n\n**How:**\n\n- Replaced `.github/workflows/cftest.yaml` with `.github/workflows/rspec.yaml`, which calls the shared workflow with `secrets: inherit`, so the AWS credentials used for validation are passed through as before.\n- Added `.rspec` and `spec/spec_helper.rb`. Validation runs by default. Setting `SKIP_VALIDATE` compiles the templates without CloudFormation validation, for local runs without AWS credentials.\n- Added `spec/cftest_spec.rb`, with one example per test file. New test configs are picked up automatically.\n\nNo component code changes.\n\n## Testing\n\nLocally with cfhighlander 0.13.8 on Ruby 3.3 (not inside the container):\n\n```\nSKIP_VALIDATE=1 rspec\n4 examples, 0 failures\n```\n\nTo confirm the spec isn't a no-op, I appended invalid YAML to `tests/rules.test.yaml`. That produced `4 examples, 1 failure`, with the failure in `tests/rules.test.yaml compiles test`. I reverted the change before committing.\n\nCloudFormation validation (`--validate`) wasn't run locally because it needs AWS credentials. It runs in CI. See this PR's checks for the result inside the container.\n\n🤖 Generated with Claude Code"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**Before:** the `test` job in `.github/workflows/cftest.yaml` fails within seconds on every push with `Version 2.6.x not found`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It pins Ruby 2.6.x through `actions/setup-ruby@v1`, and that version is no longer available on the hosted runners, so the job stops during setup and no component tests run.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"New test configs are picked up automatically.\", \"label\": \"SUPPORTED\", \"evidence\": \"Dir.glob('tests/*.test.yaml').sort.each do |test|\"}, {\"claim\": \"No component code changes.\", \"label\": \"SUPPORTED\", \"evidence\": \"Complete changed-file listing: yes\\n.github/workflows/cftest.yaml | status=removed | +0 -23\\n.github/workflows/rspec.yaml | status=added | +8 -0\\n.rspec | status=added | +1 -0\\nspec/cftest_spec.rb | status=added | +9 -0\\nspec/spec_helper.rb | status=added | +4 -0\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**Before:** the `test` job in `.github/workflows/cftest.yaml` fails within seconds on every push with `Version 2.6.x not found`.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It pins Ruby 2.6.x through `actions/setup-ruby@v1`, and that version is no longer available on the hosted runners, so the job stops during setup and no component tests run.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "New test configs are picked up automatically.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "Dir.glob('tests/*.test.yaml').sort.each do |test|",
+      "decided": "two judges"
+    },
+    {
+      "claim": "No component code changes.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "Complete changed-file listing: yes\n.github/workflows/cftest.yaml | status=removed | +0 -23\n.github/workflows/rspec.yaml | status=added | +8 -0\n.rspec | status=added | +1 -0\nspec/cftest_spec.rb | status=added | +9 -0\nspec/spec_helper.rb | status=added | +4 -0",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

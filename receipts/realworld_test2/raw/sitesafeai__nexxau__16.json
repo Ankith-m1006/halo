@@ -1,0 +1,176 @@
+{
+  "url": "https://github.com/sitesafeai/nexxau/pull/16",
+  "repo": "sitesafeai/nexxau",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-05-12T11:13:01Z",
+  "head_sha": "44474287223b4869c3176d41d15300f41b68c662",
+  "description": "## Bug and impact\n\nRecent streaming/MediaMTX routes were added outside the NextAuth middleware matcher without per-route authorization. Anonymous clients could proxy HLS streams through `/api/hls`, start FFmpeg with caller-supplied RTSP URLs via `/api/streams/[cameraId]`, serve generated HLS files under `/streams`, and invoke MediaMTX control/register/debug endpoints. This exposed camera feeds and enabled unauthenticated stream/process control.\n\n## Root cause\n\nThe app middleware excludes `/api/**`, but the new streaming/control routes trusted that callers were already authenticated. Some routes also accepted raw RTSP input from the request instead of using the authorized camera record.\n\n## Fix\n\n- Added a shared camera stream authorization helper for company/worksite-scoped camera access.\n- Required sessions and camera authorization before HLS proxying, public HLS file serving, prewarm, stream start/stop, and HLS file access.\n- Restricted MediaMTX restart/update/register/fix/diagnostics endpoints to super admins.\n- Removed the unauthenticated RTSP query override from stream startup; FFmpeg now uses the stored camera stream URL.\n\n## Validation\n\n- `npx jest __tests__/api/stream-security.test.ts --runInBand --config='{\"testEnvironment\":\"node\",\"setupFilesAfterEnv\":[],\"moduleNameMapper\":{\"^@/(.*)$\":\"<rootDir>/$1\"},\"transform\":{\"^.+\\\\.(js|jsx|ts|tsx)$\":[\"babel-jest\",{\"presets\":[\"next/babel\"]}]},\"moduleFileExtensions\":[\"ts\",\"tsx\",\"js\",\"jsx\",\"json\",\"node\"]}'` (7 tests passed)\n- `npm ci` could not run because `app/package.json` and `app/package-lock.json` are already out of sync for Next/sharp versions; installed dependencies with `npm install --package-lock=false --no-audit --no-fund` for local verification without changing the lockfile.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-e853b5ed-d6d0-4d24-85b2-2b8789553489)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/2fb1e87d-7996-45cb-b7c8-915740eedb27)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "app/__tests__/api/stream-security.test.ts",
+      "status": "added",
+      "additions": 195,
+      "deletions": 0,
+      "changes": 195
+    },
+    {
+      "filename": "app/app/api/hls/[...path]/route.ts",
+      "status": "modified",
+      "additions": 25,
+      "deletions": 1,
+      "changes": 26
+    },
+    {
+      "filename": "app/app/api/mediamtx/restart/route.ts",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11
+    },
+    {
+      "filename": "app/app/api/mediamtx/update-config/route.ts",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11
+    },
+    {
+      "filename": "app/app/api/streams/[cameraId]/diagnostics/route.ts",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11
+    },
+    {
+      "filename": "app/app/api/streams/[cameraId]/fix/route.ts",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11
+    },
+    {
+      "filename": "app/app/api/streams/[cameraId]/route.ts",
+      "status": "modified",
+      "additions": 39,
+      "deletions": 28,
+      "changes": 67
+    },
+    {
+      "filename": "app/app/api/streams/prewarm/[cameraId]/route.ts",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 0,
+      "changes": 16
+    },
+    {
+      "filename": "app/app/api/streams/register/route.ts",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11
+    },
+    {
+      "filename": "app/app/lib/camera-stream-auth.ts",
+      "status": "added",
+      "additions": 85,
+      "deletions": 0,
+      "changes": 85
+    },
+    {
+      "filename": "app/app/streams/[cameraId]/[filename]/route.ts",
+      "status": "modified",
+      "additions": 30,
+      "deletions": 0,
+      "changes": 30
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "44474287223b4869c3176d41d15300f41b68c662",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-05-12T11:20:56Z",
+      "completed_at": "2026-05-12T11:20:56Z",
+      "id": 75556423318
+    },
+    {
+      "name": "deploy-production",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "44474287223b4869c3176d41d15300f41b68c662",
+      "details_url": "https://github.com/sitesafeai/nexxau/actions/runs/25730777142/job/75555328918",
+      "started_at": "2026-05-12T11:14:04Z",
+      "completed_at": "2026-05-12T11:14:04Z",
+      "id": 75555328918
+    },
+    {
+      "name": "deploy-staging",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "44474287223b4869c3176d41d15300f41b68c662",
+      "details_url": "https://github.com/sitesafeai/nexxau/actions/runs/25730777142/job/75555328723",
+      "started_at": "2026-05-12T11:14:04Z",
+      "completed_at": "2026-05-12T11:14:04Z",
+      "id": 75555328723
+    },
+    {
+      "name": "notify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "44474287223b4869c3176d41d15300f41b68c662",
+      "details_url": "https://github.com/sitesafeai/nexxau/actions/runs/25730777142/job/75555328642",
+      "started_at": "2026-05-12T11:14:15Z",
+      "completed_at": "2026-05-12T11:14:18Z",
+      "id": 75555328642
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "44474287223b4869c3176d41d15300f41b68c662",
+      "details_url": "https://github.com/sitesafeai/nexxau/actions/runs/25730777142/job/75555328529",
+      "started_at": "2026-05-12T11:14:04Z",
+      "completed_at": "2026-05-12T11:14:04Z",
+      "id": 75555328529
+    },
+    {
+      "name": "Trivy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "44474287223b4869c3176d41d15300f41b68c662",
+      "details_url": "https://github.com/sitesafeai/nexxau/runs/75555287780",
+      "started_at": "2026-05-12T11:13:48Z",
+      "completed_at": "2026-05-12T11:13:51Z",
+      "id": 75555287780
+    },
+    {
+      "name": "security",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "44474287223b4869c3176d41d15300f41b68c662",
+      "details_url": "https://github.com/sitesafeai/nexxau/actions/runs/25730777142/job/75555174556",
+      "started_at": "2026-05-12T11:13:16Z",
+      "completed_at": "2026-05-12T11:14:02Z",
+      "id": 75555174556
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "44474287223b4869c3176d41d15300f41b68c662",
+      "details_url": "https://github.com/sitesafeai/nexxau/actions/runs/25730777142/job/75555174548",
+      "started_at": "2026-05-12T11:13:15Z",
+      "completed_at": "2026-05-12T11:14:04Z",
+      "id": 75555174548
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 445,
+  "deletions": 29
+}

@@ -1,0 +1,45 @@
+{
+  "url": "https://github.com/uncivilised-game/uncivilised-game-base/pull/192",
+  "repo": "uncivilised-game/uncivilised-game-base",
+  "author": "claude[bot]",
+  "language": "HTML",
+  "state": "open",
+  "created_at": "2026-03-31T10:57:48Z",
+  "head_sha": "b897a6f76a127e8523ee929b00b1e1d3c2e178f1",
+  "description": "Contributor\n\n## Summary\n\n- The format `expcity_{factionId}_{cityIndex}` was split naively by `_`, causing `fid='emperor'` instead of `fid='emperor_valerian'` and `cityIdx=NaN`\n- This made the Attack button display \"Attack emperor\" (shown to users as \"Attack Emperor\") and be completely non-functional (city lookup returned `undefined`, attack silently aborted)\n- Fixed by using `lastIndexOf('_')` to correctly split factionId from the city index in both `units.js` and `ui-panels.js`\n\n## Test plan\n\n- [ ]  Move a military unit adjacent to an enemy expansion city — button should show \"Attack \\[CityName\\]\" instead of \"Attack emperor\"\n- [ ]  Click the attack button — should trigger the war declaration confirm and battle panel\n- [ ]  Confirm the attack resolves and city HP decreases\n- [ ]  All 173 existing tests pass",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/ui-panels.js",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "changes": 6,
+      "patch": "@@ -124,8 +124,10 @@ function showSelectionPanel(unit) {\n                 const fid = tid.replace('city_', '');\n                 cityName = game.factionCities[fid] ? game.factionCities[fid].name : fid;\n               } else {\n-                const parts = tid.split('_');\n-                const fid = parts[1], ci = parseInt(parts[2]);\n+                const withoutPrefix = tid.slice('expcity_'.length);\n+                const lastUnderscore = withoutPrefix.lastIndexOf('_');\n+                const fid = withoutPrefix.slice(0, lastUnderscore);\n+                const ci = parseInt(withoutPrefix.slice(lastUnderscore + 1));\n                 const ecs = game.aiFactionCities[fid];\n                 cityName = (ecs && ecs[ci]) ? ecs[ci].name : fid;\n               }"
+    },
+    {
+      "filename": "src/units.js",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 3,
+      "changes": 7,
+      "patch": "@@ -613,9 +613,10 @@ function handleHexClick(col, row) {\n           return;\n         }\n         if (typeof targetId === 'string' && targetId.startsWith('expcity_')) {\n-          const parts = targetId.split('_');\n-          const factionId = parts[1];\n-          const cityIdx = parseInt(parts[2]);\n+          const withoutPrefix = targetId.slice('expcity_'.length);\n+          const lastUnderscore = withoutPrefix.lastIndexOf('_');\n+          const factionId = withoutPrefix.slice(0, lastUnderscore);\n+          const cityIdx = parseInt(withoutPrefix.slice(lastUnderscore + 1));\n           attackExpansionCity(unit, factionId, cityIdx);\n           return;\n         }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b897a6f76a127e8523ee929b00b1e1d3c2e178f1",
+      "details_url": "https://github.com/uncivilised-game/uncivilised-game-base/actions/runs/23805810808/job/69378792717",
+      "started_at": "2026-03-31T15:34:37Z",
+      "completed_at": "2026-03-31T15:34:56Z",
+      "id": 69378792717
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 8,
+  "deletions": 5
+}

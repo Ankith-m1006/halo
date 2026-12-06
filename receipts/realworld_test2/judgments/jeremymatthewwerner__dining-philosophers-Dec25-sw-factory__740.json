@@ -1,0 +1,48 @@
+{
+  "url": "https://github.com/jeremymatthewwerner/dining-philosophers-Dec25-sw-factory/pull/740",
+  "stats": {
+    "rules": 0,
+    "pending": 1,
+    "pairs": 1,
+    "agreements": 1,
+    "kept_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/jeremymatthewwerner/dining-philosophers-Dec25-sw-factory/pull/740",
+    "repo": "jeremymatthewwerner/dining-philosophers-Dec25-sw-factory",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"jeremymatthewwerner/dining-philosophers-Dec25-sw-factory\", \"task\": \"Public pull request https://github.com/jeremymatthewwerner/dining-philosophers-Dec25-sw-factory/pull/740\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nTEST_PLAN.md | status=modified | +58 -0\\nfrontend/e2e/cost-edge-cases.spec.ts | status=modified | +1 -10\\nfrontend/e2e/feedback-edge-cases.spec.ts | status=modified | +6 -2\\nfrontend/e2e/network-errors.spec.ts | status=modified | +10 -10\\nfrontend/e2e/settings-edge-cases.spec.ts | status=modified | +12 -2\"}, {\"kind\": \"edit\", \"path\": \"TEST_PLAN.md\", \"diff\": \"TEST_PLAN.md | status=modified | +58 -0\"}, {\"kind\": \"edit\", \"path\": \"frontend/e2e/cost-edge-cases.spec.ts\", \"diff\": \"frontend/e2e/cost-edge-cases.spec.ts | status=modified | +1 -10\\n@@ -139,12 +139,8 @@ test.describe('Cost Edge Cases', () => {\\n       timeout: 5000,\\n     });\\n \\n-    // Wait for network to settle after sending message\\n-    await page\\n-      .waitForLoadState('networkidle', { timeout: 5000 })\\n-      .catch(() => {});\\n-\\n     // Get cost after first message (if visible)\\n+    // Note: no networkidle wait here — WebSocket keeps network active indefinitely\\n     const costMeter = page.getByTestId('cost-meter');\\n     const isVisible = await costMeter.isVisible().catch(() => false);\\n \\n@@ -158,11 +154,6 @@ test.describe('Cost Edge Cases', () => {\\n         timeout: 5000,\\n       });\\n \\n-      // Wait for network to settle after sending message\\n-      await page\\n-        .waitForLoadState('networkidle', { timeout: 5000 })\\n-        .catch(() => {});\\n-\\n       const costAfterSecond = await costMeter.textContent();\\n \\n       // Costs should be different (accumulated)\"}, {\"kind\": \"edit\", \"path\": \"frontend/e2e/feedback-edge-cases.spec.ts\", \"diff\": \"frontend/e2e/feedback-edge-cases.spec.ts | status=modified | +6 -2\\n@@ -232,8 +232,12 @@ test.describe('Feedback Modal Edge Cases', () => {\\n     const modalOverlay = page.locator('[data-testid=\\\"feedback-modal\\\"]');\\n     await modalOverlay.click({ position: { x: 5, y: 5 } }); // Click top-left corner (overlay)\\n \\n-    // Wait briefly for any animation\\n-    await page.waitForLoadState('networkidle', { timeout: 2000 }).catch(() => {});\\n+    // Wait briefly for any animation — use element-based check instead of networkidle\\n+    // (networkidle hangs on open WebSocket connections for up to the full timeout)\\n+    const modalElement = page.getByTestId('feedback-modal');\\n+    await modalElement\\n+      .waitFor({ state: 'hidden', timeout: 1000 })\\n+      .catch(() => {});\\n \\n     const modalStillVisible = await page\\n       .getByTestId('feedback-modal')\"}, {\"kind\": \"edit\", \"path\": \"frontend/e2e/network-errors.spec.ts\", \"diff\": \"frontend/e2e/network-errors.spec.ts | status=modified | +10 -10\"}, {\"kind\": \"edit\", \"path\": \"frontend/e2e/settings-edge-cases.spec.ts\", \"diff\": \"frontend/e2e/settings-edge-cases.spec.ts | status=modified | +12 -2\\n@@ -211,8 +211,18 @@ test.describe('Settings Edge Cases', () => {\\n     });\\n     await changeButton.click();\\n \\n-    // Should either trim whitespace automatically or show error - wait for network idle\\n-    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});\\n+    // Should either trim whitespace automatically or show error\\n+    // Wait for response element (faster than networkidle which hangs on open WS connections)\\n+    const passwordSuccessSelector = page.locator(\\n+      'text=/password.*changed|changed.*successfully/i'\\n+    );\\n+    const passwordErrorSelector = page.locator(\\n+      'text=/incorrect|invalid|wrong|error|failed/i'\\n+    );\\n+    await Promise.race([\\n+      passwordSuccessSelector.waitFor({ timeout: 10000 }).catch(() => {}),\\n+      passwordErrorSelector.waitFor({ timeout: 10000 }).catch(() => {}),\\n+    ]);\\n \\n     // The form should handle this gracefully (either success or meaningful error)\\n     const formStillVisible = await page.locator('#currentPassword').isVisible();\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f5c79ecb5e6e5ddf985c0360dd6fc83eea18a96f\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Close Related Issues | status=completed | conclusion=skipped\\nCheck run: Production Smoke Test | status=completed | conclusion=skipped\\nCheck run: Deploy to Railway | status=completed | conclusion=skipped\\nCheck run: Build & Push Docker Images | status=completed | conclusion=skipped\\nCheck run: E2E Tests | status=completed | conclusion=failure\\nCheck run: Documentation Check | status=completed | conclusion=skipped\\nCheck run: Close Issues (Documentation Only) | status=completed | conclusion=skipped\\nCheck run: Backend Tests | status=completed | conclusion=skipped\\nCheck run: Frontend Tests | status=completed | conclusion=success\\nCheck run: Detect Changes | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n- Replace 6 `waitForLoadState('networkidle')` calls that were silently timing out at their maximum duration on every test run\n- Root cause: WebSocket connections keep the network permanently non-idle, so `networkidle` \\+ `catch(() => {})` always blocks for the full timeout\n- Estimated **~30s savings per CI run**\n\n## Changes\n\n| File | What changed | Savings |\n| --- | --- | --- |\n| `cost-edge-cases.spec.ts` | Remove 2 × 5s networkidle waits after message sends (message visibility already confirmed) | ~10s |\n| `settings-edge-cases.spec.ts` | Replace 10s networkidle with `Promise.race` on success/error selectors | ~10s |\n| `feedback-edge-cases.spec.ts` | Replace 2s networkidle with `waitFor({ state: 'hidden' })` on modal | ~2s |\n| `network-errors.spec.ts` | Replace 5s networkidle (WS failure test) with element-based check; remove 3s networkidle before unroute (synchronous) | ~8s |\n| `TEST_PLAN.md` | Document all 6 optimizations in new section 0.7 | — |\n\n## Pattern: Why networkidle fails with WebSockets\n\n```\n// BAD: WebSocket keeps network \"active\" forever; always waits full timeout\nawait page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});\n\n// GOOD: Resolve immediately when specific UI state is reached\nawait Promise.race([\\\n  successSelector.waitFor({ timeout: 5000 }).catch(() => {}),\\\n  errorSelector.waitFor({ timeout: 5000 }).catch(() => {}),\\\n]);\n```\n\n## Test plan\n\n- [ ]  CI passes (E2E tests run successfully)\n- [ ]  No test flakiness introduced (all replaced waits have correct fallback `catch(() => {})`)\n\nRelates to [#739](https://github.com/jeremymatthewwerner/dining-philosophers-Dec25-sw-factory/issues/739)\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Replace 6 `waitForLoadState('networkidle')` calls that were silently timing out at their maximum duration on every test run\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Replace 6 `waitForLoadState('networkidle')` calls that were silently timing out at their maximum duration on every test run",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

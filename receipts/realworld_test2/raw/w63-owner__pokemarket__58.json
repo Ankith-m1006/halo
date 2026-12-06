@@ -1,0 +1,103 @@
+{
+  "url": "https://github.com/w63-owner/pokemarket/pull/58",
+  "repo": "w63-owner/pokemarket",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-06-05T11:12:32Z",
+  "head_sha": "b415b1d6ee71b74e3f790ba7a2d1dffa8d7b3383",
+  "description": "## Bug and impact\n\nMobile checkout creates direct Stripe PaymentIntents. If Stripe confirmed payment but the success-screen reconcile/webhook path missed the checkout lock window, the release-expired cron marked the transaction `EXPIRED` and reopened the listing. Later webhook/reconcile attempts then no-op because the transaction is no longer `PENDING_PAYMENT`, leaving a paid buyer without a finalized order and potentially allowing a duplicate sale.\n\n## Root cause\n\n`/api/cron/release-expired` expired every stale `PENDING_PAYMENT` row based only on database time, without checking the stored Stripe Checkout Session or PaymentIntent state first.\n\n## Fix\n\n- Before expiring a Stripe-backed pending transaction, retrieve the Stripe object.\n- Finalize succeeded PaymentIntents/paid Checkout Sessions through the existing `finalizePaidTransaction` path.\n- Keep `processing` PaymentIntents pending rather than reopening listings while money may still move.\n- Cancel verified-unpaid stale PaymentIntents before expiring them.\n- Fail closed per transaction when Stripe lookup fails, leaving the lock pending for a later cron/webhook/reconcile attempt.\n- Added regression coverage for paid, unpaid, and Stripe-error expired mobile PaymentIntent paths.\n\n## Validation\n\n- `npm --workspace @pokemarket/web run test -- src/app/api/cron/release-expired/route.test.ts` (10 tests passed)\n- `npm --workspace @pokemarket/web run test -- src/app/api/cron/release-expired/route.test.ts src/lib/stripe/post-payment.test.ts src/lib/stripe/reconcile.test.ts src/app/api/webhooks/stripe/route.test.ts src/app/api/checkout/route.test.ts` (58 tests passed)\n- `npm --workspace @pokemarket/web run type-check`\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-3c68375d-b6f3-44e0-890a-eed7642b7a85)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/0e35c2f3-cde1-4a43-9aee-4a0a27a5fbc5)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/web/src/app/api/cron/release-expired/route.test.ts",
+      "status": "modified",
+      "additions": 115,
+      "deletions": 0,
+      "changes": 115
+    },
+    {
+      "filename": "apps/web/src/app/api/cron/release-expired/route.ts",
+      "status": "modified",
+      "additions": 131,
+      "deletions": 5,
+      "changes": 136
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b415b1d6ee71b74e3f790ba7a2d1dffa8d7b3383",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-06-05T11:14:31Z",
+      "completed_at": "2026-06-05T11:14:31Z",
+      "id": 79716371153
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b415b1d6ee71b74e3f790ba7a2d1dffa8d7b3383",
+      "details_url": "https://github.com/w63-owner/pokemarket/runs/79716292985",
+      "started_at": "2026-06-05T11:13:59Z",
+      "completed_at": "2026-06-05T11:14:00Z",
+      "id": 79716292985
+    },
+    {
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b415b1d6ee71b74e3f790ba7a2d1dffa8d7b3383",
+      "details_url": "https://github.com/w63-owner/pokemarket/actions/runs/27011547904/job/79716255817",
+      "started_at": "2026-06-05T11:13:43Z",
+      "completed_at": "2026-06-05T11:13:43Z",
+      "id": 79716255817
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b415b1d6ee71b74e3f790ba7a2d1dffa8d7b3383",
+      "details_url": "https://github.com/w63-owner/pokemarket/actions/runs/27011547886/job/79716096213",
+      "started_at": "2026-06-05T11:12:38Z",
+      "completed_at": "2026-06-05T11:14:07Z",
+      "id": 79716096213
+    },
+    {
+      "name": "Playwright (chromium)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "b415b1d6ee71b74e3f790ba7a2d1dffa8d7b3383",
+      "details_url": "https://github.com/w63-owner/pokemarket/actions/runs/27011547902/job/79716096173",
+      "started_at": "2026-06-05T11:12:38Z",
+      "completed_at": "2026-06-05T11:17:24Z",
+      "id": 79716096173
+    },
+    {
+      "name": "Lint, Type-check & Test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "b415b1d6ee71b74e3f790ba7a2d1dffa8d7b3383",
+      "details_url": "https://github.com/w63-owner/pokemarket/actions/runs/27011547904/job/79716096165",
+      "started_at": "2026-06-05T11:12:38Z",
+      "completed_at": "2026-06-05T11:13:43Z",
+      "id": 79716096165
+    },
+    {
+      "name": "Scan for leaked secrets",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b415b1d6ee71b74e3f790ba7a2d1dffa8d7b3383",
+      "details_url": "https://github.com/w63-owner/pokemarket/actions/runs/27011547924/job/79716095981",
+      "started_at": "2026-06-05T11:12:38Z",
+      "completed_at": "2026-06-05T11:12:43Z",
+      "id": 79716095981
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 246,
+  "deletions": 5
+}

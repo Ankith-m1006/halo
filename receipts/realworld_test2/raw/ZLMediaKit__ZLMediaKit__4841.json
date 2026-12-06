@@ -1,0 +1,260 @@
+{
+  "url": "https://github.com/ZLMediaKit/ZLMediaKit/pull/4841",
+  "repo": "ZLMediaKit/ZLMediaKit",
+  "author": "alexliyu7352",
+  "language": "C++",
+  "state": "merged",
+  "created_at": "2026-09-29T06:56:15Z",
+  "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+  "description": "Member\n\n这是codex云端安全自动审查发现并写的pr, 不是我\n\nHlsCookieData currently keeps the original HTTP Socket alive through its SockInfoImp Session wrapper. This can retain the socket fd after the HTTP session has ended, until the HLS cookie expires.\n\nFollowing the review discussion, SockInfoImp keeps its Session inheritance and clears its socket reference with setSock(nullptr) after construction. Copied connection metadata and the Any return type are preserved. WebApi.cpp is unchanged from the original base.\n\nThe regression test checks socket ownership and the HLS ring reader's Session-typed metadata, including access after releasing the original HTTP session.\n\nValidation on Linux:\n\n- Rebuilt MediaServer and the selected tests; all three registered tests passed, including 25 repetitions each\n- Published an actual H.264 RTMP stream, fetched HLS playlists and TS segments, and decoded the distinct downloaded segments with FFmpeg\n- Verified that the original server socket inode/fd was absent at the first 0.5-second post-disconnect check while the HLS cookie player remained valid\n- Verified same-cookie reconnection, player metadata, HTTP-FLV player listing, cookie expiry, and exact HLS flow-report byte accounting\n\nThis validation covers plain-HTTP TS-HLS and HTTP-FLV on Linux. It does not cover all optional protocols, concurrency stress, prolonged continuous playback, or external consumers that expect the metadata Session to own a live socket. getSock() intentionally returns null.\n\nOriginal Codex task: [https://chatgpt.com/codex/cloud/tasks/task\\_e\\_6abaeb11e7b88320b1f43e82e1219247](https://chatgpt.com/codex/cloud/tasks/task_e_6abaeb11e7b88320b1f43e82e1219247)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/Record/HlsMediaSource.cpp",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 10,
+      "changes": 23
+    },
+    {
+      "filename": "tests/CMakeLists.txt",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "tests/test_hls_cookie_data.cpp",
+      "status": "added",
+      "additions": 120,
+      "deletions": 0,
+      "changes": 120
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/runs/109886456361",
+      "started_at": "2026-09-30T12:31:08Z",
+      "completed_at": "2026-09-30T12:31:12Z",
+      "id": 109886456361
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714741797/job/109884787927",
+      "started_at": "2026-09-30T12:26:35Z",
+      "completed_at": "2026-09-30T12:26:46Z",
+      "id": 109884787927
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714741885/job/109884787684",
+      "started_at": "2026-09-30T12:26:40Z",
+      "completed_at": "2026-09-30T12:36:36Z",
+      "id": 109884787684
+    },
+    {
+      "name": "Analyze (cpp)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714741997/job/109884787179",
+      "started_at": "2026-09-30T12:26:48Z",
+      "completed_at": "2026-09-30T12:36:40Z",
+      "id": 109884787179
+    },
+    {
+      "name": "Analyze (javascript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714741997/job/109884786715",
+      "started_at": "2026-09-30T12:26:35Z",
+      "completed_at": "2026-09-30T12:31:18Z",
+      "id": 109884786715
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714742062/job/109884786374",
+      "started_at": "2026-09-30T12:26:41Z",
+      "completed_at": "2026-09-30T12:34:48Z",
+      "id": 109884786374
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714741747/job/109884786325",
+      "started_at": "2026-09-30T12:26:35Z",
+      "completed_at": "2026-09-30T13:18:19Z",
+      "id": 109884786325
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714742024/job/109884785364",
+      "started_at": "2026-09-30T12:26:37Z",
+      "completed_at": "2026-09-30T12:33:43Z",
+      "id": 109884785364
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714742040/job/109884784953",
+      "started_at": "2026-09-30T12:26:34Z",
+      "completed_at": "2026-09-30T12:54:20Z",
+      "id": 109884784953
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714742091/job/109884784926",
+      "started_at": "2026-09-30T12:26:34Z",
+      "completed_at": "2026-09-30T12:32:37Z",
+      "id": 109884784926
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714741818/job/109884784475",
+      "started_at": "2026-09-30T12:26:37Z",
+      "completed_at": "2026-09-30T12:42:00Z",
+      "id": 109884784475
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714741744/job/109884783773",
+      "started_at": "2026-09-30T12:26:35Z",
+      "completed_at": "2026-09-30T12:38:02Z",
+      "id": 109884783773
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714736307/job/109884765080",
+      "started_at": "2026-09-30T12:26:32Z",
+      "completed_at": "2026-09-30T13:18:04Z",
+      "id": 109884765080
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714736329/job/109884765076",
+      "started_at": "2026-09-30T12:26:32Z",
+      "completed_at": "2026-09-30T12:36:58Z",
+      "id": 109884765076
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714736113/job/109884764826",
+      "started_at": "2026-09-30T12:26:37Z",
+      "completed_at": "2026-09-30T12:38:48Z",
+      "id": 109884764826
+    },
+    {
+      "name": "Analyze (javascript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714736244/job/109884764659",
+      "started_at": "2026-09-30T12:26:31Z",
+      "completed_at": "2026-09-30T12:32:03Z",
+      "id": 109884764659
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714736175/job/109884764525",
+      "started_at": "2026-09-30T12:26:30Z",
+      "completed_at": "2026-09-30T12:54:45Z",
+      "id": 109884764525
+    },
+    {
+      "name": "Analyze (cpp)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714736244/job/109884764382",
+      "started_at": "2026-09-30T12:26:31Z",
+      "completed_at": "2026-09-30T12:48:23Z",
+      "id": 109884764382
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714736257/job/109884764359",
+      "started_at": "2026-09-30T12:26:39Z",
+      "completed_at": "2026-09-30T12:33:15Z",
+      "id": 109884764359
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714736146/job/109884764310",
+      "started_at": "2026-09-30T12:26:33Z",
+      "completed_at": "2026-09-30T12:41:35Z",
+      "id": 109884764310
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714736202/job/109884764268",
+      "started_at": "2026-09-30T12:26:31Z",
+      "completed_at": "2026-09-30T12:32:23Z",
+      "id": 109884764268
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "faa62a539b5fa5db0ba222983f8434997a1e08fd",
+      "details_url": "https://github.com/ZLMediaKit/ZLMediaKit/actions/runs/36714736099/job/109884764224",
+      "started_at": "2026-09-30T12:26:34Z",
+      "completed_at": "2026-09-30T12:33:41Z",
+      "id": 109884764224
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 134,
+  "deletions": 10
+}

@@ -79,7 +79,7 @@ def validate_label_counts(labels, total):
     return pending, pairs, agreed, disagreements, missing_votes, missing_evidence
 
 
-def validate_spend(spend, baseten, fire_cap, gh_cap):
+def validate_spend(spend, baseten, fire_cap, gh_cap, baseten_cap=2):
     fire_calls = spend["firecrawl_calls"]
     fire_actual = spend["firecrawl_credits"]
     fire_unknown = [c for c in fire_calls if c.get("credits") is None]
@@ -88,7 +88,7 @@ def validate_spend(spend, baseten, fire_cap, gh_cap):
     bt_actual = baseten["baseten_usd"]
     bt_unknown = [c for c in judge_calls if c.get("usd") is None]
     bt_reserve = sum(c.get("reserve", 0) for c in bt_unknown)
-    if fire_actual + fire_reserve > fire_cap or bt_actual + bt_reserve > 2 or spend["gh_calls"] > gh_cap:
+    if fire_actual + fire_reserve > fire_cap or bt_actual + bt_reserve > baseten_cap or spend["gh_calls"] > gh_cap:
         raise ValueError("Measured usage plus uncertain reservations exceed a budget")
     return fire_calls, fire_actual, fire_unknown, fire_reserve, judge_calls, bt_actual, bt_unknown, bt_reserve
 

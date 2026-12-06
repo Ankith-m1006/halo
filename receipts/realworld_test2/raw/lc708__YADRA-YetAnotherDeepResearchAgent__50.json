@@ -1,0 +1,77 @@
+{
+  "url": "https://github.com/lc708/YADRA-YetAnotherDeepResearchAgent/pull/50",
+  "repo": "lc708/YADRA-YetAnotherDeepResearchAgent",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-05-27T21:03:03Z",
+  "head_sha": "c4729f4427e95dfc71ce69484653a4c83ff77010",
+  "description": "## Bug and impact\n\nResearch ask/stream endpoints required authentication but did not verify that the authenticated user owns the target session. Additionally, `GET /api/research/workspace/{url_param}` had **no authentication**.\n\nAn attacker who obtains or guesses a workspace `url_param` could:\n\n- Read another user's messages, execution history, and artifacts (data exposure)\n- Inject follow-up research messages into another user's thread (integrity / abuse)\n\n## Root cause\n\nFollowup handlers (`_prepare_followup_session`, `_handle_followup_ask`, `continue_research_stream`) only validated that `session_id`, `thread_id`, and `url_param` were mutually consistent—not that `current_user[\"user_id\"]` matched the session owner in `SessionMapping`.\n\nThe workspace endpoint never called `get_current_user`.\n\n## Fix\n\n- Add `verify_session_access()` in `src/server/session_access.py` (checks `user_id` or legacy `visitor_id`)\n- Apply ownership checks to followup preparation, followup ask, continue stream, and workspace data\n- Require authentication on `GET /workspace/{url_param}`\n\n## Validation\n\n- `pytest tests/test_session_access.py` — 6 tests passed\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-16e3ddda-8c07-4522-9c81-a1ce01638310)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/625fb08c-ab3f-4861-b0b0-51dad1949310)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/server/research_create_api.py",
+      "status": "modified",
+      "additions": 31,
+      "deletions": 0,
+      "changes": 31
+    },
+    {
+      "filename": "src/server/research_stream_api.py",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 0,
+      "changes": 19
+    },
+    {
+      "filename": "src/server/session_access.py",
+      "status": "added",
+      "additions": 40,
+      "deletions": 0,
+      "changes": 40
+    },
+    {
+      "filename": "tests/test_session_access.py",
+      "status": "added",
+      "additions": 54,
+      "deletions": 0,
+      "changes": 54
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c4729f4427e95dfc71ce69484653a4c83ff77010",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-05-27T21:03:59Z",
+      "completed_at": "2026-05-27T21:03:59Z",
+      "id": 78174167904
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c4729f4427e95dfc71ce69484653a4c83ff77010",
+      "details_url": "https://github.com/lc708/YADRA-YetAnotherDeepResearchAgent/actions/runs/26538606744/job/78174022811",
+      "started_at": "2026-05-27T21:03:13Z",
+      "completed_at": "2026-05-27T21:03:42Z",
+      "id": 78174022811
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c4729f4427e95dfc71ce69484653a4c83ff77010",
+      "details_url": "https://github.com/lc708/YADRA-YetAnotherDeepResearchAgent/actions/runs/26538606750/job/78174022556",
+      "started_at": "2026-05-27T21:03:13Z",
+      "completed_at": "2026-05-27T21:03:44Z",
+      "id": 78174022556
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 144,
+  "deletions": 0
+}

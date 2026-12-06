@@ -1,0 +1,393 @@
+{
+  "url": "https://github.com/migtools/udistribution/pull/170",
+  "repo": "migtools/udistribution",
+  "author": "Copilot",
+  "language": "Go",
+  "state": "closed",
+  "created_at": "2026-05-22T04:20:18Z",
+  "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+  "description": "Contributor\n\nBase branch CI was failing even when tests passed: `make test` exited non-zero due to `go: no such tool \"covdata\"` on coverage processing, and workflows were still pinned to deprecated `actions/setup-go@v3`.\n\n- **CI workflow modernization**\n  - Updated Go setup action in CI workflows:\n    - `.github/workflows/go.yml`\n    - `.github/workflows/go-pr.yml`\n  - Replaced `actions/setup-go@v3` with `actions/setup-go@v5`.\n- **Makefile test target hardening**\n  - Changed `make test` to compute package list from `go list` and include only packages that actually contain test files.\n  - Coverage output is now generated only for test-bearing packages, avoiding `covdata` failures caused by coverage processing on no-test packages.\n- **Behavioral impact**\n  - Preserves current test execution flow and coverage generation (`cover.out`) for real test packages.\n  - Removes CI instability from packages under `./...` that have code but no `_test.go` files.\n\n```\n@TEST_PKGS=$$(go list -tags $(BUILD_TAGS) -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' $(GO_TARGET)); \\\nif [ -n \"$$TEST_PKGS\" ]; then \\\n\tgo test -tags $(BUILD_TAGS) -v $$TEST_PKGS -coverprofile cover.out; \\\nelse \\\n\tgo test -tags $(BUILD_TAGS) -v $(GO_TARGET); \\\nfi\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/go-pr.yml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -26,7 +26,7 @@ jobs:\n         restore-keys: |\n           ${{ runner.os }}-go-\n     - name: Set up Go\n-      uses: actions/setup-go@v3\n+      uses: actions/setup-go@v5\n       with:\n         go-version: '1.22'\n \n@@ -61,7 +61,7 @@ jobs:\n         restore-keys: |\n           ${{ runner.os }}-go-\n     - name: Set up Go\n-      uses: actions/setup-go@v3\n+      uses: actions/setup-go@v5\n       with:\n         go-version: '1.22'\n     - name: Test"
+    },
+    {
+      "filename": ".github/workflows/go.yml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -22,7 +22,7 @@ jobs:\n         restore-keys: |\n           ${{ runner.os }}-go-\n     - name: Set up Go\n-      uses: actions/setup-go@v3\n+      uses: actions/setup-go@v5\n       with:\n         go-version: '1.22'\n \n@@ -48,7 +48,7 @@ jobs:\n     steps:\n     - uses: actions/checkout@v3\n     - name: Set up Go\n-      uses: actions/setup-go@v3\n+      uses: actions/setup-go@v5\n       with:\n         go-version: '1.22'\n "
+    },
+    {
+      "filename": "Makefile",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 1,
+      "changes": 7,
+      "patch": "@@ -8,7 +8,12 @@ fmt:\n test:\n \t@which pkg-config >/dev/null 2>&1 || (echo \"Error: pkg-config is required for tests. Install with: brew install pkg-config (macOS), apt-get install pkg-config (Ubuntu), or dnf install pkgconfig (Fedora/RHEL)\" && exit 1)\n \t@pkg-config --exists gpgme || (echo \"Error: gpgme library is required for tests. Install with: brew install gpgme (macOS), apt-get install libgpgme-dev (Ubuntu), or dnf install gpgme-devel (Fedora/RHEL)\" && exit 1)\n-\tgo test -tags $(BUILD_TAGS) -v $(GO_TARGET) -coverprofile cover.out\n+\t@TEST_PKGS=$$(go list -tags $(BUILD_TAGS) -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' $(GO_TARGET)); \\\n+\tif [ -n \"$$TEST_PKGS\" ]; then \\\n+\t\tgo test -tags $(BUILD_TAGS) -v $$TEST_PKGS -coverprofile cover.out; \\\n+\telse \\\n+\t\tgo test -tags $(BUILD_TAGS) -v $(GO_TARGET); \\\n+\tfi\n \n .PHONY: build\n build:"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "ok-to-test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513469532/job/109230574081",
+      "started_at": "2026-09-29T02:37:49Z",
+      "completed_at": "2026-09-29T02:37:49Z",
+      "id": 109230574081
+    },
+    {
+      "name": "ok-to-test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513469036/job/109230573691",
+      "started_at": "2026-09-29T02:37:49Z",
+      "completed_at": "2026-09-29T02:37:49Z",
+      "id": 109230573691
+    },
+    {
+      "name": "e2e-on-pr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513469513/job/109230572975",
+      "started_at": "2026-09-29T02:37:49Z",
+      "completed_at": "2026-09-29T02:37:49Z",
+      "id": 109230572975
+    },
+    {
+      "name": "ask-for-ok-to-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513469532/job/109230572632",
+      "started_at": "2026-09-29T02:37:51Z",
+      "completed_at": "2026-09-29T02:37:55Z",
+      "id": 109230572632
+    },
+    {
+      "name": "ask-for-ok-to-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513469036/job/109230572324",
+      "started_at": "2026-09-29T02:37:51Z",
+      "completed_at": "2026-09-29T02:37:54Z",
+      "id": 109230572324
+    },
+    {
+      "name": "e2e-on-pr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513469049/job/109230571878",
+      "started_at": "2026-09-29T02:37:49Z",
+      "completed_at": "2026-09-29T02:37:49Z",
+      "id": 109230571878
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513469513/job/109230571684",
+      "started_at": "2026-09-29T02:37:51Z",
+      "completed_at": "2026-09-29T02:40:10Z",
+      "id": 109230571684
+    },
+    {
+      "name": "e2e-on-pr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513465947/job/109230571461",
+      "started_at": "2026-09-29T02:37:49Z",
+      "completed_at": "2026-09-29T02:37:48Z",
+      "id": 109230571461
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513469049/job/109230570962",
+      "started_at": "2026-09-29T02:37:51Z",
+      "completed_at": "2026-09-29T02:39:54Z",
+      "id": 109230570962
+    },
+    {
+      "name": "ok-to-test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513463681/job/109230570671",
+      "started_at": "2026-09-29T02:37:49Z",
+      "completed_at": "2026-09-29T02:37:48Z",
+      "id": 109230570671
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513465947/job/109230570438",
+      "started_at": "2026-09-29T02:37:51Z",
+      "completed_at": "2026-09-29T02:40:13Z",
+      "id": 109230570438
+    },
+    {
+      "name": "e2e-on-pr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513463710/job/109230569856",
+      "started_at": "2026-09-29T02:37:48Z",
+      "completed_at": "2026-09-29T02:37:48Z",
+      "id": 109230569856
+    },
+    {
+      "name": "e2e-on-pr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513463345/job/109230569549",
+      "started_at": "2026-09-29T02:37:48Z",
+      "completed_at": "2026-09-29T02:37:48Z",
+      "id": 109230569549
+    },
+    {
+      "name": "ask-for-ok-to-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513463681/job/109230569538",
+      "started_at": "2026-09-29T02:37:52Z",
+      "completed_at": "2026-09-29T02:37:57Z",
+      "id": 109230569538
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513463710/job/109230568883",
+      "started_at": "2026-09-29T02:37:51Z",
+      "completed_at": "2026-09-29T02:39:53Z",
+      "id": 109230568883
+    },
+    {
+      "name": "ok-to-test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513463339/job/109230568344",
+      "started_at": "2026-09-29T02:37:48Z",
+      "completed_at": "2026-09-29T02:37:48Z",
+      "id": 109230568344
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513463345/job/109230568131",
+      "started_at": "2026-09-29T02:37:50Z",
+      "completed_at": "2026-09-29T02:40:07Z",
+      "id": 109230568131
+    },
+    {
+      "name": "ask-for-ok-to-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513463339/job/109230567080",
+      "started_at": "2026-09-29T02:37:50Z",
+      "completed_at": "2026-09-29T02:37:53Z",
+      "id": 109230567080
+    },
+    {
+      "name": "copilot-pull-request-reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/36513472428/job/109230519797",
+      "started_at": "2026-09-29T02:37:39Z",
+      "completed_at": "2026-09-29T02:41:17Z",
+      "id": 109230519797
+    },
+    {
+      "name": "e2e-on-pr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268349398/job/78344062099",
+      "started_at": "2026-05-28T16:59:08Z",
+      "completed_at": "2026-05-28T16:59:08Z",
+      "id": 78344062099
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268349398/job/78344061460",
+      "started_at": "2026-05-28T16:59:10Z",
+      "completed_at": "2026-05-28T17:00:53Z",
+      "id": 78344061460
+    },
+    {
+      "name": "ok-to-test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268349397/job/78344060987",
+      "started_at": "2026-05-28T16:59:08Z",
+      "completed_at": "2026-05-28T16:59:08Z",
+      "id": 78344060987
+    },
+    {
+      "name": "ok-to-test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268353234/job/78344060792",
+      "started_at": "2026-05-28T16:59:08Z",
+      "completed_at": "2026-05-28T16:59:08Z",
+      "id": 78344060792
+    },
+    {
+      "name": "e2e-on-pr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268327950/job/78344060776",
+      "started_at": "2026-05-28T16:59:08Z",
+      "completed_at": "2026-05-28T16:59:08Z",
+      "id": 78344060776
+    },
+    {
+      "name": "ask-for-ok-to-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268353234/job/78344060589",
+      "started_at": "2026-05-28T16:59:10Z",
+      "completed_at": "2026-05-28T16:59:14Z",
+      "id": 78344060589
+    },
+    {
+      "name": "ask-for-ok-to-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268349397/job/78344060312",
+      "started_at": "2026-05-28T16:59:10Z",
+      "completed_at": "2026-05-28T16:59:13Z",
+      "id": 78344060312
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268327950/job/78344060048",
+      "started_at": "2026-05-28T16:59:10Z",
+      "completed_at": "2026-05-28T17:01:03Z",
+      "id": 78344060048
+    },
+    {
+      "name": "e2e-on-pr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268353203/job/78344054716",
+      "started_at": "2026-05-28T16:59:06Z",
+      "completed_at": "2026-05-28T16:59:05Z",
+      "id": 78344054716
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268353203/job/78344053870",
+      "started_at": "2026-05-28T16:59:07Z",
+      "completed_at": "2026-05-28T17:00:51Z",
+      "id": 78344053870
+    },
+    {
+      "name": "ok-to-test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268341207/job/78344053295",
+      "started_at": "2026-05-28T16:59:05Z",
+      "completed_at": "2026-05-28T16:59:05Z",
+      "id": 78344053295
+    },
+    {
+      "name": "ok-to-test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268327949/job/78344053192",
+      "started_at": "2026-05-28T16:59:05Z",
+      "completed_at": "2026-05-28T16:59:05Z",
+      "id": 78344053192
+    },
+    {
+      "name": "e2e-on-pr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268341208/job/78344053008",
+      "started_at": "2026-05-28T16:59:05Z",
+      "completed_at": "2026-05-28T16:59:05Z",
+      "id": 78344053008
+    },
+    {
+      "name": "ask-for-ok-to-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268341207/job/78344052610",
+      "started_at": "2026-05-28T16:59:07Z",
+      "completed_at": "2026-05-28T16:59:11Z",
+      "id": 78344052610
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268341208/job/78344052500",
+      "started_at": "2026-05-28T16:59:08Z",
+      "completed_at": "2026-05-28T17:00:54Z",
+      "id": 78344052500
+    },
+    {
+      "name": "ask-for-ok-to-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8b70068f1a010e06941860fe4e28fe1657ee605d",
+      "details_url": "https://github.com/migtools/udistribution/actions/runs/26268327949/job/78344052464",
+      "started_at": "2026-05-28T16:59:08Z",
+      "completed_at": "2026-05-28T16:59:13Z",
+      "id": 78344052464
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 10,
+  "deletions": 5
+}

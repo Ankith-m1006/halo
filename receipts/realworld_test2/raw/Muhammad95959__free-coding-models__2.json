@@ -1,0 +1,77 @@
+{
+  "url": "https://github.com/Muhammad95959/free-coding-models/pull/2",
+  "repo": "Muhammad95959/free-coding-models",
+  "author": "Copilot",
+  "language": "HTML",
+  "state": "merged",
+  "created_at": "2026-08-31T00:18:43Z",
+  "head_sha": "3736233d9272e6df8e6a05d5023d2aafabb93b54",
+  "description": "The `publish` job in the Release workflow fails on repos/forks without npm credentials because it still executes `npm publish` and hits `ENEEDAUTH`. This change makes release execution credential-aware so non-publishable contexts skip cleanly instead of failing.\n\n- **Root cause addressed**\n  - `release.yml` always proceeded into publish/release steps when version/tag checks passed, even if `secrets.NPM_TOKEN` was unset.\n- **Workflow change**\n  - Added `NPM_TOKEN` to the `Check if release needed` step environment.\n  - Added an early guard that sets `skip=true` and exits successfully when `NPM_TOKEN` is missing.\n  - Existing `if: steps.check.outputs.skip == 'false'` gates now prevent npm publish/tag/release/discord steps from running in unauthenticated contexts.\n- **Behavioral impact**\n  - Maintains normal publish behavior when `NPM_TOKEN` is configured.\n  - Prevents false-negative CI failures for forks or repositories without npm publish credentials.\n\n```\n- name: Check if release needed\n  id: check\n  env:\n    NPM_TOKEN: ${{ secrets.NPM_TOKEN }}\n  run: |\n    if [ -z \"$NPM_TOKEN\" ]; then\n      echo \"skip=true\" >> \"$GITHUB_OUTPUT\"\n      echo \"ℹ️ NPM_TOKEN is not configured — skipping release publish steps\"\n      exit 0\n    fi\n    # existing version/tag logic...\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/release.yml",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -81,7 +81,15 @@ jobs:\n \n       - name: Check if release needed\n         id: check\n+        env:\n+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}\n         run: |\n+          if [ -z \"$NPM_TOKEN\" ]; then\n+            echo \"skip=true\" >> \"$GITHUB_OUTPUT\"\n+            echo \"ℹ️ NPM_TOKEN is not configured — skipping release publish steps\"\n+            exit 0\n+          fi\n+\n           if [ -n \"${{ inputs.force_version }}\" ]; then\n             VERSION=\"${{ inputs.force_version }}\"\n             echo \"🎯 Force version override: $VERSION\""
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "auto-merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "3736233d9272e6df8e6a05d5023d2aafabb93b54",
+      "details_url": "https://github.com/Muhammad95959/free-coding-models/actions/runs/33344351131/job/99346191658",
+      "started_at": "2026-08-31T00:26:32Z",
+      "completed_at": "2026-08-31T00:26:31Z",
+      "id": 99346191658
+    },
+    {
+      "name": "lockfile-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3736233d9272e6df8e6a05d5023d2aafabb93b54",
+      "details_url": "https://github.com/Muhammad95959/free-coding-models/actions/runs/33344351164/job/99346191133",
+      "started_at": "2026-08-31T00:26:34Z",
+      "completed_at": "2026-08-31T00:26:46Z",
+      "id": 99346191133
+    },
+    {
+      "name": "audit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3736233d9272e6df8e6a05d5023d2aafabb93b54",
+      "details_url": "https://github.com/Muhammad95959/free-coding-models/actions/runs/33344351164/job/99346191009",
+      "started_at": "2026-08-31T00:26:34Z",
+      "completed_at": "2026-08-31T00:26:56Z",
+      "id": 99346191009
+    },
+    {
+      "name": "notify-discord",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "3736233d9272e6df8e6a05d5023d2aafabb93b54",
+      "details_url": "https://github.com/Muhammad95959/free-coding-models/actions/runs/33344565701/job/99346190678",
+      "started_at": "2026-08-31T00:26:34Z",
+      "completed_at": "2026-08-31T00:26:36Z",
+      "id": 99346190678
+    },
+    {
+      "name": "notify-discord",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "3736233d9272e6df8e6a05d5023d2aafabb93b54",
+      "details_url": "https://github.com/Muhammad95959/free-coding-models/actions/runs/33344350017/job/99346190517",
+      "started_at": "2026-08-31T00:26:34Z",
+      "completed_at": "2026-08-31T00:26:38Z",
+      "id": 99346190517
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 8,
+  "deletions": 0
+}

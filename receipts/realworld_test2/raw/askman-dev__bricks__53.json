@@ -1,0 +1,75 @@
+{
+  "url": "https://github.com/askman-dev/bricks/pull/53",
+  "repo": "askman-dev/bricks",
+  "author": "crazygo",
+  "language": "Dart",
+  "state": "merged",
+  "created_at": "2026-03-30T08:15:19Z",
+  "head_sha": "106c7a2ad94767858673ddbc74385f44f7459750",
+  "description": "Collaborator\n\n### Motivation\n\n- `@vercel/node` compiles `api/index.ts` as CommonJS, but `apps/node_backend/src/app.js` is an ES Module (`\"type\": \"module\"`). Static `import` statements become `require()` in the CJS output, which cannot load an ESM module and causes `ERR_REQUIRE_ESM` at runtime on Vercel.\n\n### Description\n\n- Updated `api/index.ts` and `apps/node_backend/api/index.ts` to use cached dynamic `import()` with explicit `.js` extensions (`../apps/node_backend/src/app.js` and `../src/app.js` respectively). Dynamic `import()` is available in all CommonJS modules and correctly loads ESM modules at runtime.\n\n### Testing\n\n- Ran TypeScript compilation with `tsc --noEmit` and the repository test suite with `npm test`, and both completed successfully.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "api/index.ts",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 1,
+      "changes": 14,
+      "patch": "@@ -1,8 +1,20 @@\n import type { VercelRequest, VercelResponse } from '@vercel/node';\n-import app from '../apps/node_backend/src/app';\n \n type AppHandler = (req: VercelRequest, res: VercelResponse) => void | Promise<void>;\n \n+let appHandlerPromise: Promise<AppHandler> | null = null;\n+\n+const loadAppHandler = async (): Promise<AppHandler> => {\n+  if (!appHandlerPromise) {\n+    appHandlerPromise = import('../apps/node_backend/src/app.js').then(\n+      (mod: { default: AppHandler }) => mod.default,\n+    );\n+  }\n+\n+  return appHandlerPromise;\n+};\n+\n export default async function handler(req: VercelRequest, res: VercelResponse) {\n+  const app = await loadAppHandler();\n   return app(req, res);\n }"
+    },
+    {
+      "filename": "apps/node_backend/api/index.ts",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 1,
+      "changes": 14,
+      "patch": "@@ -1,8 +1,20 @@\n import type { VercelRequest, VercelResponse } from '@vercel/node';\n-import app from '../src/app';\n \n type AppHandler = (req: VercelRequest, res: VercelResponse) => void | Promise<void>;\n \n+let appHandlerPromise: Promise<AppHandler> | null = null;\n+\n+const loadAppHandler = async (): Promise<AppHandler> => {\n+  if (!appHandlerPromise) {\n+    appHandlerPromise = import('../src/app.js').then(\n+      (mod: { default: AppHandler }) => mod.default,\n+    );\n+  }\n+\n+  return appHandlerPromise;\n+};\n+\n export default async function handler(req: VercelRequest, res: VercelResponse) {\n+  const app = await loadAppHandler();\n   return app(req, res);\n }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "106c7a2ad94767858673ddbc74385f44f7459750",
+      "details_url": "https://github.com/askman-dev/bricks/actions/runs/23735051612/job/69139499983",
+      "started_at": "2026-03-30T08:37:26Z",
+      "completed_at": "2026-03-30T08:39:22Z",
+      "id": 69139499983
+    },
+    {
+      "name": "analyze",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "106c7a2ad94767858673ddbc74385f44f7459750",
+      "details_url": "https://github.com/askman-dev/bricks/actions/runs/23735051612/job/69139276559",
+      "started_at": "2026-03-30T08:35:46Z",
+      "completed_at": "2026-03-30T08:37:24Z",
+      "id": 69139276559
+    },
+    {
+      "name": "homepage-e2e",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "106c7a2ad94767858673ddbc74385f44f7459750",
+      "details_url": "https://github.com/askman-dev/bricks/actions/runs/23735051589/job/69139274564",
+      "started_at": "2026-03-30T08:35:45Z",
+      "completed_at": "2026-03-30T08:38:22Z",
+      "id": 69139274564
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "106c7a2ad94767858673ddbc74385f44f7459750",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-03-30T08:24:04Z",
+      "completed_at": "2026-03-30T08:24:04Z",
+      "id": 69137703847
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 26,
+  "deletions": 2
+}

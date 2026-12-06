@@ -1,0 +1,397 @@
+{
+  "url": "https://github.com/HarperFast/harper/pull/553",
+  "repo": "HarperFast/harper",
+  "author": "claude[bot]",
+  "language": "JavaScript",
+  "state": "merged",
+  "created_at": "2026-05-15T14:01:22Z",
+  "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+  "description": "Contributor\n\n## Summary\n\n- Replaces `await delay(40)` in the _\"can handle separate subscriptions on separate dbs\"_ test with `Promise.all` over per-subscription promises that each resolve when the first `data` event fires.\n- The fixed 40 ms timeout was too short on Node 22, causing the assertion to fire before events had materialized (timing varies per engine version).\n- The assertion itself (`events[i].length === 1`) is unchanged — no weakening.\n\n## Root cause\n\n`delay(40)` is a wall-clock timeout; it passes on Node 20 and Node 24 but not Node 22 because Node 22's event-loop microtask scheduling flushes async I/O events slightly later in some builds. Event-driven waiting (`new Promise(resolve => subscription.on('data', resolve))`) makes the test wait exactly as long as the runtime needs, independent of Node version.\n\n## Test plan\n\n- [ ]  CI passes on Node 22 (the previously flaky version)\n- [ ]  CI passes on Node 20 and Node 24 (regression check)\n- [ ]  The assertion `assert.equal(events[i].length, 1)` is still present and unmodified\n\nCloses [#551](https://github.com/HarperFast/harper/issues/551)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "unitTests/resources/auditLog.test.js",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 3,
+      "changes": 12,
+      "patch": "@@ -264,6 +264,9 @@ describe('Audit log', () => {\n \t\tconst DB_COUNT = 3;\n \t\tlet tables = [];\n \t\tlet events = [];\n+\t\t// Collect a promise per table that resolves when the first data event fires,\n+\t\t// replacing the fixed delay(40) that was too short on Node 22.\n+\t\tlet eventPromises = [];\n \t\tfor (let i = 0; i < DB_COUNT; i++) {\n \t\t\ttables[i] = table({\n \t\t\t\ttable: 'AuditedTable',\n@@ -272,14 +275,17 @@ describe('Audit log', () => {\n \t\t\t});\n \t\t\tlet subscription = await tables[i].subscribe({});\n \t\t\tconst eventsForTable = (events[i] = []);\n-\t\t\tsubscription.on('data', (event) => {\n-\t\t\t\teventsForTable.push(event);\n+\t\t\teventPromises[i] = new Promise((resolve) => {\n+\t\t\t\tsubscription.on('data', (event) => {\n+\t\t\t\t\teventsForTable.push(event);\n+\t\t\t\t\tresolve();\n+\t\t\t\t});\n \t\t\t});\n \t\t}\n \t\tfor (let i = 0; i < DB_COUNT; i++) {\n \t\t\tawait tables[i].put(50, { name: 'test' });\n \t\t}\n-\t\tawait delay(40); // let the events fire\n+\t\tawait Promise.all(eventPromises);\n \t\tfor (let i = 0; i < DB_COUNT; i++) {\n \t\t\tassert.equal(events[i].length, 1);\n \t\t}"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cherry-pick onto ${{ (vars.RELEASE_BRANCH || 'v5.0') }}",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25922792024/job/76195951345",
+      "started_at": "2026-05-15T14:18:09Z",
+      "completed_at": "2026-05-15T14:18:09Z",
+      "id": 76195951345
+    },
+    {
+      "name": "Integration Tests 1/4 (Windows, Node.js v24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193449490",
+      "started_at": "2026-05-15T14:03:25Z",
+      "completed_at": "2026-05-15T14:08:04Z",
+      "id": 76193449490
+    },
+    {
+      "name": "Integration Tests 3/4 (Windows, Node.js v24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193449274",
+      "started_at": "2026-05-15T14:03:23Z",
+      "completed_at": "2026-05-15T14:05:21Z",
+      "id": 76193449274
+    },
+    {
+      "name": "Integration Tests 4/4 (Windows, Node.js v24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193449257",
+      "started_at": "2026-05-15T14:03:23Z",
+      "completed_at": "2026-05-15T14:05:12Z",
+      "id": 76193449257
+    },
+    {
+      "name": "Integration Tests 2/4 (Windows, Node.js v24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193449250",
+      "started_at": "2026-05-15T14:03:23Z",
+      "completed_at": "2026-05-15T14:06:54Z",
+      "id": 76193449250
+    },
+    {
+      "name": "Integration API Tests (Windows, Node.js v24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193449206",
+      "started_at": "2026-05-15T14:03:25Z",
+      "completed_at": "2026-05-15T14:11:36Z",
+      "id": 76193449206
+    },
+    {
+      "name": "Integration API Tests (Bun)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358960",
+      "started_at": "2026-05-15T14:02:48Z",
+      "completed_at": "2026-05-15T14:02:47Z",
+      "id": 76193358960
+    },
+    {
+      "name": "Integration Tests 2/4 (Bun)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358733",
+      "started_at": "2026-05-15T14:02:51Z",
+      "completed_at": "2026-05-15T14:03:39Z",
+      "id": 76193358733
+    },
+    {
+      "name": "Integration Tests 3/4 (Node.js v22)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358694",
+      "started_at": "2026-05-15T14:02:51Z",
+      "completed_at": "2026-05-15T14:03:50Z",
+      "id": 76193358694
+    },
+    {
+      "name": "Integration Tests 4/4 (Node.js v22)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358617",
+      "started_at": "2026-05-15T14:02:51Z",
+      "completed_at": "2026-05-15T14:03:47Z",
+      "id": 76193358617
+    },
+    {
+      "name": "Integration Tests 2/4 (Node.js v22)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358598",
+      "started_at": "2026-05-15T14:02:51Z",
+      "completed_at": "2026-05-15T14:03:49Z",
+      "id": 76193358598
+    },
+    {
+      "name": "Integration Tests 1/4 (Node.js v24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358595",
+      "started_at": "2026-05-15T14:02:51Z",
+      "completed_at": "2026-05-15T14:03:59Z",
+      "id": 76193358595
+    },
+    {
+      "name": "Integration Tests 3/4 (Node.js v24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358584",
+      "started_at": "2026-05-15T14:02:51Z",
+      "completed_at": "2026-05-15T14:04:02Z",
+      "id": 76193358584
+    },
+    {
+      "name": "Integration Tests 1/4 (Bun)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358563",
+      "started_at": "2026-05-15T14:02:51Z",
+      "completed_at": "2026-05-15T14:03:48Z",
+      "id": 76193358563
+    },
+    {
+      "name": "Integration Tests 4/4 (Node.js v24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358552",
+      "started_at": "2026-05-15T14:02:51Z",
+      "completed_at": "2026-05-15T14:03:45Z",
+      "id": 76193358552
+    },
+    {
+      "name": "Integration Tests 2/4 (Node.js v24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358544",
+      "started_at": "2026-05-15T14:02:51Z",
+      "completed_at": "2026-05-15T14:03:51Z",
+      "id": 76193358544
+    },
+    {
+      "name": "Integration Tests 1/4 (Node.js v22)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358529",
+      "started_at": "2026-05-15T14:02:52Z",
+      "completed_at": "2026-05-15T14:03:54Z",
+      "id": 76193358529
+    },
+    {
+      "name": "Integration API Tests (Node.js v20)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358524",
+      "started_at": "2026-05-15T14:02:51Z",
+      "completed_at": "2026-05-15T14:11:07Z",
+      "id": 76193358524
+    },
+    {
+      "name": "Integration API Tests (Node.js v22)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358520",
+      "started_at": "2026-05-15T14:02:51Z",
+      "completed_at": "2026-05-15T14:11:04Z",
+      "id": 76193358520
+    },
+    {
+      "name": "Integration API Tests (Node.js v24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358516",
+      "started_at": "2026-05-15T14:02:57Z",
+      "completed_at": "2026-05-15T14:11:05Z",
+      "id": 76193358516
+    },
+    {
+      "name": "Integration Tests 4/4 (Bun)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358460",
+      "started_at": "2026-05-15T14:02:51Z",
+      "completed_at": "2026-05-15T14:03:40Z",
+      "id": 76193358460
+    },
+    {
+      "name": "Integration Tests 3/4 (Bun)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193358442",
+      "started_at": "2026-05-15T14:02:51Z",
+      "completed_at": "2026-05-15T14:03:52Z",
+      "id": 76193358442
+    },
+    {
+      "name": "review / review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993345/job/76193183751",
+      "started_at": "2026-05-15T14:01:49Z",
+      "completed_at": "2026-05-15T14:03:34Z",
+      "id": 76193183751
+    },
+    {
+      "name": "Build Harper (Node.js v22)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193154256",
+      "started_at": "2026-05-15T14:01:39Z",
+      "completed_at": "2026-05-15T14:02:47Z",
+      "id": 76193154256
+    },
+    {
+      "name": "Build Harper (Node.js v24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193154179",
+      "started_at": "2026-05-15T14:01:44Z",
+      "completed_at": "2026-05-15T14:02:44Z",
+      "id": 76193154179
+    },
+    {
+      "name": "Build Harper (Node.js v20)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193154146",
+      "started_at": "2026-05-15T14:01:39Z",
+      "completed_at": "2026-05-15T14:02:45Z",
+      "id": 76193154146
+    },
+    {
+      "name": "Socket Security: Pull Request Alerts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://socket.dev",
+      "started_at": "2026-05-15T14:01:33Z",
+      "completed_at": "2026-05-15T14:01:35Z",
+      "id": 76193145832
+    },
+    {
+      "name": "Socket Security: Project Report",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://socket.dev/dashboard/org/harper/sbom/22f215c0-caeb-441a-9667-439ccb540ff1",
+      "started_at": "2026-05-15T14:01:28Z",
+      "completed_at": "2026-05-15T14:01:35Z",
+      "id": 76193138175
+    },
+    {
+      "name": "review / authorize",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993345/job/76193131458",
+      "started_at": "2026-05-15T14:01:37Z",
+      "completed_at": "2026-05-15T14:01:45Z",
+      "id": 76193131458
+    },
+    {
+      "name": "validate / validate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993233/job/76193130728",
+      "started_at": "2026-05-15T14:01:30Z",
+      "completed_at": "2026-05-15T14:01:38Z",
+      "id": 76193130728
+    },
+    {
+      "name": "Generate Node Version Matrix",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193130563",
+      "started_at": "2026-05-15T14:01:31Z",
+      "completed_at": "2026-05-15T14:01:35Z",
+      "id": 76193130563
+    },
+    {
+      "name": "Build Harper (Windows, Node.js v24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993115/job/76193130405",
+      "started_at": "2026-05-15T14:01:31Z",
+      "completed_at": "2026-05-15T14:03:19Z",
+      "id": 76193130405
+    },
+    {
+      "name": "Unit Test (Node.js v22)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993151/job/76193130371",
+      "started_at": "2026-05-15T14:01:30Z",
+      "completed_at": "2026-05-15T14:03:56Z",
+      "id": 76193130371
+    },
+    {
+      "name": "Unit Test (Node.js v24)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993151/job/76193130370",
+      "started_at": "2026-05-15T14:01:31Z",
+      "completed_at": "2026-05-15T14:11:49Z",
+      "id": 76193130370
+    },
+    {
+      "name": "Unit Test (Node.js v20)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993151/job/76193130346",
+      "started_at": "2026-05-15T14:01:31Z",
+      "completed_at": "2026-05-15T14:03:57Z",
+      "id": 76193130346
+    },
+    {
+      "name": "Format Check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993160/job/76193130269",
+      "started_at": "2026-05-15T14:01:30Z",
+      "completed_at": "2026-05-15T14:02:07Z",
+      "id": 76193130269
+    },
+    {
+      "name": "runLinter",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad7194dbbb1ee90f9e8e4a273905e4e2f262f040",
+      "details_url": "https://github.com/HarperFast/harper/actions/runs/25921993111/job/76193130062",
+      "started_at": "2026-05-15T14:01:30Z",
+      "completed_at": "2026-05-15T14:01:56Z",
+      "id": 76193130062
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 9,
+  "deletions": 3
+}

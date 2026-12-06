@@ -1,0 +1,77 @@
+{
+  "url": "https://github.com/GaBe141/Audora/pull/289",
+  "repo": "GaBe141/Audora",
+  "author": "cursor[bot]",
+  "language": "HTML",
+  "state": "open",
+  "created_at": "2026-03-31T23:12:31Z",
+  "head_sha": "a2df0584cf991f47169e681d08d2e74b227877ee",
+  "description": "## Summary\n\n- Hardened Redis cache serialization/deserialization in `core/caching.py` to reduce remote code execution risk from poisoned cache payloads.\n- Removed shell-based command execution in `scripts/fix_linting_issues.py`.\n- Tightened permissions for generated setup/config files in `scripts/setup.py`.\n- Added security regression tests in `tests/test_caching.py`.\n\n## Key Security Changes\n\n- Introduced explicit opt-in for pickle support via `AUDORA_CACHE_ALLOW_PICKLE`.\n- Cache entries now use versioned envelope format (`v=2`) with explicit `fmt` values:\n\n  - `json` for JSON-serializable values\n  - `pandas_dataframe_json` for pandas DataFrames\n  - `pickle` only when explicitly enabled\n- Legacy v1 pickled payloads are rejected by default.\n- `RedisCacheBackend.set()` now safely skips unsafe non-serializable values when pickle is disabled instead of persisting insecure payloads.\n- Replaced `subprocess.run(..., shell=True, ...)` with argument-vector execution (`shlex.split`) to prevent shell injection paths.\n- Setup-generated files that may contain secrets now receive restrictive permissions (`0600`) on non-Windows systems.\n\n## Validation\n\n- Ran targeted security tests:\n  - `python3 -m pytest -q tests/test_caching.py tests/test_notification_security.py`\n- Result: **22 passed**.\n\n## Commits\n\n- `60861d8` security: harden cache deserialization and command execution\n- `a2df058` test: fix pandas3 json parsing in cache security test\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-021a1c76-5678-4dbc-b67f-c139a57abdf4)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/a1a047e7-3745-4b15-a514-4b9ee9672579)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "core/caching.py",
+      "status": "modified",
+      "additions": 81,
+      "deletions": 4,
+      "changes": 85
+    },
+    {
+      "filename": "scripts/fix_linting_issues.py",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "changes": 6
+    },
+    {
+      "filename": "scripts/setup.py",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13
+    },
+    {
+      "filename": "tests/test_caching.py",
+      "status": "modified",
+      "additions": 84,
+      "deletions": 0,
+      "changes": 84
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a2df0584cf991f47169e681d08d2e74b227877ee",
+      "details_url": "https://github.com/GaBe141/Audora/actions/runs/23823792602/job/69442180177",
+      "started_at": "2026-03-31T23:13:39Z",
+      "completed_at": "2026-03-31T23:13:39Z",
+      "id": 69442180177
+    },
+    {
+      "name": "pre-commit",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a2df0584cf991f47169e681d08d2e74b227877ee",
+      "details_url": "https://github.com/GaBe141/Audora/actions/runs/23823792602/job/69442076805",
+      "started_at": "2026-03-31T23:12:38Z",
+      "completed_at": "2026-03-31T23:13:39Z",
+      "id": 69442076805
+    },
+    {
+      "name": "semgrep-cloud-platform/scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a2df0584cf991f47169e681d08d2e74b227877ee",
+      "details_url": "https://semgrep.dev/orgs/praxis_engine/projects/4155171/scans/149655146",
+      "started_at": "2026-03-31T23:12:33Z",
+      "completed_at": "2026-03-31T23:14:53Z",
+      "id": 69442075452
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 182,
+  "deletions": 6
+}

@@ -1,0 +1,220 @@
+{
+  "url": "https://github.com/frankbria/podcaststudiohub/pull/65",
+  "repo": "frankbria/podcaststudiohub",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-02-25T16:39:31Z",
+  "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+  "description": "Contributor\n\n## Summary\n\n- After `generate_podcast_task` completes, a Celery `on_success` callback (`on_generation_success`) now persists the audio file metadata to the Episode model so the frontend audio player can load the file.\n- A synchronous SQLAlchemy session (`SessionLocal` using psycopg3) is added to `database.py` for use in Celery worker callbacks, which run outside the async FastAPI context.\n- 14 unit tests cover success persistence, failure guard (failed tasks don't overwrite NULL fields), missing episode resilience, missing kwargs resilience, and DB commit error resilience.\n\n## Changes\n\n| File | Change |\n| --- | --- |\n| `apps/api/src/database.py` | Added `sync_engine` and `SessionLocal` using `postgresql+psycopg://` (psycopg3 sync) for Celery callback use |\n| `apps/api/src/tasks/podcast_generation.py` | Added `on_generation_success` callback function; added `PodcastGenerationTask` base class with `on_success` method; registered via `base=PodcastGenerationTask` on the task decorator |\n| `apps/api/tests/test_generation_callback.py` | New file — 14 unit tests for the callback (all pass, fully mocked, no DB required) |\n\n## Test Plan\n\n- [x] `uv run pytest tests/test_generation_callback.py -v --no-cov` — 14/14 pass\n- [x] `uv tool run ruff check src/tasks/podcast_generation.py src/database.py tests/test_generation_callback.py` — no errors\n- [ ]  Manual: generate podcast → query `SELECT file_path, duration_seconds, generation_status FROM episodes WHERE id = '<id>'` → verify non-NULL\n- [ ]  Manual: verify frontend audio player renders after generation completes\n\n## Root cause & approach\n\n`generate_podcast_task` returned `audio_file_path`, `duration_seconds`, etc. but nothing persisted them. Option 1 from the issue (Celery success callback) is used: a separate `on_generation_success` function runs after the task in the worker process, opens a synchronous DB session, and updates the Episode row. Failed tasks skip the callback entirely (Celery only calls `on_success` on success), keeping file path fields NULL.\n\nCloses [#9](https://github.com/frankbria/podcaststudiohub/issues/9)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/api/src/database.py",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 3,
+      "changes": 15
+    },
+    {
+      "filename": "apps/api/src/tasks/podcast_generation.py",
+      "status": "modified",
+      "additions": 263,
+      "deletions": 169,
+      "changes": 432
+    },
+    {
+      "filename": "apps/api/tests/test_generation_callback.py",
+      "status": "added",
+      "additions": 228,
+      "deletions": 0,
+      "changes": 228
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Notify Test Results",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409712/job/64867445597",
+      "started_at": "2026-02-25T16:40:08Z",
+      "completed_at": "2026-02-25T16:40:10Z",
+      "id": 64867445597
+    },
+    {
+      "name": "conclusion",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409571/job/64867440041",
+      "started_at": "2026-02-25T16:40:02Z",
+      "completed_at": "2026-02-25T16:40:02Z",
+      "id": 64867440041
+    },
+    {
+      "name": "safe_outputs",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409571/job/64867440009",
+      "started_at": "2026-02-25T16:40:02Z",
+      "completed_at": "2026-02-25T16:40:02Z",
+      "id": 64867440009
+    },
+    {
+      "name": "detection",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409571/job/64867439679",
+      "started_at": "2026-02-25T16:40:02Z",
+      "completed_at": "2026-02-25T16:40:01Z",
+      "id": 64867439679
+    },
+    {
+      "name": "activation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409571/job/64867439513",
+      "started_at": "2026-02-25T16:40:02Z",
+      "completed_at": "2026-02-25T16:40:01Z",
+      "id": 64867439513
+    },
+    {
+      "name": "agent",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409571/job/64867439294",
+      "started_at": "2026-02-25T16:40:02Z",
+      "completed_at": "2026-02-25T16:40:01Z",
+      "id": 64867439294
+    },
+    {
+      "name": "Aggregate Coverage Reports",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409731/job/64867432599",
+      "started_at": "2026-02-25T16:40:02Z",
+      "completed_at": "2026-02-25T16:40:08Z",
+      "id": 64867432599
+    },
+    {
+      "name": "Quality Gate",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409731/job/64867432595",
+      "started_at": "2026-02-25T16:40:02Z",
+      "completed_at": "2026-02-25T16:40:06Z",
+      "id": 64867432595
+    },
+    {
+      "name": "Merge Test Reports",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409712/job/64867416304",
+      "started_at": "2026-02-25T16:39:55Z",
+      "completed_at": "2026-02-25T16:40:04Z",
+      "id": 64867416304
+    },
+    {
+      "name": "Run Playwright Tests (2)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409712/job/64867380476",
+      "started_at": "2026-02-25T16:39:41Z",
+      "completed_at": "2026-02-25T16:39:50Z",
+      "id": 64867380476
+    },
+    {
+      "name": "E2E Tests (Playwright)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409731/job/64867380473",
+      "started_at": "2026-02-25T16:39:41Z",
+      "completed_at": "2026-02-25T16:39:47Z",
+      "id": 64867380473
+    },
+    {
+      "name": "Frontend Tests (Next.js/Jest)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409731/job/64867380470",
+      "started_at": "2026-02-25T16:39:41Z",
+      "completed_at": "2026-02-25T16:39:49Z",
+      "id": 64867380470
+    },
+    {
+      "name": "Run Playwright Tests (1)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409712/job/64867380465",
+      "started_at": "2026-02-25T16:39:41Z",
+      "completed_at": "2026-02-25T16:39:52Z",
+      "id": 64867380465
+    },
+    {
+      "name": "pre_activation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409571/job/64867380423",
+      "started_at": "2026-02-25T16:39:42Z",
+      "completed_at": "2026-02-25T16:40:01Z",
+      "id": 64867380423
+    },
+    {
+      "name": "Run Playwright Tests (3)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409712/job/64867380420",
+      "started_at": "2026-02-25T16:39:41Z",
+      "completed_at": "2026-02-25T16:39:47Z",
+      "id": 64867380420
+    },
+    {
+      "name": "Backend Tests (Python/FastAPI)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409731/job/64867380411",
+      "started_at": "2026-02-25T16:39:41Z",
+      "completed_at": "2026-02-25T16:39:59Z",
+      "id": 64867380411
+    },
+    {
+      "name": "Run Playwright Tests (4)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://github.com/frankbria/podcaststudiohub/actions/runs/22406409712/job/64867380402",
+      "started_at": "2026-02-25T16:39:41Z",
+      "completed_at": "2026-02-25T16:39:51Z",
+      "id": 64867380402
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "57d518ca480b030c8c35ecfb005aab654e780282",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-02-25T16:39:36Z",
+      "completed_at": "2026-02-25T16:39:37Z",
+      "id": 64867378007
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 503,
+  "deletions": 172
+}

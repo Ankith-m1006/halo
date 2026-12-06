@@ -1,0 +1,52 @@
+{
+  "url": "https://github.com/uncivilised-game/uncivilised-game-base/pull/191",
+  "repo": "uncivilised-game/uncivilised-game-base",
+  "author": "claude[bot]",
+  "language": "HTML",
+  "state": "open",
+  "created_at": "2026-03-31T10:54:14Z",
+  "head_sha": "d185d7f69ccb3316746b236fc418b6adaaa98866",
+  "description": "Contributor\n\n## Summary\n\n- Show proper completion notification (`building`/`research` type) after using a Great Engineer or Great Scientist, so players get clear visual feedback that the effect was applied — previously the game state updated silently with only an event log entry\n- Refresh the build and research panels immediately after Great Person use so they reflect the new state (no longer showing old \"X turns remaining\" when production/research was just completed)\n- Handle `currentUnitBuild` in `instant_production` so the Great Engineer can also rush unit construction, not just buildings and wonders\n- Fix the misleading `\"Complete\"` label on the Great Person appearance notification; it now shows `\"Great Person Available!\"` with a ⭐ icon instead of implying the effect already fired\n\n## Root cause\n\n`useGreatPerson()` was correctly updating game state (setting `currentBuild = null`, pushing to `game.buildings`, etc.) but provided no visual feedback beyond an event log entry. Players saw their build queue still showing \"8 turns left\" (stale DOM), heard nothing, and concluded the button had no effect. The appearance notification also showed the generic label `\"Complete\"` which led some players to assume the effect had auto-fired on appearance.\n\n## Test plan\n\n- [ ]  Earn a Great Engineer while building a Library → click Use → see \"Building Complete\" notification with next-build options, Library disappears from build queue\n- [ ]  Earn a Great Scientist while researching → click Use → see \"Research Complete\" notification with next-research options\n- [ ]  Earn a Great Engineer while building a unit → click Use → unit appears near capital\n- [ ]  Earn a Great Person with no active build/research → Great Engineer gives +3 production/turn with toast; Great Scientist gives +50 science with toast\n- [ ]  Great Person appearance notification now shows \"Great Person Available!\" not \"Complete\"\n\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/buildings.js",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 0,
+      "changes": 26
+    },
+    {
+      "filename": "src/events.js",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -128,8 +128,8 @@ export function showCompletionNotification(type, name, desc) {\n     document.getElementById('game-main').appendChild(panel);\n   }\n \n-  const icons = { building: '\\u{1F3DB}', research: '\\u{1F4DA}', unit: '\\u{2694}', improvement: '\\u{2692}' };\n-  const labels = { building: 'Building Complete', research: 'Research Complete', unit: 'Unit Recruited', improvement: 'Improvement Complete' };\n+  const icons = { building: '\\u{1F3DB}', research: '\\u{1F4DA}', unit: '\\u{2694}', improvement: '\\u{2692}', greatperson: '\\u{2B50}' };\n+  const labels = { building: 'Building Complete', research: 'Research Complete', unit: 'Unit Recruited', improvement: 'Improvement Complete', greatperson: 'Great Person Available!' };\n   const icon = icons[type] || '\\u{2705}';\n   const label = labels[type] || 'Complete';\n "
+    },
+    {
+      "filename": "src/ui-panels.js",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -1124,6 +1124,8 @@ function renderCivicsPanel() {\n         + '<div class=\"item-cost\" style=\"color:#ffd700;font-size:11px\">Use</div>';\n       btn.addEventListener('click', ((gpEntry, gpDef) => () => {\n         useGreatPerson(gpEntry, gpDef);\n+        renderBuildPanel();\n+        renderResearchPanel();\n         renderCivicsPanel();\n       })(gpe, gpdef));\n       container.appendChild(btn);"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d185d7f69ccb3316746b236fc418b6adaaa98866",
+      "details_url": "https://github.com/uncivilised-game/uncivilised-game-base/actions/runs/23793675156/job/69335380140",
+      "started_at": "2026-03-31T10:54:22Z",
+      "completed_at": "2026-03-31T10:54:33Z",
+      "id": 69335380140
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 30,
+  "deletions": 2
+}

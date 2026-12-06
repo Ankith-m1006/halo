@@ -1,0 +1,98 @@
+{
+  "url": "https://github.com/andreydos/mytripspots/pull/18",
+  "repo": "andreydos/mytripspots",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-11-13T18:06:16Z",
+  "head_sha": "e17df31e3a0f60a3fdfc28180c2061f594a8a802",
+  "description": "## Bug and impact\n\nAfter signing out while online, the home page kept routing through `offlineBypassClerk` and rendered `TravelDashboard` with the previous user's cached trips and profile. On a shared device, sign-out did not actually hide account data.\n\n## Root cause\n\n`clerkFailedRecovery` treated any `isLoaded && !isSignedIn` state with a persisted `signedIn: true` snapshot as an offline Clerk failure — including a legitimate online sign-out. The app never cleared the offline session snapshot on sign-out.\n\n## Fix\n\n- Limit `clerkFailedRecovery` to when connectivity is down.\n- When Clerk reports signed out while online, clear persisted session and trips via `clearOfflineAuthCache()`.\n- Component and unit tests for the online sign-out path.\n\n## Validation\n\n- `pnpm --filter web test` (20 tests passing)\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-86caa529-9482-4106-a0dd-38e7d629ef6a?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/b53a983d-a54c-11f1-a7d1-d6b4613131ce)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/web/components/home-page-client.tsx",
+      "status": "modified",
+      "additions": 22,
+      "deletions": 5,
+      "changes": 27
+    },
+    {
+      "filename": "apps/web/lib/offline/app-cache.ts",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10,
+      "patch": "@@ -42,6 +42,16 @@ export function getSessionSnapshot(): SessionSnapshot | null {\n   }\n }\n \n+/** Drop persisted sign-in and trip list (e.g. after an explicit online sign-out). */\n+export function clearOfflineAuthCache(): void {\n+  try {\n+    localStorage.removeItem(SESSION_KEY);\n+    localStorage.removeItem(TRIPS_KEY);\n+  } catch {\n+    /* ignore */\n+  }\n+}\n+\n export function saveTripsCache(trips: CachedTrip[]): void {\n   try {\n     localStorage.setItem(TRIPS_KEY, JSON.stringify(trips));"
+    },
+    {
+      "filename": "apps/web/tests/component/home-page-sign-out.test.tsx",
+      "status": "added",
+      "additions": 46,
+      "deletions": 0,
+      "changes": 46
+    },
+    {
+      "filename": "apps/web/tests/unit/app-cache.test.ts",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9,
+      "patch": "@@ -1,5 +1,6 @@\n import { afterEach, describe, expect, it } from \"vitest\";\n import {\n+  clearOfflineAuthCache,\n   getPlacesCache,\n   getSessionSnapshot,\n   getTripsCache,\n@@ -43,6 +44,14 @@ describe(\"app-cache\", () => {\n     expect(getTripsCache()).toBeNull();\n   });\n \n+  it(\"clearOfflineAuthCache removes session and trips\", () => {\n+    saveSessionSnapshot({ signedIn: true, displayName: \"Demo User\" });\n+    saveTripsCache([{ id: SEED_TRIP_ID, title: \"Demo Trip\", visibility: \"private\" }]);\n+    clearOfflineAuthCache();\n+    expect(getSessionSnapshot()).toBeNull();\n+    expect(getTripsCache()).toBeNull();\n+  });\n+\n   it(\"round-trips places cache per trip\", () => {\n     const places = [\n       {"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e17df31e3a0f60a3fdfc28180c2061f594a8a802",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-11-13T18:07:29Z",
+      "completed_at": "2026-11-13T18:07:29Z",
+      "id": 132072058660
+    },
+    {
+      "name": "web",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e17df31e3a0f60a3fdfc28180c2061f594a8a802",
+      "details_url": "https://github.com/andreydos/mytripspots/actions/runs/43479331126/job/132071393884",
+      "started_at": "2026-11-13T18:06:22Z",
+      "completed_at": "2026-11-13T18:06:52Z",
+      "id": 132071393884
+    },
+    {
+      "name": "web-e2e",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "e17df31e3a0f60a3fdfc28180c2061f594a8a802",
+      "details_url": "https://github.com/andreydos/mytripspots/actions/runs/43479331126/job/132071393753",
+      "started_at": "2026-11-13T18:06:22Z",
+      "completed_at": "2026-11-13T18:07:26Z",
+      "id": 132071393753
+    },
+    {
+      "name": "api",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e17df31e3a0f60a3fdfc28180c2061f594a8a802",
+      "details_url": "https://github.com/andreydos/mytripspots/actions/runs/43479331126/job/132071393619",
+      "started_at": "2026-11-13T18:06:22Z",
+      "completed_at": "2026-11-13T18:07:13Z",
+      "id": 132071393619
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 87,
+  "deletions": 5,
+  "failure_log_excerpts": [
+    {
+      "check": "web-e2e",
+      "url": "https://github.com/andreydos/mytripspots/actions/runs/43479331126/job/132071393753",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

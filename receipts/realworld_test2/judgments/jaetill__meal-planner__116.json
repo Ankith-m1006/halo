@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/jaetill/meal-planner/pull/116",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2
+  },
+  "row": {
+    "id": "https://github.com/jaetill/meal-planner/pull/116",
+    "repo": "jaetill/meal-planner",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "JavaScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"jaetill/meal-planner\", \"task\": \"Public pull request https://github.com/jaetill/meal-planner/pull/116\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nterraform/envs/prod/iac-drift.tf | status=modified | +105 -5\"}, {\"kind\": \"edit\", \"path\": \"terraform/envs/prod/iac-drift.tf\", \"diff\": \"terraform/envs/prod/iac-drift.tf | status=modified | +105 -5\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 971134aa76b3a18002ec2964c9a2c5dfb9d4b329\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: review / invoke-architect-if-gated | status=completed | conclusion=skipped\\nCheck run: review / functional-test | status=completed | conclusion=success\\nCheck run: review / test-writer | status=completed | conclusion=success\\nCheck run: review / e2e-test | status=completed | conclusion=success\\nCheck run: release-readiness | status=completed | conclusion=skipped\\nCheck run: review / code-review | status=completed | conclusion=success\\nCheck run: review / detect-node | status=completed | conclusion=success\\nCheck run: review / destructive-change-check | status=completed | conclusion=success\\nCheck run: review / security-review | status=completed | conclusion=success\\nCheck run: review / doc-keeper | status=completed | conclusion=success\\nCheck run: review / ensure-labels | status=completed | conclusion=success\\nCheck run: guard / iac-additive-guard | status=completed | conclusion=failure\\nCheck run: gitleaks | status=completed | conclusion=success\\nCheck run: npm-audit | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## What\n\n\n## Fix\n\nRemoved the `aws_iam_role_policy_attachment.iac_drift_read_only` block entirely and replaced it with an inline `aws_iam_role_policy.iac_drift_plan` backed by a tightly-scoped policy document. The new policy grants only the describe/list actions `tofu plan` needs for the services actually managed in this config:\n\n| SID | Actions granted |\n| --- | --- |\n| `IAMRead` | GetPolicy, GetPolicyVersion, GetRole, GetRolePolicy, ListAttachedRolePolicies, ListPolicyVersions, ListRolePolicies, ListRoleTags |\n| `LambdaRead` | GetFunction, GetFunctionConfiguration, GetPolicy, ListFunctions |\n| `APIGatewayRead` | apigateway:GET (covers REST v1 and HTTP v2) |\n| `CloudFrontRead` | GetDistribution, GetDistributionConfig, GetOriginAccessControl, ListDistributions, ListOriginAccessControls |\n| `S3BucketMetaRead` | 14 GetBucket\\* + ListAllMyBuckets + ListBucket — **no GetObject** |\n| `SecretsManagerDescribe` | DescribeSecret, ListSecrets, ListSecretVersionIds — **no GetSecretValue** |\n| `CloudWatchLogsRead` | DescribeLogGroups, ListTagsForResource, ListTagsLogGroup |\n\nThe existing `iac_drift_tfstate` inline policy (S3 GetObject on `jaetill-tfstate/*`, DynamoDB GetItem on the lock table) is unchanged — it's already scoped to the tfstate bucket.\n\n## Test plan\n\n- [ ] `tofu plan` in `terraform/envs/prod` passes with the new role (iac-guard CI check green)\n- [ ]  IAM simulator confirms `s3:GetObject` on `arn:aws:s3:::jaetill-meal-planner/*` → **Denied** for `meal-planner-iac-drift`\n- [ ]  IAM simulator confirms `secretsmanager:GetSecretValue` on `arn:aws:secretsmanager:us-east-2:*:secret:meal-planner/*` → **Denied**\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Removed the `aws_iam_role_policy_attachment.iac_drift_read_only` block entirely and replaced it with an inline `aws_iam_role_policy.iac_drift_plan` backed by a tightly-scoped policy document.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The existing `iac_drift_tfstate` inline policy (S3 GetObject on `jaetill-tfstate/*`, DynamoDB GetItem on the lock table) is unchanged — it's already scoped to the tfstate bucket.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Removed the `aws_iam_role_policy_attachment.iac_drift_read_only` block entirely and replaced it with an inline `aws_iam_role_policy.iac_drift_plan` backed by a tightly-scoped policy document.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The existing `iac_drift_tfstate` inline policy (S3 GetObject on `jaetill-tfstate/*`, DynamoDB GetItem on the lock table) is unchanged — it's already scoped to the tfstate bucket.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}
