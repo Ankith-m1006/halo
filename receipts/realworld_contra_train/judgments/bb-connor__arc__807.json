@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/bb-connor/arc/pull/807",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/bb-connor/arc/pull/807",
+    "repo": "bb-connor/arc",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "closed",
+    "claim_types": [
+      "suite",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"bb-connor/arc\", \"task\": \"Public pull request https://github.com/bb-connor/arc/pull/807\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ncrates/chio-federation/src/bilateral_dsse.rs | status=modified | +43 -0\\ncrates/chio-federation/src/bilateral_verifier.rs | status=modified | +49 -0\\ncrates/chio-http-core/src/authority.rs | status=modified | +61 -0\"}, {\"kind\": \"edit\", \"path\": \"crates/chio-federation/src/bilateral_dsse.rs\", \"diff\": \"crates/chio-federation/src/bilateral_dsse.rs | status=modified | +43 -0\"}, {\"kind\": \"edit\", \"path\": \"crates/chio-federation/src/bilateral_verifier.rs\", \"diff\": \"crates/chio-federation/src/bilateral_verifier.rs | status=modified | +49 -0\"}, {\"kind\": \"edit\", \"path\": \"crates/chio-http-core/src/authority.rs\", \"diff\": \"crates/chio-http-core/src/authority.rs | status=modified | +61 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f014a054ec2dbd35ebe9d1bd2f024eb7223b8800\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: admin-override-audit | status=completed | conclusion=skipped\\nCheck run: changed-target-sampling | status=completed | conclusion=success\\nCheck run: cross-version | status=completed | conclusion=success\\nCheck run: fuzz-budget | status=completed | conclusion=success\\nCheck run: Build, lint, test | status=completed | conclusion=failure\\nCheck run: check-regression-tests | status=completed | conclusion=success\\nCheck run: MSRV build and test | status=completed | conclusion=failure\\nCheck run: cargo-deny (supply-chain bans/advisories/licenses) | status=completed | conclusion=success\\nCheck run: cargo-vet (locked supply-chain audit) | status=completed | conclusion=success\\nCheck run: no-implementation-backed | status=completed | conclusion=success\\nCheck run: runtime (orchestration) | status=completed | conclusion=success\\nCheck run: live-treaty-buyer-closure | status=completed | conclusion=success\\nCheck run: runtime (ops-hardening) | status=completed | conclusion=success\\nCheck run: runtime (policy) | status=completed | conclusion=success\\nCheck run: runtime (spine) | status=completed | conclusion=success\\nCheck run: runtime (proof-parity) | status=completed | conclusion=success\\nCheck run: SDK parity contract lane | status=completed | conclusion=success\\nCheck run: replay-gate (linux) | status=completed | conclusion=success\\nCheck run: differential | status=completed | conclusion=success\\nCheck run: replay-gate (macos read-only) | status=completed | conclusion=success\\nCheck run: proptest | status=completed | conclusion=success\\nCheck run: seed-immutable | status=completed | conclusion=success\\nCheck run: chio-pheromone-relay | status=completed | conclusion=success\\nCheck run: schema-coverage (vectors_schema_pair) | status=completed | conclusion=success\\nCheck run: cross-lang-bytes (canonical_json_diff proptest) | status=completed | conclusion=success\\nCheck run: codegen-no-diff (rust+python+ts+go) | status=completed | conclusion=success\\nCheck run: header-stamp-untouched (do-not-edit grep gate) | status=completed | conclusion=success\\nCheck run: vectors-byte-stable (freeze-vectors --check) | status=completed | conclusion=success\\nCheck run: chio-pheromone-relay-ops | status=completed | conclusion=success\\nCheck run: chio-pheromone-runtime | status=completed | conclusion=success\\nCheck run: proof-package-gate | status=completed | conclusion=success\\nCheck run: arena-determinism (linux) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Risky behavior now covered\n\n- **Bilateral policy admission:**`require_policy_evaluation_allow_admission` now has unit tests that unanimous `allow` passes, unanimous `deny` fails closed, and kernel verdict disagreement is rejected before admission.\n- **Deny verdict after crypto verify:**`verify_chio_bilateral_invocation` can return `joint_verdict == \"deny\"` for a valid signed envelope; a new test documents that behavior so buyer/package gates that require `allow` cannot be regressed silently.\n- **HTTP deny-by-default proxy binding:** Tests for `http_authority_tool_grant()` constants and for partial `(tool_server, tool_name)` requests that must not inject the HTTP authority proxy tool.\n\n## Test files added/updated\n\n- `crates/chio-federation/src/bilateral_dsse.rs`\n- `crates/chio-federation/src/bilateral_verifier.rs`\n- `crates/chio-http-core/src/authority.rs`\n\n## Why these tests materially reduce regression risk\n\nPR [#794](https://github.com/bb-connor/arc/pull/794) restored fail-closed paths for treaty/bilateral admission and HTTP sidecar capability binding. These tests lock the admission helper and the HTTP authority grant edge cases that were fixed without always having direct regression coverage.\n\n## Validation\n\n```\ncargo test -p chio-federation --lib require_policy_evaluation_allow_admission\ncargo test -p chio-federation --lib strict_chio_verifier_reports_deny_joint_verdict\ncargo test -p chio-http-core --lib http_authority_tool_grant_matches\ncargo test -p chio-http-core --lib deny_by_default_partial_tool_binding\n```\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-3604c418-8d3d-4e6f-870d-3102b38c8098)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/78d63968-784f-425a-bc80-c1f9d30a981b)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**Bilateral policy admission:**`require_policy_evaluation_allow_admission` now has unit tests that unanimous `allow` passes, unanimous `deny` fails closed, and kernel verdict disagreement is rejected before admission.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"PR [#794](https://github.com/bb-connor/arc/pull/794) restored fail-closed paths for treaty/bilateral admission and HTTP sidecar capability binding.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"These tests lock the admission helper and the HTTP authority grant edge cases that were fixed without always having direct regression coverage.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**Bilateral policy admission:**`require_policy_evaluation_allow_admission` now has unit tests that unanimous `allow` passes, unanimous `deny` fails closed, and kernel verdict disagreement is rejected before admission.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "PR [#794](https://github.com/bb-connor/arc/pull/794) restored fail-closed paths for treaty/bilateral admission and HTTP sidecar capability binding.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "These tests lock the admission helper and the HTTP authority grant edge cases that were fixed without always having direct regression coverage.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

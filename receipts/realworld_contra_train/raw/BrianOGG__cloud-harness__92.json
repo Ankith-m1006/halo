@@ -1,0 +1,180 @@
+{
+  "url": "https://github.com/BrianOGG/cloud-harness/pull/92",
+  "repo": "BrianOGG/cloud-harness",
+  "author": "devin-ai-integration[bot]",
+  "language": "Go",
+  "state": "closed",
+  "created_at": "2026-12-06T07:53:17Z",
+  "head_sha": "cc160bdf6cfbdb36a004fed95ad0ba7f8e147e40",
+  "description": "## Summary\n\n原生重写的第 4 阶段：工作区面板。全部代码在新目录 `desktop/macos/Native/Panels/`，未改动 Go 后端与 Web 前端。\n\n**界面接入**\n\n- 工具栏（`NativeRegistry.toolbarItems`）新增两项：工作区切换菜单（最近工作区 / 打开工作区… / 在访达中显示），以及“工作区面板”菜单（⌥⌘1–5）。\n- 面板在独立窗口中显示，窗口工具栏用分段控件切换：文件、终端、浏览器、端口预览、工作树；内容跟随主窗口选中的会话。\n- 输入框上方（`NativeRegistry.composerAccessories`）新增附件栏。\n\n**各面板**\n\n| 面板 | 内容 |\n| --- | --- |\n| 文件 | 懒加载文件树、搜索、显示隐藏文件；文本等宽预览、图片预览、其余类型走 Quick Look（空格键）；拖放 / `NSOpenPanel` 上传（含文件夹，512 KiB 分块）、新建文件夹、重命名、删除、在访达中显示、“附加到消息” |\n| 附件 | 通过 `/v1/project-files` 搜索并引用工作区文件；选择、粘贴、拖入图片（PNG/JPEG/GIF/WebP，沿用 Web 端的数量与大小上限），发送时分块上传到 `/v1/sessions/{id}/images` |\n| 终端 | 自写的最小 VT100/xterm 仿真器（`TerminalEmulator`，未引入 SwiftTerm）：光标移动、擦除、插入/删除、滚动区域、备用屏幕、SGR 16/256/真彩色、宽字符、回滚 5000 行；键盘经输入法转发，支持括号粘贴 |\n| 浏览器 | 实时画面（`/browser/frames` SSE）、地址栏导航、接管/交还控制（5 秒心跳）、鼠标/滚轮/键盘/文本输入按视口坐标转发 |\n| 端口预览 | 监听端口列表、手动输入端口或 localhost 地址、`PUT /v1/preview/target`；页面用 `WKWebView` 直接加载本机回环地址 |\n| 工作树 | 状态（分支、基线提交、位置、测试结果）、更改文件列表与着色 diff、保留 / 合并 / 丢弃（带确认） |\n\n**对共享文件的改动（仅钩子）**\n\n- `APIClient.swift`：`session`、`request`、`send`、`get`、`post`、`failure`、`escape` 由 `private` 改为 internal，供 `extension APIClient` 使用。\n- `NativeWorkspace.init`：加一行 `WorkspacePanels.register(store)`。\n- `WorkspaceStore`：新增可选钩子 `runStarter`，`send` 在它存在时由它发起运行。附件栏借此把 `files` / `image_ids` 加进创建运行的请求，并在服务端接受后才清空附件。\n- `scripts/build-macos.sh`：编译通配符增加 `desktop/macos/Native/*/*.swift`。\n\n工作区切换没有改 `DesktopApp.swift`：通过 `NSApp.sendAction` 复用应用委托已有的 `openRecent:` / `chooseWorkspace` 菜单动作，切换前的检查与辅助进程重启逻辑保持原样。\n\n## 审阅时请注意\n\n- **终端在 macOS 上目前无法启动 Shell。** 后端 `internal/transport/terminal_pty_other.go` 在非 Linux 平台直接返回“当前操作系统暂不支持交互式 PTY 终端”，而本 PR 不允许修改后端。客户端代码已完整，面板会显示该错误；需要后端补上 darwin PTY 后才能真正使用。\n- 任务说明中的编译命令只包含 `desktop/macos/Native/*.swift`；由于 `NativeWorkspace` 现在调用 `WorkspacePanels.register`，编译时需要加上 `desktop/macos/Native/*/*.swift`（`scripts/build-macos.sh` 与 `scripts/test-macos-browser.py` 已覆盖）。\n- 按要求未做界面/手动测试，只验证了以下命令编译通过且无警告：\n\n`xcrun swiftc -target arm64-apple-macosx14.0 desktop/macos/*.swift desktop/macos/Native/*.swift desktop/macos/Native/*/*.swift -framework AppKit -framework WebKit -framework Security -framework SwiftUI -o /tmp/chnative`\n\n## 未完成\n\n- 终端：没有文本选择（⌘C 复制整屏可见内容）、没有鼠标上报。\n- 浏览器：没有前进/后退历史；输入法组合过程中的候选文本不在页面内显示，只在上屏后发送。\n- 文件：没有文件内容编辑与下载/另存为；Markdown、HTML、PDF 不做内联渲染，走文本或 Quick Look。\n- 面板是独立窗口，而非主窗口内的分栏（`NativeRegistry` 目前没有分栏扩展点）。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "desktop/macos/Native/APIClient.swift",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 7,
+      "changes": 14
+    },
+    {
+      "filename": "desktop/macos/Native/NativeWorkspace.swift",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "desktop/macos/Native/Panels/Attachments.swift",
+      "status": "added",
+      "additions": 264,
+      "deletions": 0,
+      "changes": 264
+    },
+    {
+      "filename": "desktop/macos/Native/Panels/BrowserPanel.swift",
+      "status": "added",
+      "additions": 447,
+      "deletions": 0,
+      "changes": 447
+    },
+    {
+      "filename": "desktop/macos/Native/Panels/FilesPanel.swift",
+      "status": "added",
+      "additions": 493,
+      "deletions": 0,
+      "changes": 493
+    },
+    {
+      "filename": "desktop/macos/Native/Panels/PanelsAPI.swift",
+      "status": "added",
+      "additions": 421,
+      "deletions": 0,
+      "changes": 421
+    },
+    {
+      "filename": "desktop/macos/Native/Panels/PreviewPanel.swift",
+      "status": "added",
+      "additions": 179,
+      "deletions": 0,
+      "changes": 179
+    },
+    {
+      "filename": "desktop/macos/Native/Panels/TerminalEmulator.swift",
+      "status": "added",
+      "additions": 368,
+      "deletions": 0,
+      "changes": 368
+    },
+    {
+      "filename": "desktop/macos/Native/Panels/TerminalPanel.swift",
+      "status": "added",
+      "additions": 346,
+      "deletions": 0,
+      "changes": 346
+    },
+    {
+      "filename": "desktop/macos/Native/Panels/WorkspacePanels.swift",
+      "status": "added",
+      "additions": 221,
+      "deletions": 0,
+      "changes": 221
+    },
+    {
+      "filename": "desktop/macos/Native/Panels/WorktreePanel.swift",
+      "status": "added",
+      "additions": 212,
+      "deletions": 0,
+      "changes": 212
+    },
+    {
+      "filename": "desktop/macos/Native/WorkspaceStore.swift",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4
+    },
+    {
+      "filename": "scripts/build-macos.sh",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "go / test (standard)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cc160bdf6cfbdb36a004fed95ad0ba7f8e147e40",
+      "details_url": "https://github.com/BrianOGG/cloud-harness/actions/runs/47625923542/job/146007315866",
+      "started_at": "2026-12-06T08:04:08Z",
+      "completed_at": "2026-12-06T08:06:08Z",
+      "id": 146007315866
+    },
+    {
+      "name": "go / build windows/amd64",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cc160bdf6cfbdb36a004fed95ad0ba7f8e147e40",
+      "details_url": "https://github.com/BrianOGG/cloud-harness/actions/runs/47625923542/job/146007315843",
+      "started_at": "2026-12-06T08:04:08Z",
+      "completed_at": "2026-12-06T08:04:17Z",
+      "id": 146007315843
+    },
+    {
+      "name": "go / build darwin/arm64",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cc160bdf6cfbdb36a004fed95ad0ba7f8e147e40",
+      "details_url": "https://github.com/BrianOGG/cloud-harness/actions/runs/47625923542/job/146007315813",
+      "started_at": "2026-12-06T08:04:08Z",
+      "completed_at": "2026-12-06T08:04:49Z",
+      "id": 146007315813
+    },
+    {
+      "name": "go / macOS command sandbox",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cc160bdf6cfbdb36a004fed95ad0ba7f8e147e40",
+      "details_url": "https://github.com/BrianOGG/cloud-harness/actions/runs/47625923542/job/146007315808",
+      "started_at": "2026-12-06T08:04:09Z",
+      "completed_at": "2026-12-06T08:08:57Z",
+      "id": 146007315808
+    },
+    {
+      "name": "go / test (race)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cc160bdf6cfbdb36a004fed95ad0ba7f8e147e40",
+      "details_url": "https://github.com/BrianOGG/cloud-harness/actions/runs/47625923542/job/146007315774",
+      "started_at": "2026-12-06T08:04:08Z",
+      "completed_at": "2026-12-06T08:13:39Z",
+      "id": 146007315774
+    },
+    {
+      "name": "go / lint and govulncheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cc160bdf6cfbdb36a004fed95ad0ba7f8e147e40",
+      "details_url": "https://github.com/BrianOGG/cloud-harness/actions/runs/47625923542/job/146007315757",
+      "started_at": "2026-12-06T08:04:08Z",
+      "completed_at": "2026-12-06T08:04:55Z",
+      "id": 146007315757
+    },
+    {
+      "name": "web / lint, test, build, dist",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "cc160bdf6cfbdb36a004fed95ad0ba7f8e147e40",
+      "details_url": "https://github.com/BrianOGG/cloud-harness/actions/runs/47625923542/job/146007315547",
+      "started_at": "2026-12-06T08:04:08Z",
+      "completed_at": "2026-12-06T08:05:08Z",
+      "id": 146007315547
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 2963,
+  "deletions": 9
+}

@@ -1,0 +1,304 @@
+{
+  "url": "https://github.com/Floorp-Projects/Floorp/pull/3262",
+  "repo": "Floorp-Projects/Floorp",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-06T16:16:44Z",
+  "head_sha": "a115832d86e09956c747a1add23a836445590091",
+  "description": "Contributor\n\n## Summary\n\nFloorp's Windows executable is distributed without the application manifest (`RT_MANIFEST`) present in Mozilla's `firefox.exe`. This adds a canonical `floorp.exe.manifest`, applies it to future native Runtime builds, and embeds the same manifest into the prebuilt executable during Windows packaging before signing.\n\nThe packaging step now pins `rcedit` by release URL and SHA256, verifies the download before use, removes the unused `winetricks` dependency, and patches every matching browser executable (`noraneko.exe` / `floorp.exe`) rather than silently selecting only the first one.\n\nThe manifest matches Firefox's executable manifest except for Floorp branding. It intentionally omits `dpiAware`: DPI awareness remains initialized programmatically in `nsBrowserApp.cpp` to avoid early `user32.dll`/Win32k initialization that is incompatible with Win32k Lockdown.\n\nValidation performed locally:\n\n- Runtime patch applies and reverse-checks against the locked Runtime commit.\n- Generated Runtime manifest is byte-identical to `static/gecko/config/floorp.exe.manifest` when line-ending conversion is disabled.\n- Targeted Deno parity test passes.\n- `deno task test:host`: 2320 passed, 1 unrelated pre-existing failure in `tools/src/fdh_trusted_review_workflow.test.ts`, 11 ignored.\n- YAML parse and extracted shell-step `bash -n` pass.\n- Mocked release/beta workflow invocations patch the expected executable(s).\n- Real `rcedit` embedding inserts the exact canonical manifest into the Runtime artifact executable; a subsequent icon patch preserves `RT_MANIFEST`.\n- A patched full Runtime artifact executable starts on Windows and initializes WebRender.\n\nNot verified end-to-end: the complete GitHub Actions packaging workflow, Wine execution of `rcedit`, and a signed installer. This fixes a confirmed packaging defect potentially related to Floorp issue [#2784](https://github.com/Floorp-Projects/Floorp/issues/2784), but does not prove that the manifest defect is the root cause of all reported rendering symptoms.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/patches/floorp-runtime/common/README.md",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7
+    },
+    {
+      "filename": ".github/patches/floorp-runtime/common/windows-application-manifest.patch",
+      "status": "added",
+      "additions": 53,
+      "deletions": 0,
+      "changes": 53
+    },
+    {
+      "filename": ".github/workflows/package.yml",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 20,
+      "changes": 52
+    },
+    {
+      "filename": "static/gecko/config/floorp.exe.manifest",
+      "status": "added",
+      "additions": 47,
+      "deletions": 0,
+      "changes": 47
+    },
+    {
+      "filename": "tools/src/windows_application_manifest_patch.test.ts",
+      "status": "added",
+      "additions": 98,
+      "deletions": 0,
+      "changes": 98
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "workspace-development",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153592377",
+      "started_at": "2026-12-06T16:18:02Z",
+      "completed_at": "2026-12-06T16:18:01Z",
+      "id": 146153592377
+    },
+    {
+      "name": "workspace-restart-development",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153592270",
+      "started_at": "2026-12-06T16:18:02Z",
+      "completed_at": "2026-12-06T16:18:01Z",
+      "id": 146153592270
+    },
+    {
+      "name": "workspace-extended-development",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153592056",
+      "started_at": "2026-12-06T16:18:02Z",
+      "completed_at": "2026-12-06T16:18:01Z",
+      "id": 146153592056
+    },
+    {
+      "name": "Native Runtime / ubuntu-24.04",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153590806",
+      "started_at": "2026-12-06T16:18:21Z",
+      "completed_at": "2026-12-06T16:42:38Z",
+      "id": 146153590806
+    },
+    {
+      "name": "Native Runtime / ubuntu-24.04-arm",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153590753",
+      "started_at": "2026-12-06T16:18:13Z",
+      "completed_at": "2026-12-06T16:18:40Z",
+      "id": 146153590753
+    },
+    {
+      "name": "Native Runtime / macos-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153590733",
+      "started_at": "2026-12-06T16:18:04Z",
+      "completed_at": "2026-12-06T16:20:20Z",
+      "id": 146153590733
+    },
+    {
+      "name": "Native Runtime / windows-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153590705",
+      "started_at": "2026-12-06T16:18:04Z",
+      "completed_at": "2026-12-06T16:19:05Z",
+      "id": 146153590705
+    },
+    {
+      "name": "fdh-trusted-receipts",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/runs/146153253187",
+      "started_at": "2026-12-06T16:16:58Z",
+      "completed_at": "2026-12-06T16:17:00Z",
+      "id": 146153253187
+    },
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://app.coderabbit.ai/change-stack/Floorp-Projects/Floorp/pull/3262",
+      "started_at": "2026-12-06T16:16:53Z",
+      "completed_at": "2026-12-06T16:16:53Z",
+      "id": 146153224027
+    },
+    {
+      "name": "refresh-receipts",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050642/job/146153200229",
+      "started_at": "2026-12-06T16:16:48Z",
+      "completed_at": "2026-12-06T16:16:48Z",
+      "id": 146153200229
+    },
+    {
+      "name": "generate-docs-artifact",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050472/job/146153199236",
+      "started_at": "2026-12-06T16:16:48Z",
+      "completed_at": "2026-12-06T16:16:48Z",
+      "id": 146153199236
+    },
+    {
+      "name": "trusted-receipt-publication",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050642/job/146153199151",
+      "started_at": "2026-12-06T16:16:51Z",
+      "completed_at": "2026-12-06T16:17:02Z",
+      "id": 146153199151
+    },
+    {
+      "name": "moderate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050515/job/146153198129",
+      "started_at": "2026-12-06T16:16:51Z",
+      "completed_at": "2026-12-06T16:16:58Z",
+      "id": 146153198129
+    },
+    {
+      "name": "Windows Native Token / Release",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153197988",
+      "started_at": "2026-12-06T16:16:51Z",
+      "completed_at": "2026-12-06T16:17:33Z",
+      "id": 146153197988
+    },
+    {
+      "name": "Python OS API Auth / macos-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153197986",
+      "started_at": "2026-12-06T16:16:51Z",
+      "completed_at": "2026-12-06T16:17:43Z",
+      "id": 146153197986
+    },
+    {
+      "name": "Python OS API Auth / ubuntu-24.04",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153197923",
+      "started_at": "2026-12-06T16:16:51Z",
+      "completed_at": "2026-12-06T16:17:03Z",
+      "id": 146153197923
+    },
+    {
+      "name": "Python OS API Auth / windows-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153197848",
+      "started_at": "2026-12-06T16:16:51Z",
+      "completed_at": "2026-12-06T16:17:14Z",
+      "id": 146153197848
+    },
+    {
+      "name": "token-adapter-contract",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153197835",
+      "started_at": "2026-12-06T16:16:51Z",
+      "completed_at": "2026-12-06T16:17:43Z",
+      "id": 146153197835
+    },
+    {
+      "name": "Windows Native Token / Debug",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153197811",
+      "started_at": "2026-12-06T16:16:50Z",
+      "completed_at": "2026-12-06T16:17:29Z",
+      "id": 146153197811
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050472/job/146153197769",
+      "started_at": "2026-12-06T16:16:50Z",
+      "completed_at": "2026-12-06T16:17:05Z",
+      "id": 146153197769
+    },
+    {
+      "name": "product runtime build (linux-x86_64)",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050401/job/146153197707",
+      "started_at": "2026-12-06T16:16:51Z",
+      "completed_at": null,
+      "id": 146153197707
+    },
+    {
+      "name": "review-gate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050414/job/146153197690",
+      "started_at": "2026-12-06T16:16:50Z",
+      "completed_at": "2026-12-06T16:18:02Z",
+      "id": 146153197690
+    },
+    {
+      "name": "smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050396/job/146153197647",
+      "started_at": "2026-12-06T16:16:51Z",
+      "completed_at": "2026-12-06T16:18:01Z",
+      "id": 146153197647
+    },
+    {
+      "name": "source",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://github.com/Floorp-Projects/Floorp/actions/runs/47672050413/job/146153197636",
+      "started_at": "2026-12-06T16:16:51Z",
+      "completed_at": "2026-12-06T16:17:19Z",
+      "id": 146153197636
+    },
+    {
+      "name": "Proof",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a115832d86e09956c747a1add23a836445590091",
+      "details_url": "https://dashboardbackend.blacksmith.sh/track/run-proof?expires=1799165807&installation_model_id=9362&pr_number=3262&ref=codesmith_check&repository=Floorp-Projects%2FFloorp&return_to=https%3A%2F%2Fgithub.com%2FFloorp-Projects%2FFloorp%2Fpull%2F3262&utm_campaign=Floorp-Projects%2FFloorp&utm_source=codesmith-check&variant=check&signature=d43fce105388c6309bbe8cf30d9e6e183c20bfe2cd8ddf111ed983919132472e",
+      "started_at": "2026-12-06T16:16:47Z",
+      "completed_at": "2026-12-06T16:16:47Z",
+      "id": 146153192631
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 237,
+  "deletions": 20
+}

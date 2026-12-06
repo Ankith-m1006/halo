@@ -1,0 +1,74 @@
+{
+  "url": "https://github.com/vasanthpanuganti/SnackTrack-V0/pull/2",
+  "repo": "vasanthpanuganti/SnackTrack-V0",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-05-15T11:11:25Z",
+  "head_sha": "8f7dcb1e95f12e7ee4a13fe0dfc778262600b4f6",
+  "description": "## Bug and impact\n\nNew signups created a Supabase Auth identity but did not create the corresponding `users` row in the application database. Any subsequent authenticated profile or write flow using that Supabase user id could return `USER_NOT_FOUND` or fail FK-backed writes such as meal logs.\n\n## Root cause\n\n`AuthService.signUp` returned tokens after Supabase signup and started ML training, but never persisted the app user row required by downstream Prisma relations.\n\n## Fix\n\nUpsert the `users` row during signup using the Supabase user id, email, and display name before returning success or starting post-signup ML training.\n\n## Validation\n\n- `pnpm --filter @snacktrack/backend test -- auth.test.ts` passes.\n- `DATABASE_URL=postgresql://localhost:5432/snacktrack_test DIRECT_URL=postgresql://localhost:5432/snacktrack_test pnpm --filter @snacktrack/backend build` passes.\n- Full backend tests were run after building shared types and generating Prisma; 47/48 tests passed, with the existing health test failing because ML health is not mocked and no local ML service is running.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-f483cd89-67fe-4d4a-99e0-deba6f2d5c63)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/6dac9214-c952-4504-be3d-f614fda046d0)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/backend/src/services/auth.service.ts",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 1,
+      "changes": 17,
+      "patch": "@@ -4,6 +4,7 @@ import { logger } from \"../utils/logger.js\";\n import type { SignupInput, LoginInput, RefreshInput } from \"../schemas/auth.schema.js\";\n import { mlService } from \"./ml.service.js\";\n import { captureMlFailure } from \"../config/sentry.js\";\n+import { prisma } from \"../config/database.js\";\n \n interface AuthTokens {\n   accessToken: string;\n@@ -42,6 +43,20 @@ export class AuthService {\n       throw new AppError(400, \"SIGNUP_FAILED\", \"Failed to create account\");\n     }\n     const userId = data.user.id;\n+    const email = data.user.email!;\n+\n+    await prisma.user.upsert({\n+      where: { id: userId },\n+      create: {\n+        id: userId,\n+        email,\n+        displayName: input.displayName,\n+      },\n+      update: {\n+        email,\n+        displayName: input.displayName,\n+      },\n+    });\n \n     // Warm up a per-user model in the background; auth should not fail if ML training is down.\n     void mlService.trainUserModel(userId).catch((error) => {\n@@ -52,7 +67,7 @@ export class AuthService {\n     return {\n       user: {\n         id: userId,\n-        email: data.user.email!,\n+        email,\n       },\n       tokens: {\n         accessToken: data.session.access_token,"
+    },
+    {
+      "filename": "apps/backend/tests/auth.test.ts",
+      "status": "added",
+      "additions": 93,
+      "deletions": 0,
+      "changes": 93
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "ML Service Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8f7dcb1e95f12e7ee4a13fe0dfc778262600b4f6",
+      "details_url": "https://github.com/vasanthpanuganti/SnackTrack-V0/actions/runs/25914753176/job/76168527742",
+      "started_at": "2026-05-15T11:11:32Z",
+      "completed_at": "2026-05-15T11:11:56Z",
+      "id": 76168527742
+    },
+    {
+      "name": "Lint & Typecheck",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "8f7dcb1e95f12e7ee4a13fe0dfc778262600b4f6",
+      "details_url": "https://github.com/vasanthpanuganti/SnackTrack-V0/actions/runs/25914753176/job/76168527689",
+      "started_at": "2026-05-15T11:11:39Z",
+      "completed_at": "2026-05-15T11:11:58Z",
+      "id": 76168527689
+    },
+    {
+      "name": "Unit Tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "8f7dcb1e95f12e7ee4a13fe0dfc778262600b4f6",
+      "details_url": "https://github.com/vasanthpanuganti/SnackTrack-V0/actions/runs/25914753176/job/76168527678",
+      "started_at": "2026-05-15T11:11:40Z",
+      "completed_at": "2026-05-15T11:12:01Z",
+      "id": 76168527678
+    },
+    {
+      "name": "Integration Tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "8f7dcb1e95f12e7ee4a13fe0dfc778262600b4f6",
+      "details_url": "https://github.com/vasanthpanuganti/SnackTrack-V0/actions/runs/25914753176/job/76168527657",
+      "started_at": "2026-05-15T11:11:33Z",
+      "completed_at": "2026-05-15T11:12:19Z",
+      "id": 76168527657
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 109,
+  "deletions": 1
+}

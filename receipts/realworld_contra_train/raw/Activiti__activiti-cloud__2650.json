@@ -1,0 +1,747 @@
+{
+  "url": "https://github.com/Activiti/activiti-cloud/pull/2650",
+  "repo": "Activiti/activiti-cloud",
+  "author": "Copilot",
+  "language": "Java",
+  "state": "closed",
+  "created_at": "2026-09-22T11:06:07Z",
+  "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+  "description": "Contributor\n\nVariable filters now use correlated EXISTS predicates instead of outer LEFT JOIN, GROUP BY, and HAVING.\n\nChanges\n\nAdded EXISTS filtering for task and process variables.\n\nPreserved legacy behavior when the feature flag is disabled.\n\nKept JSON extraction CASE-guarded to safely handle mixed variable types.\n\nPreserved process-variable grouping where required for sorting.\n\nAdded specification and PostgreSQL integration regression coverage.\n\nCompatibility\n\nResults remain equivalent for normal data:\n\nMatching variables are returned.\n\nMissing or non-matching variables are excluded.\n\nMultiple filters remain combined with AND.\n\nExisting operators and type conversions are preserved.\n\nIf duplicate rows exist for the same logical variable name, legacy MAX and EXISTS(any match) can differ. Event handlers normally prevent such duplicates.\n\nPerformance\n\nBenchmark dataset:\n\n4,730 tasks\n\n2,302 matching doc-extraction tasks\n\n38,831 linked process variables\n\n16.9 variables per task\n\nScenario Old New Improvement\n\nValue matched 81 tasks 426.670 ms 100.190 ms 4.26× faster\n\nValue matched no tasks 273.028 ms 100.610 ms 2.71× faster\n\nThe old plan sorted 38,831 wide rows, spilled approximately 26 MB to disk, and aggregated them. The new semi-join avoids that sort, spill, and aggregation.\n\nValidation\n\nPre-commit checks passed.\n\nSecret scanning passed.\n\nFocused Maven tests could not start because org.activiti:activiti-api-dependencies:9.1.0-alpha.76 was unavailable.\n\nCodeQL timed out; the automated review model was unavailable.\n\nGPT-5.4 (Max reasoning) · 74.6 AI credits",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "activiti-cloud-query-service/activiti-cloud-services-query/activiti-cloud-services-query-repo/src/main/java/org/activiti/cloud/services/query/app/specification/SpecificationSupport.java",
+      "status": "modified",
+      "additions": 66,
+      "deletions": 21,
+      "changes": 87
+    },
+    {
+      "filename": "activiti-cloud-query-service/activiti-cloud-services-query/activiti-cloud-services-query-repo/src/main/java/org/activiti/cloud/services/query/app/specification/TaskSpecification.java",
+      "status": "modified",
+      "additions": 42,
+      "deletions": 18,
+      "changes": 60
+    },
+    {
+      "filename": "activiti-cloud-query-service/activiti-cloud-services-query/activiti-cloud-services-query-repo/src/main/java/org/activiti/cloud/services/query/app/specification/VariableSelectionExpressionImpl.java",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 8,
+      "changes": 26
+    },
+    {
+      "filename": "activiti-cloud-query-service/activiti-cloud-services-query/activiti-cloud-services-query-repo/src/main/java/org/activiti/cloud/services/query/app/specification/VariableValueFilterConditionImpl.java",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 8,
+      "changes": 26
+    },
+    {
+      "filename": "activiti-cloud-query-service/activiti-cloud-services-query/activiti-cloud-services-query-repo/src/test/java/org/activiti/cloud/services/query/app/specification/ProcessInstanceSpecificationTests.java",
+      "status": "modified",
+      "additions": 50,
+      "deletions": 0,
+      "changes": 50
+    },
+    {
+      "filename": "activiti-cloud-query-service/activiti-cloud-services-query/activiti-cloud-services-query-repo/src/test/java/org/activiti/cloud/services/query/app/specification/TaskSpecificationTests.java",
+      "status": "modified",
+      "additions": 85,
+      "deletions": 0,
+      "changes": 85
+    },
+    {
+      "filename": "activiti-cloud-query-service/activiti-cloud-services-query/activiti-cloud-services-query-rest/src/test/java/org/activiti/cloud/services/query/rest/AbstractTaskControllerIT.java",
+      "status": "modified",
+      "additions": 61,
+      "deletions": 0,
+      "changes": 61
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "cleanup (kafka-partitioned-override)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/41622020617/job/125869843861",
+      "started_at": "2026-11-03T10:46:21Z",
+      "completed_at": "2026-11-03T10:46:31Z",
+      "id": 125869843861
+    },
+    {
+      "name": "cleanup (rabbitmq-non-partitioned-pdb)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/41622020617/job/125869843596",
+      "started_at": "2026-11-03T10:46:20Z",
+      "completed_at": "2026-11-03T10:46:28Z",
+      "id": 125869843596
+    },
+    {
+      "name": "cleanup (rabbitmq-partitioned-default)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/41622020617/job/125869843562",
+      "started_at": "2026-11-03T10:46:20Z",
+      "completed_at": "2026-11-03T10:46:28Z",
+      "id": 125869843562
+    },
+    {
+      "name": "cleanup (kafka-non-partitioned-default)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/41622020617/job/125869843526",
+      "started_at": "2026-11-03T10:46:21Z",
+      "completed_at": "2026-11-03T10:46:32Z",
+      "id": 125869843526
+    },
+    {
+      "name": "cleanup (rabbitmq-non-partitioned-default)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/41622020617/job/125869843522",
+      "started_at": "2026-11-03T10:46:20Z",
+      "completed_at": "2026-11-03T10:46:29Z",
+      "id": 125869843522
+    },
+    {
+      "name": "cleanup (kafka-partitioned-default)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/41622020617/job/125869843439",
+      "started_at": "2026-11-03T10:46:21Z",
+      "completed_at": "2026-11-03T10:46:31Z",
+      "id": 125869843439
+    },
+    {
+      "name": "cleanup (rabbitmq-prefix-pdb)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/41622020617/job/125869843425",
+      "started_at": "2026-11-03T10:46:20Z",
+      "completed_at": "2026-11-03T10:46:28Z",
+      "id": 125869843425
+    },
+    {
+      "name": "cleanup-test-images",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/41622020617/job/125869843415",
+      "started_at": "2026-11-03T10:46:20Z",
+      "completed_at": "2026-11-03T10:46:28Z",
+      "id": 125869843415
+    },
+    {
+      "name": "cleanup-preview-prs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/41622020617/job/125869843148",
+      "started_at": "2026-11-03T10:46:20Z",
+      "completed_at": "2026-11-03T10:46:26Z",
+      "id": 125869843148
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35746290196/job/106808674113",
+      "started_at": "2026-09-22T15:17:39Z",
+      "completed_at": "2026-09-22T15:18:53Z",
+      "id": 106808674113
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35730358940/job/106754119999",
+      "started_at": "2026-09-22T12:57:34Z",
+      "completed_at": "2026-09-22T12:59:50Z",
+      "id": 106754119999
+    },
+    {
+      "name": "propagate-helm",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106734765741",
+      "started_at": "2026-09-22T11:58:54Z",
+      "completed_at": "2026-09-22T11:58:53Z",
+      "id": 106734765741
+    },
+    {
+      "name": "notify",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106734765629",
+      "started_at": "2026-09-22T11:58:54Z",
+      "completed_at": "2026-09-22T11:58:53Z",
+      "id": 106734765629
+    },
+    {
+      "name": "propagate-maven",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106734765575",
+      "started_at": "2026-09-22T11:58:54Z",
+      "completed_at": "2026-09-22T11:58:53Z",
+      "id": 106734765575
+    },
+    {
+      "name": "publish",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106734764815",
+      "started_at": "2026-09-22T11:58:54Z",
+      "completed_at": "2026-09-22T11:58:53Z",
+      "id": 106734764815
+    },
+    {
+      "name": "build summary",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106734727804",
+      "started_at": "2026-09-22T11:58:50Z",
+      "completed_at": "2026-09-22T11:58:53Z",
+      "id": 106734727804
+    },
+    {
+      "name": "propagate-preview",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106734697823",
+      "started_at": "2026-09-22T11:58:41Z",
+      "completed_at": "2026-09-22T11:58:41Z",
+      "id": 106734697823
+    },
+    {
+      "name": "publish-preview",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106734696972",
+      "started_at": "2026-09-22T11:58:41Z",
+      "completed_at": "2026-09-22T11:58:40Z",
+      "id": 106734696972
+    },
+    {
+      "name": "sonar",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106734696855",
+      "started_at": "2026-09-22T11:58:41Z",
+      "completed_at": "2026-09-22T11:58:40Z",
+      "id": 106734696855
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/runs/106732562962",
+      "started_at": "2026-09-22T11:51:33Z",
+      "completed_at": "2026-09-22T11:51:36Z",
+      "id": 106732562962
+    },
+    {
+      "name": "playwright-tests / playwright (rabbitmq-prefix-pdb)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106731839162",
+      "started_at": "2026-09-22T11:50:50Z",
+      "completed_at": "2026-09-22T11:58:46Z",
+      "id": 106731839162
+    },
+    {
+      "name": "playwright-tests / playwright (rabbitmq-non-partitioned-pdb)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106731699261",
+      "started_at": "2026-09-22T11:48:46Z",
+      "completed_at": "2026-09-22T11:57:27Z",
+      "id": 106731699261
+    },
+    {
+      "name": "playwright-tests / playwright (kafka-partitioned-override)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106731677463",
+      "started_at": "2026-09-22T11:49:13Z",
+      "completed_at": "2026-09-22T11:56:59Z",
+      "id": 106731677463
+    },
+    {
+      "name": "conclusion",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35722649141/job/106729663853",
+      "started_at": "2026-09-22T11:41:53Z",
+      "completed_at": "2026-09-22T11:41:53Z",
+      "id": 106729663853
+    },
+    {
+      "name": "safe_outputs",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35722649141/job/106729663349",
+      "started_at": "2026-09-22T11:41:53Z",
+      "completed_at": "2026-09-22T11:41:53Z",
+      "id": 106729663349
+    },
+    {
+      "name": "detection",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35722649141/job/106729662335",
+      "started_at": "2026-09-22T11:41:53Z",
+      "completed_at": "2026-09-22T11:41:53Z",
+      "id": 106729662335
+    },
+    {
+      "name": "agent",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35722649141/job/106729658541",
+      "started_at": "2026-09-22T11:41:52Z",
+      "completed_at": "2026-09-22T11:41:52Z",
+      "id": 106729658541
+    },
+    {
+      "name": "activation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35722649141/job/106729653554",
+      "started_at": "2026-09-22T11:41:51Z",
+      "completed_at": "2026-09-22T11:41:51Z",
+      "id": 106729653554
+    },
+    {
+      "name": "pre_activation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35722649141/job/106729649135",
+      "started_at": "2026-09-22T11:41:50Z",
+      "completed_at": "2026-09-22T11:41:50Z",
+      "id": 106729649135
+    },
+    {
+      "name": "playwright-tests / playwright (kafka-partitioned-default)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106729120344",
+      "started_at": "2026-09-22T11:40:09Z",
+      "completed_at": "2026-09-22T11:49:10Z",
+      "id": 106729120344
+    },
+    {
+      "name": "playwright-tests / playwright (rabbitmq-partitioned-default)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106729119600",
+      "started_at": "2026-09-22T11:40:09Z",
+      "completed_at": "2026-09-22T11:50:48Z",
+      "id": 106729119600
+    },
+    {
+      "name": "playwright-tests / playwright (rabbitmq-non-partitioned-default)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106729119559",
+      "started_at": "2026-09-22T11:40:09Z",
+      "completed_at": "2026-09-22T11:48:37Z",
+      "id": 106729119559
+    },
+    {
+      "name": "playwright-tests / playwright (kafka-non-partitioned-default)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106729119538",
+      "started_at": "2026-09-22T11:40:09Z",
+      "completed_at": "2026-09-22T11:48:41Z",
+      "id": 106729119538
+    },
+    {
+      "name": "maven-build / maven-build (activiti-cloud-identity-adapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728516006",
+      "started_at": "2026-09-22T11:38:09Z",
+      "completed_at": "2026-09-22T11:39:20Z",
+      "id": 106728516006
+    },
+    {
+      "name": "maven-build / maven-build (example-cloud-connector)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728515933",
+      "started_at": "2026-09-22T11:38:09Z",
+      "completed_at": "2026-09-22T11:39:27Z",
+      "id": 106728515933
+    },
+    {
+      "name": "maven-build / maven-build (activiti-cloud-query)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728515852",
+      "started_at": "2026-09-22T11:38:09Z",
+      "completed_at": "2026-09-22T11:40:05Z",
+      "id": 106728515852
+    },
+    {
+      "name": "maven-build / maven-build (example-runtime-bundle)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728515848",
+      "started_at": "2026-09-22T11:38:10Z",
+      "completed_at": "2026-09-22T11:39:57Z",
+      "id": 106728515848
+    },
+    {
+      "name": "maven-test / maven-test (activiti-cloud-identity-adapter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728514821",
+      "started_at": "2026-09-22T11:38:09Z",
+      "completed_at": "2026-09-22T11:39:59Z",
+      "id": 106728514821
+    },
+    {
+      "name": "maven-test / maven-test (example-cloud-connector)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728514788",
+      "started_at": "2026-09-22T11:38:09Z",
+      "completed_at": "2026-09-22T11:40:14Z",
+      "id": 106728514788
+    },
+    {
+      "name": "maven-test / maven-test (example-runtime-bundle)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728514742",
+      "started_at": "2026-09-22T11:38:20Z",
+      "completed_at": "2026-09-22T11:51:53Z",
+      "id": 106728514742
+    },
+    {
+      "name": "maven-test / maven-test (activiti-cloud-query)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728514682",
+      "started_at": "2026-09-22T11:38:09Z",
+      "completed_at": "2026-09-22T11:39:14Z",
+      "id": 106728514682
+    },
+    {
+      "name": "delete-test-images",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728514456",
+      "started_at": "2026-09-22T11:38:09Z",
+      "completed_at": "2026-09-22T11:38:23Z",
+      "id": 106728514456
+    },
+    {
+      "name": "maven-build-dependencies-bom",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728514445",
+      "started_at": "2026-09-22T11:38:09Z",
+      "completed_at": "2026-09-22T11:39:15Z",
+      "id": 106728514445
+    },
+    {
+      "name": "maven-build-common",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728514373",
+      "started_at": "2026-09-22T11:38:10Z",
+      "completed_at": "2026-09-22T11:58:40Z",
+      "id": 106728514373
+    },
+    {
+      "name": "scan-image-dirs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728455740",
+      "started_at": "2026-09-22T11:37:57Z",
+      "completed_at": "2026-09-22T11:38:01Z",
+      "id": 106728455740
+    },
+    {
+      "name": "create-tag",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728455583",
+      "started_at": "2026-09-22T11:37:57Z",
+      "completed_at": "2026-09-22T11:38:04Z",
+      "id": 106728455583
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35722468161/job/106728295399",
+      "started_at": "2026-09-22T11:37:23Z",
+      "completed_at": "2026-09-22T11:38:04Z",
+      "id": 106728295399
+    },
+    {
+      "name": "safe_outputs",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588542/job/106728224804",
+      "started_at": "2026-09-22T11:37:05Z",
+      "completed_at": "2026-09-22T11:37:05Z",
+      "id": 106728224804
+    },
+    {
+      "name": "conclusion",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588542/job/106728224560",
+      "started_at": "2026-09-22T11:37:05Z",
+      "completed_at": "2026-09-22T11:37:05Z",
+      "id": 106728224560
+    },
+    {
+      "name": "detection",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588542/job/106728223445",
+      "started_at": "2026-09-22T11:37:05Z",
+      "completed_at": "2026-09-22T11:37:04Z",
+      "id": 106728223445
+    },
+    {
+      "name": "pre-checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106728223048",
+      "started_at": "2026-09-22T11:37:07Z",
+      "completed_at": "2026-09-22T11:37:52Z",
+      "id": 106728223048
+    },
+    {
+      "name": "agent",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588542/job/106728222542",
+      "started_at": "2026-09-22T11:37:05Z",
+      "completed_at": "2026-09-22T11:37:04Z",
+      "id": 106728222542
+    },
+    {
+      "name": "activation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588542/job/106728222451",
+      "started_at": "2026-09-22T11:37:05Z",
+      "completed_at": "2026-09-22T11:37:04Z",
+      "id": 106728222451
+    },
+    {
+      "name": "Analyze (java)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588700/job/106728221577",
+      "started_at": "2026-09-22T11:37:06Z",
+      "completed_at": "2026-09-22T11:51:44Z",
+      "id": 106728221577
+    },
+    {
+      "name": "pre_activation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588542/job/106728221372",
+      "started_at": "2026-09-22T11:37:04Z",
+      "completed_at": "2026-09-22T11:37:04Z",
+      "id": 106728221372
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719618496/job/106719184106",
+      "started_at": "2026-09-22T11:06:36Z",
+      "completed_at": "2026-09-22T11:07:23Z",
+      "id": 106719184106
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719356921/job/106718348500",
+      "started_at": "2026-09-22T11:03:49Z",
+      "completed_at": "2026-09-22T11:04:34Z",
+      "id": 106718348500
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719083655/job/106717482593",
+      "started_at": "2026-09-22T11:00:53Z",
+      "completed_at": "2026-09-22T11:02:02Z",
+      "id": 106717482593
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35718687539/job/106716174171",
+      "started_at": "2026-09-22T10:56:20Z",
+      "completed_at": "2026-09-22T10:57:35Z",
+      "id": 106716174171
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35718361376/job/106715121084",
+      "started_at": "2026-09-22T10:52:40Z",
+      "completed_at": "2026-09-22T10:53:40Z",
+      "id": 106715121084
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35718126426/job/106714357130",
+      "started_at": "2026-09-22T10:50:00Z",
+      "completed_at": "2026-09-22T10:50:55Z",
+      "id": 106714357130
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35717539868/job/106712475094",
+      "started_at": "2026-09-22T10:43:28Z",
+      "completed_at": "2026-09-22T10:44:19Z",
+      "id": 106712475094
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35716718483/job/106709832183",
+      "started_at": "2026-09-22T10:34:28Z",
+      "completed_at": "2026-09-22T10:36:32Z",
+      "id": 106709832183
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35716565792/job/106709330414",
+      "started_at": "2026-09-22T10:32:50Z",
+      "completed_at": "2026-09-22T10:33:48Z",
+      "id": 106709330414
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35715986000/job/106707488963",
+      "started_at": "2026-09-22T10:26:34Z",
+      "completed_at": "2026-09-22T10:27:42Z",
+      "id": 106707488963
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35715746861/job/106706706849",
+      "started_at": "2026-09-22T10:23:58Z",
+      "completed_at": "2026-09-22T10:24:58Z",
+      "id": 106706706849
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5c01db9dd564082957239e6f5720e6319625c1fc",
+      "details_url": "https://github.com/Activiti/activiti-cloud/actions/runs/35715150638/job/106704784885",
+      "started_at": "2026-09-22T10:17:26Z",
+      "completed_at": "2026-09-22T10:18:47Z",
+      "id": 106704784885
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 340,
+  "deletions": 55,
+  "failure_log_excerpts": [
+    {
+      "check": "build summary",
+      "url": "https://github.com/Activiti/activiti-cloud/actions/runs/35719588904/job/106734727804",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

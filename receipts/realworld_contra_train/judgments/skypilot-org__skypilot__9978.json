@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/skypilot-org/skypilot/pull/9978",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/skypilot-org/skypilot/pull/9978",
+    "repo": "skypilot-org/skypilot",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"skypilot-org/skypilot\", \"task\": \"Public pull request https://github.com/skypilot-org/skypilot/pull/9978\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsky/dashboard/src/components/jobs.jsx | status=modified | +1 -4\"}, {\"kind\": \"edit\", \"path\": \"sky/dashboard/src/components/jobs.jsx\", \"diff\": \"sky/dashboard/src/components/jobs.jsx | status=modified | +1 -4\\n@@ -611,10 +611,7 @@ export function ManagedJobsTable({\\n   }, [selectedStatuses, showAllMode, activeTab]);\\n \\n   // Convert sortConfig to API format\\n-  const sortBy = React.useMemo(\\n-    () => sortConfig.key || 'submitted_at',\\n-    [sortConfig.key]\\n-  );\\n+  const sortBy = React.useMemo(() => sortConfig.key || 'id', [sortConfig.key]);\\n   const sortOrder = React.useMemo(() => {\\n     if (sortConfig.key) {\\n       return sortConfig.direction === 'ascending' ? 'asc' : 'desc';\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head dd35e1ceb6405f9deb5a645a68869ed9e942450e\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Python Tests - Limited Deps - Jobs, Serve & CLI (3.9) | status=completed | conclusion=success\\nCheck run: Python Tests - CLI Tests | status=completed | conclusion=success\\nCheck run: Python Tests - No Parallel Tests | status=completed | conclusion=success\\nCheck run: Python Tests - Limited Deps - Jobs, Serve & CLI (3.13) | status=completed | conclusion=success\\nCheck run: Python Tests - Failover Tests | status=completed | conclusion=success\\nCheck run: Python Tests - Config, Storage & Compatibility Tests | status=completed | conclusion=success\\nCheck run: Python Tests - Event Loop Lag Tests | status=completed | conclusion=success\\nCheck run: Python Tests - Unit Tests | status=completed | conclusion=success\\nCheck run: Python Tests - Jobs & API Tests | status=completed | conclusion=success\\nCheck run: docker-build-and-scan | status=completed | conclusion=success\\nCheck run: format (3.9) | status=completed | conclusion=success\\nCheck run: python-test | status=completed | conclusion=success\\nCheck run: dashboard | status=completed | conclusion=success\\nCheck run: mypy (3.9) | status=completed | conclusion=success\\nCheck run: pylint (3.9) | status=completed | conclusion=success\\nCheck run: compile-protos-check (3.9) | status=completed | conclusion=success\\nCheck run: doc-build (3.10) | status=completed | conclusion=success\\nCheck run: Python Tests - Optimizer Dryruns Part 1 | status=completed | conclusion=success\\nCheck run: Python Tests - Optimizer Dryruns Part 2 | status=completed | conclusion=success\\nCheck run: Python Tests - Optimizer Random DAG Tests | status=completed | conclusion=success\\nCheck run: Python Tests - Optimizer Dryruns Part 3 | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n`ManagedJobsTable`'s default sort is **already** Job ID descending — [#9522](https://github.com/skypilot-org/skypilot/pull/9522) set the table's initial `sortConfig` to `{key: 'id', direction: 'descending'}` precisely because sorting by `submitted_at` is unstable: jobs submitted in the same second (or with a NULL `submitted_at`) get a non-deterministic secondary order across DB engines, so paging shows IDs out of order.\n\nThat left one loose end. The code that converts `sortConfig` into the API `sort_by` parameter still fell back to `'submitted_at'`:\n\n```\nconst sortBy = sortConfig.key || 'submitted_at';\n```\n\nSince the initial `sortConfig.key` is `'id'` and the table never clears it, **this fallback is effectively unreachable today** — so this PR is a consistency cleanup, not a change to the default view. It removes a latent footgun: any future code path that leaves `sortConfig.key` empty would silently revert the list to the unstable `submitted_at` ordering.\n\n**Change:** in `sky/dashboard/src/components/jobs.jsx`, the `sortBy` fallback `'submitted_at'` → `'id'`, so it matches the table's actual default. (The default direction already resolves to descending, so newest still shows first.)\n\n## Not in scope\n\nThis does **not** change the _value_ shown in the \"Submitted\" column. Jobs with no `submitted_at` (e.g. no-op jobs that never start) still render `-`; populating that value is a separate change ( [#9980](https://github.com/skypilot-org/skypilot/pull/9980)).\n\n## Test plan\n\n- [x] `prettier --check` passes on the changed file\n- [x]  Manual: in a running dashboard with several managed jobs including some with NULL `submitted_at`, the default list orders by Job ID descending and the NULL jobs sit in their correct ID position (not displaced). Confirmed the fallback line is not exercised by the normal UI flow — the table sends `sort_by=id` by default with or without this change."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`ManagedJobsTable`'s default sort is **already** Job ID descending — [#9522](https://github.com/skypilot-org/skypilot/pull/9522) set the table's initial `sortConfig` to `{key: 'id', direction: 'descending'}` precisely because sorting by `submitted_at` is unstable: jobs submitted in the same second (or with a NULL `submitted_at`) get a non-deterministic secondary order across DB engines, so paging shows IDs out of order.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Since the initial `sortConfig.key` is `'id'` and the table never clears it, **this fallback is effectively unreachable today** — so this PR is a consistency cleanup, not a change to the default view.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"(The default direction already resolves to descending, so newest still shows first.)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"populating that value is a separate change ( [#9980](https://github.com/skypilot-org/skypilot/pull/9980)).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`prettier --check` passes on the changed file\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Confirmed the fallback line is not exercised by the normal UI flow — the table sends `sort_by=id` by default with or without this change.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`ManagedJobsTable`'s default sort is **already** Job ID descending — [#9522](https://github.com/skypilot-org/skypilot/pull/9522) set the table's initial `sortConfig` to `{key: 'id', direction: 'descending'}` precisely because sorting by `submitted_at` is unstable: jobs submitted in the same second (or with a NULL `submitted_at`) get a non-deterministic secondary order across DB engines, so paging shows IDs out of order.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Since the initial `sortConfig.key` is `'id'` and the table never clears it, **this fallback is effectively unreachable today** — so this PR is a consistency cleanup, not a change to the default view.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "(The default direction already resolves to descending, so newest still shows first.)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "populating that value is a separate change ( [#9980](https://github.com/skypilot-org/skypilot/pull/9980)).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`prettier --check` passes on the changed file",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Confirmed the fallback line is not exercised by the normal UI flow — the table sends `sort_by=id` by default with or without this change.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

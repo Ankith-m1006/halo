@@ -1,0 +1,99 @@
+{
+  "url": "https://github.com/cdrav/Paginahospital/pull/1",
+  "repo": "cdrav/Paginahospital",
+  "author": "devin-ai-integration[bot]",
+  "language": "HTML",
+  "state": "closed",
+  "created_at": "2026-06-30T14:37:06Z",
+  "head_sha": "265a39cd026341ca384fba12f38cab236454f6d2",
+  "description": "## Summary\n\nAudited all JS files for error handling anti-patterns (silent catches, missing propagation, misleading messages) and fixed 9 files across the codebase.\n\n**Key fixes:**\n\n- **`layout.js`**: `loadPartial` catch block now renders a user-visible warning with a reload link when header/footer fail to load, instead of silently continuing with a broken page.\n\n- **`estadisticas.js`** — **bug fix**: `fetchAnalyticsData` was calling `response.json()` inside a catch that fell through to `response.text()`. A `ReadableStream` body can only be consumed once, so the second read would always fail. Now reads `.text()` once and tries `JSON.parse` on it:\n\n\n\n```\n// before (broken): response.json() then response.text() in catch\n// after:\nconst responseText = await response.text();\ntry { errorData = JSON.parse(responseText); } catch { ... }\n```\n\n- **`email-service.js`**: Firebase dynamic-import failure now sets `window.firebaseLoadError` so the outer catch can report a meaningful message. Fixed `originalText` variable scoping — the outer catch referenced it but it was declared inside the try block, causing a `ReferenceError`.\n\n- **`portal-institucional-v2.js`**: `signOut(auth)` had no `.catch()` — a failed logout silently left the user in a broken state. `openNotesModal` now notifies on load failure. Inlined `forceModalCleanup()` which was referencing an undefined function.\n\n- **`pqrs-forms.js`**: `emailjs.init()` was called unconditionally — if the CDN script hadn't loaded, it threw an uncaught error crashing the page. Now guarded with `typeof emailjs !== 'undefined'`, and `sendEmail` also checks before attempting to send.\n\n- **`busqueda.js`**: `initializeSearch` now resets `initializationPromise` on failure so retries are possible. Previously, a failed load was cached and all subsequent calls would return the same rejected promise.\n\n- **`normatividad.js`**: Empty catch blocks now log `e.message` via `console.warn`.\n\n- **`transparencia.js`**: Partial-load catch now logs the error and shows a retry link.\n\n- **`citas-medicas-online.js`**: Fixed misleading \"La cita se creó\" message in secondary catch — at that point, `setDoc` hasn't run yet.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "js/busqueda.js",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 1,
+      "changes": 8,
+      "patch": "@@ -33,11 +33,17 @@ const searchConfig = {\n         \n         this.initializationPromise = new Promise(async (resolve, reject) => {\n             try {\n-                await this.loadSearchData();\n+                const result = await this.loadSearchData();\n+                if (result === false) {\n+                    this.initializationPromise = null;\n+                    reject(new Error('El índice de búsqueda no se pudo cargar'));\n+                    return;\n+                }\n                 this.isInitialized = true;\n                 resolve();\n             } catch (error) {\n                 console.error('Error al inicializar la búsqueda:', error);\n+                this.initializationPromise = null;\n                 this.showError('No se pudo cargar la funcionalidad de búsqueda. Por favor, intente recargar la página.');\n                 reject(error);\n             }"
+    },
+    {
+      "filename": "js/citas-medicas-online.js",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 4,
+      "changes": 6,
+      "patch": "@@ -801,10 +801,8 @@ const especialidades = [\n       }\n \n       } catch (secondaryError) {\n-          clearTimeout(safetyTimer);\n-          console.warn(\"⚠️ Advertencia: La cita se creó, pero hubo un error subiendo archivos o actualizando:\", secondaryError);\n-          // Agregamos un error genérico a la lista para notificar al usuario en el modal, sin bloquear el éxito.\n-          uploadErrors.push({ fileName: 'Adjuntos', error: 'Problema de conexión al finalizar. La cita sí fue agendada.' });\n+          console.warn(\"⚠️ Advertencia: Hubo un error subiendo archivos:\", secondaryError);\n+          uploadErrors.push({ fileName: 'Adjuntos', error: 'Problema de conexión al subir archivos. La cita se registrará sin adjuntos.' });\n       }\n \n       // PASO 3: Guardar TODO en Firestore en UNA SOLA operación (setDoc)"
+    },
+    {
+      "filename": "js/email-service.js",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 6,
+      "changes": 18
+    },
+    {
+      "filename": "js/estadisticas.js",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 6,
+      "changes": 15,
+      "patch": "@@ -325,12 +325,15 @@ document.addEventListener('DOMContentLoaded', async () => {\n         if (!response.ok) {\n           let errorMessage = `Error HTTP: ${response.status}`;\n           try {\n-            const errorData = await response.json();\n-            errorMessage = errorData.error || errorMessage;\n-          } catch (e) {\n-            // Si no podemos parsear el error como JSON, usamos el texto plano\n-            const text = await response.text();\n-            errorMessage = text || errorMessage;\n+            const responseText = await response.text();\n+            try {\n+              const errorData = JSON.parse(responseText);\n+              errorMessage = errorData.error || errorMessage;\n+            } catch (_jsonErr) {\n+              errorMessage = responseText || errorMessage;\n+            }\n+          } catch (_readErr) {\n+            // Body could not be read at all; keep the HTTP status message\n           }\n           throw new Error(errorMessage);\n         }"
+    },
+    {
+      "filename": "js/layout.js",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 1,
+      "changes": 5,
+      "patch": "@@ -29,7 +29,9 @@\n       });\n     } catch (err) {\n       console.error(`[layout] Error cargando parcial ${url}:`, err);\n-      // No rechazar la promesa, solo registrar el error\n+      if (target) {\n+        target.innerHTML = `<div class=\"alert alert-warning m-2\" role=\"alert\"><i class=\"bi bi-exclamation-triangle-fill me-2\"></i>No se pudo cargar esta sección. <a href=\"javascript:location.reload()\">Recargar página</a></div>`;\n+      }\n     }\n   }\n \n@@ -70,6 +72,7 @@\n       }\n     } catch (e) {\n       console.error(\"Error inyectando botón del portal:\", e);\n+      // Non-critical UI element — log only, navigation remains functional\n     }\n \n     // Despachar un evento personalizado para notificar a otros scripts que el layout está listo"
+    },
+    {
+      "filename": "js/normatividad.js",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -76,7 +76,7 @@ document.addEventListener('DOMContentLoaded', function () {\n         const tab = bootstrap.Tab.getInstance(firstTabTrigger) || new bootstrap.Tab(firstTabTrigger);\n         tab.show();\n       } catch (e) {\n-        // Silenciar error si Bootstrap no está listo, la UI seguirá funcionando.\n+        console.warn('No se pudo activar la pestaña inicial (Bootstrap puede no estar listo):', e.message);\n       }\n     }\n   };\n@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded', function () {\n           const tab = bootstrap.Tab.getInstance(firstMatchedTabLink) || new bootstrap.Tab(firstMatchedTabLink);\n           tab.show();\n         } catch (e) {\n-          // Silenciar error si Bootstrap no está listo.\n+          console.warn('No se pudo activar la pestaña de resultados (Bootstrap puede no estar listo):', e.message);\n         }\n       }\n     }"
+    },
+    {
+      "filename": "js/portal-institucional-v2.js",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 1,
+      "changes": 10
+    },
+    {
+      "filename": "js/pqrs-forms.js",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 1,
+      "changes": 17,
+      "patch": "@@ -1,7 +1,11 @@\n // pqrs-forms.js - Lógica para el formulario de PQRSD\n \n (function() {\n-  emailjs.init(\"gcybOcZM8nYnJy19f\"); \n+  if (typeof emailjs !== 'undefined') {\n+    emailjs.init(\"gcybOcZM8nYnJy19f\");\n+  } else {\n+    console.error('EmailJS no está disponible. El formulario PQRS no podrá enviar correos.');\n+  }\n })();\n \n // Función para enviar el formulario\n@@ -49,6 +53,17 @@ function sendEmail(e) {\n     timestamp: new Date().getTime()\n   };\n   \n+  // Verificar disponibilidad de EmailJS antes de enviar\n+  if (typeof emailjs === 'undefined') {\n+    const messageDiv = document.getElementById('form-message');\n+    messageDiv.className = 'alert alert-danger';\n+    messageDiv.innerHTML = '<i class=\"bi bi-exclamation-triangle-fill me-2\"></i>El servicio de correo no está disponible. Por favor, recargue la página e intente de nuevo.';\n+    messageDiv.classList.remove('d-none');\n+    submitBtn.innerHTML = originalText;\n+    submitBtn.disabled = false;\n+    return;\n+  }\n+\n   // Enviar el correo con los parámetros\n   emailjs.send(\"service_dxylc2z\", \"template_3qcvx07\", templateParams)\n     .then(function(response) {"
+    },
+    {
+      "filename": "js/transparencia.js",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -401,8 +401,9 @@ const getHeaderOffset = () => (typeof window.calcHeaderOffset === 'function' ? w\n         if (target) scrollToWithOffset(target);\n       }\n     } catch (e) {\n+      console.error('Error cargando parcial de Misión/Visión/Valores:', e);\n       container.innerHTML =\n-        '<div class=\"container\"><div class=\"alert alert-warning\">No fue posible cargar la información en este momento.</div></div>';\n+        '<div class=\"container\"><div class=\"alert alert-warning\"><i class=\"bi bi-exclamation-triangle-fill me-2\"></i>No fue posible cargar la información en este momento. <a href=\"javascript:location.reload()\">Reintentar</a></div></div>';\n     }\n   };\n "
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Workers Builds: paginahdsa",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "265a39cd026341ca384fba12f38cab236454f6d2",
+      "details_url": "https://dash.cloudflare.com/30f25f827e9eca8470067daaa8b3035f/workers/services/view/paginahdsa/production/builds/cc71f3dd-ea0b-4435-bec0-a45b1c45df7d",
+      "started_at": "2026-06-30T14:38:01Z",
+      "completed_at": "2026-06-30T14:38:01Z",
+      "id": 84318730041
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 63,
+  "deletions": 23
+}

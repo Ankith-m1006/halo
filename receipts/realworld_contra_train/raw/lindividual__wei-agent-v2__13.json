@@ -1,0 +1,74 @@
+{
+  "url": "https://github.com/lindividual/wei-agent-v2/pull/13",
+  "repo": "lindividual/wei-agent-v2",
+  "author": "devin-ai-integration[bot]",
+  "language": "C",
+  "state": "open",
+  "created_at": "2026-12-06T16:10:03Z",
+  "head_sha": "fdb1493c732ae4f9255ba288078f688c2cdf8633",
+  "description": "Contributor\n\n## Summary\n\n把 FreeHand 的两条低风险机制落到 MoonBit task runner：模型可见的资源 meter、host 强制的外层预算；同时保留 Wei 的 append-only truth，只用受控 projection 做上下文自重置。\n\n- 新增 `TaskBudget`：默认 `100` rounds、`100k` input tokens、`16k` output tokens、20 分钟；非正数表示不限。`TaskRunner::new(..., budget~)` 可注入预算，原先固定 8 rounds 改为预算耗尽即失败并写入 `ERROR.txt`。\n- 每轮模型调用前注入 `[runtime]` fact line：当前 context、累计 input/output、elapsed、剩余 input/output/time/rounds。它只报告事实，不规定 workflow。\n- 新增 `context_reset(memory)`：模型可选择在单独一轮用工作记忆替换旧执行上下文；原始 goal 保留，旧 tool result 不再进入后续 prompt，reset 调用仍记入 durable task steps。不可变真相仍在 task journal / conversation stream。\n- live eval 的 `_usage.jsonl` 记录 `elapsed_ms` 与 `model`；`eval-viewer.py` 显示逐次与总计的模型耗时、缓存命中率和按 DeepSeek 价目估算的美元成本。\n- 顺带修复 Android shell 构建脚本在 macOS 系统 bash 下的空数组展开：`set -u` 会让 `\"${MOON_RELEASE_ARGS[@]}\"` 在 debug 构建直接报 unbound variable；改成单个静态 flag 字符串。\n\n验证：`moon fmt --check` 通过；`moon test --target native` 198/198 通过；`bash -n wei/shell/android/build.sh` 通过；`eval-viewer.py` 用合成 usage 验证成本与耗时渲染。Linux 环境没有 Swift toolchain，`Tests/WeiTests/LiveEvalTests.swift` 未能本地编译。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "Tests/WeiTests/LiveEvalTests.swift",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 1,
+      "changes": 7
+    },
+    {
+      "filename": "scripts/eval-viewer.py",
+      "status": "modified",
+      "additions": 45,
+      "deletions": 7,
+      "changes": 52
+    },
+    {
+      "filename": "wei/kernel/task_runner.mbt",
+      "status": "modified",
+      "additions": 225,
+      "deletions": 17,
+      "changes": 242
+    },
+    {
+      "filename": "wei/kernel/task_runner_test.mbt",
+      "status": "modified",
+      "additions": 192,
+      "deletions": 1,
+      "changes": 193
+    },
+    {
+      "filename": "wei/shell/android/build.sh",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 6,
+      "changes": 16
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Swift product tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fdb1493c732ae4f9255ba288078f688c2cdf8633",
+      "details_url": "https://github.com/lindividual/wei-agent-v2/actions/runs/47679194263/job/146176007478",
+      "started_at": "2026-12-06T17:27:12Z",
+      "completed_at": "2026-12-06T17:30:17Z",
+      "id": 146176007478
+    },
+    {
+      "name": "MoonBit macOS shell",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "fdb1493c732ae4f9255ba288078f688c2cdf8633",
+      "details_url": "https://github.com/lindividual/wei-agent-v2/actions/runs/47679194263/job/146176007187",
+      "started_at": "2026-12-06T17:27:12Z",
+      "completed_at": null,
+      "id": 146176007187
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 478,
+  "deletions": 32
+}

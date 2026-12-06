@@ -1,0 +1,497 @@
+{
+  "url": "https://github.com/RokctAI/shared-workflows/pull/417",
+  "repo": "RokctAI/shared-workflows",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-08-16T03:08:19Z",
+  "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+  "description": "Contributor\n\n_Requested by **Ray** via Projects_\n\n## Description\n\n**Before:** the release lane's Windows build job (`release / build-windows`, step \"Build Windows\" in `universal-release.yml`) dies with a hard MSVC error on the updated GitHub Windows runner image (Visual Studio 18 / MSVC 14.51.36231):\n\n```\nerror C2338: static assertion failed: 'error STL1011: The /await compiler option, <experimental/coroutine>, ... are deprecated ... REMOVED SOON'\n```\n\ntriggered by `flutter_inappwebview_windows` (cppwinrt/WebView2 pulls in `<experimental/coroutine>`). Meanwhile the CI Windows job (`ci-flutter-windows / 🪟 Windows Build`) **succeeds** on the same commit and same MSVC, because its build step in `universal-flutter-build.yml` sets `CXXFLAGS: -D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`. The release step never got that env.\n\n**After:** the release-lane \"Build Windows\" step sets the identical `CXXFLAGS: \"-D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS\"` env (delivered via `CXXFLAGS`, not the MSVC `CL` env var, so CMake's compiler identification still passes — same mechanism the CI job uses), so release Windows builds compile again.\n\nSeen in paas\\_manager run [31914240538](https://github.com/RokctAI/paas_manager/actions/runs/31914240538). Consumers (paas\\_manager, paas\\_driver, supacharge) call `universal-pipeline.yml@main`, which calls `universal-release.yml@main`, so merging this fixes their next release run with no per-repo change.\n\n## Type of change\n\n- [x] **fix** – bug fix\n\n## Checklist\n\n- Version bump in `pubspec.yaml` (or `version.json`) — n/a (workflow-only change, this repo has no app version)\n- All tests pass — n/a (no test suite covers this one env line in a reusable workflow)\n- Linting passes — n/a (no linter configured for workflow YAML in this repo)\n- [x]  Documentation updated (inline comment added at the new env line)\n\n## Release notes (optional)\n\nFix release-lane Windows builds failing with MSVC STL1011 on the VS 18 runner image.\n\n## Breaking changes\n\n- [x]  No",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/universal-release.yml",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7,
+      "patch": "@@ -879,6 +879,13 @@ jobs:\n           # 4.x (shipped on windows-latest) refuses to configure. This floor\n           # lets CMake apply 3.5-era policies and proceed.\n           CMAKE_POLICY_VERSION_MINIMUM: \"3.5\"\n+          # MSVC 14.5x (VS 18 on windows-latest) turned the\n+          # <experimental/coroutine> include into a hard STL1011 static-assert\n+          # (pulled in via flutter_inappwebview_windows / cppwinrt WebView2).\n+          # Same opt-out the CI Windows build job already sets; delivered via\n+          # CXXFLAGS (not the MSVC `CL` env var) so CMake's compiler\n+          # identification still passes — see universal-flutter-build.yml.\n+          CXXFLAGS: \"-D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS\"\n         # We need to filter Release Mode logic here too to avoid building for RC if user requested\n         # Logic:\n         # 1. Promote (Schedule) = Yes"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "agent / protocol-publisher",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31956819612/job/95188628656",
+      "started_at": "2026-08-16T15:50:09Z",
+      "completed_at": "2026-08-16T15:49:59Z",
+      "id": 95188628656
+    },
+    {
+      "name": "agent / idea-session",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31956819612/job/95188627748",
+      "started_at": "2026-08-16T15:50:08Z",
+      "completed_at": "2026-08-16T15:49:59Z",
+      "id": 95188627748
+    },
+    {
+      "name": "agent / agent-scheduler",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31956819612/job/95188610486",
+      "started_at": "2026-08-16T15:49:59Z",
+      "completed_at": "2026-08-16T15:49:59Z",
+      "id": 95188610486
+    },
+    {
+      "name": "agent / protocol-delegation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31956819612/job/95188610467",
+      "started_at": "2026-08-16T15:49:59Z",
+      "completed_at": "2026-08-16T15:49:59Z",
+      "id": 95188610467
+    },
+    {
+      "name": "agent / process-queue",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31956819612/job/95188610434",
+      "started_at": "2026-08-16T15:49:59Z",
+      "completed_at": "2026-08-16T15:49:59Z",
+      "id": 95188610434
+    },
+    {
+      "name": "agent / agent-ledger",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31956819612/job/95188610421",
+      "started_at": "2026-08-16T15:49:59Z",
+      "completed_at": "2026-08-16T15:49:59Z",
+      "id": 95188610421
+    },
+    {
+      "name": "agent / protocol-review",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31956819612/job/95188610367",
+      "started_at": "2026-08-16T15:49:59Z",
+      "completed_at": "2026-08-16T15:49:59Z",
+      "id": 95188610367
+    },
+    {
+      "name": "agent / agent-cleanup",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31956819612/job/95188610366",
+      "started_at": "2026-08-16T15:49:59Z",
+      "completed_at": "2026-08-16T15:49:59Z",
+      "id": 95188610366
+    },
+    {
+      "name": "agent / agent-run",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31956819612/job/95188610293",
+      "started_at": "2026-08-16T15:49:59Z",
+      "completed_at": "2026-08-16T15:49:59Z",
+      "id": 95188610293
+    },
+    {
+      "name": "semantic / semantic-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923610100/job/95107491357",
+      "started_at": "2026-08-16T03:10:33Z",
+      "completed_at": "2026-08-16T03:10:38Z",
+      "id": 95107491357
+    },
+    {
+      "name": "semantic / checklist-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923610100/job/95107491343",
+      "started_at": "2026-08-16T03:10:32Z",
+      "completed_at": "2026-08-16T03:10:37Z",
+      "id": 95107491343
+    },
+    {
+      "name": "semantic / telemetry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923610100/job/95107481980",
+      "started_at": "2026-08-16T03:10:25Z",
+      "completed_at": "2026-08-16T03:10:28Z",
+      "id": 95107481980
+    },
+    {
+      "name": "scan / 🐍 Python Security (Bandit & Pip Audit)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527591/job/95107331436",
+      "started_at": "2026-08-16T03:08:55Z",
+      "completed_at": "2026-08-16T03:09:01Z",
+      "id": 95107331436
+    },
+    {
+      "name": "scan / 🔒 Enable Push Protection",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527591/job/95107331420",
+      "started_at": "2026-08-16T03:08:56Z",
+      "completed_at": "2026-08-16T03:09:02Z",
+      "id": 95107331420
+    },
+    {
+      "name": "scan / 📦 Node Security (NPM Audit)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527591/job/95107331352",
+      "started_at": "2026-08-16T03:08:55Z",
+      "completed_at": "2026-08-16T03:09:03Z",
+      "id": 95107331352
+    },
+    {
+      "name": "scan / 🤖 Notify Bot Required",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527591/job/95107316893",
+      "started_at": "2026-08-16T03:08:43Z",
+      "completed_at": "2026-08-16T03:08:43Z",
+      "id": 95107316893
+    },
+    {
+      "name": "scan / 🔑 Secret Scanning (Gitleaks)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527591/job/95107316483",
+      "started_at": "2026-08-16T03:08:46Z",
+      "completed_at": "2026-08-16T03:08:52Z",
+      "id": 95107316483
+    },
+    {
+      "name": "lint / 📖 README Version Consistency",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107312500",
+      "started_at": "2026-08-16T03:08:43Z",
+      "completed_at": "2026-08-16T03:08:50Z",
+      "id": 95107312500
+    },
+    {
+      "name": "lint / 🐳 Dockerfile Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107312494",
+      "started_at": "2026-08-16T03:08:44Z",
+      "completed_at": "2026-08-16T03:08:50Z",
+      "id": 95107312494
+    },
+    {
+      "name": "lint / 📦 JS/TS Lint (ESLint & Security)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107312482",
+      "started_at": "2026-08-16T03:08:44Z",
+      "completed_at": "2026-08-16T03:08:50Z",
+      "id": 95107312482
+    },
+    {
+      "name": "lint / 📋 Issue Template Validator",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107312464",
+      "started_at": "2026-08-16T03:08:43Z",
+      "completed_at": "2026-08-16T03:08:47Z",
+      "id": 95107312464
+    },
+    {
+      "name": "lint / 🐚 PowerShell Script Format (PSScriptAnalyzer)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107312454",
+      "started_at": "2026-08-16T03:08:44Z",
+      "completed_at": "2026-08-16T03:09:00Z",
+      "id": 95107312454
+    },
+    {
+      "name": "lint / 📋 TODO/FIXME Checker",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107312453",
+      "started_at": "2026-08-16T03:08:44Z",
+      "completed_at": "2026-08-16T03:08:50Z",
+      "id": 95107312453
+    },
+    {
+      "name": "lint / 🐍 Python Lint (Ruff & ty)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107312450",
+      "started_at": "2026-08-16T03:08:45Z",
+      "completed_at": "2026-08-16T03:08:53Z",
+      "id": 95107312450
+    },
+    {
+      "name": "lint / 🐦 Flutter Analyze",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107312425",
+      "started_at": "2026-08-16T03:08:43Z",
+      "completed_at": "2026-08-16T03:08:49Z",
+      "id": 95107312425
+    },
+    {
+      "name": "lint / 📝 Markdown Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107312404",
+      "started_at": "2026-08-16T03:08:43Z",
+      "completed_at": "2026-08-16T03:08:56Z",
+      "id": 95107312404
+    },
+    {
+      "name": "lint / 📝 YAML Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107312391",
+      "started_at": "2026-08-16T03:08:44Z",
+      "completed_at": "2026-08-16T03:08:53Z",
+      "id": 95107312391
+    },
+    {
+      "name": "lint / 🐚 Shell Script Lint (ShellCheck)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107312384",
+      "started_at": "2026-08-16T03:08:43Z",
+      "completed_at": "2026-08-16T03:08:49Z",
+      "id": 95107312384
+    },
+    {
+      "name": "lint / telemetry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107297265",
+      "started_at": "2026-08-16T03:08:35Z",
+      "completed_at": "2026-08-16T03:08:40Z",
+      "id": 95107297265
+    },
+    {
+      "name": "semantic / semantic-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527561/job/95107296385",
+      "started_at": "2026-08-16T03:08:34Z",
+      "completed_at": "2026-08-16T03:08:38Z",
+      "id": 95107296385
+    },
+    {
+      "name": "semantic / checklist-check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527561/job/95107296359",
+      "started_at": "2026-08-16T03:08:35Z",
+      "completed_at": "2026-08-16T03:08:40Z",
+      "id": 95107296359
+    },
+    {
+      "name": "welcome / welcome",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527571/job/95107295133",
+      "started_at": "2026-08-16T03:08:34Z",
+      "completed_at": "2026-08-16T03:08:39Z",
+      "id": 95107295133
+    },
+    {
+      "name": "license / license-check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527603/job/95107294026",
+      "started_at": "2026-08-16T03:08:33Z",
+      "completed_at": "2026-08-16T03:09:09Z",
+      "id": 95107294026
+    },
+    {
+      "name": "assign / assign",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527572/job/95107293017",
+      "started_at": "2026-08-16T03:08:32Z",
+      "completed_at": "2026-08-16T03:08:39Z",
+      "id": 95107293017
+    },
+    {
+      "name": "merge / auto-merge",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527568/job/95107292902",
+      "started_at": "2026-08-16T03:08:32Z",
+      "completed_at": "2026-08-16T03:08:39Z",
+      "id": 95107292902
+    },
+    {
+      "name": "size / size-label",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527586/job/95107292850",
+      "started_at": "2026-08-16T03:08:32Z",
+      "completed_at": "2026-08-16T03:08:42Z",
+      "id": 95107292850
+    },
+    {
+      "name": "scan / pre-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527591/job/95107281889",
+      "started_at": "2026-08-16T03:08:27Z",
+      "completed_at": "2026-08-16T03:08:32Z",
+      "id": 95107281889
+    },
+    {
+      "name": "scan / telemetry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527591/job/95107281872",
+      "started_at": "2026-08-16T03:08:37Z",
+      "completed_at": "2026-08-16T03:08:42Z",
+      "id": 95107281872
+    },
+    {
+      "name": "license / telemetry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527603/job/95107281751",
+      "started_at": "2026-08-16T03:08:26Z",
+      "completed_at": "2026-08-16T03:08:29Z",
+      "id": 95107281751
+    },
+    {
+      "name": "lint / 🔍 Data Leak Audit (Excel/CSV)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107281702",
+      "started_at": "2026-08-16T03:08:26Z",
+      "completed_at": "2026-08-16T03:08:30Z",
+      "id": 95107281702
+    },
+    {
+      "name": "lint / 🔄 Fleet Standardizer (Auto-Fix)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527581/job/95107281659",
+      "started_at": "2026-08-16T03:08:26Z",
+      "completed_at": "2026-08-16T03:08:31Z",
+      "id": 95107281659
+    },
+    {
+      "name": "size / telemetry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527586/job/95107281622",
+      "started_at": "2026-08-16T03:08:25Z",
+      "completed_at": "2026-08-16T03:08:29Z",
+      "id": 95107281622
+    },
+    {
+      "name": "semantic / telemetry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527561/job/95107281564",
+      "started_at": "2026-08-16T03:08:26Z",
+      "completed_at": "2026-08-16T03:08:31Z",
+      "id": 95107281564
+    },
+    {
+      "name": "merge / telemetry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527568/job/95107281553",
+      "started_at": "2026-08-16T03:08:25Z",
+      "completed_at": "2026-08-16T03:08:29Z",
+      "id": 95107281553
+    },
+    {
+      "name": "welcome / telemetry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527571/job/95107281522",
+      "started_at": "2026-08-16T03:08:26Z",
+      "completed_at": "2026-08-16T03:08:30Z",
+      "id": 95107281522
+    },
+    {
+      "name": "assign / telemetry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527572/job/95107281503",
+      "started_at": "2026-08-16T03:08:25Z",
+      "completed_at": "2026-08-16T03:08:29Z",
+      "id": 95107281503
+    },
+    {
+      "name": "parity-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "69ccddc571245b1bb38dcb0b79ad9b1c715d3d36",
+      "details_url": "https://github.com/RokctAI/shared-workflows/actions/runs/31923527438/job/95107281224",
+      "started_at": "2026-08-16T03:08:25Z",
+      "completed_at": "2026-08-16T03:08:36Z",
+      "id": 95107281224
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 7,
+  "deletions": 0
+}

@@ -1,0 +1,140 @@
+{
+  "url": "https://github.com/lumina-w/okroot-front/pull/67",
+  "repo": "lumina-w/okroot-front",
+  "author": "claude[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-09-30T08:06:41Z",
+  "head_sha": "86f8787b5c6faee6fcab6fb520a0dafbdc8ab70d",
+  "description": "## What\n\n- `buildConditionRows` (`src/features/scanner/lib/conditionRows.ts`) returns no rows when the scan verdict or risk level is `unknown`. This affects both the scan result card and the scan detail page, which share the helper.\n- Tests: new `conditionRows.test.ts` and a ScanResultCard case for an unanalyzed scan.\n\nCloses [#66](https://github.com/lumina-w/okroot-front/issues/66)\n\n## Why\n\nWhen the label could not be analyzed (analysis service unavailable, unreadable image), the result card showed \"Sin información\" together with \"Celiaquía / Diabetes / Lactosa: Sin problemas detectados\". Those rows read as a clean diagnosis even though no analysis happened. With no analysis there is no per-condition verdict to show, so the rows are hidden and only the unknown header plus the explanation text remain.\n\n## Test plan\n\n- [x] `pnpm typecheck`: passed\n- [x] `pnpm lint`: passed\n- [x] `pnpm test`: 54 files, 283 tests passed\n- [x] `pnpm build`: passed\n\n## Not verified\n\n- Manual check in a browser against a live backend returning the service-unavailable payload.\n- Backend side: whether a scan made while the analysis service is down should be stored, count against the scan quota, or appear in history. That lives in okroot-back and is out of scope here.\n\nGenerated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".claude/CHECKPOINT.md",
+      "status": "added",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14,
+      "patch": "@@ -0,0 +1,14 @@\n+# Checkpoint\n+\n+## Current state\n+- Scanner result UI (ScanResultCard, ScanDetailPage) builds per-condition rows via `src/features/scanner/lib/conditionRows.ts`.\n+- Branch `fix/hide-condition-rows-unknown-scan`, draft PR against `dev` for issue #66.\n+\n+## What this change did (issue #66)\n+- `buildConditionRows` now returns no rows when the scan verdict or risk level is `unknown` (unreadable image, analysis service unavailable). Before, the card showed \"Sin información\" plus \"Celiaquía / Diabetes / Lactosa: Sin problemas detectados\", which read as a diagnosis even though no analysis happened.\n+- Added `conditionRows.test.ts` and a ScanResultCard test covering the unknown case.\n+- Gates: typecheck, lint, test (283 passed), build all green locally.\n+\n+## Pending\n+- Not verified in a real browser against a live backend returning the \"service unavailable\" payload.\n+- Open question for backend: when the analysis service is down, should the API return an error (5xx) instead of a stored `unknown` scan, so it does not consume quota or appear in history? Not addressed here."
+    },
+    {
+      "filename": "src/features/scanner/components/ScanResultCard.test.tsx",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 0,
+      "changes": 17,
+      "patch": "@@ -45,6 +45,23 @@ describe(\"ScanResultCard\", () => {\n     expect(screen.getByText(/No pudimos leer la etiqueta/)).toBeDefined();\n   });\n \n+  it(\"does not report per-condition results for an unanalyzed scan\", () => {\n+    render(\n+      <ScanResultCard\n+        result={makeResult({\n+          verdict: \"unknown\",\n+          riskLevel: \"unknown\",\n+          triggeredConditions: [],\n+          analysisText: \"Servicio de análisis no disponible.\",\n+        })}\n+        onRescan={vi.fn()}\n+        conditions={{ celiac: true, diabetes: true, lactose: true }}\n+      />,\n+    );\n+    expect(screen.queryByText(\"Sin problemas detectados\")).toBeNull();\n+    expect(screen.queryByText(\"Celiaquía\")).toBeNull();\n+  });\n+\n   it(\"renders triggered condition pills\", () => {\n     render(\n       <ScanResultCard"
+    },
+    {
+      "filename": "src/features/scanner/lib/conditionRows.test.ts",
+      "status": "added",
+      "additions": 50,
+      "deletions": 0,
+      "changes": 50
+    },
+    {
+      "filename": "src/features/scanner/lib/conditionRows.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -50,6 +50,9 @@ export function buildConditionRows(\n   result: ScanResultDomain,\n   active: ActiveConditions,\n ) {\n+  // An unanalyzed scan (unreadable image, service down) carries no per-condition\n+  // verdict; rendering rows would read as \"Sin problemas detectados\".\n+  if (result.verdict === \"unknown\" || result.riskLevel === \"unknown\") return [];\n   const rows = CONDITIONS.filter((c) => active[c.key]).map((c) => {\n     const triggered = result.triggeredConditions.some((t) => c.match.test(t));\n     const state: RowState = !triggered"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Build production image",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "86f8787b5c6faee6fcab6fb520a0dafbdc8ab70d",
+      "details_url": "https://github.com/lumina-w/okroot-front/actions/runs/36687711336/job/109808521728",
+      "started_at": "2026-09-30T08:40:38Z",
+      "completed_at": "2026-09-30T08:42:09Z",
+      "id": 109808521728
+    },
+    {
+      "name": "gitleaks / Secret scan (gitleaks)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "86f8787b5c6faee6fcab6fb520a0dafbdc8ab70d",
+      "details_url": "https://github.com/lumina-w/okroot-front/actions/runs/36687711336/job/109797290568",
+      "started_at": "2026-09-30T09:02:23Z",
+      "completed_at": "2026-09-30T09:02:32Z",
+      "id": 109797290568
+    },
+    {
+      "name": "Lint · typecheck · test · build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "86f8787b5c6faee6fcab6fb520a0dafbdc8ab70d",
+      "details_url": "https://github.com/lumina-w/okroot-front/actions/runs/36687711336/job/109797290264",
+      "started_at": "2026-09-30T08:38:40Z",
+      "completed_at": "2026-09-30T08:40:34Z",
+      "id": 109797290264
+    },
+    {
+      "name": "pr-title / PR title (Conventional Commits)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "86f8787b5c6faee6fcab6fb520a0dafbdc8ab70d",
+      "details_url": "https://github.com/lumina-w/okroot-front/actions/runs/36687711710/job/109797286223",
+      "started_at": "2026-09-30T10:04:22Z",
+      "completed_at": "2026-09-30T10:04:42Z",
+      "id": 109797286223
+    },
+    {
+      "name": "review / Claude Code Review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "86f8787b5c6faee6fcab6fb520a0dafbdc8ab70d",
+      "details_url": "https://github.com/lumina-w/okroot-front/actions/runs/36687711558/job/109797285651",
+      "started_at": "2026-09-30T08:07:06Z",
+      "completed_at": "2026-09-30T08:07:57Z",
+      "id": 109797285651
+    },
+    {
+      "name": "validate-base / PR base must follow dev -> stg -> main",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "86f8787b5c6faee6fcab6fb520a0dafbdc8ab70d",
+      "details_url": "https://github.com/lumina-w/okroot-front/actions/runs/36687711518/job/109797285300",
+      "started_at": "2026-09-30T09:42:28Z",
+      "completed_at": "2026-09-30T09:42:33Z",
+      "id": 109797285300
+    },
+    {
+      "name": "review / Claude Code Review",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "86f8787b5c6faee6fcab6fb520a0dafbdc8ab70d",
+      "details_url": "https://github.com/lumina-w/okroot-front/actions/runs/36687710599/job/109797283541",
+      "started_at": "2026-09-30T08:06:58Z",
+      "completed_at": "2026-09-30T08:06:59Z",
+      "id": 109797283541
+    },
+    {
+      "name": "enable / enable",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "86f8787b5c6faee6fcab6fb520a0dafbdc8ab70d",
+      "details_url": "https://github.com/lumina-w/okroot-front/actions/runs/36687710447/job/109797281776",
+      "started_at": "2026-09-30T09:32:46Z",
+      "completed_at": "2026-09-30T09:32:52Z",
+      "id": 109797281776
+    },
+    {
+      "name": "commitlint / Conventional Commits",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "86f8787b5c6faee6fcab6fb520a0dafbdc8ab70d",
+      "details_url": "https://github.com/lumina-w/okroot-front/actions/runs/36687705195/job/109797266259",
+      "started_at": "2026-09-30T09:38:00Z",
+      "completed_at": "2026-09-30T09:38:22Z",
+      "id": 109797266259
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 84,
+  "deletions": 0
+}

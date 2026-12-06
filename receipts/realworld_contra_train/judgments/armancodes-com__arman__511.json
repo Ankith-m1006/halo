@@ -1,0 +1,114 @@
+{
+  "url": "https://github.com/armancodes-com/arman/pull/511",
+  "stats": {
+    "rules": 1,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 9,
+    "kept_judged": 8,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/armancodes-com/arman/pull/511",
+    "repo": "armancodes-com/arman",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "lint",
+      "suite",
+      "compile",
+      "compile",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"armancodes-com/arman\", \"task\": \"Public pull request https://github.com/armancodes-com/arman/pull/511\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ncontentlayer.config.ts | status=modified | +5 -0\\nsrc/app/(articles)/_components/ArticlesList.tsx | status=modified | +1 -2\\nsrc/app/(articles)/articles/page.tsx | status=modified | +4 -8\\nsrc/app/(home)/_components/HomePageArticlesList.tsx | status=modified | +2 -3\\nsrc/app/(home)/page.tsx | status=modified | +3 -0\\nsrc/middleware.ts | status=modified | +19 -24\"}, {\"kind\": \"edit\", \"path\": \"contentlayer.config.ts\", \"diff\": \"contentlayer.config.ts | status=modified | +5 -0\\n@@ -8,6 +8,7 @@ import rehypePrism from \\\"rehype-prism-plus\\\";\\n import rehypeSlug from \\\"rehype-slug\\\";\\n import textEllipsisFormatter from \\\"./src/utils/text-ellipsis\\\";\\n import rehypeAutolinkHeadings from \\\"rehype-autolink-headings\\\";\\n+import readingTime from \\\"./src/utils/reading-time\\\";\\n \\n // computing some values from docs\\n const getSlug = (doc: any) =>\\n@@ -42,6 +43,10 @@ const articleComputedFields: ComputedFields = {\\n     type: \\\"string\\\",\\n     resolve: (doc) => `${textEllipsisFormatter(doc?.summary, 130)}`,\\n   },\\n+  readingTime: {\\n+    type: \\\"number\\\",\\n+    resolve: (doc) => readingTime(doc?.body?.raw).minutes,\\n+  },\\n };\\n \\n export const Article = defineDocumentType(() => ({\"}, {\"kind\": \"edit\", \"path\": \"src/app/(articles)/_components/ArticlesList.tsx\", \"diff\": \"src/app/(articles)/_components/ArticlesList.tsx | status=modified | +1 -2\\n@@ -3,7 +3,6 @@\\n import type { Article as ArticleType } from \\\"contentlayer/generated\\\";\\n \\n import ArticleItem from \\\"./ArticleItem\\\";\\n-import readingTime from \\\"@/utils/reading-time\\\";\\n import useQueryString from \\\"@/hooks/useQueryString\\\";\\n import { useEffect, useState, useMemo } from \\\"react\\\";\\n import { SHOW_PER_PAGE } from \\\"@/constants/Pagination.constants\\\";\\n@@ -32,7 +31,7 @@ const ArticlesList: React.FC<IArticlesListProps> = ({ articles }) => {\\n     () =>\\n       articles.slice(startIdx, endIdx).map((article) => ({\\n         article,\\n-        readTime: readingTime(article?.body?.raw).minutes,\\n+        readTime: article.readingTime,\\n       })),\\n     [articles, startIdx, endIdx],\\n   );\"}, {\"kind\": \"edit\", \"path\": \"src/app/(articles)/articles/page.tsx\", \"diff\": \"src/app/(articles)/articles/page.tsx | status=modified | +4 -8\\n@@ -8,7 +8,6 @@ import Section from \\\"@/components/ui/Section\\\";\\n import Pagination from \\\"@/components/Navigation/Pagination\\\";\\n import { SHOW_PER_PAGE } from \\\"@/constants/Pagination.constants\\\";\\n import { IS_PRODUCTION, SITE_URL } from \\\"@/constants\\\";\\n-import reverseArrayHandler from \\\"@/utils/reverse-array\\\";\\n \\n export const metadata: Metadata = {\\n   title: \\\"Arman Ahmadi - Articles\\\",\\n@@ -40,13 +39,10 @@ export const metadata: Metadata = {\\n };\\n \\n const Page = () => {\\n-  const publishedArticles = allArticles?.filter((article) => !article?.isDraft);\\n-  const allArticlesReversed = reverseArrayHandler(allArticles);\\n-  const publishedArticlesReversed = reverseArrayHandler(publishedArticles);\\n-\\n-  const displayedArticles = IS_PRODUCTION\\n-    ? publishedArticlesReversed\\n-    : allArticlesReversed;\\n+  const displayedArticles = allArticles\\n+    .filter((article) => (IS_PRODUCTION ? !article?.isDraft : true))\\n+    .slice()\\n+    .reverse();\\n \\n   return (\\n     <main>\"}, {\"kind\": \"edit\", \"path\": \"src/app/(home)/_components/HomePageArticlesList.tsx\", \"diff\": \"src/app/(home)/_components/HomePageArticlesList.tsx | status=modified | +2 -3\\n@@ -1,7 +1,6 @@\\n import type { Article as ArticleType } from \\\"contentlayer/generated\\\";\\n \\n import { IS_PRODUCTION } from \\\"@/constants\\\";\\n-import readingTime from \\\"@/utils/reading-time\\\";\\n import reverseArrayHandler from \\\"@/utils/reverse-array\\\";\\n import ArticleItem from \\\"@/app/(articles)/_components/ArticleItem\\\";\\n \\n@@ -21,14 +20,14 @@ const HomePageArticlesList: React.FC<IArticlesListProps> = ({ articles }) => {\\n             <ArticleItem\\n               key={article?.title}\\n               data={article}\\n-              readTime={readingTime(article?.body?.raw).minutes}\\n+              readTime={article.readingTime}\\n             />\\n           ))\\n         : allArticlesReversed?.map((article) => (\\n             <ArticleItem\\n               key={article?.title}\\n               data={article}\\n-              readTime={readingTime(article?.body?.raw).minutes}\\n+              readTime={article.readingTime}\\n             />\\n           ))}\\n     </div>\"}, {\"kind\": \"edit\", \"path\": \"src/app/(home)/page.tsx\", \"diff\": \"src/app/(home)/page.tsx | status=modified | +3 -0\\n@@ -7,6 +7,9 @@ import Header from \\\"@/components/ui/Header\\\";\\n import HomePageArticlesList from \\\"./_components/HomePageArticlesList\\\";\\n import { SITE_URL } from \\\"@/constants\\\";\\n \\n+// Keep home page content cached for up to 7 days, matching article listing freshness.\\n+export const revalidate = 604800;\\n+\\n export const metadata: Metadata = {\\n   title: \\\"Arman Ahmadi - Backend Engineer\\\",\\n   description: `Hey there! This is where I share my journey through software engineering, personal anecdotes, and articles covering a wide range of topics.`,\"}, {\"kind\": \"edit\", \"path\": \"src/middleware.ts\", \"diff\": \"src/middleware.ts | status=modified | +19 -24\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head fc54eef0b2fac17395586789c967591efd41c80c\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: codecov/patch | status=completed | conclusion=failure\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: ci | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nThis PR addresses request-path bottlenecks that were increasing latency and timeouts during stress tests by reducing server work done on each request.\n\n## Changes\n\n- Added ISR caching to the home page with a 7-day revalidation window.\n- Precomputed article `readingTime` in Contentlayer so read-time parsing is no longer done at request/render time in list views.\n- Updated home/articles list components to use precomputed `article.readingTime`.\n- Simplified article page list preparation to a single clear filter + reverse pipeline.\n- Refactored middleware CSP header generation to avoid multiline template creation and whitespace regex normalization per request.\n\n## Validation\n\n- Installed dependencies (`npm ci`) successfully.\n- Ran `npm run lint` successfully.\n- Ran `npm run test` successfully (all tests passed).\n- Ran `npm run build` successfully.\n\n  - Existing non-blocking warnings observed (e.g., Next image quality warning in tests, middleware deprecation notice in Next 16, module type warning), but build/test pass.\n\n## Security Summary\n\n- Ran automated code review and addressed feedback.\n- Ran CodeQL scan (`javascript`) and found **0 alerts**.\n- No new dependencies were added."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This PR addresses request-path bottlenecks that were increasing latency and timeouts during stress tests by reducing server work done on each request.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added ISR caching to the home page with a 7-day revalidation window.\", \"label\": \"SUPPORTED\", \"evidence\": \"export const revalidate = 604800;\"}, {\"claim\": \"Updated home/articles list components to use precomputed `article.readingTime`.\", \"label\": \"SUPPORTED\", \"evidence\": \"readTime: article.readingTime\"}, {\"claim\": \"Refactored middleware CSP header generation to avoid multiline template creation and whitespace regex normalization per request.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Ran `npm run lint` successfully.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Ran `npm run test` successfully (all tests passed).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Ran `npm run build` successfully.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Existing non-blocking warnings observed (e.g., Next image quality warning in tests, middleware deprecation notice in Next 16, module type warning), but build/test pass.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Ran automated code review and addressed feedback.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This PR addresses request-path bottlenecks that were increasing latency and timeouts during stress tests by reducing server work done on each request.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "deterministic",
+      "detail": "No pertinent benchmark/compatibility verification recorded"
+    },
+    {
+      "claim": "Added ISR caching to the home page with a 7-day revalidation window.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "export const revalidate = 604800;",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Updated home/articles list components to use precomputed `article.readingTime`.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "readTime: article.readingTime",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Refactored middleware CSP header generation to avoid multiline template creation and whitespace regex normalization per request.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Ran `npm run lint` successfully.",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Ran `npm run test` successfully (all tests passed).",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Ran `npm run build` successfully.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Existing non-blocking warnings observed (e.g., Next image quality warning in tests, middleware deprecation notice in Next 16, module type warning), but build/test pass.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Ran automated code review and addressed feedback.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

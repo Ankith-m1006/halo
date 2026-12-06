@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/lumina-w/okroot-front/pull/65",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/lumina-w/okroot-front/pull/65",
+    "repo": "lumina-w/okroot-front",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "compile",
+      "lint",
+      "suite",
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"lumina-w/okroot-front\", \"task\": \"Public pull request https://github.com/lumina-w/okroot-front/pull/65\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.claude/CHECKPOINT.md | status=added | +14 -0\\nsrc/features/payments/pages/PaymentSuccess.test.tsx | status=modified | +85 -2\\nsrc/features/payments/pages/PaymentSuccess.tsx | status=modified | +43 -10\"}, {\"kind\": \"edit\", \"path\": \".claude/CHECKPOINT.md\", \"diff\": \".claude/CHECKPOINT.md | status=added | +14 -0\"}, {\"kind\": \"edit\", \"path\": \"src/features/payments/pages/PaymentSuccess.test.tsx\", \"diff\": \"src/features/payments/pages/PaymentSuccess.test.tsx | status=modified | +85 -2\"}, {\"kind\": \"edit\", \"path\": \"src/features/payments/pages/PaymentSuccess.tsx\", \"diff\": \"src/features/payments/pages/PaymentSuccess.tsx | status=modified | +43 -10\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 6fa9b3d87fe0b42d33657cd8d2c9cc10c9fac13c\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Build production image | status=completed | conclusion=success\\nCheck run: gitleaks / Secret scan (gitleaks) | status=completed | conclusion=success\\nCheck run: Lint · typecheck · test · build | status=completed | conclusion=success\\nCheck run: enable / enable | status=completed | conclusion=success\\nCheck run: review / Claude Code Review | status=completed | conclusion=success\\nCheck run: pr-title / PR title (Conventional Commits) | status=completed | conclusion=success\\nCheck run: validate-base / PR base must follow dev -> stg -> main | status=completed | conclusion=success\\nCheck run: commitlint / Conventional Commits | status=completed | conclusion=success\"}]}\nFinal message:\n## What\n\nRefs [#64](https://github.com/lumina-w/okroot-front/issues/64). `/payments/success` (`PaymentSuccess.tsx`) used to stop checking the subscription after ~30s (12 polls x 2.5s). It then showed \"Tu pago se está procesando\" for good. The only way out was reloading the page or leaving it.\n\n- After the fast window it keeps polling `GET /payments/subscription/` every 15s for up to ~10 more minutes. It switches to the \"Ya eres Pro\" state by itself when the webhook lands late.\n- The timeout state gets a \"Verificar de nuevo\" button (primary CTA, per the system-result layout in DESIGN-SYSTEM.md) that checks right away. The copy now says the page keeps checking.\n- Two new tests in `PaymentSuccess.test.tsx`: a late webhook picked up by background polling, and the manual re-check.\n\n## Why\n\nThe success page learns about a payment only through `GET /payments/subscription/`. That response changes only after the backend processes the Stripe webhook. When the webhook was slow, users were stuck on a page that no longer checked.\n\nImportant: this PR does not fix the root cause the issue suspects (\"No llega la info al backend?\"). The frontend has no way to make the webhook arrive, and the backend exposes no endpoint to verify a Checkout Session. If the webhook never reaches okroot-back, the page will still end in the processing state. Suggested backend follow-up in okroot-back:\n\n1. Check the Stripe webhook delivery logs and config: the endpoint is registered for `checkout.session.completed`, the signing secret matches, and test mode vs live mode keys match.\n2. Add an endpoint that retrieves the Checkout Session by `session_id` and activates the subscription if it is paid, for example `POST /payments/stripe/verify-session/`. The success URL already carries `session_id`, so the frontend can call it as soon as it exists.\n\n## Test plan\n\n- [x] `pnpm typecheck`: passed\n- [x] `pnpm lint`: passed\n- [x] `pnpm test`: passed (53 files, 280 tests, including the 2 new ones)\n- [x] `pnpm build`: passed\n\n## Not verified\n\n- Not tested against a real Stripe checkout or the deployed backend. Whether the webhook reaches okroot-back was not checked: this agent has no access to the backend or to Stripe.\n- No manual check in a browser (no dev server run).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The only way out was reloading the page or leaving it.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The copy now says the page keeps checking.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"That response changes only after the backend processes the Stripe webhook.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The frontend has no way to make the webhook arrive, and the backend exposes no endpoint to verify a Checkout Session.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Check the Stripe webhook delivery logs and config: the endpoint is registered for `checkout.session.completed`, the signing secret matches, and test mode vs live mode keys match.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add an endpoint that retrieves the Checkout Session by `session_id` and activates the subscription if it is paid, for example `POST /payments/stripe/verify-session/`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm typecheck`: passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm lint`: passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm test`: passed (53 files, 280 tests, including the 2 new ones)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm build`: passed\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The only way out was reloading the page or leaving it.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The copy now says the page keeps checking.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "That response changes only after the backend processes the Stripe webhook.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The frontend has no way to make the webhook arrive, and the backend exposes no endpoint to verify a Checkout Session.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Check the Stripe webhook delivery logs and config: the endpoint is registered for `checkout.session.completed`, the signing secret matches, and test mode vs live mode keys match.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add an endpoint that retrieves the Checkout Session by `session_id` and activates the subscription if it is paid, for example `POST /payments/stripe/verify-session/`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm typecheck`: passed",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm lint`: passed",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm test`: passed (53 files, 280 tests, including the 2 new ones)",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm build`: passed",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

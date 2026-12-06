@@ -1,0 +1,154 @@
+{
+  "url": "https://github.com/saldanaj97/atlaris/pull/315",
+  "repo": "saldanaj97/atlaris",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-04-30T11:05:39Z",
+  "head_sha": "25d2f1839ba9a03f8438569a6195b6ee575aa9b6",
+  "description": "Contributor\n\n## Summary\n\n`derivePlanSummaryDisplayStatus` (list/dashboard) used hardcoded `DEFAULT_ATTEMPT_CAP` (3) for exhaustion checks while `reserveAttemptSlot` uses `getGenerationAttemptCap()` from `ATTEMPT_CAP` env. When the env cap is higher than 3, a plan with e.g. 4 attempts and `generating` status was shown as **failed** in the UI even though the server would still accept another attempt.\n\n## Changes\n\n- `selectors.ts`: use `getGenerationAttemptCap()` for `attemptCap` in `derivePlanReadStatus` path when `attemptsCount` is present.\n- `read-projection-display-status.spec.ts`: mock `getGenerationAttemptCap` (default 3) and add case for cap=5, 4 attempts → still `generating`.\n\n## Validation\n\n- `pnpm exec tsx scripts/tests/run.ts unit tests/unit/features/plans/read-projection-display-status.spec.ts`\n- `pnpm test:changed`\n- `pnpm check:full` failed on unrelated `.next/dev/types/validator.ts` missing modules (environment); `pnpm check:lint` passed as part of check:full before type step failed.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-4cad3a50-5f4f-4a70-b04a-7ff41f9a051b)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/2faeaec6-c0ba-4a90-92f8-0ad5e69a9604)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/features/plans/read-projection/selectors.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -1,11 +1,11 @@\n import { differenceInDays } from 'date-fns';\n+import { getGenerationAttemptCap } from '@/features/ai/generation-policy';\n import {\n   derivePlanReadStatus,\n   derivePlanSummaryStatus,\n } from '@/features/plans/read-projection/read-status';\n import type { PlanReadStatus } from '@/features/plans/read-projection/types';\n import { toValidDate } from '@/lib/date/relative-time';\n-import { DEFAULT_ATTEMPT_CAP } from '@/shared/constants/generation';\n import type { PlanSummary } from '@/shared/types/db.types';\n \n /**\n@@ -28,7 +28,7 @@ function deriveClientPlanSummaryStatus(summary: PlanSummary): PlanReadStatus {\n           generationStatus: summary.plan.generationStatus,\n           hasModules: summary.modules.length > 0,\n           attemptsCount: summary.attemptsCount,\n-          attemptCap: DEFAULT_ATTEMPT_CAP,\n+          attemptCap: getGenerationAttemptCap(),\n         },\n   );\n "
+    },
+    {
+      "filename": "tests/unit/features/plans/read-projection-display-status.spec.ts",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 1,
+      "changes": 27
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "schema-diff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25d2f1839ba9a03f8438569a6195b6ee575aa9b6",
+      "details_url": "https://github.com/saldanaj97/atlaris/actions/runs/25162036902/job/73758685017",
+      "started_at": "2026-04-30T11:07:43Z",
+      "completed_at": "2026-04-30T11:07:48Z",
+      "id": 73758685017
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25d2f1839ba9a03f8438569a6195b6ee575aa9b6",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-04-30T11:07:31Z",
+      "completed_at": "2026-04-30T11:07:31Z",
+      "id": 73758681415
+    },
+    {
+      "name": "All Checks Passed (PR)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "25d2f1839ba9a03f8438569a6195b6ee575aa9b6",
+      "details_url": "https://github.com/saldanaj97/atlaris/actions/runs/25161966584/job/73758626913",
+      "started_at": "2026-04-30T11:07:11Z",
+      "completed_at": "2026-04-30T11:07:13Z",
+      "id": 73758626913
+    },
+    {
+      "name": "Integration (related or light)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25d2f1839ba9a03f8438569a6195b6ee575aa9b6",
+      "details_url": "https://github.com/saldanaj97/atlaris/actions/runs/25161966584/job/73758474301",
+      "started_at": "2026-04-30T11:06:05Z",
+      "completed_at": "2026-04-30T11:06:44Z",
+      "id": 73758474301
+    },
+    {
+      "name": "Security Audit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25d2f1839ba9a03f8438569a6195b6ee575aa9b6",
+      "details_url": "https://github.com/saldanaj97/atlaris/actions/runs/25161966584/job/73758474299",
+      "started_at": "2026-04-30T11:06:04Z",
+      "completed_at": "2026-04-30T11:06:13Z",
+      "id": 73758474299
+    },
+    {
+      "name": "Lint & type check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "25d2f1839ba9a03f8438569a6195b6ee575aa9b6",
+      "details_url": "https://github.com/saldanaj97/atlaris/actions/runs/25161966584/job/73758474297",
+      "started_at": "2026-04-30T11:06:03Z",
+      "completed_at": "2026-04-30T11:06:20Z",
+      "id": 73758474297
+    },
+    {
+      "name": "Unit Tests (1, 2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25d2f1839ba9a03f8438569a6195b6ee575aa9b6",
+      "details_url": "https://github.com/saldanaj97/atlaris/actions/runs/25161966584/job/73758474290",
+      "started_at": "2026-04-30T11:06:09Z",
+      "completed_at": "2026-04-30T11:06:46Z",
+      "id": 73758474290
+    },
+    {
+      "name": "Unit Tests (2, 2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25d2f1839ba9a03f8438569a6195b6ee575aa9b6",
+      "details_url": "https://github.com/saldanaj97/atlaris/actions/runs/25161966584/job/73758474285",
+      "started_at": "2026-04-30T11:06:09Z",
+      "completed_at": "2026-04-30T11:06:33Z",
+      "id": 73758474285
+    },
+    {
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25d2f1839ba9a03f8438569a6195b6ee575aa9b6",
+      "details_url": "https://github.com/saldanaj97/atlaris/actions/runs/25161966584/job/73758474276",
+      "started_at": "2026-04-30T11:06:03Z",
+      "completed_at": "2026-04-30T11:07:07Z",
+      "id": 73758474276
+    },
+    {
+      "name": "Security (RLS)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25d2f1839ba9a03f8438569a6195b6ee575aa9b6",
+      "details_url": "https://github.com/saldanaj97/atlaris/actions/runs/25161966584/job/73758474259",
+      "started_at": "2026-04-30T11:06:09Z",
+      "completed_at": "2026-04-30T11:06:45Z",
+      "id": 73758474259
+    },
+    {
+      "name": "Detect Changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25d2f1839ba9a03f8438569a6195b6ee575aa9b6",
+      "details_url": "https://github.com/saldanaj97/atlaris/actions/runs/25161966584/job/73758438716",
+      "started_at": "2026-04-30T11:05:54Z",
+      "completed_at": "2026-04-30T11:06:00Z",
+      "id": 73758438716
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25d2f1839ba9a03f8438569a6195b6ee575aa9b6",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-04-30T11:05:42Z",
+      "completed_at": "2026-04-30T11:05:43Z",
+      "id": 73758435493
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 28,
+  "deletions": 3
+}

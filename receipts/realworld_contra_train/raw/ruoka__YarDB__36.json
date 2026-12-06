@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/ruoka/YarDB/pull/36",
+  "repo": "ruoka/YarDB",
+  "author": "cursor[bot]",
+  "language": "C++",
+  "state": "merged",
+  "created_at": "2026-07-18T19:49:39Z",
+  "head_sha": "16d4b9167a5e068bbb8858a5d50ae79e73800676",
+  "description": "Contributor\n\n## Bug and impact\n\n`yarexport` history mode only checked that `--file.pid` was absent, then opened a raw `ifstream`. If `yardb` started during a long export it could append while JSONL was still being written, producing a non-snapshot backup that still exited 0. Docs advertise history export for backups.\n\n## Root cause\n\nExistence check without claiming the lock (TOCTOU). `--live` already fails closed via `engine` lock ownership; history mode did not.\n\n## Fix\n\nClaim exclusive `--file.pid` with `O_EXCL`/`ios::noreplace` for the duration of the history scan (same ownership model as `yarimport`/engine), and release it on exit.\n\n## Validation\n\n- `./tools/CB.sh debug build --jsonl=failures` → `build_end.ok: true`\n- `./tests/yarexport/smoke.sh --jsonl` → 59/59 checks passed (includes new `export_holds_lock` FIFO case)\n\n## Out of scope\n\nTip ETag helper refactor (`781c22d`) reviewed: no critical behavioral regression found.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-18c9a2fe-922a-46a0-9121-b3824dff3217)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/72d99c9f-8130-11f1-ba66-0e7d0216e441)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "YarDB/yarexport.c++",
+      "status": "modified",
+      "additions": 50,
+      "deletions": 3,
+      "changes": 53
+    },
+    {
+      "filename": "docs/changelog.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "tests/yarexport/smoke.sh",
+      "status": "modified",
+      "additions": 56,
+      "deletions": 1,
+      "changes": 57
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "submodule-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "16d4b9167a5e068bbb8858a5d50ae79e73800676",
+      "details_url": "https://github.com/ruoka/YarDB/actions/runs/29658737229/job/88117565864",
+      "started_at": "2026-07-18T19:56:19Z",
+      "completed_at": "2026-07-18T19:56:27Z",
+      "id": 88117565864
+    },
+    {
+      "name": "static-analysis",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "16d4b9167a5e068bbb8858a5d50ae79e73800676",
+      "details_url": "https://github.com/ruoka/YarDB/actions/runs/29658737229/job/88117565861",
+      "started_at": "2026-07-18T19:56:19Z",
+      "completed_at": "2026-07-18T20:02:12Z",
+      "id": 88117565861
+    },
+    {
+      "name": "yarsh-smoke",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "16d4b9167a5e068bbb8858a5d50ae79e73800676",
+      "details_url": "https://github.com/ruoka/YarDB/actions/runs/29658737229/job/88117565858",
+      "started_at": "2026-07-18T19:56:18Z",
+      "completed_at": "2026-07-18T20:02:04Z",
+      "id": 88117565858
+    },
+    {
+      "name": "yardb-smoke",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "16d4b9167a5e068bbb8858a5d50ae79e73800676",
+      "details_url": "https://github.com/ruoka/YarDB/actions/runs/29658737229/job/88117565850",
+      "started_at": "2026-07-18T19:56:18Z",
+      "completed_at": "2026-07-18T20:05:07Z",
+      "id": 88117565850
+    },
+    {
+      "name": "build-and-test (debug)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "16d4b9167a5e068bbb8858a5d50ae79e73800676",
+      "details_url": "https://github.com/ruoka/YarDB/actions/runs/29658737229/job/88117565848",
+      "started_at": "2026-07-18T19:56:18Z",
+      "completed_at": "2026-07-18T20:01:02Z",
+      "id": 88117565848
+    },
+    {
+      "name": "yarproxy-smoke",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "16d4b9167a5e068bbb8858a5d50ae79e73800676",
+      "details_url": "https://github.com/ruoka/YarDB/actions/runs/29658737229/job/88117565845",
+      "started_at": "2026-07-18T19:56:19Z",
+      "completed_at": "2026-07-18T20:06:36Z",
+      "id": 88117565845
+    },
+    {
+      "name": "build-and-test (release)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "16d4b9167a5e068bbb8858a5d50ae79e73800676",
+      "details_url": "https://github.com/ruoka/YarDB/actions/runs/29658737229/job/88117565841",
+      "started_at": "2026-07-18T19:56:19Z",
+      "completed_at": "2026-07-18T20:07:21Z",
+      "id": 88117565841
+    },
+    {
+      "name": "yarexport-smoke",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "16d4b9167a5e068bbb8858a5d50ae79e73800676",
+      "details_url": "https://github.com/ruoka/YarDB/actions/runs/29658737229/job/88117565836",
+      "started_at": "2026-07-18T19:56:18Z",
+      "completed_at": "2026-07-18T20:06:32Z",
+      "id": 88117565836
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 107,
+  "deletions": 5
+}

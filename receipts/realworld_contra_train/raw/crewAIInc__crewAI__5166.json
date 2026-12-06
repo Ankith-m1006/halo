@@ -1,0 +1,523 @@
+{
+  "url": "https://github.com/crewAIInc/crewAI/pull/5166",
+  "repo": "crewAIInc/crewAI",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-03-30T12:10:47Z",
+  "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+  "description": "Contributor\n\n## Summary\n\n\n- **`_handle_non_streaming_response`** and **`_ahandle_non_streaming_response`**: In the `response_model + is_litellm` early-return branch, uses the already-extracted local `messages` variable (from `params.get(\"messages\", [])`) instead of re-accessing `params[\"messages\"]`. In all other branches, uses `params.get(\"messages\", [])`.\n- **`_handle_streaming_response`**: Uses `params.get(\"messages\", [])` for all emit calls (this method had no local `messages` variable).\n\n12 occurrences of `params[\"messages\"]` replaced total. `_ahandle_streaming_response` was already using `params.get(\"messages\")` and was not changed.\n\n## Review & Testing Checklist for Human\n\n- [ ]  Verify the two uses of the bare `messages` local variable (lines ~1220 and ~1364) are actually in scope — they should be, since `messages = params.get(\"messages\", [])` is assigned earlier in the same `if response_model and self.is_litellm:` block\n- [ ]  Confirm no behavioral regression for the normal path where `params[\"messages\"]` **does** exist — `params.get(\"messages\", [])` returns the same value as `params[\"messages\"]` when the key is present\n- [ ]  Note: `_ahandle_streaming_response` uses `params.get(\"messages\")` (returns `None` if missing) while the patched methods use `params.get(\"messages\", [])` (returns `[]`). Both are acceptable for `_handle_emit_call_events` which accepts `None`, but the inconsistency is worth being aware of\n\n### Notes\n\n- In normal usage via `call()`/`acall()`, `params[\"messages\"]` is always populated before these handlers are invoked. This fix is defensive — it prevents a confusing `KeyError` if the internal methods are ever called with incomplete params.\n- 5 new unit tests added covering both sync and async non-streaming paths with and without `response_model`.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "lib/crewai/src/crewai/llm.py",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 12,
+      "changes": 24
+    },
+    {
+      "filename": "lib/crewai/tests/test_llm.py",
+      "status": "modified",
+      "additions": 106,
+      "deletions": 0,
+      "changes": 106
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "type-checker",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020522/job/69168342145",
+      "started_at": "2026-03-30T12:14:31Z",
+      "completed_at": "2026-03-30T12:14:35Z",
+      "id": 69168342145
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/runs/69167975180",
+      "started_at": "2026-03-30T12:11:40Z",
+      "completed_at": "2026-03-30T12:11:41Z",
+      "id": 69167975180
+    },
+    {
+      "name": "pr-title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744032358/job/69167908563",
+      "started_at": "2026-03-30T12:11:13Z",
+      "completed_at": "2026-03-30T12:11:17Z",
+      "id": 69167908563
+    },
+    {
+      "name": "pr-title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744024820/job/69167883130",
+      "started_at": "2026-03-30T12:11:02Z",
+      "completed_at": "2026-03-30T12:11:08Z",
+      "id": 69167883130
+    },
+    {
+      "name": "Cursor Bugbot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://cursor.com/docs/bugbot",
+      "started_at": "2026-03-30T12:10:53Z",
+      "completed_at": "2026-03-30T12:13:09Z",
+      "id": 69167871702
+    },
+    {
+      "name": "tests (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867760",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:36Z",
+      "id": 69167867760
+    },
+    {
+      "name": "tests (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867712",
+      "started_at": "2026-03-30T12:10:56Z",
+      "completed_at": "2026-03-30T12:13:31Z",
+      "id": 69167867712
+    },
+    {
+      "name": "tests (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867679",
+      "started_at": "2026-03-30T12:10:57Z",
+      "completed_at": "2026-03-30T12:16:11Z",
+      "id": 69167867679
+    },
+    {
+      "name": "tests (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867673",
+      "started_at": "2026-03-30T12:10:56Z",
+      "completed_at": "2026-03-30T12:13:36Z",
+      "id": 69167867673
+    },
+    {
+      "name": "tests (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867666",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:26Z",
+      "id": 69167867666
+    },
+    {
+      "name": "tests (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867659",
+      "started_at": "2026-03-30T12:10:56Z",
+      "completed_at": "2026-03-30T12:13:39Z",
+      "id": 69167867659
+    },
+    {
+      "name": "tests (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867657",
+      "started_at": "2026-03-30T12:10:56Z",
+      "completed_at": "2026-03-30T12:13:37Z",
+      "id": 69167867657
+    },
+    {
+      "name": "tests (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867638",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:32Z",
+      "id": 69167867638
+    },
+    {
+      "name": "tests (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867632",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:36Z",
+      "id": 69167867632
+    },
+    {
+      "name": "tests (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867630",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:28Z",
+      "id": 69167867630
+    },
+    {
+      "name": "tests (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867622",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:31Z",
+      "id": 69167867622
+    },
+    {
+      "name": "tests (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867620",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:42Z",
+      "id": 69167867620
+    },
+    {
+      "name": "tests (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867619",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:30Z",
+      "id": 69167867619
+    },
+    {
+      "name": "tests (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867618",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:39Z",
+      "id": 69167867618
+    },
+    {
+      "name": "tests (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867615",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:30Z",
+      "id": 69167867615
+    },
+    {
+      "name": "tests (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867614",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:36Z",
+      "id": 69167867614
+    },
+    {
+      "name": "tests (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867612",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:28Z",
+      "id": 69167867612
+    },
+    {
+      "name": "tests (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867603",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:39Z",
+      "id": 69167867603
+    },
+    {
+      "name": "tests (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867602",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:47Z",
+      "id": 69167867602
+    },
+    {
+      "name": "tests (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867601",
+      "started_at": "2026-03-30T12:10:56Z",
+      "completed_at": "2026-03-30T12:13:19Z",
+      "id": 69167867601
+    },
+    {
+      "name": "tests (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867599",
+      "started_at": "2026-03-30T12:10:57Z",
+      "completed_at": "2026-03-30T12:13:32Z",
+      "id": 69167867599
+    },
+    {
+      "name": "tests (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867598",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:27Z",
+      "id": 69167867598
+    },
+    {
+      "name": "tests (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867593",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:31Z",
+      "id": 69167867593
+    },
+    {
+      "name": "tests (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867591",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:33Z",
+      "id": 69167867591
+    },
+    {
+      "name": "tests (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867589",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:34Z",
+      "id": 69167867589
+    },
+    {
+      "name": "tests (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867587",
+      "started_at": "2026-03-30T12:10:56Z",
+      "completed_at": "2026-03-30T12:13:47Z",
+      "id": 69167867587
+    },
+    {
+      "name": "tests (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867581",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:15Z",
+      "id": 69167867581
+    },
+    {
+      "name": "tests (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867577",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:33Z",
+      "id": 69167867577
+    },
+    {
+      "name": "tests (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867571",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:34Z",
+      "id": 69167867571
+    },
+    {
+      "name": "tests (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867568",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:41Z",
+      "id": 69167867568
+    },
+    {
+      "name": "tests (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867565",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:35Z",
+      "id": 69167867565
+    },
+    {
+      "name": "tests (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020432/job/69167867553",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:52Z",
+      "id": 69167867553
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744019196/job/69167867521",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:11:54Z",
+      "id": 69167867521
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744019196/job/69167867518",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:13:05Z",
+      "id": 69167867518
+    },
+    {
+      "name": "type-checker (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020522/job/69167867477",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:14:17Z",
+      "id": 69167867477
+    },
+    {
+      "name": "type-checker (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020522/job/69167867476",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:14:27Z",
+      "id": 69167867476
+    },
+    {
+      "name": "type-checker (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020522/job/69167867468",
+      "started_at": "2026-03-30T12:10:56Z",
+      "completed_at": "2026-03-30T12:14:08Z",
+      "id": 69167867468
+    },
+    {
+      "name": "type-checker (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020522/job/69167867453",
+      "started_at": "2026-03-30T12:10:56Z",
+      "completed_at": "2026-03-30T12:14:14Z",
+      "id": 69167867453
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020524/job/69167867423",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:12:06Z",
+      "id": 69167867423
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020448/job/69167867370",
+      "started_at": "2026-03-30T12:10:56Z",
+      "completed_at": "2026-03-30T12:12:32Z",
+      "id": 69167867370
+    },
+    {
+      "name": "pr-size",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020446/job/69167867343",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:11:02Z",
+      "id": 69167867343
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020524/job/69167867330",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:11:49Z",
+      "id": 69167867330
+    },
+    {
+      "name": "pr-title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://github.com/crewAIInc/crewAI/actions/runs/23744020425/job/69167867316",
+      "started_at": "2026-03-30T12:10:55Z",
+      "completed_at": "2026-03-30T12:10:59Z",
+      "id": 69167867316
+    },
+    {
+      "name": "Mintlify Deployment",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "25a13a0dd1c3580f6c320622d968ae3264b074d1",
+      "details_url": "https://mintlify.com",
+      "started_at": "2026-03-30T12:10:12Z",
+      "completed_at": "2026-03-30T12:10:12Z",
+      "id": 69167777858
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 118,
+  "deletions": 12
+}

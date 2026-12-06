@@ -1,0 +1,90 @@
+{
+  "url": "https://github.com/evansian456-alt/Phone-party-/pull/142",
+  "repo": "evansian456-alt/Phone-party-",
+  "author": "Copilot",
+  "language": "JavaScript",
+  "state": "merged",
+  "created_at": "2026-03-18T23:14:38Z",
+  "head_sha": "00bd0d902866eb92806862c07a0104a99b35a96c",
+  "description": "Contributor\n\nAfter a successful login or signup, a transient `/api/me` failure (401 race or network blip) would call `initAuthFlow()` which clears all auth state and hard-redirects to the landing page — undoing the just-completed login. Additionally, `setView()` auth guards used only `isLoggedIn()` (cookie-based), so users with a freshly saved profile could be bounced before the cookie check caught up.\n\n## Changes\n\n### Split boot-time vs post-login auth confirmation\n\n- **New `confirmAuthSession()`** — called after a successful login/signup API response. Unlike `initAuthFlow()`, it does **not** clear localStorage, does not call `clearProfile()`, and does not redirect to landing on failure. Transient errors are logged as warnings; the user stays in the authenticated flow.\n- `handleLogin()` and `handleSignup()` now call `confirmAuthSession()` instead of `initAuthFlow()`.\n- `initAuthFlow()` is unchanged — still the strict boot-time guard that clears stale state on 401/network error.\n\n### Broaden auth gate to include local profile\n\n```\n// Before — only cookie-based check\nconst authenticated = typeof isLoggedIn === 'function' && isLoggedIn();\n\n// After — also passes if a valid profile exists in localStorage\nconst authenticated = (typeof isLoggedIn === 'function' && isLoggedIn()) ||\n                      (typeof hasValidProfile === 'function' && hasValidProfile());\n```\n\nApplied to both `setView()` requiresAuth guard and `_updateNavVisibility()`, so post-auth nav elements appear immediately after login and protected-view navigation works before the cookie propagates.\n\n### Tests\n\n- `nav-auth.test.js`: added `global.API_BASE = ''` stub (prevents silent ReferenceError masking fetch mocks), imported `confirmAuthSession`, added 7 tests covering success routing, 401/network-error non-redirect, profile preservation, and downstream `setView()` access after a failed session check.\n- All 4 previously failing tests now pass; total suite grows from 46 → 53 tests.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "app.js",
+      "status": "modified",
+      "additions": 71,
+      "deletions": 7,
+      "changes": 78
+    },
+    {
+      "filename": "nav-auth.test.js",
+      "status": "modified",
+      "additions": 105,
+      "deletions": 0,
+      "changes": 105
+    },
+    {
+      "filename": "package-lock.json",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cleanup artifacts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "00bd0d902866eb92806862c07a0104a99b35a96c",
+      "details_url": "https://github.com/evansian456-alt/Phone-party-/actions/runs/23277050534/job/67682380560",
+      "started_at": "2026-03-19T02:36:39Z",
+      "completed_at": "2026-03-19T02:36:41Z",
+      "id": 67682380560
+    },
+    {
+      "name": "Upload results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "00bd0d902866eb92806862c07a0104a99b35a96c",
+      "details_url": "https://github.com/evansian456-alt/Phone-party-/actions/runs/23277050534/job/67682368384",
+      "started_at": "2026-03-19T02:36:30Z",
+      "completed_at": "2026-03-19T02:36:37Z",
+      "id": 67682368384
+    },
+    {
+      "name": "Agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "00bd0d902866eb92806862c07a0104a99b35a96c",
+      "details_url": "https://github.com/evansian456-alt/Phone-party-/actions/runs/23277050534/job/67682187201",
+      "started_at": "2026-03-19T02:34:06Z",
+      "completed_at": "2026-03-19T02:36:27Z",
+      "id": 67682187201
+    },
+    {
+      "name": "Prepare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "00bd0d902866eb92806862c07a0104a99b35a96c",
+      "details_url": "https://github.com/evansian456-alt/Phone-party-/actions/runs/23277050534/job/67682179801",
+      "started_at": "2026-03-19T02:34:00Z",
+      "completed_at": "2026-03-19T02:34:03Z",
+      "id": 67682179801
+    },
+    {
+      "name": "Lint, Build & Test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "00bd0d902866eb92806862c07a0104a99b35a96c",
+      "details_url": "https://github.com/evansian456-alt/Phone-party-/actions/runs/23272201282/job/67682169955",
+      "started_at": "2026-03-19T02:33:51Z",
+      "completed_at": "2026-03-19T02:42:56Z",
+      "id": 67682169955
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 187,
+  "deletions": 7
+}

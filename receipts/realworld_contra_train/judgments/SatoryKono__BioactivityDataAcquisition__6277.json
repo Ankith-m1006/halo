@@ -1,0 +1,106 @@
+{
+  "url": "https://github.com/SatoryKono/BioactivityDataAcquisition/pull/6277",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 9,
+    "kept_judged": 8,
+    "missing_evidence": 1,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/SatoryKono/BioactivityDataAcquisition/pull/6277",
+    "repo": "SatoryKono/BioactivityDataAcquisition",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "completeness",
+      "files",
+      "behavior",
+      "behavior",
+      "suite",
+      "lint",
+      "suite",
+      "tests_added"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"SatoryKono/BioactivityDataAcquisition\", \"task\": \"Public pull request https://github.com/SatoryKono/BioactivityDataAcquisition/pull/6277\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/bioetl/composition/providers/_models.py | status=modified | +6 -0\\nsrc/bioetl/composition/providers/registration_bio.py | status=modified | +1 -2\\ntests/unit/composition/providers/test_registration_data_sources.py | status=modified | +3 -2\"}, {\"kind\": \"edit\", \"path\": \"src/bioetl/composition/providers/_models.py\", \"diff\": \"src/bioetl/composition/providers/_models.py | status=modified | +6 -0\\n@@ -3,6 +3,7 @@\\n from __future__ import annotations\\n \\n from dataclasses import dataclass, field\\n+from pathlib import Path\\n from typing import TYPE_CHECKING, Protocol\\n \\n if TYPE_CHECKING:\\n@@ -31,6 +32,11 @@ def get_secret_value(self) -> str:\\n class ProviderSettingsProtocol(Protocol):\\n     \\\"\\\"\\\"Minimal settings surface required by provider registration helpers.\\\"\\\"\\\"\\n \\n+    @property\\n+    def gold_path(self) -> Path:\\n+        \\\"\\\"\\\"Return the canonical Gold layer storage path.\\\"\\\"\\\"\\n+        ...\\n+\\n     @property\\n     def default_email(self) -> str | None:\\n         \\\"\\\"\\\"Return the default contact email used by provider clients.\\\"\\\"\\\"\"}, {\"kind\": \"edit\", \"path\": \"src/bioetl/composition/providers/registration_bio.py\", \"diff\": \"src/bioetl/composition/providers/registration_bio.py | status=modified | +1 -2\\n@@ -2,7 +2,6 @@\\n \\n from __future__ import annotations\\n \\n-from pathlib import Path\\n from typing import TYPE_CHECKING\\n \\n from bioetl.application.core.data_sources.idmapping import IDMappingDataSource\\n@@ -80,7 +79,7 @@ def _create_chembl_data_source(\\n         return _wrap_with_filter(\\n             TargetProteinClassificationSnapshotDataSource(\\n                 delta_reader=DeltaReader(\\n-                    base_path=Path(settings.data_dir) / \\\"output\\\",\\n+                    base_path=settings.gold_path,\\n                     logger=logger,\\n                 ),\\n                 logger=logger,\"}, {\"kind\": \"edit\", \"path\": \"tests/unit/composition/providers/test_registration_data_sources.py\", \"diff\": \"tests/unit/composition/providers/test_registration_data_sources.py | status=modified | +3 -2\\n@@ -90,7 +90,8 @@ def test_uses_snapshot_source_without_http_adapter(\\n     ) -> None:\\n         support = MagicMock()\\n         logger = MagicMock()\\n-        settings = SimpleNamespace(data_dir=\\\"/tmp/bioetl-data\\\")\\n+        gold_path = Path(\\\"/tmp/bioetl-data\\\") / \\\"output\\\" / \\\"gold\\\"\\n+        settings = SimpleNamespace(gold_path=gold_path)\\n         pipeline_config = MagicMock()\\n         pipeline_config.entity_type = \\\"target_protein_classification\\\"\\n         pipeline_config.extraction_params = {\\n@@ -114,7 +115,7 @@ def test_uses_snapshot_source_without_http_adapter(\\n \\n         assert result is filtered_source\\n         mock_delta_reader_cls.assert_called_once_with(\\n-            base_path=Path(\\\"/tmp/bioetl-data\\\") / \\\"output\\\",\\n+            base_path=gold_path,\\n             logger=logger,\\n         )\\n         mock_snapshot_source_cls.assert_called_once_with(\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f143310caa16eae927bfcdfc6497a1a2c7284027\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: checks-complete | status=completed | conclusion=failure\\nCheck run: SonarCloud | status=completed | conclusion=success\\nCheck run: SonarCloud Code Analysis | status=completed | conclusion=success\\nCheck run: neo4j-memory-live-audit | status=completed | conclusion=skipped\\nCheck run: quality-metrics-gate | status=completed | conclusion=skipped\\nCheck run: dq-consistency-gate | status=completed | conclusion=skipped\\nCheck run: coverage-verify | status=completed | conclusion=skipped\\nCheck run: memory-tests | status=completed | conclusion=skipped\\nCheck run: performance-budgets | status=completed | conclusion=skipped\\nCheck run: contract-confidence | status=completed | conclusion=skipped\\nCheck run: test-matrix | status=completed | conclusion=skipped\\nCheck run: control-plane-e2e | status=completed | conclusion=skipped\\nCheck run: track-d-gates | status=completed | conclusion=skipped\\nCheck run: test-fast | status=completed | conclusion=skipped\\nCheck run: duration-telemetry | status=completed | conclusion=success\\nCheck run: type-check | status=completed | conclusion=failure\\nCheck run: CodeQL | status=completed | conclusion=neutral\\nCheck run: governance-preflight | status=completed | conclusion=failure\\nCheck run: smoke-check | status=completed | conclusion=failure\\nCheck run: arch-tests | status=completed | conclusion=failure\\nCheck run: lint | status=completed | conclusion=failure\\nCheck run: C901 Governance (blocking) | status=completed | conclusion=success\\nCheck run: root-hygiene | status=completed | conclusion=failure\\nCheck run: pip-audit | status=completed | conclusion=failure\\nCheck run: detect-secrets | status=completed | conclusion=failure\\nCheck run: bandit | status=completed | conclusion=failure\\nCheck run: no-pyc-check | status=completed | conclusion=failure\\nCheck run: matrix-smoke-nightly-live | status=completed | conclusion=skipped\\nCheck run: matrix-smoke-blocking | status=completed | conclusion=failure\\nCheck run: config-schema-preflight | status=completed | conclusion=failure\\nCheck run: dependency-preflight | status=completed | conclusion=success\\nCheck run: quality-and-architecture | status=completed | conclusion=failure\\nCheck run: commit-lint | status=completed | conclusion=success\\nCheck run: duplication-complexity | status=completed | conclusion=failure\\nCheck run: Executor Complexity Check | status=completed | conclusion=success\\nCheck run: Constructor Arguments Check | status=completed | conclusion=success\\nCheck run: label | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n`TargetProteinClassificationSnapshotDataSource` was resolving its upstream tables from `<output>/chembl/…` while Gold producers write to `<output>/gold/chembl/…`, causing `FileNotFoundError` (exit 66) on every fresh-root run.\n\n## Changes\n\n- **`_models.py`** — Added `gold_path: Path` to `ProviderSettingsProtocol`; surfaces the canonical path abstraction already defined in `StoragePathSettingsMixin` through the typed protocol so no caller ever duplicates the layout string.\n- **`registration_bio.py`** — Replaced `Path(settings.data_dir) / \"output\"` with `settings.gold_path` as the `DeltaReader` base path; removed now-unused `Path` import.\n- **`test_registration_data_sources.py`** — Updated settings stub to carry `gold_path` and asserts `DeltaReader` receives `<data_dir>/output/gold`.\n\n```\n# Before — wrong base; resolves to output/chembl/target\nDeltaReader(base_path=Path(settings.data_dir) / \"output\", logger=logger)\n\n# After — canonical Gold base; resolves to output/gold/chembl/target\nDeltaReader(base_path=settings.gold_path, logger=logger)\n```\n\n## Type\n\n- [x]  Bug fix\n- [ ]  New feature\n- [ ]  Refactoring (no functional changes)\n- [ ]  Config / pipeline change\n- [ ]  Documentation\n- [ ]  CI / infrastructure\n\n## Affected layers\n\n- [ ]  Domain\n- [ ]  Application\n- [ ]  Infrastructure\n- [x]  Composition\n- [ ]  Interfaces\n- [ ]  Configs\n\n## Test plan\n\n- [x]  Unit tests pass (`pytest tests/unit/`)\n- [ ]  Architecture tests pass (`pytest tests/architecture/`)\n- [ ]  Type check passes (`mypy --strict src/bioetl/`)\n- [ ]  Manual verification (describe below if applicable)\n\n## Architecture verification evidence\n\n- Before metrics: n/a (bug fix only)\n- After metrics: n/a\n- Gates / verification: `ruff check` — clean; 34 unit tests pass\n- Outcome: `unchanged`\n- Justification: Pure path fix; no layer boundary changes, no new dependencies.\n\n## Checklist\n\n- No new import boundary violations (ARCH-001)\n\n- No hardcoded secrets (AP-005)\n\n- Type annotations on all public functions (TYPE-001)\n\n- Tests added/updated for new code (TEST-002)\n\n- If `checks-complete` fails, I first triage `lint` → `c901-governance` →\n\n`arch-tests` and do not debug `checks-complete` separately\n\n- If many jobs fail quickly, I inspected `dependency-preflight` first (`reports/ci/dependency-preflight.log`)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`TargetProteinClassificationSnapshotDataSource` was resolving its upstream tables from `<output>/chembl/…` while Gold producers write to `<output>/gold/chembl/…`, causing `FileNotFoundError` (exit 66) on every fresh-root run.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`_models.py`** — Added `gold_path: Path` to `ProviderSettingsProtocol`\", \"label\": \"SUPPORTED\", \"evidence\": \"+    @property\\n+    def gold_path(self) -> Path:\\n+        \\\"\\\"\\\"Return the canonical Gold layer storage path.\\\"\\\"\\\"\\n+        ...\"}, {\"claim\": \"**`registration_bio.py`** — Replaced `Path(settings.data_dir) / \\\"output\\\"` with `settings.gold_path` as the `DeltaReader` base path\", \"label\": \"SUPPORTED\", \"evidence\": \"-                    base_path=Path(settings.data_dir) / \\\"output\\\",\\n+                    base_path=settings.gold_path,\"}, {\"claim\": \"removed now-unused `Path` import.\", \"label\": \"SUPPORTED\", \"evidence\": \"-from pathlib import Path\"}, {\"claim\": \"Unit tests pass (`pytest tests/unit/`)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Gates / verification: `ruff check` — clean\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"34 unit tests pass\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Tests added/updated for new code (TEST-002)\", \"label\": \"SUPPORTED\", \"evidence\": \"tests/unit/composition/providers/test_registration_data_sources.py | status=modified | +3 -2\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`TargetProteinClassificationSnapshotDataSource` was resolving its upstream tables from `<output>/chembl/…` while Gold producers write to `<output>/gold/chembl/…`, causing `FileNotFoundError` (exit 66) on every fresh-root run.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`_models.py`** — Added `gold_path: Path` to `ProviderSettingsProtocol`",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "+    @property\n+    def gold_path(self) -> Path:\n+        \"\"\"Return the canonical Gold layer storage path.\"\"\"\n+        ...",
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`registration_bio.py`** — Replaced `Path(settings.data_dir) / \"output\"` with `settings.gold_path` as the `DeltaReader` base path",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "-                    base_path=Path(settings.data_dir) / \"output\",\n+                    base_path=settings.gold_path,",
+      "decided": "two judges"
+    },
+    {
+      "claim": "removed now-unused `Path` import.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "-from pathlib import Path",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Unit tests pass (`pytest tests/unit/`)",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Gates / verification: `ruff check` — clean",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "34 unit tests pass",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Tests added/updated for new code (TEST-002)",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "tests/unit/composition/providers/test_registration_data_sources.py | status=modified | +3 -2",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

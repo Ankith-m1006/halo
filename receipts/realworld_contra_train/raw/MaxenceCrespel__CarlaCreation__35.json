@@ -1,0 +1,157 @@
+{
+  "url": "https://github.com/MaxenceCrespel/CarlaCreation/pull/35",
+  "repo": "MaxenceCrespel/CarlaCreation",
+  "author": "claude[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-06T16:09:43Z",
+  "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+  "description": "Run en échec : [https://github.com/MaxenceCrespel/CarlaCreation/actions/runs/47670821184](https://github.com/MaxenceCrespel/CarlaCreation/actions/runs/47670821184)\n\n## Cause\n\nLe job `Docker-Build-and-Security` échoue : Trivy signale [CVE-2026-140229](https://github.com/advisories/GHSA-9239-v992-p74f \"CVE-2026-140229\") (HIGH) sur `tar` 7.5.21, situé dans `/usr/local/lib/node_modules/npm/node_modules/tar`, donc la copie embarquée dans npm et non une dépendance de l'app. Version corrigée indiquée par Trivy : 8.0.0 uniquement. Le problème est toujours présent dans le code extrait (aucun commit depuis l'échec).\n\n## Ce qui a été fait\n\nAjout de [CVE-2026-140229](https://github.com/advisories/GHSA-9239-v992-p74f \"CVE-2026-140229\") à `.trivyignore`, avec un commentaire dans le format des entrées tar existantes (aucune suppression).\n\n- Pas de correctif compatible : npm 12.2.3 (latest) dépend de `tar ^7.5.22` ( [https://registry.npmjs.org/npm/latest](https://registry.npmjs.org/npm/latest)). Le registre a bien un tar 7.5.22, mais Trivy ne le donne pas comme correctif. La version corrigée est 8.0.0, qui casse `npm install` (déjà constaté pour les autres CVE tar).\n- Non atteignable : le conteneur n'utilise npm que pour `npm run migration:run` et `npm run backup`, qui ne créent ni n'extraient d'archive tar.\n\n## Sources\n\n- Journal Trivy du run\n- [https://registry.npmjs.org/npm/latest](https://registry.npmjs.org/npm/latest) et [https://registry.npmjs.org/tar/7.5.22](https://registry.npmjs.org/tar/7.5.22)\n- Je n'ai pas pu consulter la fiche de la CVE (avd.aquasec.com non autorisé) : sa nature exacte est déduite du log (« node-tar… Prior to 8... »). À vérifier en relecture.\n\n## À confirmer par la CI de la PR\n\nLe scan Trivy passe sans [CVE-2026-140229](https://github.com/advisories/GHSA-9239-v992-p74f \"CVE-2026-140229\"). Si une 7.x corrigée apparaît, remplacer l'exception par un bump de la version dans le Dockerfile (hors limites de cette correction automatique).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".trivyignore",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 0,
+      "changes": 12,
+      "patch": "@@ -39,3 +39,15 @@ CVE-2026-140246\n CVE-2026-140247\n CVE-2026-140249\n CVE-2026-140250\n+\n+# tar 7.5.21 (même copie vendored dans npm que ci-dessus), CVE-2026-140229,\n+# HIGH, détectée par Trivy le 2026-12-06 : faille de node-tar corrigée\n+# uniquement en 8.0.0 (version corrigée indiquée par Trivy, aucune 7.x\n+# corrigée). npm 12.2.3 (latest au 2026-12-06, source :\n+# https://registry.npmjs.org/npm/latest) dépend toujours de tar ^7.5.22, donc\n+# même blocage que les CVE ci-dessus : tar 8 casse `npm install`. Non\n+# atteignable en production : le conteneur n'utilise npm que pour\n+# `npm run migration:run` / `npm run backup`, qui ne créent ni n'extraient\n+# aucune archive tar. À retirer avec le bloc ci-dessus quand npm embarquera\n+# tar 8 — vérifier `npm view npm@latest dependencies.tar`.\n+CVE-2026-140229"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Load-Testing / Load-Testing",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+      "details_url": "https://github.com/MaxenceCrespel/CarlaCreation/actions/runs/47671318980/job/146152032875",
+      "started_at": "2026-12-06T16:13:20Z",
+      "completed_at": "2026-12-06T16:14:57Z",
+      "id": 146152032875
+    },
+    {
+      "name": "DAST-OWASP-ZAP / DAST-OWASP-ZAP",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+      "details_url": "https://github.com/MaxenceCrespel/CarlaCreation/actions/runs/47671318980/job/146152032865",
+      "started_at": "2026-12-06T16:13:19Z",
+      "completed_at": "2026-12-06T16:15:26Z",
+      "id": 146152032865
+    },
+    {
+      "name": "E2E-Cypress / Cypress-Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+      "details_url": "https://github.com/MaxenceCrespel/CarlaCreation/actions/runs/47671318980/job/146152032849",
+      "started_at": "2026-12-06T16:13:19Z",
+      "completed_at": "2026-12-06T16:16:34Z",
+      "id": 146152032849
+    },
+    {
+      "name": "Trivy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+      "details_url": "https://github.com/MaxenceCrespel/CarlaCreation/runs/146151759479",
+      "started_at": "2026-12-06T16:12:28Z",
+      "completed_at": "2026-12-06T16:12:31Z",
+      "id": 146151759479
+    },
+    {
+      "name": "Semgrep OSS",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+      "details_url": "https://github.com/MaxenceCrespel/CarlaCreation/runs/146151531553",
+      "started_at": "2026-12-06T16:11:46Z",
+      "completed_at": "2026-12-06T16:11:50Z",
+      "id": 146151531553
+    },
+    {
+      "name": "Deploy-Production",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+      "details_url": "https://github.com/MaxenceCrespel/CarlaCreation/actions/runs/47671318980/job/146151391416",
+      "started_at": "2026-12-06T16:11:20Z",
+      "completed_at": "2026-12-06T16:11:20Z",
+      "id": 146151391416
+    },
+    {
+      "name": "SCA-Dependency-Scan / SCA-Dependency-Scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+      "details_url": "https://github.com/MaxenceCrespel/CarlaCreation/actions/runs/47671318980/job/146151390199",
+      "started_at": "2026-12-06T16:11:21Z",
+      "completed_at": "2026-12-06T16:11:48Z",
+      "id": 146151390199
+    },
+    {
+      "name": "Docker-Build-and-Security / Docker-Build-and-Security",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+      "details_url": "https://github.com/MaxenceCrespel/CarlaCreation/actions/runs/47671318980/job/146151390160",
+      "started_at": "2026-12-06T16:11:21Z",
+      "completed_at": "2026-12-06T16:13:18Z",
+      "id": 146151390160
+    },
+    {
+      "name": "SAST-Semgrep / SAST-Semgrep",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+      "details_url": "https://github.com/MaxenceCrespel/CarlaCreation/actions/runs/47671318980/job/146151390105",
+      "started_at": "2026-12-06T16:11:21Z",
+      "completed_at": "2026-12-06T16:11:54Z",
+      "id": 146151390105
+    },
+    {
+      "name": "review",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+      "details_url": "https://github.com/MaxenceCrespel/CarlaCreation/actions/runs/47671318972/job/146150872240",
+      "started_at": "2026-12-06T16:09:47Z",
+      "completed_at": "2026-12-06T16:09:46Z",
+      "id": 146150872240
+    },
+    {
+      "name": "IaC-Security-Checkov / IaC-Security-Checkov",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+      "details_url": "https://github.com/MaxenceCrespel/CarlaCreation/actions/runs/47671318980/job/146150870526",
+      "started_at": "2026-12-06T16:09:48Z",
+      "completed_at": "2026-12-06T16:10:09Z",
+      "id": 146150870526
+    },
+    {
+      "name": "Linter-and-Tests / Linter-and-Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+      "details_url": "https://github.com/MaxenceCrespel/CarlaCreation/actions/runs/47671318980/job/146150870463",
+      "started_at": "2026-12-06T16:09:48Z",
+      "completed_at": "2026-12-06T16:11:20Z",
+      "id": 146150870463
+    },
+    {
+      "name": "Secret-Scanning / Secret-Scanning",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e88783c95f5fa2ecfe3a8c9a44b3d2e5fcf8219b",
+      "details_url": "https://github.com/MaxenceCrespel/CarlaCreation/actions/runs/47671318980/job/146150870098",
+      "started_at": "2026-12-06T16:09:48Z",
+      "completed_at": "2026-12-06T16:09:53Z",
+      "id": 146150870098
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 12,
+  "deletions": 0
+}

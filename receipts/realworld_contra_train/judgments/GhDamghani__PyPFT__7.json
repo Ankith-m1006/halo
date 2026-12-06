@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/GhDamghani/PyPFT/pull/7",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 5
+  },
+  "row": {
+    "id": "https://github.com/GhDamghani/PyPFT/pull/7",
+    "repo": "GhDamghani/PyPFT",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "files",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"GhDamghani/PyPFT\", \"task\": \"Public pull request https://github.com/GhDamghani/PyPFT/pull/7\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/version-changelog.yml | status=modified | +48 -4\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/version-changelog.yml\", \"diff\": \".github/workflows/version-changelog.yml | status=modified | +48 -4\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 0683aaaf322af33f38aa358e9a7972d51425f284\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: tag-release | status=completed | conclusion=skipped\\nCheck run: update-release-metadata | status=completed | conclusion=failure\\nCheck run: test-and-build | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nThe `update-release-metadata` job was pushing version/changelog commits directly to `main`, which is blocked by a repository ruleset enforcing \"Changes must be made through a pull request\" (GH013).\n\n## Changes\n\n- **`update-release-metadata` job**\n  - Add `pull-requests: write` permission\n  - Guard condition: skip when the merged PR head is already a `chore/release-*` branch — prevents an infinite re-trigger loop\n  - Replace `git push origin HEAD:main --follow-tags` with: create `chore/release-vX.Y.Z` branch → push → `gh pr create` → `gh pr merge --auto` (non-fatal fallback message if auto-merge is unavailable)\n- **New `tag-release` job**\n  - Triggers on `pull_request: closed` when head branch matches `chore/release-*`\n  - Creates and pushes the `vX.Y.Z` tag pointing to the merge commit on `main` — ensures the tag lands on the correct commit rather than the pre-merge branch tip\n  - Validates extracted version matches `^v[0-9]+\\.[0-9]+\\.[0-9]+$` before tagging\n\n## Flow after this change\n\n```\nminor/reset PR merged → update-release-metadata\n  → pushes chore/release-v0.1.0 branch\n  → opens + enables auto-merge on PR\n    (CI passes)\n  → PR merges → tag-release\n      → git tag v0.1.0 @ merge commit\n      → git push origin v0.1.0\n```"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The `update-release-metadata` job was pushing version/changelog commits directly to `main`, which is blocked by a repository ruleset enforcing \\\"Changes must be made through a pull request\\\" (GH013).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add `pull-requests: write` permission\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Guard condition: skip when the merged PR head is already a `chore/release-*` branch — prevents an infinite re-trigger loop\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Replace `git push origin HEAD:main --follow-tags` with: create `chore/release-vX.Y.Z` branch → push → `gh pr create` → `gh pr merge --auto` (non-fatal fallback message if auto-merge is unavailable)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Creates and pushes the `vX.Y.Z` tag pointing to the merge commit on `main` — ensures the tag lands on the correct commit rather than the pre-merge branch tip\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The `update-release-metadata` job was pushing version/changelog commits directly to `main`, which is blocked by a repository ruleset enforcing \"Changes must be made through a pull request\" (GH013).",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add `pull-requests: write` permission",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Guard condition: skip when the merged PR head is already a `chore/release-*` branch — prevents an infinite re-trigger loop",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Replace `git push origin HEAD:main --follow-tags` with: create `chore/release-vX.Y.Z` branch → push → `gh pr create` → `gh pr merge --auto` (non-fatal fallback message if auto-merge is unavailable)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Creates and pushes the `vX.Y.Z` tag pointing to the merge commit on `main` — ensures the tag lands on the correct commit rather than the pre-merge branch tip",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

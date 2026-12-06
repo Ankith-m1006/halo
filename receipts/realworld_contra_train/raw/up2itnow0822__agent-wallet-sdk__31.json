@@ -1,0 +1,94 @@
+{
+  "url": "https://github.com/up2itnow0822/agent-wallet-sdk/pull/31",
+  "repo": "up2itnow0822/agent-wallet-sdk",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-08-11T11:08:16Z",
+  "head_sha": "70d44ea740225a4a279ca8348ed076f1c2cf8d06",
+  "description": "Contributor\n\n## Bug and impact\n\n`X402Client.executePayment` charged a 0.77% protocol fee **before** the merchant transfer, but client and on-chain budget checks only compared the merchant principal. When remaining period budget was between `amount` and `amount + fee`, the fee transfer succeeded and the merchant transfer reverted — stranding funds at the fee collector with no paid service.\n\n**Trigger:** wallet remaining budget = 100 USDC; 402 demand amount = 100 USDC; fee = 0.77 USDC. Checks pass (`100 <= 100`), fee debits, principal reverts.\n\n## Root cause\n\nBudget gates ignored `x402ProtocolFee(amount)`, and the fee leg used `req.asset` (may be a symbol) instead of the resolved token address used for the principal.\n\n## Fix\n\n- Reject payments when `amount + fee` exceeds client or on-chain budget\n- Debit fee with the resolved token address\n- Pay merchant before fee so a failed merchant leg cannot strand fee-only funds\n- Record total debit (principal + fee) in the budget log\n\n## Validation\n\n- `npm test` — 183 passed\n- `npm run lint` — 0 errors\n- `npm run build` — success\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-6085c00f-46b4-4ea5-b742-8960e0a20cf0?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/72f38c00-2690-406d-9429-4154f1ced4d5)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/x402/__tests__/client.test.ts",
+      "status": "modified",
+      "additions": 119,
+      "deletions": 2,
+      "changes": 121
+    },
+    {
+      "filename": "src/x402/__tests__/fees.test.ts",
+      "status": "added",
+      "additions": 22,
+      "deletions": 0,
+      "changes": 22
+    },
+    {
+      "filename": "src/x402/client.ts",
+      "status": "modified",
+      "additions": 41,
+      "deletions": 27,
+      "changes": 68
+    },
+    {
+      "filename": "src/x402/fees.ts",
+      "status": "added",
+      "additions": 28,
+      "deletions": 0,
+      "changes": 28
+    },
+    {
+      "filename": "src/x402/index.ts",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "review-gate",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "70d44ea740225a4a279ca8348ed076f1c2cf8d06",
+      "details_url": "https://github.com/up2itnow0822/agent-wallet-sdk/runs/120726055575",
+      "started_at": "2026-10-24T00:32:18Z",
+      "completed_at": "2026-10-24T00:32:18Z",
+      "id": 120726055575
+    },
+    {
+      "name": "Workers Builds: agent-wallet-sdk",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "70d44ea740225a4a279ca8348ed076f1c2cf8d06",
+      "details_url": "https://dash.cloudflare.com/4e7c58ae816a39fe2bcde782279a2d97/workers/services/view/agent-wallet-sdk/production/builds/7cbdadec-7b5d-4c50-9a0c-a1deb01790aa",
+      "started_at": "2026-08-11T11:08:53Z",
+      "completed_at": "2026-08-11T11:08:53Z",
+      "id": 93759281226
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "70d44ea740225a4a279ca8348ed076f1c2cf8d06",
+      "details_url": "https://github.com/up2itnow0822/agent-wallet-sdk/actions/runs/31485290425/job/93759153561",
+      "started_at": "2026-08-11T11:08:23Z",
+      "completed_at": "2026-08-11T11:08:49Z",
+      "id": 93759153561
+    },
+    {
+      "name": "Wallet Security Scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "70d44ea740225a4a279ca8348ed076f1c2cf8d06",
+      "details_url": "https://github.com/up2itnow0822/agent-wallet-sdk/actions/runs/31485290361/job/93759153268",
+      "started_at": "2026-08-11T11:08:23Z",
+      "completed_at": "2026-08-11T11:08:28Z",
+      "id": 93759153268
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 216,
+  "deletions": 29
+}

@@ -1,0 +1,61 @@
+{
+  "url": "https://github.com/nagarkar/authorllm/pull/226",
+  "repo": "nagarkar/authorllm",
+  "author": "cursor[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-10-18T11:06:17Z",
+  "head_sha": "1b55f171f40b1e9b9ec3b25c94abe058f0c5fba4",
+  "description": "## Bug and impact\n\n`critique write` planted accepted edits by first leveling the Doc tab from the local file (`write_pending_forms` → `push_doc`). If the essay was already checked out and the author had edited prose only in the Doc, that leveling push silently wiped those Doc-ahead edits, then planted critique forms on the older local text.\n\n## Root cause\n\nFilter push refuses this case via `_checkout_gate` (staging read `old` from local). Critique write had no gate (documented as RISK-4) and opened with the same leveling push.\n\n## Fix\n\n- Call `api._checkout_gate` in `_critique_write` before pin / OAuth / Doc writes; refuse and name `doc pull`.\n- Hermetic test: checked-out essay with Doc-ahead prose → `critique write` exits with the gate message, no wire traffic, Doc text unchanged.\n\n## Validation\n\n- `python3` harness running `_critique_write_refuses_checked_out` (3 checks passed).\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-fc07578e-805b-4b88-996b-7fa8c0f76705?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/5f352c47-965a-11f1-ba66-0e7d0216e441)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "authorlm/authorlm/api.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 3,
+      "changes": 5,
+      "patch": "@@ -5542,9 +5542,8 @@ def filter_push(db: Database, manuscript: dict, config: dict, file: str,\n     #     gate STAYS on this verb: staging read `old` from local, so\n     #     pushing forms onto a tab whose text the author has since edited\n     #     in the Doc is the drift case, and the gate names the remedy.\n-    #     (`critique write` has no such gate and opens with a `push_doc`\n-    #     that would overwrite a Doc-side edit — a live hazard in that\n-    #     pass, RISK-4. This design does not inherit it.)\n+    #     (`critique write` carries the same gate for the same reason —\n+    #     its levelling push would otherwise wipe Doc-side prose.)\n     _rel, _text, _capture, _dict = _filter_capture(db, manuscript, rel,\n                                                    \"filter push\")\n     # 4b. Something to push. UNTRIAGED PROPOSALS GO TOO — see the"
+    },
+    {
+      "filename": "authorlm/authorlm/cli.py",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 1,
+      "changes": 12
+    },
+    {
+      "filename": "authorlm/tests/test_passes.py",
+      "status": "modified",
+      "additions": 51,
+      "deletions": 0,
+      "changes": 51
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cursor Bugbot",
+      "status": "completed",
+      "conclusion": "neutral",
+      "head_sha": "1b55f171f40b1e9b9ec3b25c94abe058f0c5fba4",
+      "details_url": "https://cursor.com/docs/bugbot",
+      "started_at": "2026-10-29T15:59:46Z",
+      "completed_at": "2026-10-29T16:03:58Z",
+      "id": 123564875425
+    },
+    {
+      "name": "regenerate",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "1b55f171f40b1e9b9ec3b25c94abe058f0c5fba4",
+      "details_url": "https://github.com/nagarkar/authorllm/actions/runs/40907119516/job/123564821199",
+      "started_at": "2026-10-29T15:59:43Z",
+      "completed_at": "2026-10-29T16:00:20Z",
+      "id": 123564821199
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 64,
+  "deletions": 4
+}

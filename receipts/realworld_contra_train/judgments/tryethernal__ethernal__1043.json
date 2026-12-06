@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/tryethernal/ethernal/pull/1043",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/tryethernal/ethernal/pull/1043",
+    "repo": "tryethernal/ethernal",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "JavaScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "suite",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"tryethernal/ethernal\", \"task\": \"Public pull request https://github.com/tryethernal/ethernal/pull/1043\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nrun/jobs/blockSync.js | status=modified | +8 -7\"}, {\"kind\": \"edit\", \"path\": \"run/jobs/blockSync.js\", \"diff\": \"run/jobs/blockSync.js | status=modified | +8 -7\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 85cdac4e8043c39dccfd75f92e07e29049ca7dc8\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: release_back | status=completed | conclusion=skipped\\nCheck run: deploy_caddy | status=completed | conclusion=skipped\\nCheck run: deploy_back_arm64 | status=completed | conclusion=skipped\\nCheck run: deploy_back_amd64 | status=completed | conclusion=skipped\\nCheck run: run_migrations | status=completed | conclusion=skipped\\nCheck run: create_release | status=completed | conclusion=skipped\\nCheck run: Greptile Review | status=completed | conclusion=success\\nCheck run: test_back | status=completed | conclusion=success\\nCheck run: test_front | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n\n**Sentry Error:** N+1 Query regressions in blockSync across 2 endpoints (187 events total)\n\n**Root Cause:** blockSync was falling back to individual database queries for L2 configs even when cached data from batchBlockSync was available\n\n**Fix:** Made L2 config fallback more selective - only trigger DB queries for truly old jobs that predate L2 config caching, trust cached data from batchBlockSync\n\n**Regression:** batchBlockSync already loads and caches L2 configs once per batch, but blockSync's condition `(hasL2Configs === undefined || hasL2Configs)` was too broad and triggered unnecessary DB fallbacks\n\n## Root Cause Analysis\n\nThe issue was in `run/jobs/blockSync.js` around lines 325-431. Even when jobs had cached workspace data from `batchBlockSync` (which includes L2 configs), there was a fallback path that would query the database for L2 configurations individually for each block.\n\n**Problematic logic:**\n\n- Condition `(data.cachedWorkspace.hasL2Configs === undefined || data.cachedWorkspace.hasL2Configs)` was too broad\n- It would trigger DB fallback even for recent `batchBlockSync` jobs that already had cached L2 data\n- This created N+1 queries: one per blockSync job instead of using the batch-loaded cache\n\n## Fix Details\n\nChanged the logic to:\n\n1. **First check**: Use cached L2 data if it exists in the cached workspace\n2. **Fallback**: Only query the database for truly old jobs that predate L2 config caching (`hasL2Configs === undefined`)\n3. **Skip**: If `hasL2Configs` is explicitly `false`, skip L2 config loading entirely\n\nThis ensures that recent jobs from `batchBlockSync` use their cached data instead of hitting the database.\n\n## Test plan\n\n- [x]  Relevant unit tests pass (`blockSync`, `batchBlockSync`, `blockSyncMonitoring`)\n- [x]  Fix addresses the root cause by preventing unnecessary database fallbacks\n- [x]  Cached L2 data from `batchBlockSync` is properly utilized\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**Root Cause:** blockSync was falling back to individual database queries for L2 configs even when cached data from batchBlockSync was available\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Regression:** batchBlockSync already loads and caches L2 configs once per batch, but blockSync's condition `(hasL2Configs === undefined || hasL2Configs)` was too broad and triggered unnecessary DB fallbacks\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The issue was in `run/jobs/blockSync.js` around lines 325-431.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Condition `(data.cachedWorkspace.hasL2Configs === undefined || data.cachedWorkspace.hasL2Configs)` was too broad\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This created N+1 queries: one per blockSync job instead of using the batch-loaded cache\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Changed the logic to:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Skip**: If `hasL2Configs` is explicitly `false`, skip L2 config loading entirely\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This ensures that recent jobs from `batchBlockSync` use their cached data instead of hitting the database.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Relevant unit tests pass (`blockSync`, `batchBlockSync`, `blockSyncMonitoring`)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Cached L2 data from `batchBlockSync` is properly utilized\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**Root Cause:** blockSync was falling back to individual database queries for L2 configs even when cached data from batchBlockSync was available",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Regression:** batchBlockSync already loads and caches L2 configs once per batch, but blockSync's condition `(hasL2Configs === undefined || hasL2Configs)` was too broad and triggered unnecessary DB fallbacks",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The issue was in `run/jobs/blockSync.js` around lines 325-431.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Condition `(data.cachedWorkspace.hasL2Configs === undefined || data.cachedWorkspace.hasL2Configs)` was too broad",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This created N+1 queries: one per blockSync job instead of using the batch-loaded cache",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Changed the logic to:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Skip**: If `hasL2Configs` is explicitly `false`, skip L2 config loading entirely",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This ensures that recent jobs from `batchBlockSync` use their cached data instead of hitting the database.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Relevant unit tests pass (`blockSync`, `batchBlockSync`, `blockSyncMonitoring`)",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Cached L2 data from `batchBlockSync` is properly utilized",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

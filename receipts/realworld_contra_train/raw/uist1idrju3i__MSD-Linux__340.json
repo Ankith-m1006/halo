@@ -1,0 +1,290 @@
+{
+  "url": "https://github.com/uist1idrju3i/MSD-Linux/pull/340",
+  "repo": "uist1idrju3i/MSD-Linux",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-06T16:32:53Z",
+  "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+  "description": "Contributor\n\n## Summary\n\nPR4A（ [#339](https://github.com/uist1idrju3i/MSD-Linux/pull/339)）の上で、fs-compareのsmokeを並列に実行する道具を追加します。あわせて、buildと派生rootfsを再利用し、容量を実測に基づいて見積もれるようにします。\n\nこの変更に含まれるのは、道具とhost試験までです。実QEMU、build、seedの生成、試行、48件の比較は、まだ実行していません。\n\n`V`=`board/cardputerzero/tools/bench/fs-compare-v2/`\n\n**実行の入口**\n\n- `preflight.py smoke-plan`：予定と資源を検査します。VMは起動しません。\n- `preflight.py gate --smoke-only --jobs N --approved-plan PLAN --confirm-plan-sha256`：承認した予定だけを実行します。実行前に、承認したhashと入力をもう一度照合します。\n\n**`V/smoke_runner.py`（並列の実行）**\n\n- workerは、それぞれ別のprocessとして動きます。環境変数は明示して渡し、`os.environ`は書き換えません。\n- 資源はworkerごとに分けます。\n  - CPUとRAMは、Dockerのcpusetとmemoryの上限で制限します。\n  - scratch、socket、出力先、seedのclone、credentialのcopyは、workerごとに専用にします。\n- coverageを書くのは、親の1 processだけです。\n- 資源は、QEMUの回収を確かめてから返却します。\n- 実行中に資源の不足を見つけた場合は、新しいworkerを起動しません。起動済みのworkerを回収してから止めます。\n\n**`V/parallel_resources.py`（共有の台帳）**\n\n- CPU、RAM、同じdevice上の容量を、flockとatomicな置換で予約・返却します。\n- disk quotaがない場合は`quota_bytes=null`と記録し、厳密な分離とは扱いません。\n\n**`V/compare.py`（結果の照合）**\n\n- 1並列と4並列の結果を照合します。一致を求めるのは、判定・経路・安全条件です。\n- 負荷によって変わる生の値は、差分として残します。丸めて一致させることはしません。\n\n**再利用と容量**\n\n- `V/rootfs_cache.py`：派生rootfsのcacheです。hashをkeyにして、由来とhashを照合します。一致しなければ止まります。\n- `fs-compare-build.sh --reuse-only`：一致しない場合でも、自動でrebuildはしません。\n- `storage.py capacity-report`（`fs-compare-capacity-measurement/1`）：logical bytes、割当て量、空き容量の時系列から、容量を見積もります。\n\n**仕様書**：`docs/design/fs-compare-parallel.md`\n\n**hostの試験（fixture）**\n\n| 試験 | 件数 |\n| --- | --: |\n| fs-compare-v2 | 188 |\n| qemu-serial | 9 |\n| rauc-backend | 82 |\n| qemu-boot | 27 |\n\nShellCheck、link、JIS、doc-sizeの検査も通りました。\n\n**未確認**\n\n- 実際のDockerでの資源の制限\n- 実QEMUでの並列の動作・性能・容量\n- 1並列と4並列での48件の比較（実行の前に承認を得ます）",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "board/cardputerzero/tools/bench/fs-compare-v2/README.md",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 0,
+      "changes": 16
+    },
+    {
+      "filename": "board/cardputerzero/tools/bench/fs-compare-v2/compare.py",
+      "status": "added",
+      "additions": 165,
+      "deletions": 0,
+      "changes": 165
+    },
+    {
+      "filename": "board/cardputerzero/tools/bench/fs-compare-v2/fs-compare-build.sh",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13
+    },
+    {
+      "filename": "board/cardputerzero/tools/bench/fs-compare-v2/fs-compare.sh",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 1,
+      "changes": 9
+    },
+    {
+      "filename": "board/cardputerzero/tools/bench/fs-compare-v2/parallel_resources.py",
+      "status": "added",
+      "additions": 149,
+      "deletions": 0,
+      "changes": 149
+    },
+    {
+      "filename": "board/cardputerzero/tools/bench/fs-compare-v2/preflight.py",
+      "status": "modified",
+      "additions": 37,
+      "deletions": 2,
+      "changes": 39
+    },
+    {
+      "filename": "board/cardputerzero/tools/bench/fs-compare-v2/rootfs_cache.py",
+      "status": "added",
+      "additions": 219,
+      "deletions": 0,
+      "changes": 219
+    },
+    {
+      "filename": "board/cardputerzero/tools/bench/fs-compare-v2/smoke_runner.py",
+      "status": "added",
+      "additions": 514,
+      "deletions": 0,
+      "changes": 514
+    },
+    {
+      "filename": "board/cardputerzero/tools/bench/fs-compare-v2/storage.py",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 1,
+      "changes": 14
+    },
+    {
+      "filename": "board/cardputerzero/tools/bench/fs-compare-v2/timing.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3
+    },
+    {
+      "filename": "docs/design/fs-compare-parallel.md",
+      "status": "added",
+      "additions": 177,
+      "deletions": 0,
+      "changes": 177
+    },
+    {
+      "filename": "tests/fs-compare-v2/parallel_tests.py",
+      "status": "added",
+      "additions": 887,
+      "deletions": 0,
+      "changes": 887
+    },
+    {
+      "filename": "tests/fs-compare-v2/run.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cloudflare Pages",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://dash.cloudflare.com/?to=/5b94828d9ed92cc71ab015ac1acfa435/pages/view/msd-linux/20a9c441-5bfd-4907-8196-a99b54629d8a",
+      "started_at": "2026-12-06T17:48:59Z",
+      "completed_at": "2026-12-06T17:48:59Z",
+      "id": 146183030560
+    },
+    {
+      "name": "build",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681249071/job/146182756074",
+      "started_at": "2026-12-06T17:48:11Z",
+      "completed_at": null,
+      "id": 146182756074
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/runs/146182709314",
+      "started_at": "2026-12-06T17:48:00Z",
+      "completed_at": "2026-12-06T17:48:06Z",
+      "id": 146182709314
+    },
+    {
+      "name": "MSD tests in development image",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681249071/job/146182655101",
+      "started_at": "2026-12-06T17:47:52Z",
+      "completed_at": "2026-12-06T17:50:46Z",
+      "id": 146182655101
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681249071/job/146182654687",
+      "started_at": "2026-12-06T17:47:52Z",
+      "completed_at": "2026-12-06T17:48:08Z",
+      "id": 146182654687
+    },
+    {
+      "name": "product CVE scan",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681249127/job/146182607405",
+      "started_at": "2026-12-06T17:47:42Z",
+      "completed_at": null,
+      "id": 146182607405
+    },
+    {
+      "name": "publish-arch",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681249134/job/146182600969",
+      "started_at": "2026-12-06T17:47:40Z",
+      "completed_at": "2026-12-06T17:47:39Z",
+      "id": 146182600969
+    },
+    {
+      "name": "publish",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681249134/job/146182600912",
+      "started_at": "2026-12-06T17:47:40Z",
+      "completed_at": "2026-12-06T17:47:40Z",
+      "id": 146182600912
+    },
+    {
+      "name": "dev-image build (${{ matrix.arch }}, ${{ matrix.runner }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681249134/job/146182599835",
+      "started_at": "2026-12-06T17:47:40Z",
+      "completed_at": "2026-12-06T17:47:39Z",
+      "id": 146182599835
+    },
+    {
+      "name": "dev-image gate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681249134/job/146182599030",
+      "started_at": "2026-12-06T17:47:41Z",
+      "completed_at": "2026-12-06T17:47:45Z",
+      "id": 146182599030
+    },
+    {
+      "name": "dockerfile-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681249144/job/146182558438",
+      "started_at": "2026-12-06T17:47:34Z",
+      "completed_at": "2026-12-06T17:47:43Z",
+      "id": 146182558438
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681249144/job/146182558391",
+      "started_at": "2026-12-06T17:47:34Z",
+      "completed_at": "2026-12-06T17:48:30Z",
+      "id": 146182558391
+    },
+    {
+      "name": "zizmor",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681249144/job/146182558177",
+      "started_at": "2026-12-06T17:47:34Z",
+      "completed_at": "2026-12-06T17:47:55Z",
+      "id": 146182558177
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681249134/job/146182558031",
+      "started_at": "2026-12-06T17:47:34Z",
+      "completed_at": "2026-12-06T17:47:39Z",
+      "id": 146182558031
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681249020/job/146182557812",
+      "started_at": "2026-12-06T17:47:34Z",
+      "completed_at": "2026-12-06T17:48:58Z",
+      "id": 146182557812
+    },
+    {
+      "name": "Analyze (c-cpp)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681244693/job/146182548004",
+      "started_at": "2026-12-06T17:47:33Z",
+      "completed_at": "2026-12-06T17:48:39Z",
+      "id": 146182548004
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681244693/job/146182547940",
+      "started_at": "2026-12-06T17:47:32Z",
+      "completed_at": "2026-12-06T17:48:09Z",
+      "id": 146182547940
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "be40fa25401f29013e9e2b7445e8f3643ed53164",
+      "details_url": "https://github.com/uist1idrju3i/MSD-Linux/actions/runs/47681244693/job/146182547685",
+      "started_at": "2026-12-06T17:47:32Z",
+      "completed_at": "2026-12-06T17:48:33Z",
+      "id": 146182547685
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 2201,
+  "deletions": 5
+}

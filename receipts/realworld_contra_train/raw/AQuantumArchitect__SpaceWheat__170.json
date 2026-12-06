@@ -1,0 +1,100 @@
+{
+  "url": "https://github.com/AQuantumArchitect/SpaceWheat/pull/170",
+  "repo": "AQuantumArchitect/SpaceWheat",
+  "author": "claude[bot]",
+  "language": "C++",
+  "state": "closed",
+  "created_at": "2026-11-28T18:43:11Z",
+  "head_sha": "21bc338865d7056dca274f35803893848d4fd14c",
+  "description": "Contributor\n\nCloses [#157](https://github.com/AQuantumArchitect/SpaceWheat/issues/157)\n\n- `project.godot`: `input_devices/pointing/emulate_mouse_from_touch=true`; `window/stretch/aspect=\"keep\"` (the engine default, now explicit, so no visual change; change it here if the scaling issue picks another value).\n- `web/spacewheat_shell.html`: html/body/canvas fill 100% of the window (fallback around the engine's adaptive resize); any touch/click refocuses the canvas (covers alt-tab). Threads stay off, SAB failure path untouched.\n- `UI/Managers/UILayoutManager.gd`: `\"HTML5\"` -\\> `\"Web\"` (Godot 4 name), minimal fix only.\n- `tests/test_web_slim_settings.py`: pins `variant/thread_support=false`, shell/resize preset values, emulate-mouse + stretch aspect, canvas CSS, build artifacts.\n\nVerified: new tests pass (6); `GODOT4=/home/box/godot/godot ./scripts/build-web-slim.sh` exits 0, `GODOT_THREADS_ENABLED = false`, all required artifacts present. Full floor: 817 passed, 1 failure (`test_witness_field_physics_battery`, `godot` not on PATH here; it was run with `-x`, so later tests did not run).\n\nNot verified: real touch behaviour on a touchscreen browser (DARK).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "UI/Managers/UILayoutManager.gd",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6,
+      "patch": "@@ -106,8 +106,8 @@ func _detect_input_mode():\n \t# Detect if device supports touch input\n \tis_touch_device = RuntimeEnv.is_touch()\n \n-\t# Additional detection for HTML5 export\n-\tif OS.get_name() == \"HTML5\":\n+\t# Additional detection for Web export (OS.get_name() is \"Web\" in Godot 4)\n+\tif OS.get_name() == \"Web\":\n \t\t# For web, check user agent\n \t\tis_touch_device = is_touch_device or _detect_mobile_browser()\n \n@@ -117,7 +117,7 @@ func _detect_input_mode():\n \n func _detect_mobile_browser() -> bool:\n \t# Check if running in mobile browser (HTML5 export)\n-\tif OS.get_name() != \"HTML5\":\n+\tif OS.get_name() != \"Web\":\n \t\treturn false\n \n \t# Note: JavaScript.eval requires careful handling"
+    },
+    {
+      "filename": "project.godot",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -53,12 +53,17 @@ window/size/viewport_width=1280\n window/size/viewport_height=720\n window/size/initial_position_type=2\n window/stretch/mode=\"canvas_items\"\n+window/stretch/aspect=\"keep\"\n window/vsync/vsync_mode=0\n \n [gdextension]\n \n extension_list=PackedStringArray(\"res://quantum_matrix.gdextension\")\n \n+[input_devices]\n+\n+pointing/emulate_mouse_from_touch=true\n+\n [input]\n \n pause={"
+    },
+    {
+      "filename": "tests/test_web_slim_settings.py",
+      "status": "added",
+      "additions": 62,
+      "deletions": 0,
+      "changes": 62
+    },
+    {
+      "filename": "web/spacewheat_shell.html",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 0,
+      "changes": 20,
+      "patch": "@@ -11,6 +11,14 @@\n \tborder: 0;\n }\n \n+/* Fill the window on a small laptop, including OS chrome and mid-session\n+   resizes. The engine (canvas_resize_policy=2, adaptive) sets the canvas\n+   size itself; 100% is the fallback before and between those updates. */\n+html, body {\n+\twidth: 100%;\n+\theight: 100%;\n+}\n+\n body {\n \tcolor: white;\n \tbackground-color: black;\n@@ -20,6 +28,8 @@\n \n #canvas {\n \tdisplay: block;\n+\twidth: 100%;\n+\theight: 100%;\n }\n \n #canvas:focus {\n@@ -130,6 +140,16 @@\n \n \t\t<script src=\"$GODOT_URL\"></script>\n \t\t<script>\n+// After an alt-tab focus_canvas_on_start no longer helps: refocus on any touch\n+// or click so keys and taps reach the engine.\n+(function () {\n+\tconst canvas = document.getElementById('canvas');\n+\t['pointerdown', 'touchstart'].forEach((ev) => {\n+\t\twindow.addEventListener(ev, () => { canvas.focus(); }, { passive: true });\n+\t});\n+}());\n+\t\t</script>\n+\t\t<script>\n const GODOT_CONFIG = $GODOT_CONFIG;\n const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;\n const engine = new Engine(GODOT_CONFIG);"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "deploy",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "21bc338865d7056dca274f35803893848d4fd14c",
+      "details_url": "https://github.com/AQuantumArchitect/SpaceWheat/actions/runs/46177373407/job/141079847353",
+      "started_at": "2026-11-28T18:46:15Z",
+      "completed_at": "2026-11-28T18:46:15Z",
+      "id": 141079847353
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "21bc338865d7056dca274f35803893848d4fd14c",
+      "details_url": "https://github.com/AQuantumArchitect/SpaceWheat/actions/runs/46177373480/job/141079019491",
+      "started_at": "2026-11-28T18:43:15Z",
+      "completed_at": "2026-11-28T18:43:15Z",
+      "id": 141079019491
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "21bc338865d7056dca274f35803893848d4fd14c",
+      "details_url": "https://github.com/AQuantumArchitect/SpaceWheat/actions/runs/46177373480/job/141079018400",
+      "started_at": "2026-11-28T18:43:23Z",
+      "completed_at": "2026-11-28T18:59:54Z",
+      "id": 141079018400
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "21bc338865d7056dca274f35803893848d4fd14c",
+      "details_url": "https://github.com/AQuantumArchitect/SpaceWheat/actions/runs/46177373407/job/141079017707",
+      "started_at": "2026-11-28T18:43:17Z",
+      "completed_at": "2026-11-28T18:46:15Z",
+      "id": 141079017707
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 90,
+  "deletions": 3,
+  "failure_log_excerpts": [
+    {
+      "check": "test",
+      "url": "https://github.com/AQuantumArchitect/SpaceWheat/actions/runs/46177373480/job/141079018400",
+      "excerpts": [
+        "1 failed, 921 passed, 48 skipped",
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

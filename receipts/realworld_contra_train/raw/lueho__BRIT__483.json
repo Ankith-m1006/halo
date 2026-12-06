@@ -1,0 +1,75 @@
+{
+  "url": "https://github.com/lueho/BRIT/pull/483",
+  "repo": "lueho/BRIT",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-09-30T17:33:32Z",
+  "head_sha": "a3012eaa1873d5a7a8956dc1490ecc3a73dceabf",
+  "description": "Contributor\n\n## Summary\n\n`SourceCheckUrlView.get()` looked up the source with a bare `Source.objects.get(pk=...)` on a URL-derived primary key. A request for a nonexistent or deleted source raised an unhandled `Source.DoesNotExist`, which surfaces as HTTP 500 (before any object-level permission check).\n\nThis swaps the lookup to `get_object_or_404`, so a missing pk now returns a clean HTTP 404. Valid-source behavior is unchanged: authentication, the existing owner/staff/moderator policy check, and `check_source_url.delay(...)` enqueuing all still run.\n\n```\n-self.object = self.model.objects.get(pk=kwargs.get(\"pk\"))\n+self.object = get_object_or_404(self.model, pk=kwargs.get(\"pk\"))\n```\n\n## Scope\n\n- [x]  This PR changes the public BRIT app, not private data/ops tooling.\n- [x]  Any source-specific ETL, raw data, one-off SQL, scraper state, or agent setup belongs in `BRIT-data` or `BRIT-ops` instead.\n- [x]  If this PR adds helper infrastructure, the repository boundary was reviewed against `docs/02_developer_guide/repository_boundaries.md`.\n\n## Verification\n\n- [x]  Focused tests or checks were run. Added regression test `SourceCheckUrlViewTestCase.test_get_http_404_for_missing_source` (red before fix, green after). Full class (6 tests) passes. `brit-worktree-check` (ruff lint, format, missing-migrations) passes.\n- [x]  Static assets were rebuilt if source JS/CSS/SCSS changed. (N/A — no asset changes.)\n- [x]  No secrets, raw data, or production-only configuration are included.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "bibliography/tests/test_views.py",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -725,6 +725,14 @@ def test_get_http_200_ok_for_moderator(self):\n         )\n         self.assertEqual(200, response.status_code)\n \n+    def test_get_http_404_for_missing_source(self):\n+        self.client.force_login(self.owner)\n+        missing_pk = self.source.pk + 1000\n+        response = self.client.get(\n+            reverse(\"source-check-url\", kwargs={\"pk\": missing_pk})\n+        )\n+        self.assertEqual(404, response.status_code)\n+\n \n class SourceAutocompleteViewTestCase(ViewWithPermissionsTestCase):\n     def test_owner_review_source_is_returned_when_many_author_join_duplicates_exist("
+    },
+    {
+      "filename": "bibliography/views.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -7,6 +7,7 @@\n from django.db import transaction\n from django.db.models import Q\n from django.http import HttpResponse, HttpResponseRedirect, JsonResponse\n+from django.shortcuts import get_object_or_404\n from django.urls import reverse_lazy\n from django.utils.http import url_has_allowed_host_and_scheme\n from django.views import View\n@@ -680,7 +681,7 @@ class SourceCheckUrlView(LoginRequiredMixin, View):\n     model = Source\n \n     def get(self, request, *args, **kwargs):\n-        self.object = self.model.objects.get(pk=kwargs.get(\"pk\"))\n+        self.object = get_object_or_404(self.model, pk=kwargs.get(\"pk\"))\n         policy = get_object_policy(request.user, self.object, request=request)\n         if not (\n             policy.get(\"is_owner\")"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a3012eaa1873d5a7a8956dc1490ecc3a73dceabf",
+      "details_url": "https://github.com/lueho/BRIT/actions/runs/36752249403/job/110013525046",
+      "started_at": "2026-09-30T17:33:39Z",
+      "completed_at": "2026-09-30T17:39:16Z",
+      "id": 110013525046
+    },
+    {
+      "name": "migrations",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a3012eaa1873d5a7a8956dc1490ecc3a73dceabf",
+      "details_url": "https://github.com/lueho/BRIT/actions/runs/36752249403/job/110013525001",
+      "started_at": "2026-09-30T17:33:39Z",
+      "completed_at": "2026-09-30T17:35:21Z",
+      "id": 110013525001
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a3012eaa1873d5a7a8956dc1490ecc3a73dceabf",
+      "details_url": "https://github.com/lueho/BRIT/actions/runs/36752249403/job/110013524676",
+      "started_at": "2026-09-30T17:33:39Z",
+      "completed_at": "2026-09-30T17:33:51Z",
+      "id": 110013524676
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a3012eaa1873d5a7a8956dc1490ecc3a73dceabf",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-09-30T17:33:35Z",
+      "completed_at": "2026-09-30T17:33:36Z",
+      "id": 110013514168
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 10,
+  "deletions": 1
+}

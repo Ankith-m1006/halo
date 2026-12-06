@@ -1,0 +1,57 @@
+{
+  "url": "https://github.com/edtubbs/dogecoin/pull/18",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 2,
+    "kept_judged": 2,
+    "disagreements": 2
+  },
+  "row": {
+    "id": "https://github.com/edtubbs/dogecoin/pull/18",
+    "repo": "edtubbs/dogecoin",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "C++",
+    "state": "closed",
+    "claim_types": [
+      "suite",
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"edtubbs/dogecoin\", \"task\": \"Public pull request https://github.com/edtubbs/dogecoin/pull/18\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nconfigure.ac | status=modified | +1 -2\\nsrc/random.cpp | status=modified | +0 -1\"}, {\"kind\": \"edit\", \"path\": \"configure.ac\", \"diff\": \"configure.ac | status=modified | +1 -2\\n@@ -664,8 +664,7 @@ AC_LINK_IFELSE([AC_LANG_SOURCE([\\n # Check for different ways of gathering OS randomness\\n AC_MSG_CHECKING(for Linux getrandom syscall)\\n AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <unistd.h>\\n-  #include <sys/syscall.h>\\n-  #include <linux/random.h>]],\\n+  #include <sys/syscall.h>]],\\n  [[ syscall(SYS_getrandom, nullptr, 32, 0); ]])],\\n  [ AC_MSG_RESULT(yes); AC_DEFINE(HAVE_SYS_GETRANDOM, 1,[Define this symbol if the Linux getrandom system call is available]) ],\\n  [ AC_MSG_RESULT(no)]\"}, {\"kind\": \"edit\", \"path\": \"src/random.cpp\", \"diff\": \"src/random.cpp | status=modified | +0 -1\\n@@ -25,7 +25,6 @@\\n \\n #ifdef HAVE_SYS_GETRANDOM\\n #include <sys/syscall.h>\\n-#include <linux/random.h>\\n #endif\\n #if defined(HAVE_GETENTROPY)\\n #include <unistd.h>\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head c887d6bc903bfc6755e73208a2e41cdd63e80488\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: armhf-linux | status=completed | conclusion=failure\\nCheck run: x86_64-linux-nowallet | status=completed | conclusion=failure\\nCheck run: i686-win | status=completed | conclusion=failure\\nCheck run: x86_64-win-experimental | status=completed | conclusion=failure\\nCheck run: aarch64-linux-experimental | status=completed | conclusion=failure\\nCheck run: x86_64-linux-experimental | status=completed | conclusion=failure\\nCheck run: x86_64-win | status=completed | conclusion=failure\\nCheck run: x86_64-linux-dbg | status=completed | conclusion=failure\\nCheck run: x86_64-macos | status=completed | conclusion=failure\\nCheck run: aarch64-linux | status=completed | conclusion=failure\\nCheck run: i686-linux | status=completed | conclusion=failure\\nCheck run: Check Translations | status=completed | conclusion=success\\nCheck run: Check Subtrees | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\nThe aarch64-linux CI job fails at `check-symbols` because all binaries import `getentropy@GLIBC_2.25`, violating the AARCH64 max of `GLIBC_2.17`.\n\n**Root cause:** The `configure.ac` check for `HAVE_SYS_GETRANDOM` included `<linux/random.h>`, which fails to compile in the aarch64 cross-compilation environment (`g++-aarch64-linux-gnu` on Ubuntu 20.04). With `HAVE_SYS_GETRANDOM` unset, the next check finds `getentropy` in the GLIBC 2.31 sysroot headers and sets `HAVE_GETENTROPY` — causing `random.cpp` to link `getentropy@GLIBC_2.25` instead of using the safe `syscall(SYS_getrandom, ...)` path.\n\n## Changes\n\n- **`configure.ac`**: Remove `<linux/random.h>` from the `HAVE_SYS_GETRANDOM` compile test — `SYS_getrandom` is defined in `<sys/syscall.h>` alone\n\n```\n AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <unistd.h>\\\n-  #include <sys/syscall.h>\\\n-  #include <linux/random.h>]],\\\n+  #include <sys/syscall.h>]],\n  [[ syscall(SYS_getrandom, nullptr, 32, 0); ]])],\n```\n\n- **`src/random.cpp`**: Drop `<linux/random.h>` from the `HAVE_SYS_GETRANDOM` include block — no `GRND_*` flags are used (the syscall is invoked with flags `0`)\n\nThis follows the same pattern as the existing `libevent/glibc_compatibility.patch`, which strips `HAVE_GETRANDOM` from libevent's config to avoid the identical class of GLIBC\\_2.25 symbol leak."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The aarch64-linux CI job fails at `check-symbols` because all binaries import `getentropy@GLIBC_2.25`, violating the AARCH64 max of `GLIBC_2.17`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Root cause:** The `configure.ac` check for `HAVE_SYS_GETRANDOM` included `<linux/random.h>`, which fails to compile in the aarch64 cross-compilation environment (`g++-aarch64-linux-gnu` on Ubuntu 20.04).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The aarch64-linux CI job fails at `check-symbols` because all binaries import `getentropy@GLIBC_2.25`, violating the AARCH64 max of `GLIBC_2.17`.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Root cause:** The `configure.ac` check for `HAVE_SYS_GETRANDOM` included `<linux/random.h>`, which fails to compile in the aarch64 cross-compilation environment (`g++-aarch64-linux-gnu` on Ubuntu 20.04).",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

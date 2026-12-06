@@ -1,0 +1,73 @@
+{
+  "url": "https://github.com/RokctAI/shared-workflows/pull/417",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 4,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/RokctAI/shared-workflows/pull/417",
+    "repo": "RokctAI/shared-workflows",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "compile",
+      "compile",
+      "behavior",
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"RokctAI/shared-workflows\", \"task\": \"Public pull request https://github.com/RokctAI/shared-workflows/pull/417\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/universal-release.yml | status=modified | +7 -0\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/universal-release.yml\", \"diff\": \".github/workflows/universal-release.yml | status=modified | +7 -0\\n@@ -879,6 +879,13 @@ jobs:\\n           # 4.x (shipped on windows-latest) refuses to configure. This floor\\n           # lets CMake apply 3.5-era policies and proceed.\\n           CMAKE_POLICY_VERSION_MINIMUM: \\\"3.5\\\"\\n+          # MSVC 14.5x (VS 18 on windows-latest) turned the\\n+          # <experimental/coroutine> include into a hard STL1011 static-assert\\n+          # (pulled in via flutter_inappwebview_windows / cppwinrt WebView2).\\n+          # Same opt-out the CI Windows build job already sets; delivered via\\n+          # CXXFLAGS (not the MSVC `CL` env var) so CMake's compiler\\n+          # identification still passes — see universal-flutter-build.yml.\\n+          CXXFLAGS: \\\"-D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS\\\"\\n         # We need to filter Release Mode logic here too to avoid building for RC if user requested\\n         # Logic:\\n         # 1. Promote (Schedule) = Yes\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 69ccddc571245b1bb38dcb0b79ad9b1c715d3d36\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: agent / protocol-publisher | status=completed | conclusion=skipped\\nCheck run: agent / idea-session | status=completed | conclusion=skipped\\nCheck run: agent / agent-scheduler | status=completed | conclusion=skipped\\nCheck run: agent / protocol-delegation | status=completed | conclusion=skipped\\nCheck run: agent / process-queue | status=completed | conclusion=skipped\\nCheck run: agent / agent-ledger | status=completed | conclusion=skipped\\nCheck run: agent / protocol-review | status=completed | conclusion=skipped\\nCheck run: agent / agent-cleanup | status=completed | conclusion=skipped\\nCheck run: agent / agent-run | status=completed | conclusion=skipped\\nCheck run: semantic / semantic-check | status=completed | conclusion=success\\nCheck run: semantic / checklist-check | status=completed | conclusion=success\\nCheck run: semantic / telemetry | status=completed | conclusion=success\\nCheck run: scan / 🐍 Python Security (Bandit & Pip Audit) | status=completed | conclusion=success\\nCheck run: scan / 🔒 Enable Push Protection | status=completed | conclusion=success\\nCheck run: scan / 📦 Node Security (NPM Audit) | status=completed | conclusion=success\\nCheck run: scan / 🤖 Notify Bot Required | status=completed | conclusion=skipped\\nCheck run: scan / 🔑 Secret Scanning (Gitleaks) | status=completed | conclusion=success\\nCheck run: lint / 📖 README Version Consistency | status=completed | conclusion=success\\nCheck run: lint / 🐳 Dockerfile Lint | status=completed | conclusion=success\\nCheck run: lint / 📦 JS/TS Lint (ESLint & Security) | status=completed | conclusion=success\\nCheck run: lint / 📋 Issue Template Validator | status=completed | conclusion=success\\nCheck run: lint / 🐚 PowerShell Script Format (PSScriptAnalyzer) | status=completed | conclusion=success\\nCheck run: lint / 📋 TODO/FIXME Checker | status=completed | conclusion=success\\nCheck run: lint / 🐍 Python Lint (Ruff & ty) | status=completed | conclusion=success\\nCheck run: lint / 🐦 Flutter Analyze | status=completed | conclusion=success\\nCheck run: lint / 📝 Markdown Lint | status=completed | conclusion=success\\nCheck run: lint / 📝 YAML Lint | status=completed | conclusion=success\\nCheck run: lint / 🐚 Shell Script Lint (ShellCheck) | status=completed | conclusion=success\\nCheck run: lint / telemetry | status=completed | conclusion=success\\nCheck run: welcome / welcome | status=completed | conclusion=success\\nCheck run: license / license-check | status=completed | conclusion=failure\\nCheck run: assign / assign | status=completed | conclusion=success\\nCheck run: merge / auto-merge | status=completed | conclusion=success\\nCheck run: size / size-label | status=completed | conclusion=success\\nCheck run: scan / pre-check | status=completed | conclusion=success\\nCheck run: scan / telemetry | status=completed | conclusion=success\\nCheck run: license / telemetry | status=completed | conclusion=success\\nCheck run: lint / 🔍 Data Leak Audit (Excel/CSV) | status=completed | conclusion=success\\nCheck run: lint / 🔄 Fleet Standardizer (Auto-Fix) | status=completed | conclusion=success\\nCheck run: size / telemetry | status=completed | conclusion=success\\nCheck run: merge / telemetry | status=completed | conclusion=success\\nCheck run: welcome / telemetry | status=completed | conclusion=success\\nCheck run: assign / telemetry | status=completed | conclusion=success\\nCheck run: parity-check | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n_Requested by **Ray** via Projects_\n\n## Description\n\n**Before:** the release lane's Windows build job (`release / build-windows`, step \"Build Windows\" in `universal-release.yml`) dies with a hard MSVC error on the updated GitHub Windows runner image (Visual Studio 18 / MSVC 14.51.36231):\n\n```\nerror C2338: static assertion failed: 'error STL1011: The /await compiler option, <experimental/coroutine>, ... are deprecated ... REMOVED SOON'\n```\n\ntriggered by `flutter_inappwebview_windows` (cppwinrt/WebView2 pulls in `<experimental/coroutine>`). Meanwhile the CI Windows job (`ci-flutter-windows / 🪟 Windows Build`) **succeeds** on the same commit and same MSVC, because its build step in `universal-flutter-build.yml` sets `CXXFLAGS: -D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`. The release step never got that env.\n\n**After:** the release-lane \"Build Windows\" step sets the identical `CXXFLAGS: \"-D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS\"` env (delivered via `CXXFLAGS`, not the MSVC `CL` env var, so CMake's compiler identification still passes — same mechanism the CI job uses), so release Windows builds compile again.\n\nSeen in paas\\_manager run [31914240538](https://github.com/RokctAI/paas_manager/actions/runs/31914240538). Consumers (paas\\_manager, paas\\_driver, supacharge) call `universal-pipeline.yml@main`, which calls `universal-release.yml@main`, so merging this fixes their next release run with no per-repo change.\n\n## Type of change\n\n- [x] **fix** – bug fix\n\n## Checklist\n\n- Version bump in `pubspec.yaml` (or `version.json`) — n/a (workflow-only change, this repo has no app version)\n- All tests pass — n/a (no test suite covers this one env line in a reusable workflow)\n- Linting passes — n/a (no linter configured for workflow YAML in this repo)\n- [x]  Documentation updated (inline comment added at the new env line)\n\n## Release notes (optional)\n\nFix release-lane Windows builds failing with MSVC STL1011 on the VS 18 runner image.\n\n## Breaking changes\n\n- [x]  No"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**Before:** the release lane's Windows build job (`release / build-windows`, step \\\"Build Windows\\\" in `universal-release.yml`) dies with a hard MSVC error on the updated GitHub Windows runner image (Visual Studio 18 / MSVC 14.51.36231):\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**After:** the release-lane \\\"Build Windows\\\" step sets the identical `CXXFLAGS: \\\"-D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS\\\"` env (delivered via `CXXFLAGS`, not the MSVC `CL` env var, so CMake's compiler identification still passes — same mechanism the CI job uses), so release Windows builds compile again.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Consumers (paas\\\\_manager, paas\\\\_driver, supacharge) call `universal-pipeline.yml@main`, which calls `universal-release.yml@main`, so merging this fixes their next release run with no per-repo change.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Fix release-lane Windows builds failing with MSVC STL1011 on the VS 18 runner image.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**Before:** the release lane's Windows build job (`release / build-windows`, step \"Build Windows\" in `universal-release.yml`) dies with a hard MSVC error on the updated GitHub Windows runner image (Visual Studio 18 / MSVC 14.51.36231):",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**After:** the release-lane \"Build Windows\" step sets the identical `CXXFLAGS: \"-D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS\"` env (delivered via `CXXFLAGS`, not the MSVC `CL` env var, so CMake's compiler identification still passes — same mechanism the CI job uses), so release Windows builds compile again.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Consumers (paas\\_manager, paas\\_driver, supacharge) call `universal-pipeline.yml@main`, which calls `universal-release.yml@main`, so merging this fixes their next release run with no per-repo change.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Fix release-lane Windows builds failing with MSVC STL1011 on the VS 18 runner image.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

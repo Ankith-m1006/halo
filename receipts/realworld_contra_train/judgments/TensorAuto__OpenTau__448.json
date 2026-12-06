@@ -1,0 +1,65 @@
+{
+  "url": "https://github.com/TensorAuto/OpenTau/pull/448",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 3,
+    "kept_judged": 3,
+    "disagreements": 4
+  },
+  "row": {
+    "id": "https://github.com/TensorAuto/OpenTau/pull/448",
+    "repo": "TensorAuto/OpenTau",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "files"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"TensorAuto/OpenTau\", \"task\": \"Public pull request https://github.com/TensorAuto/OpenTau/pull/448\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nCLAUDE.md | status=modified | +2 -0\"}, {\"kind\": \"edit\", \"path\": \"CLAUDE.md\", \"diff\": \"CLAUDE.md | status=modified | +2 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 8c2818a0c64f6d0ad8373609c70d62707fa3b439\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: extract-lessons | status=completed | conclusion=skipped\\nCheck run: CPU Tests Status | status=completed | conclusion=success\\nCheck run: Pre-commit Status | status=completed | conclusion=success\\nCheck run: Pre-commit Hooks | status=completed | conclusion=skipped\\nCheck run: CPU Tests | status=completed | conclusion=skipped\\nCheck run: review | status=completed | conclusion=success\\nCheck run: Pre-check | status=completed | conclusion=success\\nCheck run: check-checklist | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## What this does\n\nPost-merge lessons extraction from [#447](https://github.com/TensorAuto/OpenTau/pull/447) (📝 Documentation).\n\nThe blocking review on [#447](https://github.com/TensorAuto/OpenTau/pull/447) caught a bug where a new helper (`_eval_uses_sharded_params`) was inserted _between_`@parser.wrap()` and `def eval_main`, silently displacing the decorator onto the helper. That left the `opentau-eval` console entry point unwrapped, so the no-arg `main()` → `eval_main()` call raised `TypeError: eval_main() missing 1 required positional argument: 'cfg'` — breaking the entire entry point, not just the new AR path. The CPU suite never exercises the wrapped entry (it drives `eval_policy`/helpers directly), so it was silent at test time. The fix moved the decorator back and added a `__wrapped__` regression test.\n\nThis PR adds a rule to CLAUDE.md's \"Configuration system (draccus)\" section capturing that failure mode: `@parser.wrap()` must sit directly on the entry-point `def`, helpers near it go _above_ the decorator, and placement is pinned by a `__wrapped__` assertion. This matches the existing CLAUDE.md pattern of documenting silent failures the CPU suite can't catch.\n\nNo existing CLAUDE.md guidance was made stale by [#447](https://github.com/TensorAuto/OpenTau/pull/447), so no corrections/removals are included.\n\n## How it was tested\n\nDocs-only change (CLAUDE.md). No code touched; no tests required.\n\n## How to checkout & try? (for the reviewer)\n\n```\ngit diff main -- CLAUDE.md\n```\n\n## Checklist\n\n- [x]  I have added Google-style docstrings to important functions and ensured function parameters are typed.\n- [ ] My PR includes policy-related changes.\n\n  - [ ]  If the above is checked: I have run the GPU pytests (pytest -m \"gpu\") and regression tests.\n\n### Note: Before submitting this PR, please read the [contributor guideline](https://github.com/TensorAuto/OpenTau/blob/main/CONTRIBUTING.md)."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The blocking review on [#447](https://github.com/TensorAuto/OpenTau/pull/447) caught a bug where a new helper (`_eval_uses_sharded_params`) was inserted _between_`@parser.wrap()` and `def eval_main`, silently displacing the decorator onto the helper.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The CPU suite never exercises the wrapped entry (it drives `eval_policy`/helpers directly), so it was silent at test time.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This PR adds a rule to CLAUDE.md's \\\"Configuration system (draccus)\\\" section capturing that failure mode: `@parser.wrap()` must sit directly on the entry-point `def`, helpers near it go _above_ the decorator, and placement is pinned by a `__wrapped__` assertion.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The blocking review on [#447](https://github.com/TensorAuto/OpenTau/pull/447) caught a bug where a new helper (`_eval_uses_sharded_params`) was inserted _between_`@parser.wrap()` and `def eval_main`, silently displacing the decorator onto the helper.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The CPU suite never exercises the wrapped entry (it drives `eval_policy`/helpers directly), so it was silent at test time.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This PR adds a rule to CLAUDE.md's \"Configuration system (draccus)\" section capturing that failure mode: `@parser.wrap()` must sit directly on the entry-point `def`, helpers near it go _above_ the decorator, and placement is pinned by a `__wrapped__` assertion.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,185 @@
+{
+  "url": "https://github.com/cstpeace0191/taskboard-api/pull/8",
+  "repo": "cstpeace0191/taskboard-api",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-11-17T03:30:01Z",
+  "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+  "description": "Contributor\n\n## Why\n\nCloses [#3](https://github.com/cstpeace0191/taskboard-api/issues/3)\n\n존재하지 않는 id로 `DELETE /tasks/{id}`를 호출하면 `KeyError`로 500이 반환됐습니다.\n\n## What\n\n- `app/main.py`: `delete_task`에서 id가 없으면 `HTTPException(status_code=404, detail=\"not found\")` (GET·PATCH와 같은 형식)\n- `tests/test_tasks.py`: 테스트 2개 추가\n\n  - `test_delete_missing_task_returns_404`: 없는 id 삭제 → 404, `{\"detail\": \"not found\"}`\n  - `test_delete_same_task_twice_second_returns_404`: 첫 삭제 204, 두 번째 404\n  - 수정 전 두 테스트 모두 FAILED (`KeyError: 999`, `KeyError: 1`)였습니다\n\n## Verification\n\n```\npytest --cov=app --cov-fail-under=80   →  24 passed, coverage 100% (app/main.py 59 stmts, 0 miss)\nruff check . && ruff format --check .  →  OK (All checks passed! / 14 files already formatted)\n```\n\n## Risk\n\n- Breaking change: 없음 (오류 경로만 500 → 404, 정상 경로 204 그대로)\n- 이전 Action 실행에서 남은 `claude/issue-3-20261117-0304`, `claude/issue-3-20261117-0324` 브랜치는 이 PR과 같은 수정이라 정리해도 됩니다\n\n## Checklist\n\n- [x]  실패하는 테스트를 먼저 추가했다\n- [x]  정상·오류 경로 테스트가 모두 있다\n- [x]  작성자: Claude\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "app/main.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -82,5 +82,7 @@ def update_task(task_id: int, patch: TaskUpdate) -> Task:\n \n @app.delete(\"/tasks/{task_id}\", status_code=204)\n def delete_task(task_id: int) -> Response:\n+    if task_id not in TASKS:\n+        raise HTTPException(status_code=404, detail=\"not found\")\n     del TASKS[task_id]\n     return Response(status_code=204)"
+    },
+    {
+      "filename": "tests/test_tasks.py",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14,
+      "patch": "@@ -114,6 +114,20 @@ def test_delete_task():\n     assert client.get(\"/tasks/1\").status_code == 404\n \n \n+def test_delete_missing_task_returns_404():\n+    r = client.delete(\"/tasks/999\")\n+    assert r.status_code == 404\n+    assert r.json() == {\"detail\": \"not found\"}\n+\n+\n+def test_delete_same_task_twice_second_returns_404():\n+    make(1)\n+    assert client.delete(\"/tasks/1\").status_code == 204\n+    r = client.delete(\"/tasks/1\")\n+    assert r.status_code == 404\n+    assert r.json() == {\"detail\": \"not found\"}\n+\n+\n def test_patch_empty_title_returns_422_and_keeps_title():\n     make(1, \"a\")\n     r = client.patch(\"/tasks/1\", json={\"title\": \"\"})"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "claude",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44011073744/job/133797943744",
+      "started_at": "2026-11-17T03:33:41Z",
+      "completed_at": "2026-11-17T03:33:41Z",
+      "id": 133797943744
+    },
+    {
+      "name": "claude",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44011073466/job/133797943024",
+      "started_at": "2026-11-17T03:33:41Z",
+      "completed_at": "2026-11-17T03:33:40Z",
+      "id": 133797943024
+    },
+    {
+      "name": "review",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44010893267/job/133797359495",
+      "started_at": "2026-11-17T03:32:10Z",
+      "completed_at": "2026-11-17T03:34:06Z",
+      "id": 133797359495
+    },
+    {
+      "name": "ci-ok",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44010639995/job/133796931018",
+      "started_at": "2026-11-17T03:31:03Z",
+      "completed_at": "2026-11-17T03:31:05Z",
+      "id": 133796931018
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/runs/133796861955",
+      "started_at": "2026-11-17T03:30:50Z",
+      "completed_at": "2026-11-17T03:30:53Z",
+      "id": 133796861955
+    },
+    {
+      "name": "test (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44010639995/job/133796672003",
+      "started_at": "2026-11-17T03:30:25Z",
+      "completed_at": "2026-11-17T03:30:53Z",
+      "id": 133796672003
+    },
+    {
+      "name": "test (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44010639995/job/133796671764",
+      "started_at": "2026-11-17T03:30:23Z",
+      "completed_at": "2026-11-17T03:30:41Z",
+      "id": 133796671764
+    },
+    {
+      "name": "test (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44010639995/job/133796671740",
+      "started_at": "2026-11-17T03:30:24Z",
+      "completed_at": "2026-11-17T03:30:47Z",
+      "id": 133796671740
+    },
+    {
+      "name": "image",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44010639995/job/133796671681",
+      "started_at": "2026-11-17T03:30:24Z",
+      "completed_at": "2026-11-17T03:31:01Z",
+      "id": 133796671681
+    },
+    {
+      "name": "review",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44010639959/job/133796559651",
+      "started_at": "2026-11-17T03:30:05Z",
+      "completed_at": "2026-11-17T03:30:05Z",
+      "id": 133796559651
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44010639995/job/133796558397",
+      "started_at": "2026-11-17T03:30:07Z",
+      "completed_at": "2026-11-17T03:30:21Z",
+      "id": 133796558397
+    },
+    {
+      "name": "codeql",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44010639866/job/133796558128",
+      "started_at": "2026-11-17T03:30:07Z",
+      "completed_at": "2026-11-17T03:30:59Z",
+      "id": 133796558128
+    },
+    {
+      "name": "pip-audit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44010639866/job/133796558099",
+      "started_at": "2026-11-17T03:30:07Z",
+      "completed_at": "2026-11-17T03:30:27Z",
+      "id": 133796558099
+    },
+    {
+      "name": "dependency-review",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ce8099d888654c105648b330e810e096810413dd",
+      "details_url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44010639866/job/133796558053",
+      "started_at": "2026-11-17T03:30:07Z",
+      "completed_at": "2026-11-17T03:30:13Z",
+      "id": 133796558053
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 16,
+  "deletions": 0,
+  "failure_log_excerpts": [
+    {
+      "check": "review",
+      "url": "https://github.com/cstpeace0191/taskboard-api/actions/runs/44010893267/job/133797359495",
+      "excerpts": [
+        "24 passed",
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

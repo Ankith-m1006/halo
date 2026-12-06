@@ -1,0 +1,116 @@
+{
+  "url": "https://github.com/tryethernal/ethernal/pull/1043",
+  "repo": "tryethernal/ethernal",
+  "author": "claude[bot]",
+  "language": "JavaScript",
+  "state": "merged",
+  "created_at": "2026-03-31T17:28:25Z",
+  "head_sha": "85cdac4e8043c39dccfd75f92e07e29049ca7dc8",
+  "description": "Contributor\n\n## Summary\n\n\n**Sentry Error:** N+1 Query regressions in blockSync across 2 endpoints (187 events total)\n\n**Root Cause:** blockSync was falling back to individual database queries for L2 configs even when cached data from batchBlockSync was available\n\n**Fix:** Made L2 config fallback more selective - only trigger DB queries for truly old jobs that predate L2 config caching, trust cached data from batchBlockSync\n\n**Regression:** batchBlockSync already loads and caches L2 configs once per batch, but blockSync's condition `(hasL2Configs === undefined || hasL2Configs)` was too broad and triggered unnecessary DB fallbacks\n\n## Root Cause Analysis\n\nThe issue was in `run/jobs/blockSync.js` around lines 325-431. Even when jobs had cached workspace data from `batchBlockSync` (which includes L2 configs), there was a fallback path that would query the database for L2 configurations individually for each block.\n\n**Problematic logic:**\n\n- Condition `(data.cachedWorkspace.hasL2Configs === undefined || data.cachedWorkspace.hasL2Configs)` was too broad\n- It would trigger DB fallback even for recent `batchBlockSync` jobs that already had cached L2 data\n- This created N+1 queries: one per blockSync job instead of using the batch-loaded cache\n\n## Fix Details\n\nChanged the logic to:\n\n1. **First check**: Use cached L2 data if it exists in the cached workspace\n2. **Fallback**: Only query the database for truly old jobs that predate L2 config caching (`hasL2Configs === undefined`)\n3. **Skip**: If `hasL2Configs` is explicitly `false`, skip L2 config loading entirely\n\nThis ensures that recent jobs from `batchBlockSync` use their cached data instead of hitting the database.\n\n## Test plan\n\n- [x]  Relevant unit tests pass (`blockSync`, `batchBlockSync`, `blockSyncMonitoring`)\n- [x]  Fix addresses the root cause by preventing unnecessary database fallbacks\n- [x]  Cached L2 data from `batchBlockSync` is properly utilized\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "run/jobs/blockSync.js",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 7,
+      "changes": 15
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "release_back",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "85cdac4e8043c39dccfd75f92e07e29049ca7dc8",
+      "details_url": "https://github.com/tryethernal/ethernal/actions/runs/23811047933/job/69398497356",
+      "started_at": "2026-03-31T17:40:20Z",
+      "completed_at": "2026-03-31T17:40:19Z",
+      "id": 69398497356
+    },
+    {
+      "name": "deploy_caddy",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "85cdac4e8043c39dccfd75f92e07e29049ca7dc8",
+      "details_url": "https://github.com/tryethernal/ethernal/actions/runs/23811047933/job/69398496785",
+      "started_at": "2026-03-31T17:40:20Z",
+      "completed_at": "2026-03-31T17:40:19Z",
+      "id": 69398496785
+    },
+    {
+      "name": "deploy_back_arm64",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "85cdac4e8043c39dccfd75f92e07e29049ca7dc8",
+      "details_url": "https://github.com/tryethernal/ethernal/actions/runs/23811047933/job/69398496601",
+      "started_at": "2026-03-31T17:40:20Z",
+      "completed_at": "2026-03-31T17:40:19Z",
+      "id": 69398496601
+    },
+    {
+      "name": "deploy_back_amd64",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "85cdac4e8043c39dccfd75f92e07e29049ca7dc8",
+      "details_url": "https://github.com/tryethernal/ethernal/actions/runs/23811047933/job/69398496391",
+      "started_at": "2026-03-31T17:40:20Z",
+      "completed_at": "2026-03-31T17:40:19Z",
+      "id": 69398496391
+    },
+    {
+      "name": "run_migrations",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "85cdac4e8043c39dccfd75f92e07e29049ca7dc8",
+      "details_url": "https://github.com/tryethernal/ethernal/actions/runs/23811047933/job/69398495134",
+      "started_at": "2026-03-31T17:40:19Z",
+      "completed_at": "2026-03-31T17:40:19Z",
+      "id": 69398495134
+    },
+    {
+      "name": "create_release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "85cdac4e8043c39dccfd75f92e07e29049ca7dc8",
+      "details_url": "https://github.com/tryethernal/ethernal/actions/runs/23811047933/job/69398492247",
+      "started_at": "2026-03-31T17:40:18Z",
+      "completed_at": "2026-03-31T17:40:18Z",
+      "id": 69398492247
+    },
+    {
+      "name": "Greptile Review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "85cdac4e8043c39dccfd75f92e07e29049ca7dc8",
+      "details_url": "https://greptile.com/",
+      "started_at": "2026-03-31T17:36:05Z",
+      "completed_at": "2026-03-31T17:38:19Z",
+      "id": 69397857706
+    },
+    {
+      "name": "test_back",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "85cdac4e8043c39dccfd75f92e07e29049ca7dc8",
+      "details_url": "https://github.com/tryethernal/ethernal/actions/runs/23811047933/job/69397849296",
+      "started_at": "2026-03-31T17:36:06Z",
+      "completed_at": "2026-03-31T17:37:52Z",
+      "id": 69397849296
+    },
+    {
+      "name": "test_front",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "85cdac4e8043c39dccfd75f92e07e29049ca7dc8",
+      "details_url": "https://github.com/tryethernal/ethernal/actions/runs/23811047933/job/69397849265",
+      "started_at": "2026-03-31T17:36:05Z",
+      "completed_at": "2026-03-31T17:40:14Z",
+      "id": 69397849265
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 8,
+  "deletions": 7
+}

@@ -1,0 +1,383 @@
+{
+  "url": "https://github.com/millionco/react-doctor/pull/987",
+  "repo": "millionco/react-doctor",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-06-30T16:20:37Z",
+  "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+  "description": "Contributor\n\n## Summary\n\n- Use canonical rule titles and severities when adapting React Doctor rules for ESLint.\n- Point ESLint metadata at the live `/docs/rules/react-doctor/<rule>` routes.\n- Remove the no-op auto-suppression cache reset and its stale call sites/tests.\n- Add focused metadata coverage and a patch changeset for the published ESLint plugin.\n\n## Compatibility\n\nThis repairs existing metadata and removes code with no state or behavior. There are no new flags, config fields, report fields, score changes, or action changes.\n\n## Verification\n\n- ESLint plugin shape tests: 5 passed.\n- Core merge/filter tests: 23 passed.\n- Language-server project-graph tests: 2 passed.\n- React Doctor clear-cache test: 1 passed.\n- `nr typecheck`\n- `nr lint` (passes with baseline warnings)\n- `nr format:check`\n- `git diff --check`\n- Truffler post-change deduplication search",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".changeset/eslint-rule-metadata.md",
+      "status": "added",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -0,0 +1,5 @@\n+---\n+\"eslint-plugin-react-doctor\": patch\n+---\n+\n+Use canonical rule titles, severity-aware metadata, and working React Doctor documentation URLs."
+    },
+    {
+      "filename": "packages/core/src/merge-and-filter-diagnostics.ts",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 9,
+      "changes": 9,
+      "patch": "@@ -9,15 +9,6 @@ interface MergeAndFilterOptions {\n   warnings?: boolean;\n }\n \n-/**\n- * Back-compat alias: the streaming pipeline holds its caches in\n- * per-pipeline closures that are garbage-collected when the pipeline\n- * goes out of scope, so there is nothing to clear at module scope. The\n- * public CLI's `clearCaches()` still calls this for symmetry with the\n- * other `clear*` helpers.\n- */\n-export const clearAutoSuppressionCaches = (): void => {};\n-\n /**\n  * Array-shaped wrapper over `buildDiagnosticPipeline` for legacy\n  * callers and tests. Production code uses the streaming pipeline"
+    },
+    {
+      "filename": "packages/core/tests/merge-and-filter-diagnostics.test.ts",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 6,
+      "changes": 6
+    },
+    {
+      "filename": "packages/eslint-plugin-react-doctor/src/index.ts",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 8,
+      "changes": 20
+    },
+    {
+      "filename": "packages/eslint-plugin-react-doctor/tests/plugin-shape.test.ts",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 1,
+      "changes": 18,
+      "patch": "@@ -1,5 +1,5 @@\n import { describe, expect, it } from \"vite-plus/test\";\n-import {\n+import oxlintPlugin, {\n   NEXTJS_RULES,\n   PREACT_RULES,\n   REACT_NATIVE_RULES,\n@@ -47,4 +47,20 @@ describe(\"eslint-plugin-react-doctor\", () => {\n       }\n     }\n   });\n+\n+  it(\"uses canonical rule metadata and docs URLs\", () => {\n+    const ruleName = \"no-array-index-as-key\";\n+    const oxlintRule = oxlintPlugin.rules[ruleName];\n+    const eslintRule = eslintPlugin.rules[ruleName];\n+    expect(oxlintRule).toBeDefined();\n+    expect(eslintRule).toBeDefined();\n+    if (!oxlintRule || !eslintRule) return;\n+\n+    expect(eslintRule.meta.docs.description).toBe(\"Array index used as a key\");\n+    expect(eslintRule.meta.docs.description).toBe(oxlintRule.title);\n+    expect(eslintRule.meta.docs.url).toBe(\n+      \"https://react.doctor/docs/rules/react-doctor/no-array-index-as-key\",\n+    );\n+    expect(eslintRule.meta.type).toBe(oxlintRule.severity === \"warn\" ? \"suggestion\" : \"problem\");\n+  });\n });"
+    },
+    {
+      "filename": "packages/language-server/src/core/project-graph.ts",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 2,
+      "changes": 2,
+      "patch": "@@ -1,6 +1,5 @@\n import path from \"node:path\";\n import {\n-  clearAutoSuppressionCaches,\n   clearConfigCache,\n   clearIgnorePatternsCache,\n   clearMinifiedFileCache,\n@@ -80,7 +79,6 @@ export const createProjectGraph = (options: ProjectGraphOptions): ProjectGraph =\n       clearPackageJsonCache();\n       clearPackageRoleCache();\n       clearIgnorePatternsCache();\n-      clearAutoSuppressionCaches();\n       clearMinifiedFileCache();\n       projects = null;\n     },"
+    },
+    {
+      "filename": "packages/react-doctor/src/index.ts",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 2,
+      "changes": 2,
+      "patch": "@@ -1,7 +1,6 @@\n import {\n   buildJsonReport,\n   buildJsonReportError,\n-  clearAutoSuppressionCaches,\n   clearConfigCache,\n   clearIgnorePatternsCache,\n   clearMinifiedFileCache,\n@@ -92,7 +91,6 @@ export const clearCaches = (): void => {\n   clearPackageJsonCache();\n   clearIgnorePatternsCache();\n   clearPackageRoleCache();\n-  clearAutoSuppressionCaches();\n   clearMinifiedFileCache();\n };\n "
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Perform bump on merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856915417/job/91829964192",
+      "started_at": "2026-08-03T21:59:44Z",
+      "completed_at": "2026-08-03T21:59:44Z",
+      "id": 91829964192
+    },
+    {
+      "name": "Recommend bump on PR",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856915417/job/91829963679",
+      "started_at": "2026-08-03T21:59:49Z",
+      "completed_at": "2026-08-03T22:00:03Z",
+      "id": 91829963679
+    },
+    {
+      "name": "Perform bump on merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856909154/job/91829943582",
+      "started_at": "2026-08-03T21:59:38Z",
+      "completed_at": "2026-08-03T21:59:38Z",
+      "id": 91829943582
+    },
+    {
+      "name": "Recommend bump on PR",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856909154/job/91829942945",
+      "started_at": "2026-08-03T21:59:40Z",
+      "completed_at": "2026-08-03T21:59:47Z",
+      "id": 91829942945
+    },
+    {
+      "name": "Cursor Bugbot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://cursor.com/docs/bugbot",
+      "started_at": "2026-08-03T21:59:34Z",
+      "completed_at": "2026-08-03T22:01:43Z",
+      "id": 91829928482
+    },
+    {
+      "name": "react-doctor",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856901970/job/91829919959",
+      "started_at": "2026-08-03T21:59:39Z",
+      "completed_at": "2026-08-03T22:00:40Z",
+      "id": 91829919959
+    },
+    {
+      "name": "Perform bump on merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856695222/job/91829254962",
+      "started_at": "2026-08-03T21:56:20Z",
+      "completed_at": "2026-08-03T21:56:20Z",
+      "id": 91829254962
+    },
+    {
+      "name": "Recommend bump on PR",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856695222/job/91829254276",
+      "started_at": "2026-08-03T21:56:22Z",
+      "completed_at": "2026-08-03T21:56:33Z",
+      "id": 91829254276
+    },
+    {
+      "name": "Post recording to PR",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397422/job/91829003344",
+      "started_at": "2026-08-03T21:55:19Z",
+      "completed_at": "2026-08-03T21:55:25Z",
+      "id": 91829003344
+    },
+    {
+      "name": "Continuous Releases",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://pkg.pr.new",
+      "started_at": "2026-08-03T21:52:41Z",
+      "completed_at": "2026-08-03T21:52:41Z",
+      "id": 91828468045
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/runs/91828452441",
+      "started_at": "2026-08-03T21:52:37Z",
+      "completed_at": "2026-08-03T21:52:39Z",
+      "id": 91828452441
+    },
+    {
+      "name": "react-doctor",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397659/job/91828319404",
+      "started_at": "2026-08-03T21:52:03Z",
+      "completed_at": "2026-08-03T21:53:11Z",
+      "id": 91828319404
+    },
+    {
+      "name": "test (blacksmith-8vcpu-windows-2025, 22.18.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397500/job/91828319383",
+      "started_at": "2026-08-03T21:53:10Z",
+      "completed_at": "2026-08-03T21:57:06Z",
+      "id": 91828319383
+    },
+    {
+      "name": "test (ubuntu-latest, 25)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397500/job/91828319342",
+      "started_at": "2026-08-03T21:52:03Z",
+      "completed_at": "2026-08-03T21:55:59Z",
+      "id": 91828319342
+    },
+    {
+      "name": "test (blacksmith-6vcpu-macos-latest, 22.18.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397500/job/91828319306",
+      "started_at": "2026-08-03T21:52:19Z",
+      "completed_at": "2026-08-03T21:54:46Z",
+      "id": 91828319306
+    },
+    {
+      "name": "test (ubuntu-latest, 22.18.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397500/job/91828319291",
+      "started_at": "2026-08-03T21:52:09Z",
+      "completed_at": "2026-08-03T21:59:12Z",
+      "id": 91828319291
+    },
+    {
+      "name": "test (ubuntu-latest, 24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397500/job/91828319274",
+      "started_at": "2026-08-03T21:52:03Z",
+      "completed_at": "2026-08-03T21:56:44Z",
+      "id": 91828319274
+    },
+    {
+      "name": "test (ubuntu-latest, 20.19.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397500/job/91828319263",
+      "started_at": "2026-08-03T21:52:02Z",
+      "completed_at": "2026-08-03T21:57:54Z",
+      "id": 91828319263
+    },
+    {
+      "name": "test (ubuntu-latest, 26)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397500/job/91828319259",
+      "started_at": "2026-08-03T21:52:03Z",
+      "completed_at": "2026-08-03T21:57:57Z",
+      "id": 91828319259
+    },
+    {
+      "name": "Perform bump on merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397394/job/91828319105",
+      "started_at": "2026-08-03T21:52:00Z",
+      "completed_at": "2026-08-03T21:52:00Z",
+      "id": 91828319105
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397509/job/91828318755",
+      "started_at": "2026-08-03T21:52:03Z",
+      "completed_at": "2026-08-03T21:52:28Z",
+      "id": 91828318755
+    },
+    {
+      "name": "typecheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397509/job/91828318721",
+      "started_at": "2026-08-03T21:52:08Z",
+      "completed_at": "2026-08-03T21:52:43Z",
+      "id": 91828318721
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397439/job/91828318663",
+      "started_at": "2026-08-03T21:52:03Z",
+      "completed_at": "2026-08-03T21:52:46Z",
+      "id": 91828318663
+    },
+    {
+      "name": "Record interactive CLI",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397422/job/91828318648",
+      "started_at": "2026-08-03T21:52:04Z",
+      "completed_at": "2026-08-03T21:55:10Z",
+      "id": 91828318648
+    },
+    {
+      "name": "Recommend bump on PR",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856397394/job/91828318151",
+      "started_at": "2026-08-03T21:52:03Z",
+      "completed_at": "2026-08-03T21:52:18Z",
+      "id": 91828318151
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856393099/job/91828308886",
+      "started_at": "2026-08-03T21:52:06Z",
+      "completed_at": "2026-08-03T21:52:46Z",
+      "id": 91828308886
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856393099/job/91828308867",
+      "started_at": "2026-08-03T21:52:06Z",
+      "completed_at": "2026-08-03T21:53:00Z",
+      "id": 91828308867
+    },
+    {
+      "name": "Analyze (rust)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856393099/job/91828308822",
+      "started_at": "2026-08-03T21:52:00Z",
+      "completed_at": "2026-08-03T21:53:57Z",
+      "id": 91828308822
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856393099/job/91828308767",
+      "started_at": "2026-08-03T21:52:06Z",
+      "completed_at": "2026-08-03T21:54:00Z",
+      "id": 91828308767
+    },
+    {
+      "name": "[code]smith",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://backend.blacksmith.sh/track/enable-autofix?expires=1788385916&installation_model_id=7508&pr_number=987&repository=millionco%2Freact-doctor&return_to=https%3A%2F%2Fgithub.com%2Fmillionco%2Freact-doctor%2Fpull%2F987&utm_campaign=millionco%2Freact-doctor&utm_source=codesmith-check&signature=cdb937cb3b6ba6ada92edac27280ef294f61047068a100b90e39580a050c4e03",
+      "started_at": "2026-08-03T21:51:56Z",
+      "completed_at": "2026-08-03T21:51:56Z",
+      "id": 91828304461
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bea8ff7bda49fcb9ccec6d8f7c23dc7db55d6cc8",
+      "details_url": "https://github.com/millionco/react-doctor/actions/runs/30856392241/job/91828302127",
+      "started_at": "2026-08-03T21:51:58Z",
+      "completed_at": "2026-08-03T21:52:45Z",
+      "id": 91828302127
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 34,
+  "deletions": 28
+}

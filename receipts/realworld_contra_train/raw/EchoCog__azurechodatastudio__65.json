@@ -1,0 +1,147 @@
+{
+  "url": "https://github.com/EchoCog/azurechodatastudio/pull/65",
+  "repo": "EchoCog/azurechodatastudio",
+  "author": "Copilot",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-07-25T12:20:13Z",
+  "head_sha": "0a0b034ffe0f89a530ae4698cd5ab54856e72386",
+  "description": "# Pull Request Template – Azure Data Studio\n\n## Description\n\nThe Release workflow’s `Compile` job failed while creating the compiled artifact archive because it assumed extension outputs always exist at `extensions/*/out`. This PR updates artifact packaging to include `out-build` and discover extension `out` directories recursively, preventing `tar` failures on unmatched globs.\n\n- **Root cause**\n  - Archive step used a brittle shell glob (`extensions/*/out`) that fails when no direct one-level matches exist (e.g., nested outputs like `extensions/<ext>/server/out`).\n- **Code change**\n  - Replaced glob-based archive inputs with a deterministic file list:\n    - always include `out-build`\n    - include all `extensions/**/out` directories discovered via `find`\n- **Example**\n\n\n\n```\n{\n    echo out-build\n    find extensions -type d -name out\n} | tar -czf .build/artifacts/compiled-${{ steps.version.outputs.commit }}.tar.gz -T -\n```\n\n\n## Code Changes Checklist\n\n- [ ]  New or updated **unit tests** added\n- [ ]  All existing tests pass (`npm run test`)\n- [x]  Code follows [contributing guidelines](https://github.com/microsoft/azuredatastudio/blob/main/CONTRIBUTING.md)\n- [x]  No UI regressions introduced\n- [ ]  Logging/telemetry updated if applicable\n- [x]  Cross-platform support checked (Windows, macOS, Linux if relevant)\n\n## Reviewers: [Please read our reviewer guidelines](https://github.com/microsoft/azuredatastudio/blob/main/.github/REVIEW_GUIDELINES.md)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/release.yml",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 1,
+      "changes": 5,
+      "patch": "@@ -99,7 +99,10 @@ jobs:\n       - name: Create compiled artifacts archive\n         run: |\n           mkdir -p .build/artifacts\n-          tar -czf .build/artifacts/compiled-${{ steps.version.outputs.commit }}.tar.gz out-build extensions/*/out\n+          {\n+            echo out-build\n+            find extensions -type d -name out\n+          } | tar -czf .build/artifacts/compiled-${{ steps.version.outputs.commit }}.tar.gz -T -\n \n       - name: Upload compiled artifacts\n         uses: actions/upload-artifact@v4"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0a0b034ffe0f89a530ae4698cd5ab54856e72386",
+      "details_url": "https://github.com/EchoCog/azurechodatastudio/runs/89678570992",
+      "started_at": "2026-07-25T12:22:58Z",
+      "completed_at": "2026-07-25T12:23:00Z",
+      "id": 89678570992
+    },
+    {
+      "name": "Hygiene and Layering",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0a0b034ffe0f89a530ae4698cd5ab54856e72386",
+      "details_url": "https://github.com/EchoCog/azurechodatastudio/actions/runs/30157863806/job/89678516567",
+      "started_at": "2026-07-25T12:22:21Z",
+      "completed_at": "2026-07-25T12:23:02Z",
+      "id": 89678516567
+    },
+    {
+      "name": "Compilation, Unit and Integration Tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0a0b034ffe0f89a530ae4698cd5ab54856e72386",
+      "details_url": "https://github.com/EchoCog/azurechodatastudio/actions/runs/30157863806/job/89678516551",
+      "started_at": "2026-07-25T12:22:23Z",
+      "completed_at": "2026-07-25T12:28:17Z",
+      "id": 89678516551
+    },
+    {
+      "name": "macOS",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0a0b034ffe0f89a530ae4698cd5ab54856e72386",
+      "details_url": "https://github.com/EchoCog/azurechodatastudio/actions/runs/30157863768/job/89678516542",
+      "started_at": "2026-07-25T12:22:25Z",
+      "completed_at": "2026-07-25T12:35:59Z",
+      "id": 89678516542
+    },
+    {
+      "name": "Hygiene and Layering",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0a0b034ffe0f89a530ae4698cd5ab54856e72386",
+      "details_url": "https://github.com/EchoCog/azurechodatastudio/actions/runs/30157863768/job/89678516536",
+      "started_at": "2026-07-25T12:22:22Z",
+      "completed_at": "2026-07-25T12:27:35Z",
+      "id": 89678516536
+    },
+    {
+      "name": "Windows",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0a0b034ffe0f89a530ae4698cd5ab54856e72386",
+      "details_url": "https://github.com/EchoCog/azurechodatastudio/actions/runs/30157863768/job/89678516535",
+      "started_at": "2026-07-25T12:22:22Z",
+      "completed_at": "2026-07-25T12:33:10Z",
+      "id": 89678516535
+    },
+    {
+      "name": "Linux",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0a0b034ffe0f89a530ae4698cd5ab54856e72386",
+      "details_url": "https://github.com/EchoCog/azurechodatastudio/actions/runs/30157863768/job/89678516502",
+      "started_at": "2026-07-25T12:22:22Z",
+      "completed_at": "2026-07-25T12:29:18Z",
+      "id": 89678516502
+    },
+    {
+      "name": "Check metadata",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0a0b034ffe0f89a530ae4698cd5ab54856e72386",
+      "details_url": "https://github.com/EchoCog/azurechodatastudio/actions/runs/30157863770/job/89678516471",
+      "started_at": "2026-07-25T12:22:24Z",
+      "completed_at": "2026-07-25T12:22:50Z",
+      "id": 89678516471
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0a0b034ffe0f89a530ae4698cd5ab54856e72386",
+      "details_url": "https://github.com/EchoCog/azurechodatastudio/actions/runs/30157862664/job/89678515415",
+      "started_at": "2026-07-25T12:22:22Z",
+      "completed_at": "2026-07-25T12:23:25Z",
+      "id": 89678515415
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0a0b034ffe0f89a530ae4698cd5ab54856e72386",
+      "details_url": "https://github.com/EchoCog/azurechodatastudio/actions/runs/30157862664/job/89678515411",
+      "started_at": "2026-07-25T12:22:23Z",
+      "completed_at": "2026-07-25T12:23:07Z",
+      "id": 89678515411
+    },
+    {
+      "name": "Analyze (rust)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0a0b034ffe0f89a530ae4698cd5ab54856e72386",
+      "details_url": "https://github.com/EchoCog/azurechodatastudio/actions/runs/30157862664/job/89678515394",
+      "started_at": "2026-07-25T12:22:22Z",
+      "completed_at": "2026-07-25T12:24:05Z",
+      "id": 89678515394
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0a0b034ffe0f89a530ae4698cd5ab54856e72386",
+      "details_url": "https://github.com/EchoCog/azurechodatastudio/actions/runs/30157862664/job/89678515377",
+      "started_at": "2026-07-25T12:22:22Z",
+      "completed_at": "2026-07-25T12:32:37Z",
+      "id": 89678515377
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 4,
+  "deletions": 1
+}

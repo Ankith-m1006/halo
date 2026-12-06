@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/superplanehq/superplane/pull/3848",
+  "repo": "superplanehq/superplane",
+  "author": "cursor[bot]",
+  "language": "Go",
+  "state": "closed",
+  "created_at": "2026-03-31T07:24:38Z",
+  "head_sha": "d6feeb25a31b1bf15d91ac24689ca3552a258eb5",
+  "description": "Contributor\n\n## Summary\n\nReplaces the single optional \"Organization\" text field in the GitHub integration setup with an explicit two-option select dropdown that makes the choice between personal account and organization obvious.\n\n## Changes\n\n**Backend** (`pkg/integrations/github/github.go`):\n\n- Added `InstallTarget` field to `Configuration` struct with constants `InstallTargetPersonal` and `InstallTargetOrganiation`\n- Changed `Configuration()` to return:\n\n  - A **select** field (\"Install target\") with two options: \"My personal account\" (default) and \"An organization\"\n  - The \"Organization\" text field is now **conditionally visible** only when \"An organization\" is selected, using `VisibilityConditions`\n  - The \"Organization\" field is now **required** when visible\n\n**Tests** (`pkg/integrations/github/github_test.go`):\n\n- Updated test cases to pass the new `InstallTarget` configuration field\n\n## Pattern\n\nThis follows the same established pattern used by the GitLab integration, which uses a select field (`authType`) with `VisibilityConditions` to conditionally show fields based on the selected option.\n\nNo frontend changes are needed — the existing `ConfigurationFieldRenderer` already handles `select` fields and `visibilityConditions` correctly.\n\nCloses [#1575](https://github.com/superplanehq/superplane/issues/1575)\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-09bebbe3-0839-4895-ad47-d5a31c23cada)[![Open in Cursor](https://camo.githubusercontent.com/79a47150f498036562186bbaa2a0664eb52b539c3ba510c6ddc1cf9eb9586622/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d637572736f722d6461726b2e706e67)](https://cursor.com/background-agent?bcId=bc-09bebbe3-0839-4895-ad47-d5a31c23cada)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "pkg/integrations/github/github.go",
+      "status": "modified",
+      "additions": 25,
+      "deletions": 2,
+      "changes": 27
+    },
+    {
+      "filename": "pkg/integrations/github/github_test.go",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 3,
+      "changes": 12,
+      "patch": "@@ -21,7 +21,10 @@ func Test__GitHub__Setup(t *testing.T) {\n \n \tt.Run(\"personal scope\", func(t *testing.T) {\n \t\tintegrationCtx := &contexts.IntegrationContext{}\n-\t\trequire.NoError(t, g.Sync(core.SyncContext{Integration: integrationCtx}))\n+\t\trequire.NoError(t, g.Sync(core.SyncContext{\n+\t\t\tConfiguration: Configuration{InstallTarget: InstallTargetPersonal},\n+\t\t\tIntegration:   integrationCtx,\n+\t\t}))\n \n \t\t//\n \t\t// Browser action is created\n@@ -43,8 +46,11 @@ func Test__GitHub__Setup(t *testing.T) {\n \tt.Run(\"organization scope\", func(t *testing.T) {\n \t\tintegrationCtx := &contexts.IntegrationContext{}\n \t\trequire.NoError(t, g.Sync(core.SyncContext{\n-\t\t\tConfiguration: Configuration{Organization: \"testhq\"},\n-\t\t\tIntegration:   integrationCtx,\n+\t\t\tConfiguration: Configuration{\n+\t\t\t\tInstallTarget: InstallTargetOrganiation,\n+\t\t\t\tOrganization:  \"testhq\",\n+\t\t\t},\n+\t\t\tIntegration: integrationCtx,\n \t\t}))\n \n \t\t//"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cursor Bugbot",
+      "status": "completed",
+      "conclusion": "neutral",
+      "head_sha": "d6feeb25a31b1bf15d91ac24689ca3552a258eb5",
+      "details_url": "https://cursor.com/docs/bugbot",
+      "started_at": "2026-03-31T07:24:43Z",
+      "completed_at": "2026-03-31T07:28:14Z",
+      "id": 69307815280
+    },
+    {
+      "name": "Validate PR title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d6feeb25a31b1bf15d91ac24689ca3552a258eb5",
+      "details_url": "https://github.com/superplanehq/superplane/actions/runs/23785561291/job/69307813254",
+      "started_at": "2026-03-31T07:24:44Z",
+      "completed_at": "2026-03-31T07:24:48Z",
+      "id": 69307813254
+    },
+    {
+      "name": "DCO",
+      "status": "completed",
+      "conclusion": "action_required",
+      "head_sha": "d6feeb25a31b1bf15d91ac24689ca3552a258eb5",
+      "details_url": "https://probot.github.io/apps/dco/",
+      "started_at": "2026-03-31T07:24:40Z",
+      "completed_at": "2026-03-31T07:24:41Z",
+      "id": 69307810694
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 34,
+  "deletions": 5
+}

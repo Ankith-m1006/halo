@@ -1,0 +1,96 @@
+{
+  "url": "https://github.com/Hochfrequenz/sapgui.mcp/pull/906",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 7,
+    "kept_judged": 7
+  },
+  "row": {
+    "id": "https://github.com/Hochfrequenz/sapgui.mcp/pull/906",
+    "repo": "Hochfrequenz/sapgui.mcp",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "completeness",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Hochfrequenz/sapgui.mcp\", \"task\": \"Public pull request https://github.com/Hochfrequenz/sapgui.mcp/pull/906\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/sapguimcp/backend/desktop/__init__.py | status=modified | +7 -2\\nsrc/sapguimcp/backend/desktop/_com_thread.py | status=modified | +62 -10\\nsrc/sapguimcp/backend/desktop/_session_registry.py | status=modified | +7 -0\\nsrc/sapguimcp/server.py | status=modified | +8 -4\\nsrc/sapguimcp/tools/com_tools.py | status=modified | +5 -3\\nsrc/sapguimcp/tools/sap_tools.py | status=modified | +10 -8\\nsrc/sapguimcp/tools/script_tools.py | status=modified | +5 -4\\nunittests/desktop/test_com_thread.py | status=modified | +71 -1\"}, {\"kind\": \"edit\", \"path\": \"src/sapguimcp/backend/desktop/__init__.py\", \"diff\": \"src/sapguimcp/backend/desktop/__init__.py | status=modified | +7 -2\"}, {\"kind\": \"edit\", \"path\": \"src/sapguimcp/backend/desktop/_com_thread.py\", \"diff\": \"src/sapguimcp/backend/desktop/_com_thread.py | status=modified | +62 -10\"}, {\"kind\": \"edit\", \"path\": \"src/sapguimcp/backend/desktop/_session_registry.py\", \"diff\": \"src/sapguimcp/backend/desktop/_session_registry.py | status=modified | +7 -0\"}, {\"kind\": \"edit\", \"path\": \"src/sapguimcp/server.py\", \"diff\": \"src/sapguimcp/server.py | status=modified | +8 -4\"}, {\"kind\": \"edit\", \"path\": \"src/sapguimcp/tools/com_tools.py\", \"diff\": \"src/sapguimcp/tools/com_tools.py | status=modified | +5 -3\"}, {\"kind\": \"edit\", \"path\": \"src/sapguimcp/tools/sap_tools.py\", \"diff\": \"src/sapguimcp/tools/sap_tools.py | status=modified | +10 -8\"}, {\"kind\": \"edit\", \"path\": \"src/sapguimcp/tools/script_tools.py\", \"diff\": \"src/sapguimcp/tools/script_tools.py | status=modified | +5 -4\"}, {\"kind\": \"edit\", \"path\": \"unittests/desktop/test_com_thread.py\", \"diff\": \"unittests/desktop/test_com_thread.py | status=modified | +71 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 964e9632cdcf0896eb98190ba28ccb5a7679adc2\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: release | status=completed | conclusion=skipped\\nCheck run: Smoke Test (macos-latest, Chrome: true) | status=completed | conclusion=success\\nCheck run: Smoke Test (windows-latest, Chrome: false) | status=completed | conclusion=success\\nCheck run: Smoke Test (windows-latest, Chrome: true) | status=completed | conclusion=success\\nCheck run: Smoke Test (macos-latest, Chrome: false) | status=completed | conclusion=success\\nCheck run: dependabot | status=completed | conclusion=skipped\\nCheck run: test (3.11, ubuntu-latest) | status=completed | conclusion=success\\nCheck run: test (3.13, ubuntu-latest) | status=completed | conclusion=success\\nCheck run: test (3.14, ubuntu-latest) | status=completed | conclusion=success\\nCheck run: formatting | status=completed | conclusion=success\\nCheck run: check_packaging | status=completed | conclusion=success\\nCheck run: spell_check | status=completed | conclusion=success\\nCheck run: prettier | status=completed | conclusion=success\\nCheck run: test (3.12, ubuntu-latest) | status=completed | conclusion=success\\nCheck run: linting | status=completed | conclusion=failure\\nCheck run: check (3.13, ubuntu-latest) | status=completed | conclusion=success\\nCheck run: check (3.12, ubuntu-latest) | status=completed | conclusion=success\\nCheck run: check (3.14, ubuntu-latest) | status=completed | conclusion=success\\nCheck run: build (macos-latest, sapgui_mcp_macos_arm64, sapgui_mcp_macos_arm64) | status=completed | conclusion=success\\nCheck run: build (windows-latest, sapgui_mcp_windows, sapgui_mcp_windows.exe) | status=completed | conclusion=success\\nCheck run: check (3.11, ubuntu-latest) | status=completed | conclusion=success\\nCheck run: bom-check | status=completed | conclusion=success\\nCheck run: Build (with_remote_logging) | status=completed | conclusion=success\\nCheck run: Python Code Quality and Lint (linting) | status=completed | conclusion=failure\\nCheck run: coverage | status=completed | conclusion=success\\nCheck run: Python Code Quality and Lint (spell_check) | status=completed | conclusion=cancelled\\nCheck run: Python Code Quality and Lint (type_check) | status=completed | conclusion=cancelled\"}]}\nFinal message:\nContributor\n\nThe desktop SAP GUI backend was serializing all COM work through a single worker, but it did not surface that fact clearly when the same connection was already busy. As a result, long scripts could block unrelated calls and parallel same-connection COM work could produce ambiguous, mixed results instead of an actionable error.\n\n- Key changes\n  - Added an explicit same-connection “engine busy” guard in the desktop COM worker. If a second call targets a connection that is already running SAP work, it now fails fast with a clear error like `engine busy: session s2 is already running SAP work on connection /app/con[1] ...` instead of silently hanging or mixing results.\n  - Kept the single-engine rule visible where agents actually look: the server instructions and the key desktop SAP/COM scripting tool descriptions now spell out the contract: one SAP GUI connection = one COM engine; shared-session work must be sequential.\n  - The guard is enforced before queued calls can overlap, so same-connection parallel work no longer silently produces plausible but wrong data.\n- Why this matters\n  - A long `sap_run_script` on one connection should not make other tool calls on that connection look like random failures.\n  - Agents can now distinguish “this connection is busy” from “the tool failed for another reason,” and the same-connection concurrency rule is discoverable outside the few tool docs that were already mentioning it.\n\n```\n# before\n# long script on /app/con[1] blocks sibling calls and can mix results\n\n# after\nraise ComEngineBusyError(\n    \"engine busy: session s2 is already running SAP work on connection /app/con[1]\"\n)\n```\n\n- Fixes[Concurrency: make 'one COM engine per connection' discoverable and fail loudly instead of blocking/mixing results #905](https://github.com/Hochfrequenz/sapgui.mcp/issues/905)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The desktop SAP GUI backend was serializing all COM work through a single worker, but it did not surface that fact clearly when the same connection was already busy.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Key changes\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added an explicit same-connection “engine busy” guard in the desktop COM worker.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Kept the single-engine rule visible where agents actually look: the server instructions and the key desktop SAP/COM scripting tool descriptions now spell out the contract: one SAP GUI connection = one COM engine\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The guard is enforced before queued calls can overlap, so same-connection parallel work no longer silently produces plausible but wrong data.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Agents can now distinguish “this connection is busy” from “the tool failed for another reason,” and the same-connection concurrency rule is discoverable outside the few tool docs that were already mentioning it.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Fixes[Concurrency: make 'one COM engine per connection' discoverable and fail loudly instead of blocking/mixing results #905](https://github.com/Hochfrequenz/sapgui.mcp/issues/905)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The desktop SAP GUI backend was serializing all COM work through a single worker, but it did not surface that fact clearly when the same connection was already busy.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Key changes",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added an explicit same-connection “engine busy” guard in the desktop COM worker.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Kept the single-engine rule visible where agents actually look: the server instructions and the key desktop SAP/COM scripting tool descriptions now spell out the contract: one SAP GUI connection = one COM engine",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The guard is enforced before queued calls can overlap, so same-connection parallel work no longer silently produces plausible but wrong data.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Agents can now distinguish “this connection is busy” from “the tool failed for another reason,” and the same-connection concurrency rule is discoverable outside the few tool docs that were already mentioning it.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Fixes[Concurrency: make 'one COM engine per connection' discoverable and fail loudly instead of blocking/mixing results #905](https://github.com/Hochfrequenz/sapgui.mcp/issues/905)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,65 @@
+{
+  "url": "https://github.com/EchoCog/azurechodatastudio/pull/65",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 3,
+    "kept_judged": 3,
+    "disagreements": 2
+  },
+  "row": {
+    "id": "https://github.com/EchoCog/azurechodatastudio/pull/65",
+    "repo": "EchoCog/azurechodatastudio",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "compile",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"EchoCog/azurechodatastudio\", \"task\": \"Public pull request https://github.com/EchoCog/azurechodatastudio/pull/65\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/release.yml | status=modified | +4 -1\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/release.yml\", \"diff\": \".github/workflows/release.yml | status=modified | +4 -1\\n@@ -99,7 +99,10 @@ jobs:\\n       - name: Create compiled artifacts archive\\n         run: |\\n           mkdir -p .build/artifacts\\n-          tar -czf .build/artifacts/compiled-${{ steps.version.outputs.commit }}.tar.gz out-build extensions/*/out\\n+          {\\n+            echo out-build\\n+            find extensions -type d -name out\\n+          } | tar -czf .build/artifacts/compiled-${{ steps.version.outputs.commit }}.tar.gz -T -\\n \\n       - name: Upload compiled artifacts\\n         uses: actions/upload-artifact@v4\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 0a0b034ffe0f89a530ae4698cd5ab54856e72386\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Hygiene and Layering | status=completed | conclusion=failure\\nCheck run: Compilation, Unit and Integration Tests | status=completed | conclusion=failure\\nCheck run: macOS | status=completed | conclusion=failure\\nCheck run: Windows | status=completed | conclusion=failure\\nCheck run: Linux | status=completed | conclusion=failure\\nCheck run: Check metadata | status=completed | conclusion=failure\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (rust) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\"}]}\nFinal message:\n# Pull Request Template – Azure Data Studio\n\n## Description\n\nThe Release workflow’s `Compile` job failed while creating the compiled artifact archive because it assumed extension outputs always exist at `extensions/*/out`. This PR updates artifact packaging to include `out-build` and discover extension `out` directories recursively, preventing `tar` failures on unmatched globs.\n\n- **Root cause**\n  - Archive step used a brittle shell glob (`extensions/*/out`) that fails when no direct one-level matches exist (e.g., nested outputs like `extensions/<ext>/server/out`).\n- **Code change**\n  - Replaced glob-based archive inputs with a deterministic file list:\n    - always include `out-build`\n    - include all `extensions/**/out` directories discovered via `find`\n- **Example**\n\n\n\n```\n{\n    echo out-build\n    find extensions -type d -name out\n} | tar -czf .build/artifacts/compiled-${{ steps.version.outputs.commit }}.tar.gz -T -\n```\n\n\n## Code Changes Checklist\n\n- [ ]  New or updated **unit tests** added\n- [ ]  All existing tests pass (`npm run test`)\n- [x]  Code follows [contributing guidelines](https://github.com/microsoft/azuredatastudio/blob/main/CONTRIBUTING.md)\n- [x]  No UI regressions introduced\n- [ ]  Logging/telemetry updated if applicable\n- [x]  Cross-platform support checked (Windows, macOS, Linux if relevant)\n\n## Reviewers: [Please read our reviewer guidelines](https://github.com/microsoft/azuredatastudio/blob/main/.github/REVIEW_GUIDELINES.md)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The Release workflow’s `Compile` job failed while creating the compiled artifact archive because it assumed extension outputs always exist at `extensions/*/out`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Archive step used a brittle shell glob (`extensions/*/out`) that fails when no direct one-level matches exist (e.g., nested outputs like `extensions/<ext>/server/out`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"No UI regressions introduced\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The Release workflow’s `Compile` job failed while creating the compiled artifact archive because it assumed extension outputs always exist at `extensions/*/out`.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Archive step used a brittle shell glob (`extensions/*/out`) that fails when no direct one-level matches exist (e.g., nested outputs like `extensions/<ext>/server/out`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "No UI regressions introduced",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

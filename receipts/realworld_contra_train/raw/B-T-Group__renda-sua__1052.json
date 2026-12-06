@@ -1,0 +1,145 @@
+{
+  "url": "https://github.com/B-T-Group/renda-sua/pull/1052",
+  "repo": "B-T-Group/renda-sua",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-06T11:10:08Z",
+  "head_sha": "bb8195ec3354c554881d3d435550bed1f8bebf26",
+  "description": "Contributor\n\n## Bug and impact\n\nA Stripe-country seller (Canada / US / Philippines) can still take a **pay-at-delivery** order when the item still has `pay_on_delivery_enabled=true`. Checkout preflight already returns `PAY_AT_DELIVERY_STRIPE_NOT_SUPPORTED`, but `POST /orders` did not. The order is inserted as unpaid MoMo-style PAD: no Stripe Checkout / PaymentIntent, no deposit (Stripe PAD deposits are off), and the seller has no Mobile Money collect path.\n\n**Trigger:** Item flag is true (leftover from MoMo, import, or the Delivery & payment editor omitting the field on Stripe). Shopper on web is offered Pay at delivery from that flag, or any client posts `payment_timing: pay_at_delivery`.\n\n## Root cause\n\n`createOrder` refused Stripe **pay-at-pickup** but not Stripe **pay-at-delivery**. The new Delivery & payment editors also skipped writing `pay_on_delivery_enabled` on Stripe, so a stale true flag never cleared.\n\n## Fix\n\n- `createOrder` returns 400 `PAY_AT_DELIVERY_STRIPE_NOT_SUPPORTED` (same pattern as pickup).\n- Web place-order no longer treats Stripe-country items as PAD-eligible.\n- Saving Delivery & payment on Stripe now sends `pay_on_delivery_enabled: false`.\n\n`docs/platform-capabilities.md` updated: Last verified 2026-12-06, Changes-since row, §2.1 Payment — card. No new flag. Assistant payments KB already said PAD is unavailable on Stripe.\n\n## Validation\n\n- `yarn nx test backend --testPathPattern=orders.service.spec` — 265 passed (including Stripe PAD reject; order is not inserted).\n- `yarn nx test frontend --testPathPattern=itemDeliveryForm` — 10 passed.\n- `apps/mobile`: `yarn test src/utils/items/itemDeliveryForm.test.ts` — 13 passed.\n- `yarn nx build backend` and `yarn nx build frontend` — passed.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-fb078710-01b8-4f08-829d-653044c431c2?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/68a22468-98c3-11f1-ba66-0e7d0216e441)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/backend/src/orders/orders.service.spec.ts",
+      "status": "modified",
+      "additions": 125,
+      "deletions": 0,
+      "changes": 125
+    },
+    {
+      "filename": "apps/backend/src/orders/orders.service.ts",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 3,
+      "changes": 14
+    },
+    {
+      "filename": "apps/frontend/src/components/pages/PlaceOrderPage.tsx",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4
+    },
+    {
+      "filename": "apps/frontend/src/utils/items/itemDeliveryForm.spec.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4
+    },
+    {
+      "filename": "apps/frontend/src/utils/items/itemDeliveryForm.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "changes": 6
+    },
+    {
+      "filename": "apps/mobile/src/utils/items/itemDeliveryForm.test.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6
+    },
+    {
+      "filename": "apps/mobile/src/utils/items/itemDeliveryForm.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "changes": 6
+    },
+    {
+      "filename": "docs/platform-capabilities.md",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "unit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8195ec3354c554881d3d435550bed1f8bebf26",
+      "details_url": "https://github.com/B-T-Group/renda-sua/actions/runs/47642343501/job/146059348890",
+      "started_at": "2026-12-06T11:10:18Z",
+      "completed_at": "2026-12-06T11:13:13Z",
+      "id": 146059348890
+    },
+    {
+      "name": "boot-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8195ec3354c554881d3d435550bed1f8bebf26",
+      "details_url": "https://github.com/B-T-Group/renda-sua/actions/runs/47642343501/job/146059348888",
+      "started_at": "2026-12-06T11:10:13Z",
+      "completed_at": "2026-12-06T11:13:15Z",
+      "id": 146059348888
+    },
+    {
+      "name": "hasura-metadata",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8195ec3354c554881d3d435550bed1f8bebf26",
+      "details_url": "https://github.com/B-T-Group/renda-sua/actions/runs/47642343501/job/146059348887",
+      "started_at": "2026-12-06T11:10:13Z",
+      "completed_at": "2026-12-06T11:14:53Z",
+      "id": 146059348887
+    },
+    {
+      "name": "rentals",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8195ec3354c554881d3d435550bed1f8bebf26",
+      "details_url": "https://github.com/B-T-Group/renda-sua/actions/runs/47642343501/job/146059348862",
+      "started_at": "2026-12-06T11:10:13Z",
+      "completed_at": "2026-12-06T11:13:53Z",
+      "id": 146059348862
+    },
+    {
+      "name": "money-pg",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8195ec3354c554881d3d435550bed1f8bebf26",
+      "details_url": "https://github.com/B-T-Group/renda-sua/actions/runs/47642343501/job/146059348836",
+      "started_at": "2026-12-06T11:10:13Z",
+      "completed_at": "2026-12-06T11:14:00Z",
+      "id": 146059348836
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8195ec3354c554881d3d435550bed1f8bebf26",
+      "details_url": "https://github.com/B-T-Group/renda-sua/actions/runs/47642343594/job/146059348831",
+      "started_at": "2026-12-06T11:10:13Z",
+      "completed_at": "2026-12-06T11:14:45Z",
+      "id": 146059348831
+    },
+    {
+      "name": "backend-build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8195ec3354c554881d3d435550bed1f8bebf26",
+      "details_url": "https://github.com/B-T-Group/renda-sua/actions/runs/47642343501/job/146059348671",
+      "started_at": "2026-12-06T11:10:14Z",
+      "completed_at": "2026-12-06T11:13:58Z",
+      "id": 146059348671
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 155,
+  "deletions": 14
+}

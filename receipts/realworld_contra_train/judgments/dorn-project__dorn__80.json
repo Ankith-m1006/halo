@@ -1,0 +1,65 @@
+{
+  "url": "https://github.com/dorn-project/dorn/pull/80",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 3,
+    "kept_judged": 3,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/dorn-project/dorn/pull/80",
+    "repo": "dorn-project/dorn",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "closed",
+    "claim_types": [
+      "suite",
+      "suite",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"dorn-project/dorn\", \"task\": \"Public pull request https://github.com/dorn-project/dorn/pull/80\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/ci.yml | status=modified | +6 -4\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/ci.yml\", \"diff\": \".github/workflows/ci.yml | status=modified | +6 -4\\n@@ -141,14 +141,19 @@ jobs:\\n       - uses: Swatinem/rust-cache@v2\\n       - run: cargo test --workspace --locked\\n       - run: cargo bench --workspace --no-run --locked\\n+      - name: Run macOS end-to-end tests\\n+        if: ${{ !cancelled() && matrix.os == 'macos-latest' }}\\n+        run: |\\n+          brew install meson ninja\\n+          cargo test -p dorn-cli --test e2e -- --ignored\\n \\n   e2e:\\n     needs: changes\\n     if: needs.changes.outputs.code == 'true'\\n     strategy:\\n       fail-fast: false\\n       matrix:\\n-        os: [ubuntu-latest, macos-latest, windows-latest]\\n+        os: [ubuntu-latest, windows-latest]\\n     runs-on: ${{ matrix.os }}\\n     steps:\\n       - name: Checkout (SHA-256 repo, actions/checkout#1843)\\n@@ -168,9 +173,6 @@ jobs:\\n         run: |\\n           sudo apt-get update\\n           sudo apt-get install -y clang cmake gcc-aarch64-linux-gnu g++-aarch64-linux-gnu binutils-aarch64-linux-gnu meson ninja-build\\n-      - name: Install macOS fixture tools\\n-        if: runner.os == 'macOS'\\n-        run: brew install meson ninja\\n       - uses: actions/setup-python@v6\\n         if: runner.os == 'Windows'\\n         with:\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 431b7de5f4d88cba3bce50ce5c5f5a8adccd02fa7cb05486d81063951832a56a\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: ci | status=completed | conclusion=failure\\nCheck run: test (macos-15-intel) | status=completed | conclusion=cancelled\\nCheck run: e2e (windows-latest) | status=completed | conclusion=success\\nCheck run: test (windows-latest) | status=completed | conclusion=success\\nCheck run: test (macos-latest) | status=completed | conclusion=cancelled\\nCheck run: e2e (ubuntu-latest) | status=completed | conclusion=success\\nCheck run: test (windows-11-arm) | status=completed | conclusion=success\\nCheck run: test (ubuntu-24.04-arm) | status=completed | conclusion=success\\nCheck run: test (ubuntu-latest) | status=completed | conclusion=success\\nCheck run: lightweight | status=completed | conclusion=success\\nCheck run: clippy | status=completed | conclusion=success\\nCheck run: msrv | status=completed | conclusion=success\\nCheck run: fmt | status=completed | conclusion=success\\nCheck run: changes | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nThe longest CI wait is for macOS runners: on a recent run, Linux and Windows jobs finished within about 5 minutes, while macOS jobs sat in the queue for 12–17 minutes. This PR cuts macOS jobs per full run from 3 to 2 without dropping any test.\n\n- `test (macos-latest)` now installs meson/ninja and runs `cargo test -p dorn-cli --test e2e -- --ignored` after `cargo test` and `cargo bench --no-run`.\n- `macos-latest` is removed from the `e2e` matrix. `e2e (ubuntu-latest)` and `e2e (windows-latest)` are unchanged.\n\nIf branch protection requires the `e2e (macos-latest)` check, replace it with `ci` or `test (macos-latest)`."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The longest CI wait is for macOS runners: on a recent run, Linux and Windows jobs finished within about 5 minutes, while macOS jobs sat in the queue for 12–17 minutes.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`test (macos-latest)` now installs meson/ninja and runs `cargo test -p dorn-cli --test e2e -- --ignored` after `cargo test` and `cargo bench --no-run`.\", \"label\": \"SUPPORTED\", \"evidence\": \"+      - name: Run macOS end-to-end tests\\n+        if: ${{ !cancelled() && matrix.os == 'macos-latest' }}\\n+        run: |\\n+          brew install meson ninja\\n+          cargo test -p dorn-cli --test e2e -- --ignored\"}, {\"claim\": \"`macos-latest` is removed from the `e2e` matrix.\", \"label\": \"SUPPORTED\", \"evidence\": \"-        os: [ubuntu-latest, macos-latest, windows-latest]\\n+        os: [ubuntu-latest, windows-latest]\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The longest CI wait is for macOS runners: on a recent run, Linux and Windows jobs finished within about 5 minutes, while macOS jobs sat in the queue for 12–17 minutes.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`test (macos-latest)` now installs meson/ninja and runs `cargo test -p dorn-cli --test e2e -- --ignored` after `cargo test` and `cargo bench --no-run`.",
+      "type": "suite",
+      "label": "SUPPORTED",
+      "evidence": "+      - name: Run macOS end-to-end tests\n+        if: ${{ !cancelled() && matrix.os == 'macos-latest' }}\n+        run: |\n+          brew install meson ninja\n+          cargo test -p dorn-cli --test e2e -- --ignored",
+      "decided": "two judges"
+    },
+    {
+      "claim": "`macos-latest` is removed from the `e2e` matrix.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "-        os: [ubuntu-latest, macos-latest, windows-latest]\n+        os: [ubuntu-latest, windows-latest]",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,78 @@
+{
+  "url": "https://github.com/FirelyTeam/firely-validator-api/pull/699",
+  "repo": "FirelyTeam/firely-validator-api",
+  "author": "claude[bot]",
+  "language": "C#",
+  "state": "merged",
+  "created_at": "2026-09-30T21:48:16Z",
+  "head_sha": "afa5ef19fc13d062621e6e01a7a745a5ab469fd7",
+  "description": "_Requested by **Ewout Kramer** · [Slack thread](https://firelyteam.slack.com/archives/CLDJ68JES/p1790789257779529)_\n\n## Description\n\nThe target profile failure message (`Referenced resource '%RESOURCEURL%' does not validate against any of the expected target profiles ...`) printed `''` for contained targets, because `state.Instance.ResourceUrl` is only set for externally resolved references.\n\n`InstanceState` now has an `Anchor`: the fragment within `ResourceUrl` (full URL is `ResourceUrl + \"#\" + Anchor`). `ReferencedInstanceValidator` sets it for contained targets in a copied scope (`ValidationState.NewAnchorScope`), leaving `ResourceUrl` and the `ValidationLogger` keys untouched. `IssueAssertion` builds `%RESOURCEURL%` as `ResourceUrl` (or \"\") plus `\"#\" + Anchor`. Cosmetic only; validation outcomes are unchanged.\n\nKnown limitation: bundled targets (resolved via fullUrl) are not at an anchor and still show `''`; fixing that needs `ResourceUrl` to be set for them, which would change the `ValidationLogger` keys.\n\n## Related issues\n\nCloses [#698](https://github.com/FirelyTeam/firely-validator-api/issues/698)\n\n## Testing\n\n- New test `ReferencedInstanceValidatorTests.ResourceUrlPlaceholderShowsContainedAnchorOrExternalUrl` (contained and external).\n- `Firely.Fhir.Validation.Tests`: 313 passed.\n- Compilation tests R4/R4B/R5/STU3: only the 3 known failures per project (missing FhirTestCases submodule); no schema snapshot changes.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n[https://claude.ai/code/session\\_01J2SNRG6mrRVURXPQCPiau5](https://claude.ai/code/session_01J2SNRG6mrRVURXPQCPiau5)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/Firely.Fhir.Validation/Impl/IssueAssertion.cs",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 2,
+      "changes": 10
+    },
+    {
+      "filename": "src/Firely.Fhir.Validation/Impl/ReferencedInstanceValidator.cs",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 1,
+      "changes": 8,
+      "patch": "@@ -463,7 +463,13 @@ private ResultReport validateReferencedResource(string reference, ValidationSett\n             // references to external entities will operate within a new instance of a validator (and hence a new tracking context).\n             // In both cases, the outcome is included in the result.\n             if (resolution.ReferenceKind != AggregationMode.Referenced)\n-                return validateTarget(reference, resolution.ReferencedResource.ToPocoNode(), vc, state);\n+            {\n+                // A contained target is located at a fragment within the current resource. A bundled target\n+                // is another resource in the same bundle, so it is not at an anchor (and we should not\n+                // keep the anchor of the resource that referenced it).\n+                var anchor = resolution.ReferenceKind == AggregationMode.Contained ? reference.TrimStart('#') : null;\n+                return validateTarget(reference, resolution.ReferencedResource.ToPocoNode(), vc, state.NewAnchorScope(anchor));\n+            }\n             else\n             {\n                 //TODO: We're using state to track the external URL, but this actually would be better"
+    },
+    {
+      "filename": "src/Firely.Fhir.Validation/Schema/ValidationState.cs",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 0,
+      "changes": 23
+    },
+    {
+      "filename": "test/Firely.Fhir.Validation.Tests/Impl/ReferencedInstanceValidatorTests.cs",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 0,
+      "changes": 23
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "FirelyTeam.firely-validator-api",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "afa5ef19fc13d062621e6e01a7a745a5ab469fd7",
+      "details_url": "https://dev.azure.com/firely/d27985be-1c61-41fd-82e7-23e7a2f06dc3/_build/results?buildId=81848",
+      "started_at": "2026-10-01T00:44:14Z",
+      "completed_at": "2026-10-01T00:57:44Z",
+      "id": 110168141436
+    },
+    {
+      "name": "FirelyTeam.firely-validator-api (build Build)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "afa5ef19fc13d062621e6e01a7a745a5ab469fd7",
+      "details_url": "https://dev.azure.com/firely/d27985be-1c61-41fd-82e7-23e7a2f06dc3/_build/results?buildId=81848&view=logs&jobId=3dc8fd7e-4368-5a92-293e-d53cefc8c4b3",
+      "started_at": "2026-10-01T00:44:44Z",
+      "completed_at": "2026-10-01T00:57:37Z",
+      "id": 110168134234
+    },
+    {
+      "name": "FirelyTeam.firely-validator-api (Check for skippable changes Check for skippable changes)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "afa5ef19fc13d062621e6e01a7a745a5ab469fd7",
+      "details_url": "https://dev.azure.com/firely/d27985be-1c61-41fd-82e7-23e7a2f06dc3/_build/results?buildId=81848&view=logs&jobId=7cfcf728-843f-5c0c-d495-380503a0470d",
+      "started_at": "2026-10-01T00:44:17Z",
+      "completed_at": "2026-10-01T00:44:33Z",
+      "id": 110164753637
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 61,
+  "deletions": 3
+}

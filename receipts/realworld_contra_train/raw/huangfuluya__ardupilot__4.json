@@ -1,0 +1,1050 @@
+{
+  "url": "https://github.com/huangfuluya/ardupilot/pull/4",
+  "repo": "huangfuluya/ardupilot",
+  "author": "Copilot",
+  "language": "C++",
+  "state": "open",
+  "created_at": "2026-03-23T07:33:03Z",
+  "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+  "description": "- [x]  Add a guard in `Copter::set_mode()` (ArduCopter/mode.cpp): when armed, if the current mode is SURFACE/SURFACE\\_LOITER/SURFACE\\_AUTO and the new mode is not a surface mode, reject the switch with a GCS warning\n- [x]  Extract static helper `mode_is_surface()` to eliminate duplication with `output_to_motors()` check\n- [x]  Build verified (ArduCopter SITL build succeeded)\n- [x]  Code review passed, CodeQL clean",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "ArduCopter/mode.cpp",
+      "status": "modified",
+      "additions": 22,
+      "deletions": 4,
+      "changes": 26
+    },
+    {
+      "filename": "ArduCopter/mode_surface.cpp",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6,
+      "patch": "@@ -30,9 +30,9 @@ static constexpr float SURFACE_DIFF_MAX = 100.0f;\n // surface_init - initialise surface controller\n bool ModeSurface::init(bool ignore_checks)\n {\n-    // Refuse to enter a boat mode while flying in multirotor mode\n-    if (!copter.ap.land_complete && !ignore_checks) {\n-        GCS_SEND_TEXT(MAV_SEVERITY_WARNING, \"Surface: not available while airborne\");\n+    // Refuse to enter a boat mode while armed in multirotor mode\n+    if (motors->armed() && !ignore_checks) {\n+        GCS_SEND_TEXT(MAV_SEVERITY_WARNING, \"Surface: disarm before switching to surface mode\");\n         return false;\n     }\n "
+    },
+    {
+      "filename": "ArduCopter/mode_surface_auto.cpp",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6,
+      "patch": "@@ -34,9 +34,9 @@ static constexpr float SURFACE_DIFF_MAX = 100.0f;\n // surface_auto_init - validate mission and load first waypoint\n bool ModeSurfaceAuto::init(bool ignore_checks)\n {\n-    // Refuse to enter a boat mode while flying in multirotor mode\n-    if (!copter.ap.land_complete && !ignore_checks) {\n-        GCS_SEND_TEXT(MAV_SEVERITY_WARNING, \"SurfAuto: not available while airborne\");\n+    // Refuse to enter a boat mode while armed in multirotor mode\n+    if (motors->armed() && !ignore_checks) {\n+        GCS_SEND_TEXT(MAV_SEVERITY_WARNING, \"SurfAuto: disarm before switching to surface mode\");\n         return false;\n     }\n "
+    },
+    {
+      "filename": "ArduCopter/mode_surface_loiter.cpp",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6,
+      "patch": "@@ -33,9 +33,9 @@ static constexpr float SURF_LOITER_MOVE_RATE_MS = 2.0f;\n // surface_loiter_init - capture current GPS position as the loiter target\n bool ModeSurfaceLoiter::init(bool ignore_checks)\n {\n-    // Refuse to enter a boat mode while flying in multirotor mode\n-    if (!copter.ap.land_complete && !ignore_checks) {\n-        GCS_SEND_TEXT(MAV_SEVERITY_WARNING, \"SurfLoiter: not available while airborne\");\n+    // Refuse to enter a boat mode while armed in multirotor mode\n+    if (motors->armed() && !ignore_checks) {\n+        GCS_SEND_TEXT(MAV_SEVERITY_WARNING, \"SurfLoiter: disarm before switching to surface mode\");\n         return false;\n     }\n "
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "autotest (sitltest-copter-tests1a)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909387/job/68148662374",
+      "started_at": "2026-03-23T08:44:32Z",
+      "completed_at": "2026-03-23T08:51:23Z",
+      "id": 68148662374
+    },
+    {
+      "name": "autotest (sitltest-copter-tests1e)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909387/job/68148662332",
+      "started_at": "2026-03-23T08:38:59Z",
+      "completed_at": "2026-03-23T08:51:17Z",
+      "id": 68148662332
+    },
+    {
+      "name": "autotest (sitltest-copter-tests1b)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909387/job/68148662327",
+      "started_at": "2026-03-23T08:40:06Z",
+      "completed_at": "2026-03-23T08:52:03Z",
+      "id": 68148662327
+    },
+    {
+      "name": "autotest (sitltest-copter-tests1d)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909387/job/68148662319",
+      "started_at": "2026-03-23T08:46:25Z",
+      "completed_at": "2026-03-23T08:56:20Z",
+      "id": 68148662319
+    },
+    {
+      "name": "autotest (sitltest-copter-tests1c)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909387/job/68148662316",
+      "started_at": "2026-03-23T08:42:20Z",
+      "completed_at": "2026-03-23T08:53:46Z",
+      "id": 68148662316
+    },
+    {
+      "name": "autotest (sitltest-copter-tests2b)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909387/job/68148662314",
+      "started_at": "2026-03-23T08:41:22Z",
+      "completed_at": "2026-03-23T09:22:06Z",
+      "id": 68148662314
+    },
+    {
+      "name": "autotest (sitltest-copter-tests2a)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909387/job/68148662305",
+      "started_at": "2026-03-23T08:41:40Z",
+      "completed_at": "2026-03-23T08:50:49Z",
+      "id": 68148662305
+    },
+    {
+      "name": "autotest-heli (sitltest-heli)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907798/job/68148056380",
+      "started_at": "2026-03-23T08:40:56Z",
+      "completed_at": "2026-03-23T08:50:42Z",
+      "id": 68148056380
+    },
+    {
+      "name": "autotest (sitltest-copter-tests2b)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907798/job/68147819768",
+      "started_at": "2026-03-23T08:37:23Z",
+      "completed_at": "2026-03-23T09:09:55Z",
+      "id": 68147819768
+    },
+    {
+      "name": "autotest (sitltest-copter-tests1e)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907798/job/68147819714",
+      "started_at": "2026-03-23T08:39:52Z",
+      "completed_at": "2026-03-23T08:52:22Z",
+      "id": 68147819714
+    },
+    {
+      "name": "autotest (sitltest-copter-tests1a)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907798/job/68147819686",
+      "started_at": "2026-03-23T08:35:35Z",
+      "completed_at": "2026-03-23T08:43:18Z",
+      "id": 68147819686
+    },
+    {
+      "name": "autotest (sitltest-copter-tests1c)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907798/job/68147819684",
+      "started_at": "2026-03-23T08:36:26Z",
+      "completed_at": "2026-03-23T08:48:39Z",
+      "id": 68147819684
+    },
+    {
+      "name": "autotest (sitltest-copter-tests1b)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907798/job/68147819675",
+      "started_at": "2026-03-23T08:37:38Z",
+      "completed_at": "2026-03-23T08:49:33Z",
+      "id": 68147819675
+    },
+    {
+      "name": "autotest (sitltest-copter-tests1d)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907798/job/68147819672",
+      "started_at": "2026-03-23T08:35:38Z",
+      "completed_at": "2026-03-23T08:43:37Z",
+      "id": 68147819672
+    },
+    {
+      "name": "autotest (sitltest-copter-tests2a)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907798/job/68147819667",
+      "started_at": "2026-03-23T08:33:28Z",
+      "completed_at": "2026-03-23T08:42:17Z",
+      "id": 68147819667
+    },
+    {
+      "name": "autotest-heli (sitltest-heli)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909387/job/68147768483",
+      "started_at": "2026-03-23T08:32:10Z",
+      "completed_at": "2026-03-23T08:42:47Z",
+      "id": 68147768483
+    },
+    {
+      "name": "autotest-can (sitltest-can)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909378/job/68147095399",
+      "started_at": "2026-03-23T08:27:08Z",
+      "completed_at": "2026-03-23T08:33:22Z",
+      "id": 68147095399
+    },
+    {
+      "name": "autotest-can (sitltest-can)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907792/job/68147070848",
+      "started_at": "2026-03-23T08:25:56Z",
+      "completed_at": "2026-03-23T08:32:13Z",
+      "id": 68147070848
+    },
+    {
+      "name": "build (CubeOrange)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909374/job/68146901480",
+      "started_at": "2026-03-23T08:26:17Z",
+      "completed_at": "2026-03-23T08:41:19Z",
+      "id": 68146901480
+    },
+    {
+      "name": "build (sitl)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909374/job/68146901406",
+      "started_at": "2026-03-23T08:24:52Z",
+      "completed_at": "2026-03-23T08:34:31Z",
+      "id": 68146901406
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907807/job/68146890858",
+      "started_at": "2026-03-23T08:23:32Z",
+      "completed_at": "2026-03-23T09:19:28Z",
+      "id": 68146890858
+    },
+    {
+      "name": "build (base)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909387/job/68146859209",
+      "started_at": "2026-03-23T08:31:03Z",
+      "completed_at": "2026-03-23T08:33:11Z",
+      "id": 68146859209
+    },
+    {
+      "name": "build (clang)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909387/job/68146859149",
+      "started_at": "2026-03-23T08:31:26Z",
+      "completed_at": "2026-03-23T08:38:43Z",
+      "id": 68146859149
+    },
+    {
+      "name": "build-gcc-heli",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909387/job/68146859131",
+      "started_at": "2026-03-23T08:28:26Z",
+      "completed_at": "2026-03-23T08:30:50Z",
+      "id": 68146859131
+    },
+    {
+      "name": "build (stm32f7, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854158",
+      "started_at": "2026-03-23T08:44:24Z",
+      "completed_at": "2026-03-23T08:57:08Z",
+      "id": 68146854158
+    },
+    {
+      "name": "build (CubeRedPrimary-bootloader, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854140",
+      "started_at": "2026-03-23T08:42:15Z",
+      "completed_at": "2026-03-23T08:43:41Z",
+      "id": 68146854140
+    },
+    {
+      "name": "build (new-check, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854134",
+      "started_at": "2026-03-23T08:41:07Z",
+      "completed_at": "2026-03-23T08:53:23Z",
+      "id": 68146854134
+    },
+    {
+      "name": "build (build-options-defaults-test, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854119",
+      "started_at": "2026-03-23T08:36:08Z",
+      "completed_at": "2026-03-23T08:56:16Z",
+      "id": 68146854119
+    },
+    {
+      "name": "build (signing, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854116",
+      "started_at": "2026-03-23T08:43:44Z",
+      "completed_at": "2026-03-23T08:52:12Z",
+      "id": 68146854116
+    },
+    {
+      "name": "build (fmuv3, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854106",
+      "started_at": "2026-03-23T08:43:40Z",
+      "completed_at": "2026-03-23T08:55:37Z",
+      "id": 68146854106
+    },
+    {
+      "name": "build (stm32h7-debug, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854102",
+      "started_at": "2026-03-23T08:42:45Z",
+      "completed_at": "2026-03-23T08:49:23Z",
+      "id": 68146854102
+    },
+    {
+      "name": "build (revo-mini, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854096",
+      "started_at": "2026-03-23T08:37:02Z",
+      "completed_at": "2026-03-23T08:39:49Z",
+      "id": 68146854096
+    },
+    {
+      "name": "build (CubeOrange-EKF2, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854095",
+      "started_at": "2026-03-23T08:41:40Z",
+      "completed_at": "2026-03-23T08:47:14Z",
+      "id": 68146854095
+    },
+    {
+      "name": "build (Pixhawk6X-PPPGW, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854094",
+      "started_at": "2026-03-23T08:43:40Z",
+      "completed_at": "2026-03-23T08:46:22Z",
+      "id": 68146854094
+    },
+    {
+      "name": "build (CubeOrange-PPP, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854090",
+      "started_at": "2026-03-23T08:42:45Z",
+      "completed_at": "2026-03-23T08:49:05Z",
+      "id": 68146854090
+    },
+    {
+      "name": "build (SOHW, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854086",
+      "started_at": "2026-03-23T08:33:27Z",
+      "completed_at": "2026-03-23T08:36:25Z",
+      "id": 68146854086
+    },
+    {
+      "name": "build (CubeOrange-ODID, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854084",
+      "started_at": "2026-03-23T08:46:10Z",
+      "completed_at": "2026-03-23T08:53:13Z",
+      "id": 68146854084
+    },
+    {
+      "name": "build (stm32h7, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854069",
+      "started_at": "2026-03-23T08:43:23Z",
+      "completed_at": "2026-03-23T08:54:47Z",
+      "id": 68146854069
+    },
+    {
+      "name": "build (revo-bootloader, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854058",
+      "started_at": "2026-03-23T08:45:20Z",
+      "completed_at": "2026-03-23T08:46:46Z",
+      "id": 68146854058
+    },
+    {
+      "name": "build (configure-all, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854048",
+      "started_at": "2026-03-23T08:38:11Z",
+      "completed_at": "2026-03-23T08:51:19Z",
+      "id": 68146854048
+    },
+    {
+      "name": "build (MatekF405-Wing, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854046",
+      "started_at": "2026-03-23T08:31:27Z",
+      "completed_at": "2026-03-23T08:34:28Z",
+      "id": 68146854046
+    },
+    {
+      "name": "build (iofirmware, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854037",
+      "started_at": "2026-03-23T08:36:00Z",
+      "completed_at": "2026-03-23T08:38:55Z",
+      "id": 68146854037
+    },
+    {
+      "name": "build (CubeOrange-bootloader, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146854025",
+      "started_at": "2026-03-23T08:32:05Z",
+      "completed_at": "2026-03-23T08:32:55Z",
+      "id": 68146854025
+    },
+    {
+      "name": "build (fmuv3-bootloader, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146853994",
+      "started_at": "2026-03-23T08:35:37Z",
+      "completed_at": "2026-03-23T08:36:59Z",
+      "id": 68146853994
+    },
+    {
+      "name": "build (fmuv2-plane, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146853993",
+      "started_at": "2026-03-23T08:33:25Z",
+      "completed_at": "2026-03-23T08:38:27Z",
+      "id": 68146853993
+    },
+    {
+      "name": "build (periph-build, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907791/job/68146853969",
+      "started_at": "2026-03-23T08:27:03Z",
+      "completed_at": "2026-03-23T08:31:00Z",
+      "id": 68146853969
+    },
+    {
+      "name": "build-gcc-heli",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907798/job/68146849493",
+      "started_at": "2026-03-23T08:31:19Z",
+      "completed_at": "2026-03-23T08:33:24Z",
+      "id": 68146849493
+    },
+    {
+      "name": "build (clang)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907798/job/68146849457",
+      "started_at": "2026-03-23T08:25:45Z",
+      "completed_at": "2026-03-23T08:28:06Z",
+      "id": 68146849457
+    },
+    {
+      "name": "build (base)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427907798/job/68146849449",
+      "started_at": "2026-03-23T08:24:03Z",
+      "completed_at": "2026-03-23T08:31:16Z",
+      "id": 68146849449
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909373/job/68146848465",
+      "started_at": "2026-03-23T08:23:00Z",
+      "completed_at": "2026-03-23T08:23:00Z",
+      "id": 68146848465
+    },
+    {
+      "name": "ci",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909414/job/68146848452",
+      "started_at": "2026-03-23T08:26:03Z",
+      "completed_at": "2026-03-23T08:26:41Z",
+      "id": 68146848452
+    },
+    {
+      "name": "check-merge-commits",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909407/job/68146848432",
+      "started_at": "2026-03-23T08:24:10Z",
+      "completed_at": "2026-03-23T08:25:42Z",
+      "id": 68146848432
+    },
+    {
+      "name": "build (navigator64, aarch64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848261",
+      "started_at": "2026-03-23T08:39:48Z",
+      "completed_at": "2026-03-23T08:41:37Z",
+      "id": 68146848261
+    },
+    {
+      "name": "build (bhat, armhf)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848196",
+      "started_at": "2026-03-23T08:38:28Z",
+      "completed_at": "2026-03-23T08:51:21Z",
+      "id": 68146848196
+    },
+    {
+      "name": "build (pxfmini, armhf)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848190",
+      "started_at": "2026-03-23T08:39:31Z",
+      "completed_at": "2026-03-23T08:51:56Z",
+      "id": 68146848190
+    },
+    {
+      "name": "build (pxf, armhf)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848189",
+      "started_at": "2026-03-23T08:38:46Z",
+      "completed_at": "2026-03-23T08:51:40Z",
+      "id": 68146848189
+    },
+    {
+      "name": "build (iofirmware, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848186",
+      "started_at": "2026-03-23T08:38:40Z",
+      "completed_at": "2026-03-23T08:41:36Z",
+      "id": 68146848186
+    },
+    {
+      "name": "build (build-options-defaults-test, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848184",
+      "started_at": "2026-03-23T08:42:56Z",
+      "completed_at": "2026-03-23T09:04:52Z",
+      "id": 68146848184
+    },
+    {
+      "name": "build (CubeRedPrimary-bootloader, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848181",
+      "started_at": "2026-03-23T08:36:47Z",
+      "completed_at": "2026-03-23T08:37:55Z",
+      "id": 68146848181
+    },
+    {
+      "name": "build (CubeOrange-EKF2, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848173",
+      "started_at": "2026-03-23T08:43:21Z",
+      "completed_at": "2026-03-23T08:49:58Z",
+      "id": 68146848173
+    },
+    {
+      "name": "build (new-check, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848172",
+      "started_at": "2026-03-23T08:42:50Z",
+      "completed_at": "2026-03-23T08:55:20Z",
+      "id": 68146848172
+    },
+    {
+      "name": "build (Pixhawk6X-PPPGW, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848170",
+      "started_at": "2026-03-23T08:38:03Z",
+      "completed_at": "2026-03-23T08:41:05Z",
+      "id": 68146848170
+    },
+    {
+      "name": "build (MatekF405-Wing, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848169",
+      "started_at": "2026-03-23T08:40:03Z",
+      "completed_at": "2026-03-23T08:50:01Z",
+      "id": 68146848169
+    },
+    {
+      "name": "build (t3-gem-o1, aarch64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848167",
+      "started_at": "2026-03-23T08:38:28Z",
+      "completed_at": "2026-03-23T08:42:53Z",
+      "id": 68146848167
+    },
+    {
+      "name": "build (periph-build, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848162",
+      "started_at": "2026-03-23T08:38:30Z",
+      "completed_at": "2026-03-23T08:52:29Z",
+      "id": 68146848162
+    },
+    {
+      "name": "build (SOHW, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848159",
+      "started_at": "2026-03-23T08:43:05Z",
+      "completed_at": "2026-03-23T08:53:21Z",
+      "id": 68146848159
+    },
+    {
+      "name": "build (navio2, armhf)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848158",
+      "started_at": "2026-03-23T08:37:47Z",
+      "completed_at": "2026-03-23T08:50:31Z",
+      "id": 68146848158
+    },
+    {
+      "name": "build-test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909401/job/68146848155",
+      "started_at": "2026-03-23T08:27:13Z",
+      "completed_at": "2026-03-23T08:35:40Z",
+      "id": 68146848155
+    },
+    {
+      "name": "build (CubeOrange-PPP, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848153",
+      "started_at": "2026-03-23T08:41:03Z",
+      "completed_at": "2026-03-23T08:47:03Z",
+      "id": 68146848153
+    },
+    {
+      "name": "build (navio, armhf)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848151",
+      "started_at": "2026-03-23T08:33:15Z",
+      "completed_at": "2026-03-23T08:37:20Z",
+      "id": 68146848151
+    },
+    {
+      "name": "build (configure-all, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848150",
+      "started_at": "2026-03-23T08:27:20Z",
+      "completed_at": "2026-03-23T08:40:53Z",
+      "id": 68146848150
+    },
+    {
+      "name": "build (navigator, armhf-musl)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848149",
+      "started_at": "2026-03-23T08:36:27Z",
+      "completed_at": "2026-03-23T08:43:20Z",
+      "id": 68146848149
+    },
+    {
+      "name": "build (signing, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848148",
+      "started_at": "2026-03-23T08:43:18Z",
+      "completed_at": "2026-03-23T08:51:49Z",
+      "id": 68146848148
+    },
+    {
+      "name": "build (stm32f7, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848147",
+      "started_at": "2026-03-23T08:34:34Z",
+      "completed_at": "2026-03-23T08:38:08Z",
+      "id": 68146848147
+    },
+    {
+      "name": "build (linux, base)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848145",
+      "started_at": "2026-03-23T08:32:34Z",
+      "completed_at": "2026-03-23T08:38:26Z",
+      "id": 68146848145
+    },
+    {
+      "name": "build (chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909398/job/68146848144",
+      "started_at": "2026-03-23T08:27:23Z",
+      "completed_at": "2026-03-23T08:42:42Z",
+      "id": 68146848144
+    },
+    {
+      "name": "build (revo-bootloader, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848143",
+      "started_at": "2026-03-23T08:36:25Z",
+      "completed_at": "2026-03-23T08:37:35Z",
+      "id": 68146848143
+    },
+    {
+      "name": "build (canzero, armhf)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848142",
+      "started_at": "2026-03-23T08:32:16Z",
+      "completed_at": "2026-03-23T08:36:43Z",
+      "id": 68146848142
+    },
+    {
+      "name": "build (bbbmini, armhf)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848139",
+      "started_at": "2026-03-23T08:27:26Z",
+      "completed_at": "2026-03-23T08:31:54Z",
+      "id": 68146848139
+    },
+    {
+      "name": "build (bebop, armhf)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848137",
+      "started_at": "2026-03-23T08:36:49Z",
+      "completed_at": "2026-03-23T08:49:46Z",
+      "id": 68146848137
+    },
+    {
+      "name": "build (ZeroOneX6_Air)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909404/job/68146848133",
+      "started_at": "2026-03-23T08:24:57Z",
+      "completed_at": "2026-03-23T08:28:08Z",
+      "id": 68146848133
+    },
+    {
+      "name": "build (CubeOrange-ODID, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848132",
+      "started_at": "2026-03-23T08:34:51Z",
+      "completed_at": "2026-03-23T08:42:42Z",
+      "id": 68146848132
+    },
+    {
+      "name": "build (fmuv3-bootloader, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848131",
+      "started_at": "2026-03-23T08:27:24Z",
+      "completed_at": "2026-03-23T08:28:14Z",
+      "id": 68146848131
+    },
+    {
+      "name": "build (fmuv2-plane, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848126",
+      "started_at": "2026-03-23T08:23:25Z",
+      "completed_at": "2026-03-23T08:25:14Z",
+      "id": 68146848126
+    },
+    {
+      "name": "build (CubeOrange-bootloader, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848125",
+      "started_at": "2026-03-23T08:36:47Z",
+      "completed_at": "2026-03-23T08:38:16Z",
+      "id": 68146848125
+    },
+    {
+      "name": "build (linux, base)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848124",
+      "started_at": "2026-03-23T08:27:26Z",
+      "completed_at": "2026-03-23T08:33:25Z",
+      "id": 68146848124
+    },
+    {
+      "name": "build (stm32h7-debug, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848123",
+      "started_at": "2026-03-23T08:24:13Z",
+      "completed_at": "2026-03-23T08:26:32Z",
+      "id": 68146848123
+    },
+    {
+      "name": "build (stm32h7)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909386/job/68146848122",
+      "started_at": "2026-03-23T08:30:31Z",
+      "completed_at": "2026-03-23T08:38:37Z",
+      "id": 68146848122
+    },
+    {
+      "name": "build (stm32h7, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848121",
+      "started_at": "2026-03-23T08:28:17Z",
+      "completed_at": "2026-03-23T08:31:24Z",
+      "id": 68146848121
+    },
+    {
+      "name": "build (fmuv3, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848120",
+      "started_at": "2026-03-23T08:30:59Z",
+      "completed_at": "2026-03-23T08:34:46Z",
+      "id": 68146848120
+    },
+    {
+      "name": "build (revo-mini, chibios, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909396/job/68146848116",
+      "started_at": "2026-03-23T08:38:19Z",
+      "completed_at": "2026-03-23T08:47:14Z",
+      "id": 68146848116
+    },
+    {
+      "name": "build (ZeroOneX6)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909404/job/68146848111",
+      "started_at": "2026-03-23T08:23:04Z",
+      "completed_at": "2026-03-23T08:26:26Z",
+      "id": 68146848111
+    },
+    {
+      "name": "build (erlebrain2, armhf)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909391/job/68146848105",
+      "started_at": "2026-03-23T08:37:22Z",
+      "completed_at": "2026-03-23T08:48:55Z",
+      "id": 68146848105
+    },
+    {
+      "name": "build (sitl)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909386/job/68146848104",
+      "started_at": "2026-03-23T08:29:53Z",
+      "completed_at": "2026-03-23T08:33:50Z",
+      "id": 68146848104
+    },
+    {
+      "name": "build-gcc-ap_periph",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909378/job/68146848059",
+      "started_at": "2026-03-23T08:23:30Z",
+      "completed_at": "2026-03-23T08:25:07Z",
+      "id": 68146848059
+    },
+    {
+      "name": "build (chibios, f103-GPS)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909364/job/68146847991",
+      "started_at": "2026-03-23T08:35:43Z",
+      "completed_at": "2026-03-23T08:37:44Z",
+      "id": 68146847991
+    },
+    {
+      "name": "build (Pixhawk6X)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909379/job/68146847951",
+      "started_at": "2026-03-23T08:31:57Z",
+      "completed_at": "2026-03-23T08:35:19Z",
+      "id": 68146847951
+    },
+    {
+      "name": "build (chibios, MambaH743v4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909364/job/68146847949",
+      "started_at": "2026-03-23T08:33:54Z",
+      "completed_at": "2026-03-23T08:40:02Z",
+      "id": 68146847949
+    },
+    {
+      "name": "build (chibios, KakuteF7)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909364/job/68146847948",
+      "started_at": "2026-03-23T08:32:58Z",
+      "completed_at": "2026-03-23T08:44:21Z",
+      "id": 68146847948
+    },
+    {
+      "name": "build (esp32buzz, 10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41773ab5ac209e78f334bbfc1aa778527f1c3d5b",
+      "details_url": "https://github.com/huangfuluya/ardupilot/actions/runs/23427909354/job/68146847945",
+      "started_at": "2026-03-23T08:32:00Z",
+      "completed_at": "2026-03-23T08:45:17Z",
+      "id": 68146847945
+    }
+  ],
+  "check_runs_complete": false,
+  "additions": 31,
+  "deletions": 13
+}

@@ -1,0 +1,173 @@
+{
+  "url": "https://github.com/futuregibbon/northstar-software-factory/pull/9",
+  "repo": "futuregibbon/northstar-software-factory",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-12-05T17:03:07Z",
+  "head_sha": "ae64ff886fad1f78eb1f3ee9d1857662857570fa",
+  "description": "Closes [#6](https://github.com/futuregibbon/northstar-software-factory/issues/6)\n\nAdds `has_more` to `GET /orders`. Both repositories (SQLite, PostgreSQL) fetch limit+1 rows and trim to limit; `has_more` is true if the extra row exists. Existing fields unchanged; existing exact-body tests updated.\n\nTests: `pytest` 265 passed, 36 skipped; `pytest acceptance` 9 passed.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/northstar_orders/models.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -89,3 +89,4 @@ class OrderListResponse(BaseModel):\n     items: list[OrderResponse]\n     limit: Annotated[int, Field(strict=True, ge=1, le=100)] = 20\n     offset: Annotated[int, Field(strict=True, ge=0)] = 0\n+    has_more: bool = False"
+    },
+    {
+      "filename": "src/northstar_orders/postgresql/orders.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 2,
+      "changes": 5,
+      "patch": "@@ -114,8 +114,9 @@ def list(self, limit: int = 20, offset: int = 0, *, tenant_id: str) -> OrderList\n                     SELECT {ORDER_COLUMNS} FROM northstar.orders\n                     WHERE tenant_id = %s\n                     ORDER BY created_at DESC, id ASC LIMIT %s OFFSET %s\n-                \"\"\", (tenant_id, page.limit, page.offset)).fetchall()\n-                page.items = self._load_orders(connection, rows, tenant_id)\n+                \"\"\", (tenant_id, page.limit + 1, page.offset)).fetchall()\n+                page.has_more = len(rows) > page.limit\n+                page.items = self._load_orders(connection, rows[: page.limit], tenant_id)\n         return page\n \n     @staticmethod"
+    },
+    {
+      "filename": "src/northstar_orders/repository.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 2,
+      "changes": 5,
+      "patch": "@@ -53,9 +53,10 @@ def list(self, limit: int = 20, offset: int = 0) -> OrderListResponse:\n         with connect(self.database_path) as connection:\n             rows = connection.execute(\n                 \"SELECT * FROM orders ORDER BY created_at DESC, id ASC LIMIT ? OFFSET ?\",\n-                (page.limit, page.offset),\n+                (page.limit + 1, page.offset),\n             ).fetchall()\n-            page.items = self._load_orders(connection, rows)\n+            page.has_more = len(rows) > page.limit\n+            page.items = self._load_orders(connection, rows[: page.limit])\n         return page\n \n     @staticmethod"
+    },
+    {
+      "filename": "tests/integration/test_database_migrations.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -59,7 +59,7 @@ def assert_upgraded(path, original):\n def test_fresh_initialization(tmp_path):\n     path = tmp_path / \"fresh.sqlite3\"\n     with TestClient(create_app(path)) as client:\n-        assert client.get(\"/orders\").json() == {\"items\": [], \"limit\": 20, \"offset\": 0}\n+        assert client.get(\"/orders\").json() == {\"items\": [], \"limit\": 20, \"offset\": 0, \"has_more\": False}\n         created = create_order(client)\n         assert created[\"sales_channel\"] == \"partner\"\n "
+    },
+    {
+      "filename": "tests/integration/test_orders_api.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -110,13 +110,13 @@ def test_round_trip_and_persistence(client, payload, database_path, channel):\n     assert order[\"items\"] == payload[\"items\"]\n     assert response.headers[\"location\"] == f'/orders/{order[\"id\"]}'\n     assert client.get(response.headers[\"location\"]).json() == order\n-    assert client.get(\"/orders\").json() == {\"items\": [order], \"limit\": 20, \"offset\": 0}\n+    assert client.get(\"/orders\").json() == {\"items\": [order], \"limit\": 20, \"offset\": 0, \"has_more\": False}\n     with TestClient(create_app(database_path)) as reopened:\n         assert reopened.get(response.headers[\"location\"]).json() == order\n \n \n def test_empty_and_missing(client):\n-    assert client.get(\"/orders\").json() == {\"items\": [], \"limit\": 20, \"offset\": 0}\n+    assert client.get(\"/orders\").json() == {\"items\": [], \"limit\": 20, \"offset\": 0, \"has_more\": False}\n     response = client.get(f\"/orders/{uuid4()}\")\n     assert response.status_code == 404\n     assert response.json() == {\"detail\": \"Order not found\"}"
+    },
+    {
+      "filename": "tests/integration/test_postgresql_application.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -80,7 +80,7 @@ def payload(channel=\"online\"):\n \n def test_postgresql_orders_contract_and_pagination(client, app_target, app_accounts):\n     _, connect, _, _ = app_target\n-    assert client.get(\"/orders\").json() == {\"items\": [], \"limit\": 20, \"offset\": 0}\n+    assert client.get(\"/orders\").json() == {\"items\": [], \"limit\": 20, \"offset\": 0, \"has_more\": False}\n     missing = client.get(f\"/orders/{uuid4()}\")\n     assert missing.status_code == 404 and missing.json() == {\"detail\": \"Order not found\"}\n     for channel in (\"online\", \"retail\", \"partner\"):"
+    },
+    {
+      "filename": "tests/integration/test_repository.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -64,7 +64,7 @@ def test_create_get_list_and_reopen(repository, database_path, channel):\n \n def test_empty_missing_and_out_of_range_page(repository):\n     assert repository.get(uuid4()) is None\n-    assert repository.list().model_dump() == {\"items\": [], \"limit\": 20, \"offset\": 0}\n+    assert repository.list().model_dump() == {\"items\": [], \"limit\": 20, \"offset\": 0, \"has_more\": False}\n     create(repository)\n     assert repository.list(offset=10).items == []\n "
+    },
+    {
+      "filename": "tests/unit/test_models.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -120,7 +120,7 @@ def test_response_and_list(response_payload):\n     assert order.total_minor == 2500\n     assert OrderResponse.model_validate_json(order.model_dump_json()) == order\n     assert OrderListResponse(items=[order]).items == [order]\n-    assert OrderListResponse(items=[]).model_dump() == {\"items\": [], \"limit\": 20, \"offset\": 0}\n+    assert OrderListResponse(items=[]).model_dump() == {\"items\": [], \"limit\": 20, \"offset\": 0, \"has_more\": False}\n \n \n @pytest.mark.parametrize(\"field\", [\"id\", \"total_minor\", \"created_at\", \"sales_channel\"])"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "postgresql",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ae64ff886fad1f78eb1f3ee9d1857662857570fa",
+      "details_url": "https://github.com/futuregibbon/northstar-software-factory/actions/runs/47545547729/job/145753235507",
+      "started_at": "2026-12-05T17:03:13Z",
+      "completed_at": "2026-12-05T17:05:14Z",
+      "id": 145753235507
+    },
+    {
+      "name": "frontend",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ae64ff886fad1f78eb1f3ee9d1857662857570fa",
+      "details_url": "https://github.com/futuregibbon/northstar-software-factory/actions/runs/47545547729/job/145753235365",
+      "started_at": "2026-12-05T17:03:13Z",
+      "completed_at": "2026-12-05T17:03:25Z",
+      "id": 145753235365
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ae64ff886fad1f78eb1f3ee9d1857662857570fa",
+      "details_url": "https://github.com/futuregibbon/northstar-software-factory/actions/runs/47545547729/job/145753235152",
+      "started_at": "2026-12-05T17:03:13Z",
+      "completed_at": "2026-12-05T17:03:34Z",
+      "id": 145753235152
+    },
+    {
+      "name": "acceptance",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ae64ff886fad1f78eb1f3ee9d1857662857570fa",
+      "details_url": "https://github.com/futuregibbon/northstar-software-factory/actions/runs/47545547616/job/145753234995",
+      "started_at": "2026-12-05T17:03:14Z",
+      "completed_at": "2026-12-05T17:03:25Z",
+      "id": 145753234995
+    },
+    {
+      "name": "acceptance-pending",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ae64ff886fad1f78eb1f3ee9d1857662857570fa",
+      "details_url": "https://github.com/futuregibbon/northstar-software-factory/actions/runs/47545547616/job/145753234775",
+      "started_at": "2026-12-05T17:03:13Z",
+      "completed_at": "2026-12-05T17:03:25Z",
+      "id": 145753234775
+    },
+    {
+      "name": "frontend",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ae64ff886fad1f78eb1f3ee9d1857662857570fa",
+      "details_url": "https://github.com/futuregibbon/northstar-software-factory/actions/runs/47545540602/job/145753214052",
+      "started_at": "2026-12-05T17:03:09Z",
+      "completed_at": "2026-12-05T17:03:21Z",
+      "id": 145753214052
+    },
+    {
+      "name": "postgresql",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ae64ff886fad1f78eb1f3ee9d1857662857570fa",
+      "details_url": "https://github.com/futuregibbon/northstar-software-factory/actions/runs/47545540602/job/145753214009",
+      "started_at": "2026-12-05T17:03:10Z",
+      "completed_at": "2026-12-05T17:05:37Z",
+      "id": 145753214009
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ae64ff886fad1f78eb1f3ee9d1857662857570fa",
+      "details_url": "https://github.com/futuregibbon/northstar-software-factory/actions/runs/47545540602/job/145753213759",
+      "started_at": "2026-12-05T17:03:09Z",
+      "completed_at": "2026-12-05T17:03:32Z",
+      "id": 145753213759
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 13,
+  "deletions": 10,
+  "failure_log_excerpts": [
+    {
+      "check": "postgresql",
+      "url": "https://github.com/futuregibbon/northstar-software-factory/actions/runs/47545547729/job/145753235507",
+      "excerpts": [
+        "2 failed, 299 passed",
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

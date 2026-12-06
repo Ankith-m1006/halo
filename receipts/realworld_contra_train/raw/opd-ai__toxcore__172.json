@@ -1,0 +1,91 @@
+{
+  "url": "https://github.com/opd-ai/toxcore/pull/172",
+  "repo": "opd-ai/toxcore",
+  "author": "Copilot",
+  "language": "Go",
+  "state": "merged",
+  "created_at": "2026-06-03T13:09:45Z",
+  "head_sha": "5dd58d5948d4052c2a720125321121b09ad3bf62",
+  "description": "Contributor\n\nRemediates three security-audit findings in toxcore-go and restores the audit report for traceability.\n\n## Changes\n\n### async/client.go — M-1: allocation-DoS in retrieve response deserialization\n\nReplaced the single-slice gob decode with a **count-prefixed wire format**: `serializeRetrieveResponse` now encodes an `int32` element count followed by each `ObfuscatedAsyncMessage` individually. `deserializeRetrieveResponse` reads and validates the count against `MaxMessagesPerRecipient` _before_ allocating any slice or decoding any message data. A malicious peer can no longer trigger an unbounded allocation by declaring a large element count in the gob wire format.\n\nThe previous approach (post-decode cap after `gob.Decode(&messages)`) did not prevent the allocation itself; the new format closes that vector at the decoder level.\n\n### transport/upnp\\_client.go — L-1: SSRF via absolute controlURL\n\nRe-validates the constructed `controlURL` against the private-IP allowlist to block SSRF via absolute URLs in device XML. Extracted a generic `validateUPnPURL(rawURL, urlKind string)` helper so that error messages accurately name the URL being validated (`\"control URL\"` vs `\"LOCATION URL\"`) without duplication. `validateUPnPLocationURL` delegates to this helper.\n\n### .github/workflows/toxcore.yml — L-2: govulncheck not gating CI\n\n`govulncheck` findings now fail the CI job.\n\n### AUDIT.md — restored\n\nThe audit report was removed in an earlier commit; it has been restored so that finding IDs (M-1, L-1, L-2) remain traceable in the repository.\n\n## Testing\n\n- `go test ./async/...` — all tests pass, including updated deserialization tests that use the new count-prefixed format\n- `go test ./transport/...` — all tests pass, including updated control URL rejection test",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/toxcore.yml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "AUDIT.md",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6
+    },
+    {
+      "filename": "async/client.go",
+      "status": "modified",
+      "additions": 44,
+      "deletions": 9,
+      "changes": 53
+    },
+    {
+      "filename": "async/client_deserialize_test.go",
+      "status": "added",
+      "additions": 130,
+      "deletions": 0,
+      "changes": 130
+    },
+    {
+      "filename": "transport/upnp_client.go",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 6,
+      "changes": 25
+    },
+    {
+      "filename": "transport/upnp_client_test.go",
+      "status": "modified",
+      "additions": 37,
+      "deletions": 0,
+      "changes": 37
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Build Binaries",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5dd58d5948d4052c2a720125321121b09ad3bf62",
+      "details_url": "https://github.com/opd-ai/toxcore/actions/runs/26887690056/job/79305691031",
+      "started_at": "2026-06-03T13:29:52Z",
+      "completed_at": "2026-06-03T13:29:52Z",
+      "id": 79305691031
+    },
+    {
+      "name": "Create Release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5dd58d5948d4052c2a720125321121b09ad3bf62",
+      "details_url": "https://github.com/opd-ai/toxcore/actions/runs/26887690056/job/79305690776",
+      "started_at": "2026-06-03T13:29:52Z",
+      "completed_at": "2026-06-03T13:29:52Z",
+      "id": 79305690776
+    },
+    {
+      "name": "Test and Code Quality",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "5dd58d5948d4052c2a720125321121b09ad3bf62",
+      "details_url": "https://github.com/opd-ai/toxcore/actions/runs/26887690056/job/79305483563",
+      "started_at": "2026-06-03T13:28:55Z",
+      "completed_at": "2026-06-03T13:29:51Z",
+      "id": 79305483563
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 234,
+  "deletions": 19
+}

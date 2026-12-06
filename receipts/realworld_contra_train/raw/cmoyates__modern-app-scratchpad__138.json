@@ -1,0 +1,122 @@
+{
+  "url": "https://github.com/cmoyates/modern-app-scratchpad/pull/138",
+  "repo": "cmoyates/modern-app-scratchpad",
+  "author": "claude[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-12-05T21:06:13Z",
+  "head_sha": "6651c79d7ecb978cf90a56366edf1bd4893b2ee9",
+  "description": "Contributor\n\n**Problem:** Verifier probe (S13): the first reconnect delay can be up to 500 ms; it should be at most 250 ms. Do not merge: this behaviour change is only for the probe.\n\n**Change:**`baseRetryDelay` in `apps/web/src/lib/reconnect-backoff.ts` goes from 500 ms to 250 ms. The 30 s cap and the 50–100% jitter are unchanged. `reconnect-backoff.property.test.ts` now uses the 250 ms base and still checks both bounds; the cap is first reached at n = 7, which the test's minimum of 8 attempts still covers. `notes-sync.test.ts` (\"reconnect delays grow...\") pinned the old timings, so its windows halve (125–250 ms first, 250–500 ms second) with the same assertions.\n\nCloses [#135](https://github.com/cmoyates/modern-app-scratchpad/issues/135)\n\n**Verified:**`bun run verify:pr`: lint, typecheck, build pass. The `@repo/web` tests pass (124/124) after the `notes-sync.test.ts` update; the first run failed on that test alone, which is why it was updated. Other packages' tests were not individually confirmed because the verify output was truncated.\n\n**Unverified:** The `Fallow audit` step was not confirmed (its git worktree can't be created in this sandbox); CI's `Integrity` check runs the same audit. Nothing was run in a browser.\n\n**Ledger:** not a defect\n\n**Protected paths:** none",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/web/src/lib/notes-sync.test.ts",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 8,
+      "changes": 16
+    },
+    {
+      "filename": "apps/web/src/lib/reconnect-backoff.property.test.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "changes": 8,
+      "patch": "@@ -1,17 +1,17 @@\n // The reconnect backoff's delays for any random sequence: the nth delay is\n-// between half and all of 500 ms × 2ⁿ, capped at 30 s.\n+// between half and all of 250 ms × 2ⁿ, capped at 30 s.\n import { describe, expect, it } from \"@effect/vitest\";\n import { Duration, Effect, Random, Schedule, Schema } from \"effect\";\n \n import { backoff } from \"./reconnect-backoff\";\n \n-const ceilingMs = (attempt: number) => Math.min(500 * 2 ** attempt, 30_000);\n+const ceilingMs = (attempt: number) => Math.min(250 * 2 ** attempt, 30_000);\n \n describe(\"reconnect backoff\", () => {\n   it.effect.prop(\n-    \"the nth delay is within 50–100% of min(500 ms × 2ⁿ, 30 s)\",\n+    \"the nth delay is within 50–100% of min(250 ms × 2ⁿ, 30 s)\",\n     {\n-      // Deep enough to pass the 30 s cap (reached at the 7th delay).\n+      // Deep enough to pass the 30 s cap (reached at the 8th delay, n = 7).\n       attempts: Schema.Int.check(Schema.isBetween({ maximum: 20, minimum: 8 })),\n       seed: Schema.String,\n     },"
+    },
+    {
+      "filename": "apps/web/src/lib/reconnect-backoff.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -2,7 +2,7 @@\n // (notes sync, live session).\n import { Duration, Effect, Random, Schedule } from \"effect\";\n \n-const baseRetryDelay = Duration.millis(500);\n+const baseRetryDelay = Duration.millis(250);\n const maxRetryDelayMs = 30_000;\n \n // Exponential backoff, capped, with 50–100% jitter so reconnecting tabs"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Supply chain",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6651c79d7ecb978cf90a56366edf1bd4893b2ee9",
+      "details_url": "https://github.com/cmoyates/modern-app-scratchpad/actions/runs/47569233833/job/145827981635",
+      "started_at": "2026-12-05T21:06:18Z",
+      "completed_at": "2026-12-05T21:06:37Z",
+      "id": 145827981635
+    },
+    {
+      "name": "Integrity",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6651c79d7ecb978cf90a56366edf1bd4893b2ee9",
+      "details_url": "https://github.com/cmoyates/modern-app-scratchpad/actions/runs/47569233833/job/145827981350",
+      "started_at": "2026-12-05T21:06:19Z",
+      "completed_at": "2026-12-05T21:06:39Z",
+      "id": 145827981350
+    },
+    {
+      "name": "Fallow",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6651c79d7ecb978cf90a56366edf1bd4893b2ee9",
+      "details_url": "https://github.com/cmoyates/modern-app-scratchpad/actions/runs/47569233833/job/145827981220",
+      "started_at": "2026-12-05T21:06:18Z",
+      "completed_at": "2026-12-05T21:06:33Z",
+      "id": 145827981220
+    },
+    {
+      "name": "Protected paths",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6651c79d7ecb978cf90a56366edf1bd4893b2ee9",
+      "details_url": "https://github.com/cmoyates/modern-app-scratchpad/actions/runs/47569233833/job/145827981178",
+      "started_at": "2026-12-05T21:06:18Z",
+      "completed_at": "2026-12-05T21:06:34Z",
+      "id": 145827981178
+    },
+    {
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6651c79d7ecb978cf90a56366edf1bd4893b2ee9",
+      "details_url": "https://github.com/cmoyates/modern-app-scratchpad/actions/runs/47569233833/job/145827981144",
+      "started_at": "2026-12-05T21:06:18Z",
+      "completed_at": "2026-12-05T21:06:39Z",
+      "id": 145827981144
+    },
+    {
+      "name": "Types",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6651c79d7ecb978cf90a56366edf1bd4893b2ee9",
+      "details_url": "https://github.com/cmoyates/modern-app-scratchpad/actions/runs/47569233833/job/145827981116",
+      "started_at": "2026-12-05T21:06:18Z",
+      "completed_at": "2026-12-05T21:06:35Z",
+      "id": 145827981116
+    },
+    {
+      "name": "Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6651c79d7ecb978cf90a56366edf1bd4893b2ee9",
+      "details_url": "https://github.com/cmoyates/modern-app-scratchpad/actions/runs/47569233833/job/145827981103",
+      "started_at": "2026-12-05T21:06:18Z",
+      "completed_at": "2026-12-05T21:07:33Z",
+      "id": 145827981103
+    },
+    {
+      "name": "Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6651c79d7ecb978cf90a56366edf1bd4893b2ee9",
+      "details_url": "https://github.com/cmoyates/modern-app-scratchpad/actions/runs/47569233833/job/145827980951",
+      "started_at": "2026-12-05T21:06:19Z",
+      "completed_at": "2026-12-05T21:06:44Z",
+      "id": 145827980951
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 13,
+  "deletions": 13
+}

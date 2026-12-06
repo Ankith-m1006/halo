@@ -1,0 +1,113 @@
+{
+  "url": "https://github.com/MirS0bhan/the-machine/pull/192",
+  "repo": "MirS0bhan/the-machine",
+  "author": "cursor[bot]",
+  "language": "Rust",
+  "state": "merged",
+  "created_at": "2026-08-30T21:17:42Z",
+  "head_sha": "7c3a405954b6bc908f3efbc825057d9752a53b15",
+  "description": "Contributor\n\n## Draft — scheduled maintenance\n\n**Gap ID:** none (not a platform gap)\n\n**Run type:**`verify-fix`\n\n**Target:**`ui-runtime/src/main.rs` unresolved merge conflict markers (`<<<<<<< HEAD` / `>>>>>>> origin/main`)\n\n`main` failed `make build` with `unclosed delimiter` because MCP handler unit tests and `resolve_token` tests were left as an unresolved merge. This PR keeps both test groups and extends `verify-docs` to reject conflict markers in crate `src/**/*.rs` (docs were already checked).\n\n### Verification\n\n| Command | Result |\n| --- | --- |\n| `make build` | pass |\n| `cargo test -p ui-runtime` | pass (12 tests) |\n| `make test-all` | fail (pre-existing): `build/test-initramfs-modules.sh` — `virtio-gpu.ko not bundled` when `/lib/modules/$(uname -r)` is missing. Already in flight as [#188](https://github.com/MirS0bhan/the-machine/pull/188). Not caused by this change. |\n| `make verify-docs` | pass |\n| `make lint` | pass |\n| `make coverage` | pass (no regression on touched files; ui-runtime tests now compile) |\n\n### Next suggested item\n\n1. **G17** — compositor wlroots seat/output (cooldown until 2026-09-06)\n2. **audit** — missing Python integration test: `localmodel.classify_intent` / `localmodel.embed` / `event.register_handler` / `marketplace.install` / `policy.audit`\n3. **audit** — security pass: grant tokens / lambda entrypoint / `bus.external.register`\n4. Land or continue [build: verify-fix skip initramfs module test when /lib/modules missing #188](https://github.com/MirS0bhan/the-machine/pull/188) if `make test-all` still fails on initramfs modules\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-cb19c9eb-a0f2-4bfc-b168-3ad76db0c467?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/a762194b-a4b5-11f1-a7d1-d6b4613131ce)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "docs/guides/testing.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -67,5 +67,6 @@ Most daemon `main.rs` handlers are covered indirectly via Python integration tes\n 3. MCP methods in inventory exist in Rust sources\n 4. Environment variables documented in guides\n 5. No stale phrases in `runtime-model.md`\n+6. No unresolved git conflict markers in `docs/` or crate `src/**/*.rs`\n \n Wired into `make verify` and the CI `test` job."
+    },
+    {
+      "filename": "scripts/verify-docs-code.py",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 1,
+      "changes": 10,
+      "patch": "@@ -276,7 +276,8 @@ def main() -> None:\n         if var not in env_docs and var not in (ROOT / \"scripts/start-services.sh\").read_text():\n             errors.append(f\"env var {var} not documented in guides or start scripts\")\n \n-    # Reject unresolved git merge conflict markers in architecture/docs trees.\n+    # Reject unresolved git merge conflict markers in docs and Rust sources.\n+    # Conflict markers in *.rs fail `cargo build` (parser sees unclosed delimiters).\n     conflict_markers = (\"<<<<<<<\", \">>>>>>>\")\n     for path in sorted((ROOT / \"docs\").rglob(\"*\")):\n         if not path.is_file():\n@@ -289,6 +290,13 @@ def main() -> None:\n                 errors.append(\n                     f\"{path.relative_to(ROOT)} contains git conflict marker {marker!r}\"\n                 )\n+    for path in sorted(ROOT.glob(\"*/src/**/*.rs\")):\n+        text = path.read_text(errors=\"replace\")\n+        for marker in conflict_markers:\n+            if marker in text:\n+                errors.append(\n+                    f\"{path.relative_to(ROOT)} contains git conflict marker {marker!r}\"\n+                )\n \n     if errors:\n         print(\"Documentation ↔ code verification FAILED:\\n\", file=sys.stderr)"
+    },
+    {
+      "filename": "ui-runtime/src/main.rs",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 4,
+      "changes": 7,
+      "patch": "@@ -878,10 +878,9 @@ mod tests {\n     #[test]\n     fn resolve_token_reads_theme_color_reference() {\n         let mut theme = Theme::default();\n-        theme.colors.insert(\n-            \"primary\".to_string(),\n-            serde_json::json!(\"#336699\"),\n-        );\n+        theme\n+            .colors\n+            .insert(\"primary\".to_string(), serde_json::json!(\"#336699\"));\n         let resolved = resolve_token(\"$colors.primary\", &theme);\n         assert_eq!(resolved, serde_json::json!(\"#336699\"));\n     }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Combined release bundle",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "7c3a405954b6bc908f3efbc825057d9752a53b15",
+      "details_url": "https://github.com/MirS0bhan/the-machine/actions/runs/33336167535/job/99323634925",
+      "started_at": "2026-08-30T21:23:06Z",
+      "completed_at": "2026-08-30T21:23:06Z",
+      "id": 99323634925
+    },
+    {
+      "name": "Bootable ISO",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "7c3a405954b6bc908f3efbc825057d9752a53b15",
+      "details_url": "https://github.com/MirS0bhan/the-machine/actions/runs/33336167535/job/99323634693",
+      "started_at": "2026-08-30T21:23:06Z",
+      "completed_at": "2026-08-30T21:23:06Z",
+      "id": 99323634693
+    },
+    {
+      "name": "Rust — ${{ matrix.component }}",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "7c3a405954b6bc908f3efbc825057d9752a53b15",
+      "details_url": "https://github.com/MirS0bhan/the-machine/actions/runs/33336167535/job/99323634591",
+      "started_at": "2026-08-30T21:23:06Z",
+      "completed_at": "2026-08-30T21:23:06Z",
+      "id": 99323634591
+    },
+    {
+      "name": "Python — ${{ matrix.package }}",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "7c3a405954b6bc908f3efbc825057d9752a53b15",
+      "details_url": "https://github.com/MirS0bhan/the-machine/actions/runs/33336167535/job/99323634536",
+      "started_at": "2026-08-30T21:23:06Z",
+      "completed_at": "2026-08-30T21:23:06Z",
+      "id": 99323634536
+    },
+    {
+      "name": "Rust — lambda-examples",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "7c3a405954b6bc908f3efbc825057d9752a53b15",
+      "details_url": "https://github.com/MirS0bhan/the-machine/actions/runs/33336167535/job/99323634531",
+      "started_at": "2026-08-30T21:23:06Z",
+      "completed_at": "2026-08-30T21:23:06Z",
+      "id": 99323634531
+    },
+    {
+      "name": "Test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "7c3a405954b6bc908f3efbc825057d9752a53b15",
+      "details_url": "https://github.com/MirS0bhan/the-machine/actions/runs/33336167535/job/99323364424",
+      "started_at": "2026-08-30T21:20:58Z",
+      "completed_at": "2026-08-30T21:23:05Z",
+      "id": 99323364424
+    },
+    {
+      "name": "Rust coverage",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7c3a405954b6bc908f3efbc825057d9752a53b15",
+      "details_url": "https://github.com/MirS0bhan/the-machine/actions/runs/33336167535/job/99323364365",
+      "started_at": "2026-08-30T21:20:58Z",
+      "completed_at": "2026-08-30T21:21:46Z",
+      "id": 99323364365
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 13,
+  "deletions": 5
+}

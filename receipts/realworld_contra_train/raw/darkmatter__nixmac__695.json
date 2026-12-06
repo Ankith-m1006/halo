@@ -1,0 +1,184 @@
+{
+  "url": "https://github.com/darkmatter/nixmac/pull/695",
+  "repo": "darkmatter/nixmac",
+  "author": "cursor[bot]",
+  "language": "Rust",
+  "state": "closed",
+  "created_at": "2026-09-21T11:11:57Z",
+  "head_sha": "828d41ba50fa6bcfc01c609d61e364f2350dabb0",
+  "description": "Contributor\n\n## Summary\n\n\nAlso aligns frontend repo-reference validation with the Rust importer so `owner/repo/subdir` is rejected up front instead of being shown as importable and failing after submission, and restores two small provider-refactor compile blockers found by the production build.\n\n## Test Plan\n\n- [x] `bun run test:unit -- src/components/widget/onboarding/lib/onboarding.test.ts src/components/widget/onboarding/lib/flake-ref.test.ts src/components/widget/onboarding/inference/inference-setup.test.tsx`\n- [x] `bun run build`\n- [x] `bun run lint`\n\n## Docs\n\n- [x]  No docs update needed\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-253d804c-807a-489a-be9d-a75a413b1249?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/a0fd656e-98cb-471a-b5fb-e7f64e96fa5a)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/native/src/components/widget/onboarding/lib/flake-ref.test.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -91,6 +91,11 @@ describe(\"parseFlakeRef\", () => {\n \t\t\timportable: false,\n \t\t});\n \n+\t\texpect(parseFlakeRef(\"owner/repo/subdir\")).toMatchObject({\n+\t\t\tvalid: false,\n+\t\t\timportable: false,\n+\t\t});\n+\n \t\texpect(parseFlakeRef(\"/www.github.com/czxtm/darwin/\")).toMatchObject({\n \t\t\tvalid: false,\n \t\t\timportable: false,"
+    },
+    {
+      "filename": "apps/native/src/components/widget/onboarding/lib/flake-ref.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4,
+      "patch": "@@ -65,6 +65,7 @@ function ownerAndRepoFromLocator(\n \tlocator: string,\n ): { owner: string; repo: string } | null {\n \tconst fullUrl = locator.match(/^(https?:\\/\\/|ssh:\\/\\/)/i);\n+\tconst scpUrl = locator.startsWith(\"git@\");\n \tlet path = \"\";\n \n \tif (fullUrl) {\n@@ -74,7 +75,7 @@ function ownerAndRepoFromLocator(\n \t\t} catch {\n \t\t\treturn null;\n \t\t}\n-\t} else if (locator.startsWith(\"git@\")) {\n+\t} else if (scpUrl) {\n \t\tconst idx = locator.indexOf(\":\");\n \t\tif (idx < 0) return null;\n \t\tpath = locator.slice(idx + 1).replace(/^\\/+|\\/+$/g, \"\");\n@@ -94,6 +95,7 @@ function ownerAndRepoFromLocator(\n \n \tconst parts = path.split(\"/\").filter(Boolean);\n \tif (parts.length < 2) return null;\n+\tif (!fullUrl && !scpUrl && parts.length !== 2) return null;\n \n \tconst owner = parts[parts.length - 2] ?? \"\";\n \tconst repo = (parts[parts.length - 1] ?? \"\").replace(/\\.git$/i, \"\");"
+    },
+    {
+      "filename": "apps/native/src/components/widget/onboarding/lib/inference.ts",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10,
+      "patch": "@@ -15,6 +15,16 @@ interface ApiKeyProviderLike {\n \t};\n }\n \n+interface InferenceProvider {\n+\tid: \"openrouter\" | \"openai\";\n+\tname: string;\n+\tdefaultModel: string;\n+\tprefsKeyField: \"openrouterApiKey\" | \"openaiApiKey\";\n+\tkeyPrefix: string;\n+\tkeyPlaceholder: string;\n+\tdocsHint: string;\n+}\n+\n /**\n  * Bring-your-own-key providers, aligned to what the native backend actually\n  * supports (OpenRouter + OpenAI direct). Keys persist to UiPrefs and the"
+    },
+    {
+      "filename": "apps/native/src/components/widget/onboarding/lib/onboarding.test.ts",
+      "status": "added",
+      "additions": 38,
+      "deletions": 0,
+      "changes": 38,
+      "patch": "@@ -0,0 +1,38 @@\n+import { describe, expect, it } from \"vitest\";\n+\n+import {\n+\tcomputeOnboardingStep,\n+\thasOnboardingInferenceConfig,\n+} from \"./onboarding\";\n+\n+describe(\"hasOnboardingInferenceConfig\", () => {\n+\tit(\"treats CLI providers as configured when the model is left empty for the CLI default\", () => {\n+\t\texpect(hasOnboardingInferenceConfig(\"claude\", \"\")).toBe(true);\n+\t\texpect(hasOnboardingInferenceConfig(\"codex\", null)).toBe(true);\n+\t});\n+\n+\tit(\"requires a non-empty model for non-CLI providers\", () => {\n+\t\texpect(hasOnboardingInferenceConfig(\"openrouter\", \"\")).toBe(false);\n+\t\texpect(hasOnboardingInferenceConfig(\"openrouter\", \"anthropic/claude-sonnet-4\")).toBe(\n+\t\t\ttrue,\n+\t\t);\n+\t});\n+});\n+\n+describe(\"computeOnboardingStep\", () => {\n+\tit(\"completes onboarding when a CLI provider is selected with its default model\", () => {\n+\t\texpect(\n+\t\t\tcomputeOnboardingStep({\n+\t\t\t\tpermissionsReady: true,\n+\t\t\t\tnixReady: true,\n+\t\t\t\tconfigDirReady: true,\n+\t\t\t\tflakeReady: true,\n+\t\t\t\tmacScanned: true,\n+\t\t\t\tloginDecided: true,\n+\t\t\t\thasInference: hasOnboardingInferenceConfig(\"claude\", \"\"),\n+\t\t\t\tbuildComplete: true,\n+\t\t\t\tinferenceDeferred: false,\n+\t\t\t}),\n+\t\t).toBeNull();\n+\t});\n+});"
+    },
+    {
+      "filename": "apps/native/src/components/widget/onboarding/lib/onboarding.ts",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10,
+      "patch": "@@ -1,3 +1,5 @@\n+import { isCliProvider } from \"@/lib/providers/ai-provider-validation\";\n+\n export type StepId =\n   | \"permissions\"\n   | \"nix-setup\"\n@@ -44,6 +46,14 @@ export function resolveOnboardingStep(furthestStep: StepId, viewingStep: StepId\n   return viewingStep;\n }\n \n+export function hasOnboardingInferenceConfig(\n+  provider: string | null | undefined,\n+  model: string | null | undefined,\n+): boolean {\n+  if (!provider) return false;\n+  return isCliProvider(provider) || Boolean(model?.trim());\n+}\n+\n /**\n  * Inputs to the onboarding step machine. Every field is a durable, derivable\n  * fact (backend gates + persisted preferences), except `inferenceDeferred`"
+    },
+    {
+      "filename": "apps/native/src/components/widget/onboarding/onboarding-step-content.tsx",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 2,
+      "changes": 7,
+      "patch": "@@ -1,4 +1,7 @@\n-import type { StepId } from \"@/components/widget/onboarding/lib/onboarding\";\n+import {\n+\thasOnboardingInferenceConfig,\n+\ttype StepId,\n+} from \"@/components/widget/onboarding/lib/onboarding\";\n import { BuildStep } from \"@/components/widget/onboarding/steps/build-step\";\n import { ConfigDirStep } from \"@/components/widget/onboarding/steps/config-dir-step\";\n import { CustomizationsStep } from \"@/components/widget/onboarding/steps/customizations-step\";\n@@ -22,7 +25,7 @@ export function OnboardingStepContent({ currentStep, title }: OnboardingStepCont\n   // separately. The build step only needs to know inference is configured.\n   const evolveProvider = useViewModel((s) => s.preferences?.evolveProvider ?? null);\n   const evolveModel = useViewModel((s) => s.preferences?.evolveModel ?? null);\n-  const hasInference = Boolean(evolveProvider) && Boolean(evolveModel);\n+  const hasInference = hasOnboardingInferenceConfig(evolveProvider, evolveModel);\n   const { markMacScanned, markLoginDecided } = useOnboardingProgress();\n \n   return ("
+    },
+    {
+      "filename": "apps/native/src/components/widget/onboarding/use-onboarding-flow.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -1,5 +1,6 @@\n import {\n   computeOnboardingStep,\n+  hasOnboardingInferenceConfig,\n   resolveOnboardingStep,\n   stepIndex,\n   STEPS,\n@@ -54,7 +55,7 @@ export function useOnboardingFlow(): {\n         flakeReady,\n         macScanned: macScannedAt !== null,\n         loginDecided,\n-        hasInference: Boolean(evolveProvider) && Boolean(evolveModel),\n+        hasInference: hasOnboardingInferenceConfig(evolveProvider, evolveModel),\n         buildComplete: lastBuildAt !== null,\n         inferenceDeferred,\n       }),"
+    },
+    {
+      "filename": "apps/native/src/components/widget/settings/ai-models-tab.tsx",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 6,
+      "changes": 6,
+      "patch": "@@ -31,12 +31,6 @@ interface AiModelsTabProps {\n   form: ReactFormExtendedApi<any, any, any, any, any, any, any, any, any, any, any, any>;\n }\n \n-const CLI_PROVIDERS = [\n-  { value: \"claude\", label: \"Claude CLI\" },\n-  { value: \"codex\", label: \"Codex CLI\" },\n-  { value: \"opencode\", label: \"OpenCode CLI\" },\n-] as const;\n-\n function isPlainInputCliProvider(provider: string): boolean {\n   return provider === \"claude\" || provider === \"codex\";\n }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Greptile Review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "828d41ba50fa6bcfc01c609d61e364f2350dabb0",
+      "details_url": "https://greptile.com/",
+      "started_at": "2026-10-08T23:00:40Z",
+      "completed_at": "2026-10-08T23:05:23Z",
+      "id": 113583355894
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "828d41ba50fa6bcfc01c609d61e364f2350dabb0",
+      "details_url": "https://github.com/darkmatter/nixmac/actions/runs/35592785276/job/106312380706",
+      "started_at": "2026-09-21T11:18:04Z",
+      "completed_at": "2026-09-21T11:33:08Z",
+      "id": 106312380706
+    },
+    {
+      "name": "danger",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "828d41ba50fa6bcfc01c609d61e364f2350dabb0",
+      "details_url": "https://github.com/darkmatter/nixmac/actions/runs/35592785373/job/106310839265",
+      "started_at": "2026-09-21T11:12:35Z",
+      "completed_at": "2026-09-21T11:13:10Z",
+      "id": 106310839265
+    },
+    {
+      "name": "Rust Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "828d41ba50fa6bcfc01c609d61e364f2350dabb0",
+      "details_url": "https://github.com/darkmatter/nixmac/actions/runs/35592785453/job/106310689830",
+      "started_at": "2026-09-21T11:16:27Z",
+      "completed_at": "2026-09-21T11:18:49Z",
+      "id": 106310689830
+    },
+    {
+      "name": "Treefmt",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "828d41ba50fa6bcfc01c609d61e364f2350dabb0",
+      "details_url": "https://github.com/darkmatter/nixmac/actions/runs/35592785453/job/106310689747",
+      "started_at": "2026-09-21T11:15:35Z",
+      "completed_at": "2026-09-21T11:16:36Z",
+      "id": 106310689747
+    },
+    {
+      "name": "TypeScript",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "828d41ba50fa6bcfc01c609d61e364f2350dabb0",
+      "details_url": "https://github.com/darkmatter/nixmac/actions/runs/35592785453/job/106310689744",
+      "started_at": "2026-09-21T11:17:26Z",
+      "completed_at": "2026-09-21T11:18:05Z",
+      "id": 106310689744
+    },
+    {
+      "name": "optimize_ci",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "828d41ba50fa6bcfc01c609d61e364f2350dabb0",
+      "details_url": "https://github.com/darkmatter/nixmac/actions/runs/35592785373/job/106310689135",
+      "started_at": "2026-09-21T11:12:22Z",
+      "completed_at": "2026-09-21T11:12:33Z",
+      "id": 106310689135
+    },
+    {
+      "name": "Storybook Snapshot Tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "828d41ba50fa6bcfc01c609d61e364f2350dabb0",
+      "details_url": "https://github.com/darkmatter/nixmac/actions/runs/35592785306/job/106310688888",
+      "started_at": "2026-09-21T11:12:04Z",
+      "completed_at": "2026-09-21T11:12:43Z",
+      "id": 106310688888
+    },
+    {
+      "name": "Rust Tests (Linux)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "828d41ba50fa6bcfc01c609d61e364f2350dabb0",
+      "details_url": "https://github.com/darkmatter/nixmac/actions/runs/35592785276/job/106310688847",
+      "started_at": "2026-09-21T11:12:22Z",
+      "completed_at": "2026-09-21T11:18:01Z",
+      "id": 106310688847
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 73,
+  "deletions": 10,
+  "failure_log_excerpts": [
+    {
+      "check": "build",
+      "url": "https://github.com/darkmatter/nixmac/actions/runs/35592785276/job/106312380706",
+      "excerpts": [
+        "0 failed",
+        "40 passed",
+        "214 passed"
+      ]
+    }
+  ]
+}

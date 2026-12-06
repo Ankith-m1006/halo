@@ -1,0 +1,512 @@
+{
+  "url": "https://github.com/hassan-mir/superset/pull/8",
+  "repo": "hassan-mir/superset",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-06-30T17:15:43Z",
+  "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+  "description": "### SUMMARY\n\nFour mock-based integration tests in `tests/integration_tests/db_engine_specs/hive_tests.py` were **always skipped** in the standard CI integration test jobs because `thrift` was not available:\n\n- `test_df_to_sql_if_exists_fail_with_schema`\n- `test_fetch_data_query_error`\n- `test_fetch_data_programming_error`\n- `test_fetch_data_success`\n\n**Root cause:** The `[hive]` optional extra was missing from `requirements/development.in`. The `skipUnless(is_module_installed(\"thrift\"))` guards on these tests failed because `thrift` is only installed via the `[hive]` extra — and the dev dependency set listed `presto` but not `hive`:\n\n```\n# requirements/development.in\n--e .[development,bigquery,druid,duckdb,fastmcp,gevent,gsheets,mysql,postgres,presto,prophet,trino,thumbnails]\n+-e .[development,bigquery,druid,duckdb,fastmcp,gevent,gsheets,hive,mysql,postgres,presto,prophet,trino,thumbnails]\n```\n\nAdditionally, `test_df_to_sql_if_exists_fail_with_schema` had an **incorrect**`skipUnless(thrift)` guard. This test exercises the `df_to_sql(if_exists=\"fail\")` code path with a schema, which never imports or depends on `thrift`. The guard was likely copy-pasted from a neighboring test. The identical test without a schema (`test_df_to_sql_if_exists_fail`) already runs without any skip guard.\n\nNote that the Presto/Hive CI job (`superset-python-presto-hive.yml`) _does_ install `[hive]` extras, but only runs tests with `chart_data_flow` or `sql_json_flow` markers — never the `db_engine_specs` tests. This change ensures the mock-based engine spec tests run in the standard integration test jobs where they belong.\n\n### BEFORE/AFTER SCREENSHOTS OR ANIMATED GIF\n\nN/A — test infrastructure change only.\n\n### TESTING INSTRUCTIONS\n\n1. Verify `thrift` appears in `requirements/development.txt`\n2. Verify the four previously-skipped tests now pass with thrift available\n3. Verify `test_df_to_sql_if_exists_fail_with_schema` no longer has a `skipUnless(thrift)` guard\n\n### ADDITIONAL INFORMATION\n\n- [x]  Has associated issue: Fixes[Database-engine integration tests are skipped and never run in CI #3](https://github.com/hassan-mir/superset/issues/3)\n- [ ]  Required feature flags:\n- [ ]  Changes UI\n- [ ]  Includes DB Migration\n- [ ]  Introduces new feature or API\n- [ ]  Removes existing feature or API",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "requirements/development.in",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -16,5 +16,5 @@\n # specific language governing permissions and limitations\n # under the License.\n #\n--e .[development,bigquery,druid,duckdb,fastmcp,gevent,gsheets,mysql,postgres,presto,prophet,trino,thumbnails]\n+-e .[development,bigquery,druid,duckdb,fastmcp,gevent,gsheets,hive,mysql,postgres,presto,prophet,trino,thumbnails]\n -e ./superset-extensions-cli[test]"
+    },
+    {
+      "filename": "requirements/development.txt",
+      "status": "modified",
+      "additions": 51,
+      "deletions": 1,
+      "changes": 52
+    },
+    {
+      "filename": "tests/integration_tests/db_engine_specs/hive_tests.py",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 3,
+      "changes": 3,
+      "patch": "@@ -157,9 +157,6 @@ def test_df_to_sql_if_exists_fail(mock_g):\n \n \n @mock.patch(\"superset.db_engine_specs.hive.g\", spec={})\n[email removed](\n-    SupersetTestCase.is_module_installed(\"thrift\"), \"thrift not installed\"\n-)\n def test_df_to_sql_if_exists_fail_with_schema(mock_g):\n     mock_g.user = True\n     mock_database = mock.MagicMock()"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "unit-tests-required",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716374/job/84358505930",
+      "started_at": "2026-06-30T17:35:36Z",
+      "completed_at": "2026-06-30T17:35:39Z",
+      "id": 84358505930
+    },
+    {
+      "name": "test-postgres-required",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716342/job/84357322229",
+      "started_at": "2026-06-30T17:29:53Z",
+      "completed_at": "2026-06-30T17:29:55Z",
+      "id": 84357322229
+    },
+    {
+      "name": "cypress-matrix-required",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716333/job/84356681131",
+      "started_at": "2026-06-30T17:26:42Z",
+      "completed_at": "2026-06-30T17:26:45Z",
+      "id": 84356681131
+    },
+    {
+      "name": "playwright-tests-required",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716333/job/84354986186",
+      "started_at": "2026-06-30T17:18:49Z",
+      "completed_at": "2026-06-30T17:18:52Z",
+      "id": 84354986186
+    },
+    {
+      "name": "sharded-jest-tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716278/job/84354753737",
+      "started_at": "2026-06-30T17:17:07Z",
+      "completed_at": "2026-06-30T17:17:07Z",
+      "id": 84354753737
+    },
+    {
+      "name": "report-coverage",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716278/job/84354753600",
+      "started_at": "2026-06-30T17:17:07Z",
+      "completed_at": "2026-06-30T17:17:07Z",
+      "id": 84354753600
+    },
+    {
+      "name": "test-storybook",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716278/job/84354753521",
+      "started_at": "2026-06-30T17:17:07Z",
+      "completed_at": "2026-06-30T17:17:07Z",
+      "id": 84354753521
+    },
+    {
+      "name": "lint-frontend",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716278/job/84354753420",
+      "started_at": "2026-06-30T17:17:07Z",
+      "completed_at": "2026-06-30T17:17:07Z",
+      "id": 84354753420
+    },
+    {
+      "name": "validate-frontend",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716278/job/84354753157",
+      "started_at": "2026-06-30T17:17:07Z",
+      "completed_at": "2026-06-30T17:17:07Z",
+      "id": 84354753157
+    },
+    {
+      "name": "test-postgres-hive",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716443/job/84354738032",
+      "started_at": "2026-06-30T17:18:20Z",
+      "completed_at": "2026-06-30T17:21:43Z",
+      "id": 84354738032
+    },
+    {
+      "name": "test-postgres-presto",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716443/job/84354738010",
+      "started_at": "2026-06-30T17:17:12Z",
+      "completed_at": "2026-06-30T17:20:21Z",
+      "id": 84354738010
+    },
+    {
+      "name": "unit-tests (current)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716374/job/84354737347",
+      "started_at": "2026-06-30T17:17:21Z",
+      "completed_at": "2026-06-30T17:35:32Z",
+      "id": 84354737347
+    },
+    {
+      "name": "test-sqlite",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716342/job/84354708216",
+      "started_at": "2026-06-30T17:17:57Z",
+      "completed_at": "2026-06-30T17:28:34Z",
+      "id": 84354708216
+    },
+    {
+      "name": "test-postgres (current)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716342/job/84354708124",
+      "started_at": "2026-06-30T17:17:04Z",
+      "completed_at": "2026-06-30T17:29:50Z",
+      "id": 84354708124
+    },
+    {
+      "name": "test-mysql",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716342/job/84354708117",
+      "started_at": "2026-06-30T17:17:42Z",
+      "completed_at": "2026-06-30T17:32:09Z",
+      "id": 84354708117
+    },
+    {
+      "name": "zizmor",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/runs/84354687599",
+      "started_at": "2026-06-30T17:16:48Z",
+      "completed_at": "2026-06-30T17:16:51Z",
+      "id": 84354687599
+    },
+    {
+      "name": "docker-build (dev)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716613/job/84354584478",
+      "started_at": "2026-06-30T17:17:22Z",
+      "completed_at": "2026-06-30T17:29:07Z",
+      "id": 84354584478
+    },
+    {
+      "name": "docker-build (lean)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716613/job/84354584457",
+      "started_at": "2026-06-30T17:17:08Z",
+      "completed_at": "2026-06-30T17:21:41Z",
+      "id": 84354584457
+    },
+    {
+      "name": "cypress-matrix (1, chrome)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716333/job/84354555293",
+      "started_at": "2026-06-30T17:17:17Z",
+      "completed_at": "2026-06-30T17:26:37Z",
+      "id": 84354555293
+    },
+    {
+      "name": "cypress-matrix (0, chrome)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716333/job/84354555237",
+      "started_at": "2026-06-30T17:17:00Z",
+      "completed_at": "2026-06-30T17:26:39Z",
+      "id": 84354555237
+    },
+    {
+      "name": "playwright-tests (chromium)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716333/job/84354555219",
+      "started_at": "2026-06-30T17:17:09Z",
+      "completed_at": "2026-06-30T17:18:17Z",
+      "id": 84354555219
+    },
+    {
+      "name": "docker-compose-image-tag",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716613/job/84354544646",
+      "started_at": "2026-06-30T17:16:07Z",
+      "completed_at": "2026-06-30T17:16:07Z",
+      "id": 84354544646
+    },
+    {
+      "name": "playwright-tests-experimental (chromium)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716314/job/84354540339",
+      "started_at": "2026-06-30T17:16:14Z",
+      "completed_at": "2026-06-30T17:26:13Z",
+      "id": 84354540339
+    },
+    {
+      "name": "playwright-tests-experimental (chromium, /app/prefix)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716314/job/84354540316",
+      "started_at": "2026-06-30T17:16:57Z",
+      "completed_at": "2026-06-30T17:27:19Z",
+      "id": 84354540316
+    },
+    {
+      "name": "test-superset-extensions-cli-package (current)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716490/job/84354479240",
+      "started_at": "2026-06-30T17:17:26Z",
+      "completed_at": "2026-06-30T17:17:55Z",
+      "id": 84354479240
+    },
+    {
+      "name": "setup_matrix",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716613/job/84354479038",
+      "started_at": "2026-06-30T17:16:14Z",
+      "completed_at": "2026-06-30T17:16:18Z",
+      "id": 84354479038
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716613/job/84354478972",
+      "started_at": "2026-06-30T17:15:51Z",
+      "completed_at": "2026-06-30T17:16:07Z",
+      "id": 84354478972
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716374/job/84354478482",
+      "started_at": "2026-06-30T17:16:44Z",
+      "completed_at": "2026-06-30T17:17:02Z",
+      "id": 84354478482
+    },
+    {
+      "name": "sync-python-dep-requirements",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716267/job/84354478469",
+      "started_at": "2026-06-30T17:15:47Z",
+      "completed_at": "2026-06-30T17:15:47Z",
+      "id": 84354478469
+    },
+    {
+      "name": "welcome",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716341/job/84354478390",
+      "started_at": "2026-06-30T17:15:47Z",
+      "completed_at": "2026-06-30T17:15:47Z",
+      "id": 84354478390
+    },
+    {
+      "name": "lint-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716280/job/84354478235",
+      "started_at": "2026-06-30T17:17:04Z",
+      "completed_at": "2026-06-30T17:17:19Z",
+      "id": 84354478235
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716443/job/84354478139",
+      "started_at": "2026-06-30T17:16:54Z",
+      "completed_at": "2026-06-30T17:17:02Z",
+      "id": 84354478139
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716314/job/84354478060",
+      "started_at": "2026-06-30T17:15:51Z",
+      "completed_at": "2026-06-30T17:16:06Z",
+      "id": 84354478060
+    },
+    {
+      "name": "pre-commit (current)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716339/job/84354478059",
+      "started_at": "2026-06-30T17:15:51Z",
+      "completed_at": "2026-06-30T17:20:18Z",
+      "id": 84354478059
+    },
+    {
+      "name": "License Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716318/job/84354478042",
+      "started_at": "2026-06-30T17:15:51Z",
+      "completed_at": "2026-06-30T17:16:41Z",
+      "id": 84354478042
+    },
+    {
+      "name": "babel-extract",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716375/job/84354478039",
+      "started_at": "2026-06-30T17:16:09Z",
+      "completed_at": "2026-06-30T17:17:39Z",
+      "id": 84354478039
+    },
+    {
+      "name": "frontend-check-translations",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716375/job/84354478031",
+      "started_at": "2026-06-30T17:16:56Z",
+      "completed_at": "2026-06-30T17:17:18Z",
+      "id": 84354478031
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716333/job/84354477969",
+      "started_at": "2026-06-30T17:15:51Z",
+      "completed_at": "2026-06-30T17:16:10Z",
+      "id": 84354477969
+    },
+    {
+      "name": "labeler",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716347/job/84354477959",
+      "started_at": "2026-06-30T17:16:51Z",
+      "completed_at": "2026-06-30T17:16:57Z",
+      "id": 84354477959
+    },
+    {
+      "name": "check-python-deps",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716302/job/84354477926",
+      "started_at": "2026-06-30T17:15:50Z",
+      "completed_at": "2026-06-30T17:17:09Z",
+      "id": 84354477926
+    },
+    {
+      "name": "validate-all-ghas",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716313/job/84354477831",
+      "started_at": "2026-06-30T17:16:15Z",
+      "completed_at": "2026-06-30T17:16:53Z",
+      "id": 84354477831
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716342/job/84354477828",
+      "started_at": "2026-06-30T17:16:43Z",
+      "completed_at": "2026-06-30T17:16:53Z",
+      "id": 84354477828
+    },
+    {
+      "name": "frontend-build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716278/job/84354477793",
+      "started_at": "2026-06-30T17:16:21Z",
+      "completed_at": "2026-06-30T17:17:07Z",
+      "id": 84354477793
+    },
+    {
+      "name": "python-dependency-liccheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716277/job/84354477790",
+      "started_at": "2026-06-30T17:15:50Z",
+      "completed_at": "2026-06-30T17:16:39Z",
+      "id": 84354477790
+    },
+    {
+      "name": "dependency-review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716277/job/84354477773",
+      "started_at": "2026-06-30T17:15:52Z",
+      "completed_at": "2026-06-30T17:16:11Z",
+      "id": 84354477773
+    },
+    {
+      "name": "check-hold-label",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716252/job/84354477761",
+      "started_at": "2026-06-30T17:16:09Z",
+      "completed_at": "2026-06-30T17:16:12Z",
+      "id": 84354477761
+    },
+    {
+      "name": "test-load-examples",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47a4a63ca527ec34872597eaaf419b15d653e51b",
+      "details_url": "https://github.com/hassan-mir/superset/actions/runs/28462716254/job/84354477668",
+      "started_at": "2026-06-30T17:15:51Z",
+      "completed_at": "2026-06-30T17:22:39Z",
+      "id": 84354477668
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 52,
+  "deletions": 5
+}

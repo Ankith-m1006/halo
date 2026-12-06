@@ -1,0 +1,536 @@
+{
+  "url": "https://github.com/ivan-14-dev/LMS_SIS/pull/17",
+  "repo": "ivan-14-dev/LMS_SIS",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-09-22T02:29:47Z",
+  "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+  "description": "Contributor\n\n## Description\n\n\n- **Ruff `PT019` (Quality checks)**: `sis_apps/sis_secondaire/apps/notes/tests/test_api.py` had `# noqa: PT019` on the `def` line of a multi-line function signature, but ruff attributes the violation to the parameter line itself. Moved the comment to the line ruff actually flags.\n\n- **Pylint docstrings/unused-import (pylint openedx-2)**: `sis_grade_webhooks/` was missing module docstrings (`tasks.py`, `apps.py`, `receivers.py`, both test modules), function docstrings (`_eligible_targets`, `_validate_target`), and class docstrings (`PublishAssessmentGradeTest`, `QueueAssessmentGradeTest`). Added the missing docstrings and the standard `# pylint: disable=unused-import` guard already used elsewhere in the codebase for `AppConfig.ready()` receiver imports.\n\n- **Test mock mismatch (unit-tests)**: `test_receivers.py` mocked the user as `Mock(pk=42, ...)`, but `queue_assessment_grade` reads `user.id` (consistent with `user.id` usage throughout the codebase). `Mock` doesn't derive `.id` from `.pk`, so the assertion on the published payload failed. Updated the mocks to set `id=42` directly:\n\n\n```\n# before\nuser = Mock(pk=42, username=\"learner\")\n# after\nuser = Mock(id=42, username=\"learner\")\n```\n\nNo production behavior changes; only docstrings, a suppression-comment placement, and test fixtures were touched.\n\n## Supporting information\n\nN/A\n\n## Testing instructions\n\n1. Run `ruff check .` — should report no violations.\n2. Run `pylint openedx/core/djangoapps/sis_grade_webhooks/` — no docstring or unused-import warnings.\n3. Run the SIS grade webhook test suite: `pytest openedx/core/djangoapps/sis_grade_webhooks/tests/` — all tests pass.\n\n## Deadline\n\nNone\n\n## Other information\n\nNone",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "openedx/core/djangoapps/sis_grade_webhooks/apps.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -1,8 +1,9 @@\n+\"\"\"AppConfig for the SIS grade webhooks Django app.\"\"\"\n from django.apps import AppConfig\n \n \n class SisGradeWebhooksConfig(AppConfig):\n     name = \"openedx.core.djangoapps.sis_grade_webhooks\"\n \n     def ready(self):\n-        from . import receivers  # noqa: F401\n+        from . import receivers  # pylint: disable=unused-import  # noqa: F401"
+    },
+    {
+      "filename": "openedx/core/djangoapps/sis_grade_webhooks/receivers.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -1,3 +1,4 @@\n+\"\"\"Signal receivers that queue assessment grade change events for SIS webhooks.\"\"\"\n from uuid import uuid4\n \n from django.dispatch import receiver"
+    },
+    {
+      "filename": "openedx/core/djangoapps/sis_grade_webhooks/tasks.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -1,3 +1,4 @@\n+\"\"\"Celery tasks that publish assessment grade change events to configured SIS webhooks.\"\"\"\n import hashlib\n import hmac\n import json\n@@ -15,6 +16,7 @@\n \n \n def _eligible_targets(course_id):\n+    \"\"\"Yield the configured SIS webhook targets that apply to ``course_id``.\"\"\"\n     targets = getattr(settings, \"SIS_GRADE_WEBHOOK_TARGETS\", [])\n     if not isinstance(targets, (list, tuple)):\n         raise ImproperlyConfigured(\"SIS_GRADE_WEBHOOK_TARGETS must be a list.\")\n@@ -29,6 +31,7 @@ def _eligible_targets(course_id):\n \n \n def _validate_target(target):\n+    \"\"\"Validate a webhook target mapping and return its ``(url, secret)`` pair.\"\"\"\n     url = target.get(\"url\", \"\")\n     secret = target.get(\"secret\", \"\")\n     parsed = urlsplit(url)"
+    },
+    {
+      "filename": "openedx/core/djangoapps/sis_grade_webhooks/tests/test_receivers.py",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 2,
+      "changes": 7,
+      "patch": "@@ -1,3 +1,4 @@\n+\"\"\"Tests for the SIS grade webhook signal receiver.\"\"\"\n from unittest.mock import Mock, patch\n \n from django.test import SimpleTestCase\n@@ -6,12 +7,14 @@\n \n \n class QueueAssessmentGradeTest(SimpleTestCase):\n+    \"\"\"Tests for ``queue_assessment_grade``.\"\"\"\n+\n     @patch(\n         \"openedx.core.djangoapps.sis_grade_webhooks.receivers.\"\n         \"publish_assessment_grade.delay\"\n     )\n     def test_queues_complete_grade_payload(self, delay):\n-        user = Mock(pk=42, username=\"learner\")\n+        user = Mock(id=42, username=\"learner\")\n \n         queue_assessment_grade(\n             sender=None,\n@@ -35,7 +38,7 @@ def test_queues_complete_grade_payload(self, delay):\n     def test_ignores_zero_max_grade(self, delay):\n         queue_assessment_grade(\n             sender=None,\n-            user=Mock(pk=42, username=\"learner\"),\n+            user=Mock(id=42, username=\"learner\"),\n             course_id=\"course-v1:Org+Course+Run\",\n             subsection_id=\"subsection\",\n             subsection_grade=0,"
+    },
+    {
+      "filename": "openedx/core/djangoapps/sis_grade_webhooks/tests/test_tasks.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -1,3 +1,4 @@\n+\"\"\"Tests for the SIS grade webhook publishing task.\"\"\"\n import hashlib\n import hmac\n import json\n@@ -21,6 +22,8 @@\n     ]\n )\n class PublishAssessmentGradeTest(TestCase):\n+    \"\"\"Tests for ``publish_assessment_grade``.\"\"\"\n+\n     @patch(\"openedx.core.djangoapps.sis_grade_webhooks.tasks.requests.post\")\n     def test_publishes_signed_normalized_payload(self, post):\n         post.return_value = Mock()"
+    },
+    {
+      "filename": "sis_apps/sis_secondaire/apps/notes/tests/test_api.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -111,8 +111,8 @@ def test_note_export_uses_tenant_report_configuration(self):\n             {\"matricule\": \"MAT-001\", \"note\": \"14\", \"appreciation\": \"\", \"statut\": \"presente\", \"__row_number__\": 2}\n         ],\n     )\n-    def test_secondary_note_import_uses_excel_template_rules(  # noqa: PT019\n-        self, _load_rows, _import_notes, _record_workflow_event\n+    def test_secondary_note_import_uses_excel_template_rules(\n+        self, _load_rows, _import_notes, _record_workflow_event  # noqa: PT019\n     ):\n         request = self.factory.post(\"/api/v1/notes/evaluations/1/importer_notes/\", {}, format=\"multipart\")\n         request.user = self.user"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "merge-artifacts",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106597188927",
+      "started_at": "2026-09-22T02:48:33Z",
+      "completed_at": "2026-09-22T02:48:32Z",
+      "id": 106597188927
+    },
+    {
+      "name": "coverage",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106597188300",
+      "started_at": "2026-09-22T02:48:33Z",
+      "completed_at": "2026-09-22T02:48:32Z",
+      "id": 106597188300
+    },
+    {
+      "name": "compile-warnings-report",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106597187917",
+      "started_at": "2026-09-22T02:48:32Z",
+      "completed_at": "2026-09-22T02:48:32Z",
+      "id": 106597187917
+    },
+    {
+      "name": "Unit tests successful",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106597187110",
+      "started_at": "2026-09-22T02:48:34Z",
+      "completed_at": "2026-09-22T02:48:37Z",
+      "id": 106597187110
+    },
+    {
+      "name": "Migrations checks successful",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665080/job/106595706788",
+      "started_at": "2026-09-22T02:40:48Z",
+      "completed_at": "2026-09-22T02:40:53Z",
+      "id": 106595706788
+    },
+    {
+      "name": "Pylint checks successful",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665152/job/106595645944",
+      "started_at": "2026-09-22T02:40:14Z",
+      "completed_at": "2026-09-22T02:40:18Z",
+      "id": 106595645944
+    },
+    {
+      "name": "Build Status",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665055/job/106594271959",
+      "started_at": "2026-09-22T02:33:02Z",
+      "completed_at": "2026-09-22T02:33:05Z",
+      "id": 106594271959
+    },
+    {
+      "name": "Security Scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665055/job/106594177345",
+      "started_at": "2026-09-22T02:32:31Z",
+      "completed_at": "2026-09-22T02:32:56Z",
+      "id": 106594177345
+    },
+    {
+      "name": "SonarCloud Code Analysis",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://sonarcloud.io/dashboard?id=ivan-14-dev_LMS_SIS&pullRequest=17",
+      "started_at": "2026-09-22T02:29:57Z",
+      "completed_at": "2026-09-22T02:31:14Z",
+      "id": 106593956451
+    },
+    {
+      "name": "Test SIS Secondaire",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665055/job/106593770538",
+      "started_at": "2026-09-22T02:30:22Z",
+      "completed_at": "2026-09-22T02:31:49Z",
+      "id": 106593770538
+    },
+    {
+      "name": "Test SIS Supérieur",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665055/job/106593769090",
+      "started_at": "2026-09-22T02:30:23Z",
+      "completed_at": "2026-09-22T02:32:24Z",
+      "id": 106593769090
+    },
+    {
+      "name": "Verify __init__.py Files",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665169/job/106593722672",
+      "started_at": "2026-09-22T02:30:10Z",
+      "completed_at": "2026-09-22T02:30:26Z",
+      "id": 106593722672
+    },
+    {
+      "name": "shellcheck (macos) / shellcheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665486/job/106593721514",
+      "started_at": "2026-09-22T02:30:15Z",
+      "completed_at": "2026-09-22T02:30:28Z",
+      "id": 106593721514
+    },
+    {
+      "name": "shellcheck (ubuntu) / shellcheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665486/job/106593721338",
+      "started_at": "2026-09-22T02:30:09Z",
+      "completed_at": "2026-09-22T02:30:17Z",
+      "id": 106593721338
+    },
+    {
+      "name": "commitlint / commitlint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665468/job/106593721100",
+      "started_at": "2026-09-22T02:30:09Z",
+      "completed_at": "2026-09-22T02:30:25Z",
+      "id": 106593721100
+    },
+    {
+      "name": "version-check / version-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665570/job/106593720938",
+      "started_at": "2026-09-22T02:30:09Z",
+      "completed_at": "2026-09-22T02:30:15Z",
+      "id": 106593720938
+    },
+    {
+      "name": "check_dependencies (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665168/job/106593719039",
+      "started_at": "2026-09-22T02:30:09Z",
+      "completed_at": "2026-09-22T02:31:26Z",
+      "id": 106593719039
+    },
+    {
+      "name": "pylint openedx-1",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665152/job/106593718807",
+      "started_at": "2026-09-22T02:30:09Z",
+      "completed_at": "2026-09-22T02:38:20Z",
+      "id": 106593718807
+    },
+    {
+      "name": "pylint xmodule",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665152/job/106593718763",
+      "started_at": "2026-09-22T02:30:08Z",
+      "completed_at": "2026-09-22T02:35:28Z",
+      "id": 106593718763
+    },
+    {
+      "name": "pylint cms",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665152/job/106593718761",
+      "started_at": "2026-09-22T02:30:10Z",
+      "completed_at": "2026-09-22T02:37:00Z",
+      "id": 106593718761
+    },
+    {
+      "name": "pylint lms-1",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665152/job/106593718719",
+      "started_at": "2026-09-22T02:30:10Z",
+      "completed_at": "2026-09-22T02:37:37Z",
+      "id": 106593718719
+    },
+    {
+      "name": "pylint openedx-2",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665152/job/106593718713",
+      "started_at": "2026-09-22T02:30:11Z",
+      "completed_at": "2026-09-22T02:38:35Z",
+      "id": 106593718713
+    },
+    {
+      "name": "pylint common",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665152/job/106593718697",
+      "started_at": "2026-09-22T02:30:09Z",
+      "completed_at": "2026-09-22T02:36:09Z",
+      "id": 106593718697
+    },
+    {
+      "name": "pylint lms-2",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665152/job/106593718574",
+      "started_at": "2026-09-22T02:30:45Z",
+      "completed_at": "2026-09-22T02:40:11Z",
+      "id": 106593718574
+    },
+    {
+      "name": "Semgrep analysis (ubuntu-latest, 3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665155/job/106593718215",
+      "started_at": "2026-09-22T02:30:08Z",
+      "completed_at": "2026-09-22T02:30:56Z",
+      "id": 106593718215
+    },
+    {
+      "name": "JS (ubuntu-latest, 20, 3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665132/job/106593717585",
+      "started_at": "2026-09-22T02:30:09Z",
+      "completed_at": "2026-09-22T02:34:11Z",
+      "id": 106593717585
+    },
+    {
+      "name": "Static analysis (3.12, ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665124/job/106593716824",
+      "started_at": "2026-09-22T02:30:09Z",
+      "completed_at": "2026-09-22T02:34:18Z",
+      "id": 106593716824
+    },
+    {
+      "name": "Quality Others (ubuntu-24.04, 3.12, 20)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665122/job/106593715746",
+      "started_at": "2026-09-22T02:30:08Z",
+      "completed_at": "2026-09-22T02:33:14Z",
+      "id": 106593715746
+    },
+    {
+      "name": "cms-2(py=3.12,dj=pinned,mongo=7.0)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106593715703",
+      "started_at": "2026-09-22T02:30:10Z",
+      "completed_at": "2026-09-22T02:48:32Z",
+      "id": 106593715703
+    },
+    {
+      "name": "lms-1(py=3.12,dj=pinned,mongo=7.0)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106593715630",
+      "started_at": "2026-09-22T02:30:09Z",
+      "completed_at": "2026-09-22T02:48:19Z",
+      "id": 106593715630
+    },
+    {
+      "name": "lms-4(py=3.12,dj=pinned,mongo=7.0)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106593715607",
+      "started_at": "2026-09-22T02:30:08Z",
+      "completed_at": "2026-09-22T02:48:31Z",
+      "id": 106593715607
+    },
+    {
+      "name": "shared-with-lms-2(py=3.12,dj=pinned,mongo=7.0)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106593715604",
+      "started_at": "2026-09-22T02:30:08Z",
+      "completed_at": "2026-09-22T02:48:15Z",
+      "id": 106593715604
+    },
+    {
+      "name": "cms-1(py=3.12,dj=pinned,mongo=7.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106593715574",
+      "started_at": "2026-09-22T02:30:09Z",
+      "completed_at": "2026-09-22T02:34:28Z",
+      "id": 106593715574
+    },
+    {
+      "name": "lms-5(py=3.12,dj=pinned,mongo=7.0)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106593715553",
+      "started_at": "2026-09-22T02:30:09Z",
+      "completed_at": "2026-09-22T02:48:20Z",
+      "id": 106593715553
+    },
+    {
+      "name": "shared-with-cms-1(py=3.12,dj=pinned,mongo=7.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106593715552",
+      "started_at": "2026-09-22T02:30:08Z",
+      "completed_at": "2026-09-22T02:48:01Z",
+      "id": 106593715552
+    },
+    {
+      "name": "shared-with-lms-1(py=3.12,dj=pinned,mongo=7.0)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106593715545",
+      "started_at": "2026-09-22T02:30:08Z",
+      "completed_at": "2026-09-22T02:48:19Z",
+      "id": 106593715545
+    },
+    {
+      "name": "lms-3(py=3.12,dj=pinned,mongo=7.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106593715541",
+      "started_at": "2026-09-22T02:30:09Z",
+      "completed_at": "2026-09-22T02:47:12Z",
+      "id": 106593715541
+    },
+    {
+      "name": "lms-2(py=3.12,dj=pinned,mongo=7.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106593715402",
+      "started_at": "2026-09-22T02:30:07Z",
+      "completed_at": "2026-09-22T02:48:06Z",
+      "id": 106593715402
+    },
+    {
+      "name": "collect-and-verify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106593715129",
+      "started_at": "2026-09-22T02:30:08Z",
+      "completed_at": "2026-09-22T02:33:03Z",
+      "id": 106593715129
+    },
+    {
+      "name": "static-assets-check (ubuntu-24.04, 3.12, 20, 10.7.x, 7.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665093/job/106593714621",
+      "started_at": "2026-09-22T02:30:08Z",
+      "completed_at": "2026-09-22T02:37:45Z",
+      "id": 106593714621
+    },
+    {
+      "name": "test (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665085/job/106593714599",
+      "started_at": "2026-09-22T02:30:08Z",
+      "completed_at": "2026-09-22T02:32:00Z",
+      "id": 106593714599
+    },
+    {
+      "name": "Lint Python Imports",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665073/job/106593714575",
+      "started_at": "2026-09-22T02:30:08Z",
+      "completed_at": "2026-09-22T02:33:56Z",
+      "id": 106593714575
+    },
+    {
+      "name": "check migrations (ubuntu-24.04, 3.12, pinned, 7, 8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665080/job/106593713685",
+      "started_at": "2026-09-22T02:30:07Z",
+      "completed_at": "2026-09-22T02:40:14Z",
+      "id": 106593713685
+    },
+    {
+      "name": "Compile requirements",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665064/job/106593713351",
+      "started_at": "2026-09-22T02:30:07Z",
+      "completed_at": "2026-09-22T02:30:15Z",
+      "id": 106593713351
+    },
+    {
+      "name": "Lint Code",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665055/job/106593712684",
+      "started_at": "2026-09-22T02:30:07Z",
+      "completed_at": "2026-09-22T02:30:20Z",
+      "id": 106593712684
+    },
+    {
+      "name": "test (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9a1d5ace7bb84e43c07c848ca8bef6098a71c1fb",
+      "details_url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665051/job/106593711680",
+      "started_at": "2026-09-22T02:30:08Z",
+      "completed_at": "2026-09-22T02:30:28Z",
+      "id": 106593711680
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 16,
+  "deletions": 5,
+  "failure_log_excerpts": [
+    {
+      "check": "Unit tests successful",
+      "url": "https://github.com/ivan-14-dev/LMS_SIS/actions/runs/35679665105/job/106597187110",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

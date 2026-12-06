@@ -1,0 +1,76 @@
+{
+  "url": "https://github.com/trumpets/meeplebook/pull/102",
+  "repo": "trumpets/meeplebook",
+  "author": "Copilot",
+  "language": "Kotlin",
+  "state": "closed",
+  "created_at": "2026-03-31T23:21:20Z",
+  "head_sha": "81896d6366cf703331c182781fb1ac7f30482a23",
+  "description": "Contributor\n\n## Summary\n\nThis PR contains a planning document (`docs/background-sync-plan.md`) for adding background data synchronisation to MeepleBook. No code changes — review and approve the plan before implementation begins.\n\n## What the plan covers\n\nThe plan is split into 6 phases that can each be implemented and reviewed separately:\n\n| Phase | What |\n| --- | --- |\n| 1 | WorkManager + Hilt-WorkManager wiring, `SyncManager` singleton, login/logout lifecycle hooks |\n| 2 | Periodic pull workers for collection and plays (using existing use cases), daily sync by default |\n| 3 | `SyncPreferences` (interval, wifi-only, charging), reactive rescheduling, Settings UI in Profile |\n| 4 | BGG API play-save endpoint, push PENDING plays to BGG, `PushPendingPlaysUseCase`, `PushPendingPlaysWorker`, FAILED play badge in UI |\n| 5 | Edit/Delete play push (future — no new infra needed once Phase 4 is done) |\n| 6 | Sync status indicator, pending/failed plays badge, \"Last synced\" in Settings |\n\n## Key architectural decisions\n\n- **`SyncManager`** is the single coordinator for all WorkManager scheduling — nothing else calls `WorkManager.enqueue*` directly.\n- **Existing use cases** (`SyncCollectionUseCase`, `SyncPlaysUseCase`, `SyncUserDataUseCase`) are called directly from workers — no duplication.\n- **`PlaySyncStatus.PENDING/FAILED`** is already in the DB model; Phase 4 just wires the push path.\n- **Reactive rescheduling**: `SyncManager` observes `SyncPreferencesRepository` and replaces workers whenever settings change (idempotent via `UPDATE` policy).\n- Workers retry on network/BGG failures (`Result.retry()`), fail fast only for non-recoverable errors (not logged in).\n\n## Open questions (noted in the plan)\n\n1. Does the current BGG bearer token authorise write (`POST /xmlapi2/play`) operations?\n2. Exact XML schema for the `players` field in the BGG save-play endpoint.\n3. 24 h vs 12 h default sync interval.\n4. Conflict resolution when a play exists locally as PENDING but was simultaneously created on BGG.com.\n5. WorkManager instrumented tests in CI — any runner config changes needed?\n\n## Suggested implementation order\n\nPhase 1 → Phase 2 → Phase 3 → Phase 4 → Phase 6 → Phase 5 (when edit UI exists)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "docs/background-sync-plan.md",
+      "status": "added",
+      "additions": 279,
+      "deletions": 0,
+      "changes": 279
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cleanup artifacts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "81896d6366cf703331c182781fb1ac7f30482a23",
+      "details_url": "https://github.com/trumpets/meeplebook/actions/runs/23824075735/job/69443267222",
+      "started_at": "2026-03-31T23:25:51Z",
+      "completed_at": "2026-03-31T23:25:54Z",
+      "id": 69443267222
+    },
+    {
+      "name": "Upload results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "81896d6366cf703331c182781fb1ac7f30482a23",
+      "details_url": "https://github.com/trumpets/meeplebook/actions/runs/23824075735/job/69443245683",
+      "started_at": "2026-03-31T23:25:35Z",
+      "completed_at": "2026-03-31T23:25:47Z",
+      "id": 69443245683
+    },
+    {
+      "name": "Agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "81896d6366cf703331c182781fb1ac7f30482a23",
+      "details_url": "https://github.com/trumpets/meeplebook/actions/runs/23824075735/job/69442990270",
+      "started_at": "2026-03-31T23:22:36Z",
+      "completed_at": "2026-03-31T23:25:30Z",
+      "id": 69442990270
+    },
+    {
+      "name": "Prepare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "81896d6366cf703331c182781fb1ac7f30482a23",
+      "details_url": "https://github.com/trumpets/meeplebook/actions/runs/23824075735/job/69442981188",
+      "started_at": "2026-03-31T23:22:28Z",
+      "completed_at": "2026-03-31T23:22:31Z",
+      "id": 69442981188
+    },
+    {
+      "name": "unit-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "81896d6366cf703331c182781fb1ac7f30482a23",
+      "details_url": "https://github.com/trumpets/meeplebook/actions/runs/23824047483/job/69442893886",
+      "started_at": "2026-03-31T23:21:28Z",
+      "completed_at": "2026-03-31T23:24:47Z",
+      "id": 69442893886
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 279,
+  "deletions": 0
+}

@@ -1,0 +1,237 @@
+{
+  "url": "https://github.com/skypilot-org/skypilot/pull/9978",
+  "repo": "skypilot-org/skypilot",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-06-29T17:50:53Z",
+  "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+  "description": "Contributor\n\n## Summary\n\n`ManagedJobsTable`'s default sort is **already** Job ID descending — [#9522](https://github.com/skypilot-org/skypilot/pull/9522) set the table's initial `sortConfig` to `{key: 'id', direction: 'descending'}` precisely because sorting by `submitted_at` is unstable: jobs submitted in the same second (or with a NULL `submitted_at`) get a non-deterministic secondary order across DB engines, so paging shows IDs out of order.\n\nThat left one loose end. The code that converts `sortConfig` into the API `sort_by` parameter still fell back to `'submitted_at'`:\n\n```\nconst sortBy = sortConfig.key || 'submitted_at';\n```\n\nSince the initial `sortConfig.key` is `'id'` and the table never clears it, **this fallback is effectively unreachable today** — so this PR is a consistency cleanup, not a change to the default view. It removes a latent footgun: any future code path that leaves `sortConfig.key` empty would silently revert the list to the unstable `submitted_at` ordering.\n\n**Change:** in `sky/dashboard/src/components/jobs.jsx`, the `sortBy` fallback `'submitted_at'` → `'id'`, so it matches the table's actual default. (The default direction already resolves to descending, so newest still shows first.)\n\n## Not in scope\n\nThis does **not** change the _value_ shown in the \"Submitted\" column. Jobs with no `submitted_at` (e.g. no-op jobs that never start) still render `-`; populating that value is a separate change ( [#9980](https://github.com/skypilot-org/skypilot/pull/9980)).\n\n## Test plan\n\n- [x] `prettier --check` passes on the changed file\n- [x]  Manual: in a running dashboard with several managed jobs including some with NULL `submitted_at`, the default list orders by Job ID descending and the NULL jobs sit in their correct ID position (not displaced). Confirmed the fallback line is not exercised by the normal UI flow — the table sends `sort_by=id` by default with or without this change.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "sky/dashboard/src/components/jobs.jsx",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 4,
+      "changes": 5,
+      "patch": "@@ -611,10 +611,7 @@ export function ManagedJobsTable({\n   }, [selectedStatuses, showAllMode, activeTab]);\n \n   // Convert sortConfig to API format\n-  const sortBy = React.useMemo(\n-    () => sortConfig.key || 'submitted_at',\n-    [sortConfig.key]\n-  );\n+  const sortBy = React.useMemo(() => sortConfig.key || 'id', [sortConfig.key]);\n   const sortOrder = React.useMemo(() => {\n     if (sortConfig.key) {\n       return sortConfig.direction === 'ascending' ? 'asc' : 'desc';"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Python Tests - Limited Deps - Jobs, Serve & CLI (3.9)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853910/job/84124350168",
+      "started_at": "2026-06-29T17:51:02Z",
+      "completed_at": "2026-06-29T17:51:43Z",
+      "id": 84124350168
+    },
+    {
+      "name": "Python Tests - CLI Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853910/job/84124346824",
+      "started_at": "2026-06-29T17:51:06Z",
+      "completed_at": "2026-06-29T17:51:41Z",
+      "id": 84124346824
+    },
+    {
+      "name": "Python Tests - No Parallel Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853910/job/84124346131",
+      "started_at": "2026-06-29T17:51:00Z",
+      "completed_at": "2026-06-29T17:54:00Z",
+      "id": 84124346131
+    },
+    {
+      "name": "Python Tests - Limited Deps - Jobs, Serve & CLI (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853910/job/84124340413",
+      "started_at": "2026-06-29T17:51:01Z",
+      "completed_at": "2026-06-29T17:51:44Z",
+      "id": 84124340413
+    },
+    {
+      "name": "Python Tests - Failover Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853910/job/84124339744",
+      "started_at": "2026-06-29T17:51:01Z",
+      "completed_at": "2026-06-29T17:52:26Z",
+      "id": 84124339744
+    },
+    {
+      "name": "Python Tests - Config, Storage & Compatibility Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853910/job/84124338378",
+      "started_at": "2026-06-29T17:51:02Z",
+      "completed_at": "2026-06-29T17:52:09Z",
+      "id": 84124338378
+    },
+    {
+      "name": "Python Tests - Event Loop Lag Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853910/job/84124322464",
+      "started_at": "2026-06-29T17:51:01Z",
+      "completed_at": "2026-06-29T17:52:14Z",
+      "id": 84124322464
+    },
+    {
+      "name": "Python Tests - Unit Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853910/job/84124321616",
+      "started_at": "2026-06-29T18:10:48Z",
+      "completed_at": "2026-06-29T18:16:23Z",
+      "id": 84124321616
+    },
+    {
+      "name": "Python Tests - Jobs & API Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853910/job/84124321579",
+      "started_at": "2026-06-29T18:11:43Z",
+      "completed_at": "2026-06-29T18:18:03Z",
+      "id": 84124321579
+    },
+    {
+      "name": "docker-build-and-scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853961/job/84120673148",
+      "started_at": "2026-06-29T17:51:00Z",
+      "completed_at": "2026-06-29T17:54:09Z",
+      "id": 84120673148
+    },
+    {
+      "name": "format (3.9)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853921/job/84120673080",
+      "started_at": "2026-06-29T17:51:00Z",
+      "completed_at": "2026-06-29T17:55:20Z",
+      "id": 84120673080
+    },
+    {
+      "name": "python-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853943/job/84120673023",
+      "started_at": "2026-06-29T17:51:00Z",
+      "completed_at": "2026-06-29T17:51:03Z",
+      "id": 84120673023
+    },
+    {
+      "name": "dashboard",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853963/job/84120672990",
+      "started_at": "2026-06-29T17:51:00Z",
+      "completed_at": "2026-06-29T17:52:21Z",
+      "id": 84120672990
+    },
+    {
+      "name": "mypy (3.9)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853962/job/84120672985",
+      "started_at": "2026-06-29T17:51:00Z",
+      "completed_at": "2026-06-29T17:51:19Z",
+      "id": 84120672985
+    },
+    {
+      "name": "pylint (3.9)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853969/job/84120672913",
+      "started_at": "2026-06-29T17:51:01Z",
+      "completed_at": "2026-06-29T17:56:47Z",
+      "id": 84120672913
+    },
+    {
+      "name": "compile-protos-check (3.9)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853933/job/84120672889",
+      "started_at": "2026-06-29T17:51:00Z",
+      "completed_at": "2026-06-29T17:51:11Z",
+      "id": 84120672889
+    },
+    {
+      "name": "doc-build (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853932/job/84120672871",
+      "started_at": "2026-06-29T17:51:01Z",
+      "completed_at": "2026-06-29T17:52:03Z",
+      "id": 84120672871
+    },
+    {
+      "name": "Python Tests - Optimizer Dryruns Part 1",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853924/job/84120672860",
+      "started_at": "2026-06-29T17:51:01Z",
+      "completed_at": "2026-06-29T17:56:04Z",
+      "id": 84120672860
+    },
+    {
+      "name": "Python Tests - Optimizer Dryruns Part 2",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853924/job/84120672811",
+      "started_at": "2026-06-29T17:51:01Z",
+      "completed_at": "2026-06-29T17:58:36Z",
+      "id": 84120672811
+    },
+    {
+      "name": "Python Tests - Optimizer Random DAG Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853924/job/84120672799",
+      "started_at": "2026-06-29T17:51:02Z",
+      "completed_at": "2026-06-29T17:52:46Z",
+      "id": 84120672799
+    },
+    {
+      "name": "Python Tests - Optimizer Dryruns Part 3",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dd35e1ceb6405f9deb5a645a68869ed9e942450e",
+      "details_url": "https://github.com/skypilot-org/skypilot/actions/runs/28391853924/job/84120672788",
+      "started_at": "2026-06-29T17:51:01Z",
+      "completed_at": "2026-06-29T17:57:49Z",
+      "id": 84120672788
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 1,
+  "deletions": 4
+}

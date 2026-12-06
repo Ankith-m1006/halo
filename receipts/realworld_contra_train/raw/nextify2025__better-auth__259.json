@@ -1,0 +1,332 @@
+{
+  "url": "https://github.com/nextify2025/better-auth/pull/259",
+  "repo": "nextify2025/better-auth",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-07-06T10:58:16Z",
+  "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+  "description": "## Summary\n\nDeduplicates several code patterns across plugins into shared utilities, removing ~20 net lines and centralizing logic that was copy-pasted across files.\n\n**New shared utilities** (`packages/better-auth/src/utils/`):\n\n- **`oauth.ts`** — `formatOAuthErrorURL(url, error, description)`: identical `redirectErrorURL`/`formatErrorURL` functions were defined in both `oidc-provider/authorize.ts` and `mcp/authorize.ts`\n- **`otp.ts`** — `generateNumericOTP(length)`: wraps `generateRandomString(length, \"0-9\")`, replacing the identical pattern in `email-otp` (`defaultOTPGenerator`) and `phone-number` (`generateOTP`)\n- **`rate-limit.ts`** — `createRateLimitRules(paths, window, max)`: replaces 9 near-identical `{ pathMatcher(path) { return path === \"...\" }, window, max }` blocks in `email-otp/index.ts`\n\n**Intra-plugin dedup**:\n\n- `defaultOTPGenerator` was defined identically in both `email-otp/index.ts` and `email-otp/routes.ts`; now lives once in `email-otp/utils.ts` using `generateNumericOTP`, imported by both consumers\n\nAll consumers alias the import to preserve their local names (`formatOAuthErrorURL as formatErrorURL`, `formatOAuthErrorURL as redirectErrorURL`) so call-sites are unchanged.\n\n`pnpm typecheck` passes cleanly.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "packages/better-auth/src/plugins/email-otp/index.ts",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 70,
+      "changes": 87
+    },
+    {
+      "filename": "packages/better-auth/src/plugins/email-otp/routes.ts",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 6,
+      "changes": 13
+    },
+    {
+      "filename": "packages/better-auth/src/plugins/email-otp/utils.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    },
+    {
+      "filename": "packages/better-auth/src/plugins/mcp/authorize.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 6,
+      "changes": 7
+    },
+    {
+      "filename": "packages/better-auth/src/plugins/oidc-provider/authorize.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 6,
+      "changes": 7
+    },
+    {
+      "filename": "packages/better-auth/src/plugins/phone-number/routes.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4
+    },
+    {
+      "filename": "packages/better-auth/src/utils/oauth.ts",
+      "status": "added",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13
+    },
+    {
+      "filename": "packages/better-auth/src/utils/otp.ts",
+      "status": "added",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8
+    },
+    {
+      "filename": "packages/better-auth/src/utils/rate-limit.ts",
+      "status": "added",
+      "additions": 17,
+      "deletions": 0,
+      "changes": 17
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "e2e",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279680/job/85358637213",
+      "started_at": "2026-07-06T11:20:28Z",
+      "completed_at": "2026-07-06T11:20:31Z",
+      "id": 85358637213
+    },
+    {
+      "name": "ci",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279724/job/85358358790",
+      "started_at": "2026-07-06T11:18:49Z",
+      "completed_at": "2026-07-06T11:18:53Z",
+      "id": 85358358790
+    },
+    {
+      "name": "retarget",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787278329/job/85356954116",
+      "started_at": "2026-07-06T11:10:50Z",
+      "completed_at": "2026-07-06T11:10:41Z",
+      "id": 85356954116
+    },
+    {
+      "name": "demo (expo)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279829/job/85356933382",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:13:03Z",
+      "id": 85356933382
+    },
+    {
+      "name": "demo (stateless)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279829/job/85356933379",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:13:00Z",
+      "id": 85356933379
+    },
+    {
+      "name": "demo (electron)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279829/job/85356933375",
+      "started_at": "2026-07-06T11:10:54Z",
+      "completed_at": "2026-07-06T11:13:09Z",
+      "id": 85356933375
+    },
+    {
+      "name": "demo (nextjs)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279829/job/85356933363",
+      "started_at": "2026-07-06T11:10:47Z",
+      "completed_at": "2026-07-06T11:13:10Z",
+      "id": 85356933363
+    },
+    {
+      "name": "demo (oidc-client)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279829/job/85356933357",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:12:59Z",
+      "id": 85356933357
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279857/job/85356933048",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:12:52Z",
+      "id": 85356933048
+    },
+    {
+      "name": "test (22.x)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279724/job/85356932750",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:18:45Z",
+      "id": 85356932750
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279724/job/85356932670",
+      "started_at": "2026-07-06T11:10:45Z",
+      "completed_at": "2026-07-06T11:14:30Z",
+      "id": 85356932670
+    },
+    {
+      "name": "test (24.x)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279724/job/85356932668",
+      "started_at": "2026-07-06T11:10:45Z",
+      "completed_at": "2026-07-06T11:18:03Z",
+      "id": 85356932668
+    },
+    {
+      "name": "typecheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279724/job/85356932657",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:12:51Z",
+      "id": 85356932657
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279776/job/85356932653",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:10:59Z",
+      "id": 85356932653
+    },
+    {
+      "name": "Integration test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279680/job/85356932295",
+      "started_at": "2026-07-06T11:10:45Z",
+      "completed_at": "2026-07-06T11:13:00Z",
+      "id": 85356932295
+    },
+    {
+      "name": "@better-auth-test/adapter-factory Integration Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279680/job/85356932283",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:12:11Z",
+      "id": 85356932283
+    },
+    {
+      "name": "@better-auth-test/drizzle-adapter Integration Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279680/job/85356932275",
+      "started_at": "2026-07-06T11:10:45Z",
+      "completed_at": "2026-07-06T11:17:46Z",
+      "id": 85356932275
+    },
+    {
+      "name": "@better-auth-test/kysely-prisma-adapter Integration Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279680/job/85356932260",
+      "started_at": "2026-07-06T11:10:45Z",
+      "completed_at": "2026-07-06T11:16:31Z",
+      "id": 85356932260
+    },
+    {
+      "name": "@better-auth-test/memory-adapter Integration Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279680/job/85356932259",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:12:12Z",
+      "id": 85356932259
+    },
+    {
+      "name": "@better-auth-test/mongo-adapter Integration Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279680/job/85356932256",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:12:48Z",
+      "id": 85356932256
+    },
+    {
+      "name": "@better-auth-test/prisma-adapter Integration Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279680/job/85356932249",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:20:24Z",
+      "id": 85356932249
+    },
+    {
+      "name": "Smoke test (24.x)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279680/job/85356932186",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:13:37Z",
+      "id": 85356932186
+    },
+    {
+      "name": "Smoke test (22.x)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787279680/job/85356932169",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:14:14Z",
+      "id": 85356932169
+    },
+    {
+      "name": "label",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787278325/job/85356928842",
+      "started_at": "2026-07-06T11:10:42Z",
+      "completed_at": "2026-07-06T11:10:42Z",
+      "id": 85356928842
+    },
+    {
+      "name": "Validate PR title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "630483f60389b5f5eaf58d1f0d4df334783f4719",
+      "details_url": "https://github.com/nextify2025/better-auth/actions/runs/28787278320/job/85356927846",
+      "started_at": "2026-07-06T11:10:46Z",
+      "completed_at": "2026-07-06T11:10:52Z",
+      "id": 85356927846
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 71,
+  "deletions": 90
+}

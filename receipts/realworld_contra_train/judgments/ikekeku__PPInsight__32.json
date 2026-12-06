@@ -1,0 +1,48 @@
+{
+  "url": "https://github.com/ikekeku/PPInsight/pull/32",
+  "stats": {
+    "rules": 0,
+    "pending": 1,
+    "pairs": 1,
+    "agreements": 1,
+    "kept_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/ikekeku/PPInsight/pull/32",
+    "repo": "ikekeku/PPInsight",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ikekeku/PPInsight\", \"task\": \"Public pull request https://github.com/ikekeku/PPInsight/pull/32\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/ppinsight/consrank.py | status=modified | +7 -1\\nsrc/ppinsight/rosetta/dock.py | status=modified | +13 -6\\ntests/test_consrank.py | status=modified | +9 -3\\ntests/test_rosetta_docking.py | status=modified | +22 -0\"}, {\"kind\": \"edit\", \"path\": \"src/ppinsight/consrank.py\", \"diff\": \"src/ppinsight/consrank.py | status=modified | +7 -1\\n@@ -398,8 +398,14 @@ def discover_poses(\\n     With *max_poses*, LightDock pools are capped to the top-N poses by\\n     LightDock score (via ``rank_by_scoring.list``) rather than the first N\\n     filenames, which would be an arbitrary subset of glowworms. Other\\n-    engines are small enough that filename order is used as-is.\\n+    engines are small enough that filename order is used as-is. The cap must\\n+    be at least two because CONSRANK needs at least two poses to rank.\\n     \\\"\\\"\\\"\\n+    if max_poses is not None and max_poses < 2:\\n+        raise ConsrankError(\\n+            f\\\"MAX_POSES must be at least 2, got {max_poses}.\\\"\\n+        )\\n+\\n     if engine == \\\"lightdock\\\":\\n         pattern = os.path.join(run_dir, \\\"swarm_*\\\", \\\"lightdock_*.pdb\\\")\\n         found = sorted(glob.glob(pattern))\"}, {\"kind\": \"edit\", \"path\": \"src/ppinsight/rosetta/dock.py\", \"diff\": \"src/ppinsight/rosetta/dock.py | status=modified | +13 -6\"}, {\"kind\": \"edit\", \"path\": \"tests/test_consrank.py\", \"diff\": \"tests/test_consrank.py | status=modified | +9 -3\"}, {\"kind\": \"edit\", \"path\": \"tests/test_rosetta_docking.py\", \"diff\": \"tests/test_rosetta_docking.py | status=modified | +22 -0\\n@@ -248,6 +248,28 @@ def test_setup_docking_protocol_is_two_stage_on_jump_one():\\n     assert list(protocol.movable_jumps()) == [1]\\n \\n \\n+def test_run_docking_keeps_deprecated_use_full_protocol_argument(monkeypatch):\\n+    setup_calls = []\\n+    monkeypatch.setattr(dock, \\\"ensure_init\\\", lambda: None)\\n+    monkeypatch.setattr(\\n+        dock,\\n+        \\\"setup_docking_protocol\\\",\\n+        lambda global_docking: setup_calls.append(global_docking),\\n+    )\\n+    monkeypatch.setattr(dock.pyrosetta, \\\"get_fa_scorefxn\\\", lambda: object())\\n+\\n+    dock.run_docking(object(), 0, True, False, False, skip_prepack=True)\\n+    with pytest.warns(UserWarning, match=\\\"only 0 decoys\\\"):\\n+        dock.run_docking(\\n+            object(),\\n+            n_runs=0,\\n+            skip_prepack=True,\\n+            use_full_protocol=False,\\n+        )\\n+\\n+    assert setup_calls == [False, True]\\n+\\n+\\n def test_global_docking_produces_an_interface(pdb_rec, pdb_lig):\\n     # The former protocol (random perturbation + slide-into-contact +\\n     # minimise) stopped at the first clash and produced \\\"kissing\\\" poses\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 4e20ac99ffd71a4d91c148f528e4c7914eda40d1\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Testing (ubuntu-latest, 3.11) | status=completed | conclusion=success\\nCheck run: Lint with Ruff | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nPull request created by AI Agent"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Pull request created by AI Agent\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Pull request created by AI Agent",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

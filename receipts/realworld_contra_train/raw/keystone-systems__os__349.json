@@ -1,0 +1,161 @@
+{
+  "url": "https://github.com/keystone-systems/os/pull/349",
+  "repo": "keystone-systems/os",
+  "author": "Copilot",
+  "language": "Nix",
+  "state": "closed",
+  "created_at": "2026-04-12T00:46:52Z",
+  "head_sha": "aca623f665b5013d5e830a0cf4d02006c34efe2f",
+  "description": "Contributor\n\nIntegrates [obs-mcp](https://github.com/royshil/obs-mcp) — an MCP server for OBS Studio WebSocket control — as a default MCP server for AI coding agents when both OBS and the terminal CLI coding agents are active.\n\n## What\n\n- **`packages/obs-mcp/default.nix`**: Packages obs-mcp v1.1.0 from npm (same pattern as `chrome-devtools-mcp`)\n- **`overlays/default.nix`**: Registers `pkgs.keystone.obs-mcp` in the Keystone overlay\n- **`modules/terminal/obs.nix`**: New terminal module that automatically adds the `obs` MCP server to all configured CLI coding agents (Claude Code, Gemini CLI, Codex, OpenCode) when:\n\n  - `keystone.desktop.obs.enable = true` (default) via `osConfig`\n  - `keystone.terminal.cliCodingAgents.enable = true` (default)\n- **`modules/terminal/default.nix`**: Imports `obs.nix`\n\n## Behaviour\n\nobs-mcp connects to the OBS WebSocket server at `ws://localhost:4455` by default. If OBS WebSocket authentication is enabled, the user sets `OBS_WEBSOCKET_PASSWORD` in their environment. No Nix-level secrets needed.\n\nThe integration is a no-op unless OBS is explicitly running — the MCP server simply won't find an active WebSocket connection. Hosts that disable OBS (`keystone.desktop.obs.enable = false`) or don't have the desktop module will not get this server injected.\n\n## Validation\n\n`nix flake check --no-build` passes (all checks passed).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "modules/terminal/default.nix",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -100,6 +100,7 @@ in\n     ./ssh-auto-load.nix\n     ./forgejo.nix\n     ./grafana.nix\n+    ./obs.nix\n     ./projects.nix\n     ./cli-coding-agent-configs.nix\n     ./conventions.nix"
+    },
+    {
+      "filename": "modules/terminal/obs.nix",
+      "status": "added",
+      "additions": 29,
+      "deletions": 0,
+      "changes": 29,
+      "patch": "@@ -0,0 +1,29 @@\n+# Keystone Terminal OBS MCP Integration\n+#\n+# Automatically adds the obs-mcp MCP server to all configured CLI coding\n+# agents (Claude Code, Gemini CLI, Codex, OpenCode) when OBS Studio and\n+# the terminal CLI coding agents are both enabled.\n+#\n+# obs-mcp connects to the OBS WebSocket server (default: ws://localhost:4455).\n+# Set OBS_WEBSOCKET_PASSWORD in the environment if OBS WebSocket auth is enabled.\n+#\n+# Implements: https://github.com/royshil/obs-mcp\n+{\n+  config,\n+  lib,\n+  pkgs,\n+  osConfig ? null,\n+  ...\n+}:\n+with lib;\n+let\n+  obsEnabled = osConfig != null && (osConfig.keystone.desktop.obs.enable or false);\n+in\n+{\n+  config = mkIf (config.keystone.terminal.enable && config.keystone.terminal.cliCodingAgents.enable && obsEnabled) {\n+    keystone.terminal.cliCodingAgents.mcpServers.obs = {\n+      command = \"${pkgs.keystone.obs-mcp}/bin/obs-mcp\";\n+      args = [ ];\n+    };\n+  };\n+}"
+    },
+    {
+      "filename": "overlays/default.nix",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -39,6 +39,7 @@ let\n   pz-src = ../packages/pz;\n   chrome-devtools-mcp-src = ../packages/chrome-devtools-mcp;\n   grafana-mcp-pkg-src = ../packages/grafana-mcp;\n+  obs-mcp-pkg-src = ../packages/obs-mcp;\n   lfs-s3-pkg-src = ../packages/lfs-s3;\n   deepwork-library-jobs-src = ../packages/deepwork-library-jobs;\n   keystone-deepwork-jobs-src = ../packages/keystone-deepwork-jobs;\n@@ -165,6 +166,7 @@ in\n     grafana-mcp = final.callPackage grafana-mcp-pkg-src {\n       inherit grafana-mcp-src;\n     };\n+    obs-mcp = final.callPackage obs-mcp-pkg-src { };\n     lfs-s3 = final.callPackage lfs-s3-pkg-src {\n       inherit lfs-s3-src;\n     };"
+    },
+    {
+      "filename": "packages/obs-mcp/default.nix",
+      "status": "added",
+      "additions": 43,
+      "deletions": 0,
+      "changes": 43,
+      "patch": "@@ -0,0 +1,43 @@\n+{\n+  lib,\n+  fetchzip,\n+  makeWrapper,\n+  nodejs,\n+  stdenvNoCC,\n+}:\n+stdenvNoCC.mkDerivation (finalAttrs: {\n+  pname = \"obs-mcp\";\n+  version = \"1.1.0\";\n+\n+  src = fetchzip {\n+    url = \"https://registry.npmjs.org/obs-mcp/-/obs-mcp-${finalAttrs.version}.tgz\";\n+    hash = \"sha256-yOAordY9GeIKvsqDajPMrw9sr54DghrxapFuJf6FSDE=\";\n+  };\n+\n+  nativeBuildInputs = [ makeWrapper ];\n+\n+  dontConfigure = true;\n+  dontBuild = true;\n+\n+  installPhase = ''\n+    runHook preInstall\n+\n+    pkgDir=\"$out/lib/node_modules/obs-mcp\"\n+    mkdir -p \"$pkgDir\" \"$out/bin\"\n+\n+    cp -r --no-preserve=mode,ownership LICENSE README.md build package.json \"$pkgDir\"/\n+\n+    makeWrapper ${nodejs}/bin/node \"$out/bin/obs-mcp\" \\\n+      --add-flags \"$pkgDir/build/index.js\"\n+\n+    runHook postInstall\n+  '';\n+\n+  meta = {\n+    description = \"MCP server for OBS Studio WebSocket control\";\n+    homepage = \"https://github.com/royshil/obs-mcp\";\n+    downloadPage = \"https://www.npmjs.com/package/obs-mcp\";\n+    license = lib.licenses.mit;\n+    mainProgram = \"obs-mcp\";\n+  };\n+})"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cleanup artifacts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "aca623f665b5013d5e830a0cf4d02006c34efe2f",
+      "details_url": "https://github.com/keystone-systems/os/actions/runs/24485394685/job/71559253944",
+      "started_at": "2026-04-16T00:30:15Z",
+      "completed_at": "2026-04-16T00:30:19Z",
+      "id": 71559253944
+    },
+    {
+      "name": "Upload results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "aca623f665b5013d5e830a0cf4d02006c34efe2f",
+      "details_url": "https://github.com/keystone-systems/os/actions/runs/24485394685/job/71559226313",
+      "started_at": "2026-04-16T00:29:58Z",
+      "completed_at": "2026-04-16T00:30:10Z",
+      "id": 71559226313
+    },
+    {
+      "name": "Agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "aca623f665b5013d5e830a0cf4d02006c34efe2f",
+      "details_url": "https://github.com/keystone-systems/os/actions/runs/24485394685/job/71559015570",
+      "started_at": "2026-04-16T00:27:30Z",
+      "completed_at": "2026-04-16T00:29:52Z",
+      "id": 71559015570
+    },
+    {
+      "name": "Prepare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "aca623f665b5013d5e830a0cf4d02006c34efe2f",
+      "details_url": "https://github.com/keystone-systems/os/actions/runs/24485394685/job/71559006398",
+      "started_at": "2026-04-16T00:27:23Z",
+      "completed_at": "2026-04-16T00:27:26Z",
+      "id": 71559006398
+    },
+    {
+      "name": "ks-cli",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "aca623f665b5013d5e830a0cf4d02006c34efe2f",
+      "details_url": "https://github.com/keystone-systems/os/actions/runs/24485389706/job/71559002925",
+      "started_at": "2026-04-16T00:27:17Z",
+      "completed_at": "2026-04-16T00:27:17Z",
+      "id": 71559002925
+    },
+    {
+      "name": "shellcheck",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "aca623f665b5013d5e830a0cf4d02006c34efe2f",
+      "details_url": "https://github.com/keystone-systems/os/actions/runs/24485389706/job/71559002886",
+      "started_at": "2026-04-16T00:27:17Z",
+      "completed_at": "2026-04-16T00:27:17Z",
+      "id": 71559002886
+    },
+    {
+      "name": "warm-cache",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "aca623f665b5013d5e830a0cf4d02006c34efe2f",
+      "details_url": "https://github.com/keystone-systems/os/actions/runs/24485389706/job/71559002675",
+      "started_at": "2026-04-16T00:27:17Z",
+      "completed_at": "2026-04-16T00:27:17Z",
+      "id": 71559002675
+    },
+    {
+      "name": "nixfmt",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "aca623f665b5013d5e830a0cf4d02006c34efe2f",
+      "details_url": "https://github.com/keystone-systems/os/actions/runs/24485389706/job/71559002498",
+      "started_at": "2026-04-16T00:27:20Z",
+      "completed_at": "2026-04-16T00:27:42Z",
+      "id": 71559002498
+    },
+    {
+      "name": "iso-build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "aca623f665b5013d5e830a0cf4d02006c34efe2f",
+      "details_url": "https://github.com/keystone-systems/os/actions/runs/24485389706/job/71559002497",
+      "started_at": "2026-04-16T00:27:20Z",
+      "completed_at": "2026-04-16T00:37:53Z",
+      "id": 71559002497
+    },
+    {
+      "name": "flake-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "aca623f665b5013d5e830a0cf4d02006c34efe2f",
+      "details_url": "https://github.com/keystone-systems/os/actions/runs/24485389706/job/71559002484",
+      "started_at": "2026-04-16T00:27:20Z",
+      "completed_at": "2026-04-16T00:36:51Z",
+      "id": 71559002484
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "aca623f665b5013d5e830a0cf4d02006c34efe2f",
+      "details_url": "https://github.com/keystone-systems/os/actions/runs/24485389706/job/71558990113",
+      "started_at": "2026-04-16T00:27:11Z",
+      "completed_at": "2026-04-16T00:27:17Z",
+      "id": 71558990113
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 75,
+  "deletions": 0
+}

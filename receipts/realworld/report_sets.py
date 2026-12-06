@@ -25,7 +25,7 @@ COLLECTIONS = {
     'contra_train': ('realworld_contra_train', ['train-real.jsonl', 'dev-real.jsonl']),
 }
 # name -> (Firecrawl credits, GitHub calls, Baseten USD) caps for the new sets.
-CAPS = {'test2': (600, 5000, 2), 'contra_train': (900, 5000, 6)}
+CAPS = {'test2': (600, 5000, 2), 'contra_train': (900, 9000, 6)}
 NOTES = {
     'test2': [
         'SEALED TEST SET. Nobody trains on it, and no RECEIPTS or base-model output was looked at while it was built.',
@@ -40,6 +40,13 @@ NOTES = {
     ],
     'contra_train': [
         'TRAINING DATA. Owner-disjoint from every test set (T9, test2), the contra stress set and the T11A train/dev set.',
+        'Candidate pools (candidates_*.json): contra_2026a = the test2 failing-head pool (owners taken by test2 excluded);',
+        'contra_2025 = the same prefilter over 2025-05..2025-12 (most 2025 heads no longer report checks); contra_2026b = new',
+        'pass phrases; contra_2026c and contra_2026d = the original phrases split by PR state, which reaches past the first',
+        'search pages; general = the test2 multi-agent pool, not selected on CI.',
+        'Collection passes used --max-body-chars 3500: a PR whose API body is longer is skipped before scraping, because its',
+        'rendered excerpt would almost always exceed the unchanged 2400-character limit; it saves Firecrawl credits and changes no label rule.',
+        'A pass that was stopped and restarted re-reads its own ledger; general2_spend.json holds 18 calls of a stopped pass.',
         'train-real.jsonl / dev-real.jsonl come from audit_labels.split_rows (whole repositories, about 15% of rows to dev, no labels used).',
     ],
 }

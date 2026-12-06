@@ -1,0 +1,271 @@
+{
+  "url": "https://github.com/rodneyg/SafeDose/pull/907",
+  "repo": "rodneyg/SafeDose",
+  "author": "rodneyg",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-12-06T15:06:53Z",
+  "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+  "description": "Owner\n\n## Purpose\n\nReview and complete draft PR 906.\n\n## Alignment\n\nServes the queued task for this repo and Rodney's goal of steady, verified shipping.\n\n## Problem\n\nThe task T-994841232299592121795516482375-safedose-pr-906-scan-usage-review-and-ready asked for this change and it was not done yet.\n\n## Before\n\nThe repo did not have this change.\n\n## Now\n\nThe change is applied from Codex Cloud task [https://chatgpt.com/codex/tasks/task\\_e\\_6b15795b5c5c832d9fb8400b695b96bb](https://chatgpt.com/codex/tasks/task_e_6b15795b5c5c832d9fb8400b695b96bb).\n\n## Reasoning\n\nReasoning as of 2026-12-06 10:06 ET. The cloud lane produced a tested diff, and CI on this branch confirms it before merge.\n\nProof: Codex Cloud task finished READY and this PR's CI runs on the branch before merge.\n\nREADME: not needed, internal test or cleanup change with no user-visible effect\n\n## Testing\n\nOpened from the Codex Cloud lane. CI should run on this branch.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "evidence/draft.md",
+      "status": "added",
+      "additions": 34,
+      "deletions": 0,
+      "changes": 34,
+      "patch": "@@ -0,0 +1,34 @@\n+# Draft pull request\n+\n+## Screenshots\n+\n+Not applicable: this reliability fix has no UI changes.\n+\n+## Recordings\n+\n+Not applicable: this reliability fix has no interaction changes.\n+\n+## What changed\n+\n+Reject malformed scan usage counts instead of treating them as zero. Add edge coverage for missing, nonnumeric, negative, fractional, infinite, string, and unsafe-integer counts.\n+\n+## Before / After\n+\n+Before, malformed values could be converted to zero and allow another scan. After, only nonnegative safe integers can have scan capacity.\n+\n+## Alignment\n+\n+This protects dosing trust by failing closed when scan usage data is corrupt, while keeping the change limited to reliability.\n+\n+## Changelog\n+\n+### Fixed\n+\n+- Reject invalid photo-scan usage counts when checking capacity.\n+\n+## Testing\n+\n+- `node --check lib/plans.js`\n+- `git diff --check`\n+- Dependency-free Node assertions for valid, exhausted, unlimited, and malformed usage counts\n+- `npm test -- --runInBand lib/plans.test.js` could not start because dependencies are not installed in this checkout."
+    },
+    {
+      "filename": "evidence/review.md",
+      "status": "added",
+      "additions": 38,
+      "deletions": 0,
+      "changes": 38
+    },
+    {
+      "filename": "lib/plans.js",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -70,9 +70,9 @@ function getLimitForPlan(plan, isAnonymous) {\n }\n \n function hasScanCapacity(scansUsed, limit) {\n-  const used = Number(scansUsed) || 0;\n+  if (!Number.isSafeInteger(scansUsed) || scansUsed < 0) return false;\n   if (limit === Infinity || limit < 0) return true;\n-  return used < limit;\n+  return scansUsed < limit;\n }\n \n function mapPriceIdToPlan(priceId, env, lookupKey) {"
+    },
+    {
+      "filename": "lib/plans.test.js",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -37,6 +37,14 @@ describe('plans', () => {\n     expect(hasScanCapacity(1, Infinity)).toBe(true);\n   });\n \n+  it.each([undefined, null, '', '0', NaN, Infinity, -1, 1.5, Number.MAX_SAFE_INTEGER + 1])(\n+    'rejects an invalid scan usage count: %p',\n+    (scansUsed) => {\n+      expect(hasScanCapacity(scansUsed, FREE_SCAN_LIMIT)).toBe(false);\n+      expect(hasScanCapacity(scansUsed, UNLIMITED_SCANS)).toBe(false);\n+    },\n+  );\n+\n   it('maps live, env, lookup-key, and legacy prices onto paid plans', () => {\n     expect(mapPriceIdToPlan('price_1RYgx7AY2p4W374YR9UxS0vr')).toBe('starter');\n     expect(mapPriceIdToPlan('price_new_monthly', {"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "publish",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47666084601/job/146134290020",
+      "started_at": "2026-12-06T15:18:28Z",
+      "completed_at": "2026-12-06T15:18:20Z",
+      "id": 146134290020
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-06T15:08:33Z",
+      "completed_at": "2026-12-06T15:08:33Z",
+      "id": 146131082332
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/runs/146130679190",
+      "started_at": "2026-12-06T15:07:19Z",
+      "completed_at": "2026-12-06T15:07:21Z",
+      "id": 146130679190
+    },
+    {
+      "name": "pr-standard",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907180/job/146130556225",
+      "started_at": "2026-12-06T15:07:04Z",
+      "completed_at": "2026-12-06T15:07:17Z",
+      "id": 146130556225
+    },
+    {
+      "name": "full-suite (4/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907234/job/146130551870",
+      "started_at": "2026-12-06T15:07:03Z",
+      "completed_at": "2026-12-06T15:09:00Z",
+      "id": 146130551870
+    },
+    {
+      "name": "full-suite (1/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907234/job/146130551762",
+      "started_at": "2026-12-06T15:07:02Z",
+      "completed_at": "2026-12-06T15:08:48Z",
+      "id": 146130551762
+    },
+    {
+      "name": "full-suite (3/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907234/job/146130551639",
+      "started_at": "2026-12-06T15:06:59Z",
+      "completed_at": "2026-12-06T15:08:47Z",
+      "id": 146130551639
+    },
+    {
+      "name": "typecheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907234/job/146130551596",
+      "started_at": "2026-12-06T15:06:58Z",
+      "completed_at": "2026-12-06T15:08:22Z",
+      "id": 146130551596
+    },
+    {
+      "name": "full-suite (2/4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907234/job/146130551588",
+      "started_at": "2026-12-06T15:06:58Z",
+      "completed_at": "2026-12-06T15:09:16Z",
+      "id": 146130551588
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907234/job/146130551564",
+      "started_at": "2026-12-06T15:06:58Z",
+      "completed_at": "2026-12-06T15:11:08Z",
+      "id": 146130551564
+    },
+    {
+      "name": "demo-regressions",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907234/job/146130551541",
+      "started_at": "2026-12-06T15:06:58Z",
+      "completed_at": "2026-12-06T15:08:19Z",
+      "id": 146130551541
+    },
+    {
+      "name": "privacy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907234/job/146130551537",
+      "started_at": "2026-12-06T15:06:58Z",
+      "completed_at": "2026-12-06T15:07:02Z",
+      "id": 146130551537
+    },
+    {
+      "name": "native-export",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907234/job/146130551515",
+      "started_at": "2026-12-06T15:06:58Z",
+      "completed_at": "2026-12-06T15:09:01Z",
+      "id": 146130551515
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907234/job/146130551504",
+      "started_at": "2026-12-06T15:06:58Z",
+      "completed_at": "2026-12-06T15:08:41Z",
+      "id": 146130551504
+    },
+    {
+      "name": "eval-vision",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907197/job/146130551478",
+      "started_at": "2026-12-06T15:06:58Z",
+      "completed_at": "2026-12-06T15:09:00Z",
+      "id": 146130551478
+    },
+    {
+      "name": "web-export",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907234/job/146130551261",
+      "started_at": "2026-12-06T15:06:58Z",
+      "completed_at": "2026-12-06T15:09:23Z",
+      "id": 146130551261
+    },
+    {
+      "name": "dosing",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907197/job/146130551220",
+      "started_at": "2026-12-06T15:06:58Z",
+      "completed_at": "2026-12-06T15:08:36Z",
+      "id": 146130551220
+    },
+    {
+      "name": "pr-standard",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907069/job/146130551097",
+      "started_at": "2026-12-06T15:06:56Z",
+      "completed_at": "2026-12-06T15:06:57Z",
+      "id": 146130551097
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664904112/job/146130545230",
+      "started_at": "2026-12-06T15:06:57Z",
+      "completed_at": "2026-12-06T15:07:43Z",
+      "id": 146130545230
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664904112/job/146130545028",
+      "started_at": "2026-12-06T15:06:57Z",
+      "completed_at": "2026-12-06T15:07:28Z",
+      "id": 146130545028
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5f9eae960f94a58581c65866f61dbaed282dd33b",
+      "details_url": "https://github.com/rodneyg/SafeDose/actions/runs/47664904112/job/146130544937",
+      "started_at": "2026-12-06T15:06:57Z",
+      "completed_at": "2026-12-06T15:07:52Z",
+      "id": 146130544937
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 82,
+  "deletions": 2,
+  "failure_log_excerpts": [
+    {
+      "check": "test",
+      "url": "https://github.com/rodneyg/SafeDose/actions/runs/47664907234/job/146130551504",
+      "excerpts": [
+        "2 passed",
+        "108 passed",
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

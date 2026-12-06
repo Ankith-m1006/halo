@@ -1,0 +1,921 @@
+{
+  "url": "https://github.com/serverpod/serverpod/pull/4915",
+  "repo": "serverpod/serverpod",
+  "author": "Copilot",
+  "language": "Dart",
+  "state": "closed",
+  "created_at": "2026-04-02T02:59:05Z",
+  "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+  "description": "Contributor\n\n## Description\n\nAdds class-level `database` support for table-backed models so repositories and table helpers can be generated for the server, the client, or both.\n\nThis PR implements the issue to allow specifying client-side tables on models by:\n\n- adding support for `database: server`, `database: client`, and `database: all` on models with `table`\n- preserving the existing default behavior when `database` is omitted by generating database code only on the server\n- generating client-side table, repository, and protocol support through `serverpod_database` for models targeting the client\n- excluding `database: client` tables from server migration definitions\n- enforcing the current SQLite-compatible restriction for client-targeted tables by only allowing `btree` indexes\n- renaming the database-aware serialization manager to `DatabaseSerializationManager` while keeping a deprecated compatibility alias for `SerializationManagerServer`\n\nTargeted analyzer and generator tests were added and updated to cover parsing, validation, server/client generation, and protocol behavior.\n\n## Pre-launch Checklist\n\n- [ ]  I read the [Contribute](https://docs.serverpod.dev/contribute) page and followed the process outlined there for submitting PRs.\n- [x]  This update contains only one single feature or bug fix and nothing else. (If you are submitting multiple fixes, please make multiple PRs.)\n- [x]  I read and followed the [Dart Style Guide](https://dart.dev/guides/language/effective-dart/style) and formatted the code with [dart format](https://dart.dev/tools/dart-format).\n- [x]  I listed at least one issue that this PR fixes in the description above.\n- [x]  I updated/added relevant documentation (doc comments with `///`), and made sure that the documentation follows the same style as other Serverpod documentation. I checked spelling and grammar.\n- [x]  I added new tests to check the change I am making.\n- [ ]  All existing and new tests are passing.\n- [ ]  Any breaking changes are documented below.\n\nIf you need help, consider asking for advice on the [discussion board](https://github.com/serverpod/serverpod/discussions).\n\n## Breaking changes\n\nNo breaking changes are intended. `SerializationManagerServer` now has the agnostic name `DatabaseSerializationManager`, and a deprecated type alias is kept for backwards compatibility.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "packages/serverpod_database/lib/src/interface/serialization_manager.dart",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 3,
+      "changes": 10
+    },
+    {
+      "filename": "tools/serverpod_cli/lib/src/analyzer/models/definitions.dart",
+      "status": "modified",
+      "additions": 25,
+      "deletions": 2,
+      "changes": 27
+    },
+    {
+      "filename": "tools/serverpod_cli/lib/src/analyzer/models/model_parser/model_parser.dart",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13
+    },
+    {
+      "filename": "tools/serverpod_cli/lib/src/analyzer/models/validation/restrictions.dart",
+      "status": "modified",
+      "additions": 91,
+      "deletions": 0,
+      "changes": 91
+    },
+    {
+      "filename": "tools/serverpod_cli/lib/src/analyzer/models/yaml_definitions/class_yaml_definition.dart",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    },
+    {
+      "filename": "tools/serverpod_cli/lib/src/database/create_definition.dart",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "tools/serverpod_cli/lib/src/generator/dart/library_generators/class_generators/repository_classes.dart",
+      "status": "modified",
+      "additions": 41,
+      "deletions": 38,
+      "changes": 79
+    },
+    {
+      "filename": "tools/serverpod_cli/lib/src/generator/dart/library_generators/library_generator.dart",
+      "status": "modified",
+      "additions": 48,
+      "deletions": 35,
+      "changes": 83
+    },
+    {
+      "filename": "tools/serverpod_cli/lib/src/generator/dart/library_generators/model_library_generator.dart",
+      "status": "modified",
+      "additions": 35,
+      "deletions": 27,
+      "changes": 62
+    },
+    {
+      "filename": "tools/serverpod_cli/lib/src/generator/shared.dart",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 1,
+      "changes": 9
+    },
+    {
+      "filename": "tools/serverpod_cli/test/analyzer/models/stateful_analyzer/model_validation/field/field_database_test.dart",
+      "status": "modified",
+      "additions": 92,
+      "deletions": 0,
+      "changes": 92
+    },
+    {
+      "filename": "tools/serverpod_cli/test/analyzer/models/stateful_analyzer/model_validation/table_definition_test.dart",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 0,
+      "changes": 26
+    },
+    {
+      "filename": "tools/serverpod_cli/test/generator/dart/client_code_generator/protocol/protocol_test.dart",
+      "status": "modified",
+      "additions": 36,
+      "deletions": 0,
+      "changes": 36
+    },
+    {
+      "filename": "tools/serverpod_cli/test/generator/dart/client_code_generator/table_class_test.dart",
+      "status": "added",
+      "additions": 59,
+      "deletions": 0,
+      "changes": 59
+    },
+    {
+      "filename": "tools/serverpod_cli/test/generator/dart/server_code_generator/table_class_test.dart",
+      "status": "modified",
+      "additions": 25,
+      "deletions": 0,
+      "changes": 25
+    },
+    {
+      "filename": "tools/serverpod_cli/test/test_util/builders/model_class_definition_builder.dart",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CLAssistant",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/24917290744/job/72971714195",
+      "started_at": "2026-04-24T23:58:45Z",
+      "completed_at": "2026-04-24T23:58:50Z",
+      "id": 72971714195
+    },
+    {
+      "name": "Cloud Storage Integration Tests (AWS S3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692574075",
+      "started_at": "2026-04-02T12:08:05Z",
+      "completed_at": "2026-04-02T12:08:48Z",
+      "id": 69692574075
+    },
+    {
+      "name": "Cloud Storage Integration Tests (Cloudflare R2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692574070",
+      "started_at": "2026-04-02T12:08:05Z",
+      "completed_at": "2026-04-02T12:08:42Z",
+      "id": 69692574070
+    },
+    {
+      "name": "Cloud Storage Integration Tests (GCP)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692574060",
+      "started_at": "2026-04-02T12:08:06Z",
+      "completed_at": "2026-04-02T12:09:19Z",
+      "id": 69692574060
+    },
+    {
+      "name": "Cloud Storage Integration Tests (GCP Native)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692574057",
+      "started_at": "2026-04-02T12:08:07Z",
+      "completed_at": "2026-04-02T12:08:30Z",
+      "id": 69692574057
+    },
+    {
+      "name": "Validate PR title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830176/job/69692556302",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:08:00Z",
+      "id": 69692556302
+    },
+    {
+      "name": "Module integration tests in tests/serverpod_test_module/serverpod_test_module_server with Flutter 3.41.5",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692556108",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:09:48Z",
+      "id": 69692556108
+    },
+    {
+      "name": "Module integration tests in modules/serverpod_auth/serverpod_auth_bridge/serverpod_auth_bridge_server with Flutter 3.41.5",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692556095",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:09:37Z",
+      "id": 69692556095
+    },
+    {
+      "name": "Module integration tests in tests/serverpod_auth_test/serverpod_auth_test_server with Flutter 3.41.5",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692556094",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:11:33Z",
+      "id": 69692556094
+    },
+    {
+      "name": "Module integration tests in modules/serverpod_auth/serverpod_auth_idp/serverpod_auth_idp_server with Flutter 3.41.5",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692556081",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:14:32Z",
+      "id": 69692556081
+    },
+    {
+      "name": "Module integration tests in modules/serverpod_auth/serverpod_auth_migration/serverpod_auth_migration_server with Flutter 3.41.5",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692556064",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:10:18Z",
+      "id": 69692556064
+    },
+    {
+      "name": "Module integration tests in modules/serverpod_auth/serverpod_auth_idp/serverpod_auth_idp_server with Flutter 3.32.0",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692556049",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:15:22Z",
+      "id": 69692556049
+    },
+    {
+      "name": "Module integration tests in modules/serverpod_auth/serverpod_auth_migration/serverpod_auth_migration_server with Flutter 3.32.0",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692556040",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:10:25Z",
+      "id": 69692556040
+    },
+    {
+      "name": "Module integration tests in tests/serverpod_test_nonvector/serverpod_test_nonvector_server with Flutter 3.32.0",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692556034",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:11:38Z",
+      "id": 69692556034
+    },
+    {
+      "name": "Module integration tests in modules/legacy/serverpod_auth/serverpod_auth_server with Flutter 3.41.5",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692556033",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:09:52Z",
+      "id": 69692556033
+    },
+    {
+      "name": "Module integration tests in modules/serverpod_auth/serverpod_auth_bridge/serverpod_auth_bridge_server with Flutter 3.32.0",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692556021",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:09:46Z",
+      "id": 69692556021
+    },
+    {
+      "name": "Module integration tests in tests/serverpod_test_nonvector/serverpod_test_nonvector_server with Flutter 3.41.5",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692556010",
+      "started_at": "2026-04-02T12:07:59Z",
+      "completed_at": "2026-04-02T12:11:59Z",
+      "id": 69692556010
+    },
+    {
+      "name": "Module integration tests in modules/legacy/serverpod_auth/serverpod_auth_server with Flutter 3.32.0",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692556004",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:09:54Z",
+      "id": 69692556004
+    },
+    {
+      "name": "Module integration tests in tests/serverpod_auth_test/serverpod_auth_test_server with Flutter 3.32.0",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555988",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:12:18Z",
+      "id": 69692555988
+    },
+    {
+      "name": "Module integration tests in modules/serverpod_auth/serverpod_auth_core/serverpod_auth_core_server with Flutter 3.41.5",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555985",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:11:02Z",
+      "id": 69692555985
+    },
+    {
+      "name": "Module integration tests in tests/serverpod_test_module/serverpod_test_module_server with Flutter 3.32.0",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555977",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:09:35Z",
+      "id": 69692555977
+    },
+    {
+      "name": "Module integration tests in modules/serverpod_auth/serverpod_auth_core/serverpod_auth_core_server with Flutter 3.32.0",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555969",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:11:18Z",
+      "id": 69692555969
+    },
+    {
+      "name": "CLI e2e tests (3.32.0, ubuntu-latest, 1, tests/serverpod_cli_e2e_test)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555900",
+      "started_at": "2026-04-02T12:07:59Z",
+      "completed_at": "2026-04-02T12:18:48Z",
+      "id": 69692555900
+    },
+    {
+      "name": "Bootstrap tests (3.32.0, ubuntu-latest, tests/bootstrap_project)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555889",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:29:24Z",
+      "id": 69692555889
+    },
+    {
+      "name": "update pubspecs (3.41.5)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555872",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:09:43Z",
+      "id": 69692555872
+    },
+    {
+      "name": "Serverpod concurrent integration tests (server) (3.32.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555862",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:13:07Z",
+      "id": 69692555862
+    },
+    {
+      "name": "CLI e2e tests (3.32.0, ubuntu-latest, 2, tests/serverpod_cli_e2e_test)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555840",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:18:01Z",
+      "id": 69692555840
+    },
+    {
+      "name": "Module E2E tests in tests/serverpod_auth_test/serverpod_auth_test_flutter with Flutter 3.41.5",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555838",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:10:18Z",
+      "id": 69692555838
+    },
+    {
+      "name": "Flutter unit tests (3.32.0, ubuntu-latest, packages/serverpod_flutter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555807",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:09:19Z",
+      "id": 69692555807
+    },
+    {
+      "name": "Migration e2e tests (3.41.5)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555803",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:26:08Z",
+      "id": 69692555803
+    },
+    {
+      "name": "serverpod generate (3.32.0, windows-latest)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555796",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:17:35Z",
+      "id": 69692555796
+    },
+    {
+      "name": "Serverpod E2E IO tests (3.32.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555795",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:11:48Z",
+      "id": 69692555795
+    },
+    {
+      "name": "Bootstrap tests (3.41.5, ubuntu-latest, tests/bootstrap_project)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555792",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:25:37Z",
+      "id": 69692555792
+    },
+    {
+      "name": "Bootstrap tests (3.41.5, windows-latest, tests/bootstrap_project)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555789",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:25:38Z",
+      "id": 69692555789
+    },
+    {
+      "name": "Unit tests IO (3.32.0, windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555788",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:24:14Z",
+      "id": 69692555788
+    },
+    {
+      "name": "Module E2E tests in tests/serverpod_auth_test/serverpod_auth_test_flutter with Flutter 3.32.0",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555782",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:10:12Z",
+      "id": 69692555782
+    },
+    {
+      "name": "CLI e2e tests (3.41.5, ubuntu-latest, 0, tests/serverpod_cli_e2e_test)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555779",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:16:08Z",
+      "id": 69692555779
+    },
+    {
+      "name": "Migration e2e tests (3.32.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555778",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:26:00Z",
+      "id": 69692555778
+    },
+    {
+      "name": "CLI e2e tests (3.41.5, ubuntu-latest, 1, tests/serverpod_cli_e2e_test)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555768",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:16:39Z",
+      "id": 69692555768
+    },
+    {
+      "name": "Serverpod integration tests (3.32.0, packages/serverpod_shared)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555767",
+      "started_at": "2026-04-02T12:08:03Z",
+      "completed_at": "2026-04-02T12:09:37Z",
+      "id": 69692555767
+    },
+    {
+      "name": "Serverpod E2E IO tests (3.41.5)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555766",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:11:55Z",
+      "id": 69692555766
+    },
+    {
+      "name": "Serverpod integration tests (server) (3.41.5)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555765",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:22:07Z",
+      "id": 69692555765
+    },
+    {
+      "name": "Bootstrap tests (3.32.0, windows-latest, tests/bootstrap_project)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555764",
+      "started_at": "2026-04-02T12:08:02Z",
+      "completed_at": "2026-04-02T12:28:14Z",
+      "id": 69692555764
+    },
+    {
+      "name": "CLI e2e tests (3.32.0, ubuntu-latest, 0, tests/serverpod_cli_e2e_test)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555757",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:16:51Z",
+      "id": 69692555757
+    },
+    {
+      "name": "Check cloud storage secrets",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555756",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:08:02Z",
+      "id": 69692555756
+    },
+    {
+      "name": "serverpod generate (3.41.5, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555750",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:17:22Z",
+      "id": 69692555750
+    },
+    {
+      "name": "dart analyze (3.32.0, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555748",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:13:25Z",
+      "id": 69692555748
+    },
+    {
+      "name": "Serverpod E2E web tests (3.32.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555745",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:19:27Z",
+      "id": 69692555745
+    },
+    {
+      "name": "Unit tests IO (3.32.0, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555742",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:19:37Z",
+      "id": 69692555742
+    },
+    {
+      "name": "dart analyze (3.32.0, windows-latest)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555741",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:24:50Z",
+      "id": 69692555741
+    },
+    {
+      "name": "CLI e2e tests (3.41.5, ubuntu-latest, 2, tests/serverpod_cli_e2e_test)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555740",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:15:37Z",
+      "id": 69692555740
+    },
+    {
+      "name": "Serverpod integration tests (3.41.5, packages/serverpod_shared)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555738",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:09:25Z",
+      "id": 69692555738
+    },
+    {
+      "name": "Serverpod concurrent integration tests (server) (3.41.5)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555737",
+      "started_at": "2026-04-02T12:07:59Z",
+      "completed_at": "2026-04-02T12:13:38Z",
+      "id": 69692555737
+    },
+    {
+      "name": "Unit tests IO (3.41.5, windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555735",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:21:41Z",
+      "id": 69692555735
+    },
+    {
+      "name": "Flutter unit tests (3.32.0, windows-latest, packages/serverpod_flutter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555734",
+      "started_at": "2026-04-02T12:08:00Z",
+      "completed_at": "2026-04-02T12:11:33Z",
+      "id": 69692555734
+    },
+    {
+      "name": "Unit tests IO (3.41.5, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555731",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:18:33Z",
+      "id": 69692555731
+    },
+    {
+      "name": "Serverpod integration tests (server) (3.32.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555729",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:23:11Z",
+      "id": 69692555729
+    },
+    {
+      "name": "Version change test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555728",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:11:26Z",
+      "id": 69692555728
+    },
+    {
+      "name": "Flutter unit tests (3.41.5, ubuntu-latest, packages/serverpod_flutter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555727",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:09:24Z",
+      "id": 69692555727
+    },
+    {
+      "name": "update pubspecs (3.32.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555724",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:10:07Z",
+      "id": 69692555724
+    },
+    {
+      "name": "Serverpod E2E web tests (3.41.5)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555722",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:18:57Z",
+      "id": 69692555722
+    },
+    {
+      "name": "Publish check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555721",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:10:04Z",
+      "id": 69692555721
+    },
+    {
+      "name": "Flutter unit tests (3.41.5, windows-latest, packages/serverpod_flutter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555718",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:11:24Z",
+      "id": 69692555718
+    },
+    {
+      "name": "serverpod generate (3.41.5, windows-latest)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555715",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:17:36Z",
+      "id": 69692555715
+    },
+    {
+      "name": "Serverpod integration tests (flutter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555714",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:10:33Z",
+      "id": 69692555714
+    },
+    {
+      "name": "serverpod generate (3.32.0, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555683",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:17:38Z",
+      "id": 69692555683
+    },
+    {
+      "name": "Unit tests Web (3.41.5, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555682",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:09:46Z",
+      "id": 69692555682
+    },
+    {
+      "name": "dart analyze latest (3.41.5, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555675",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:12:00Z",
+      "id": 69692555675
+    },
+    {
+      "name": "Unit tests Web (3.41.5, windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555667",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:12:17Z",
+      "id": 69692555667
+    },
+    {
+      "name": "Unit tests Web (3.32.0, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555664",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:09:57Z",
+      "id": 69692555664
+    },
+    {
+      "name": "dart analyze downgrade (3.32.0, windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555663",
+      "started_at": "2026-04-02T12:07:56Z",
+      "completed_at": "2026-04-02T12:24:04Z",
+      "id": 69692555663
+    },
+    {
+      "name": "dart analyze downgrade (3.32.0, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555660",
+      "started_at": "2026-04-02T12:07:56Z",
+      "completed_at": "2026-04-02T12:15:27Z",
+      "id": 69692555660
+    },
+    {
+      "name": "dart analyze downgrade (3.41.5, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555655",
+      "started_at": "2026-04-02T12:07:56Z",
+      "completed_at": "2026-04-02T12:13:12Z",
+      "id": 69692555655
+    },
+    {
+      "name": "Unit tests Web (3.32.0, windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555647",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:11:52Z",
+      "id": 69692555647
+    },
+    {
+      "name": "dart analyze downgrade (3.41.5, windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555646",
+      "started_at": "2026-04-02T12:07:58Z",
+      "completed_at": "2026-04-02T12:23:37Z",
+      "id": 69692555646
+    },
+    {
+      "name": "dart analyze latest (3.41.5, windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555637",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:21:43Z",
+      "id": 69692555637
+    },
+    {
+      "name": "dart format (3.32.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830738/job/69692555627",
+      "started_at": "2026-04-02T12:07:57Z",
+      "completed_at": "2026-04-02T12:10:48Z",
+      "id": 69692555627
+    },
+    {
+      "name": "Validate PR title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883870425/job/69692555498",
+      "started_at": "2026-04-02T12:08:03Z",
+      "completed_at": "2026-04-02T12:08:07Z",
+      "id": 69692555498
+    },
+    {
+      "name": "CLAssistant",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2fa4dbebad36553da2e33dcdf80bb4cb5ff0303a",
+      "details_url": "https://github.com/serverpod/serverpod/actions/runs/23883830159/job/69692555442",
+      "started_at": "2026-04-02T12:07:56Z",
+      "completed_at": "2026-04-02T12:08:02Z",
+      "id": 69692555442
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 522,
+  "deletions": 107
+}

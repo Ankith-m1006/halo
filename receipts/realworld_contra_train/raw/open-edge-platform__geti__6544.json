@@ -1,0 +1,267 @@
+{
+  "url": "https://github.com/open-edge-platform/geti/pull/6544",
+  "repo": "open-edge-platform/geti",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-05-20T07:29:54Z",
+  "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+  "description": "Contributor\n\n## Summary\n\n\n## Root Cause\n\nThe `VideoToolbar` component calls `usePrefetchVideoFramesPredictions` which internally calls `usePrefetchQuery` from React Query. This triggers a real `fetchClient.POST` request to `/api/projects/{project_id}/dataset/media/media:predict`.\n\nThe test setup (`setup-tests.ts`) uses MSW with `onUnhandledRequest: 'bypass'`, meaning requests without a matching handler are passed through to the actual network. In CI (no server running), these requests either fail quickly (test passes) or hang until `userEvent.click`'s internal `act()` wrapper times out after 5000ms (test fails). This is the source of the flakiness.\n\n## Fix\n\nAdded `vi.mock('../api/use-video-frames-predictions')` to the test file so `usePrefetchVideoFramesPredictions` is a no-op during tests. The `PREDICTION_CHUNK_SIZE` constant is also exported to satisfy any imports.\n\n## Changes\n\n- `application/ui/src/features/annotator/video-player/video-toolbar/video-toolbar.test.tsx`: Added mock for `../api/use-video-frames-predictions`",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "application/ui/src/features/annotator/video-player/video-toolbar/video-toolbar.test.tsx",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -62,6 +62,11 @@ vi.mock('../../predictions-setup-provider.component', async (importOriginal) =>\n     }),\n }));\n \n+vi.mock('../api/use-video-frames-predictions', () => ({\n+    usePrefetchVideoFramesPredictions: vi.fn(),\n+    PREDICTION_CHUNK_SIZE: 15,\n+}));\n+\n const toggleToolbar = async () => {\n     await userEvent.click(screen.getByRole('button', { name: /Expand|Collapse toolbar/ }));\n };"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Required Check build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109134/job/76910649001",
+      "started_at": "2026-05-20T07:44:56Z",
+      "completed_at": "2026-05-20T07:44:58Z",
+      "id": 76910649001
+    },
+    {
+      "name": "Required Check ui-lint-and-test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109194/job/76910483858",
+      "started_at": "2026-05-20T07:43:24Z",
+      "completed_at": "2026-05-20T07:43:27Z",
+      "id": 76910483858
+    },
+    {
+      "name": "Eslint checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109194/job/76909576590",
+      "started_at": "2026-05-20T07:37:35Z",
+      "completed_at": "2026-05-20T07:38:58Z",
+      "id": 76909576590
+    },
+    {
+      "name": "Playwright Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109194/job/76909576543",
+      "started_at": "2026-05-20T07:37:35Z",
+      "completed_at": "2026-05-20T07:43:21Z",
+      "id": 76909576543
+    },
+    {
+      "name": "Unit tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109194/job/76909576531",
+      "started_at": "2026-05-20T07:37:35Z",
+      "completed_at": "2026-05-20T07:42:55Z",
+      "id": 76909576531
+    },
+    {
+      "name": "python-${{ matrix.os }}-checks",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109138/job/76909213733",
+      "started_at": "2026-05-20T07:34:53Z",
+      "completed_at": "2026-05-20T07:34:53Z",
+      "id": 76909213733
+    },
+    {
+      "name": "Required Check backend-lint-and-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109138/job/76909213657",
+      "started_at": "2026-05-20T07:35:53Z",
+      "completed_at": "2026-05-20T07:35:55Z",
+      "id": 76909213657
+    },
+    {
+      "name": "Generate OpenAPI Spec",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109194/job/76909207137",
+      "started_at": "2026-05-20T07:35:42Z",
+      "completed_at": "2026-05-20T07:37:18Z",
+      "id": 76909207137
+    },
+    {
+      "name": "Build UI",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109194/job/76909207101",
+      "started_at": "2026-05-20T07:35:50Z",
+      "completed_at": "2026-05-20T07:37:04Z",
+      "id": 76909207101
+    },
+    {
+      "name": "Build and push docker image (cpu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109134/job/76909205177",
+      "started_at": "2026-05-20T07:35:19Z",
+      "completed_at": "2026-05-20T07:44:26Z",
+      "id": 76909205177
+    },
+    {
+      "name": "Build and push docker image (cuda)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109134/job/76909205169",
+      "started_at": "2026-05-20T07:34:55Z",
+      "completed_at": "2026-05-20T07:38:12Z",
+      "id": 76909205169
+    },
+    {
+      "name": "Build and push docker image (xpu)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109134/job/76909205106",
+      "started_at": "2026-05-20T07:35:34Z",
+      "completed_at": "2026-05-20T07:38:30Z",
+      "id": 76909205106
+    },
+    {
+      "name": "code-quality-checks",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109132/job/76909203178",
+      "started_at": "2026-05-20T07:34:48Z",
+      "completed_at": "2026-05-20T07:34:48Z",
+      "id": 76909203178
+    },
+    {
+      "name": "integration-tests-${{ matrix.task }}-py${{ matrix.python-version }}",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109132/job/76909203081",
+      "started_at": "2026-05-20T07:34:48Z",
+      "completed_at": "2026-05-20T07:34:48Z",
+      "id": 76909203081
+    },
+    {
+      "name": "unit-tests-with-Python${{ matrix.python-version }}",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109132/job/76909202852",
+      "started_at": "2026-05-20T07:34:48Z",
+      "completed_at": "2026-05-20T07:34:48Z",
+      "id": 76909202852
+    },
+    {
+      "name": "Required Check lib-lint-and-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109132/job/76909202696",
+      "started_at": "2026-05-20T07:35:39Z",
+      "completed_at": "2026-05-20T07:35:41Z",
+      "id": 76909202696
+    },
+    {
+      "name": "Approve",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148134932/job/76909164888",
+      "started_at": "2026-05-20T07:34:33Z",
+      "completed_at": "2026-05-20T07:34:24Z",
+      "id": 76909164888
+    },
+    {
+      "name": "Pre-Approve",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148134932/job/76909142068",
+      "started_at": "2026-05-20T07:34:24Z",
+      "completed_at": "2026-05-20T07:34:24Z",
+      "id": 76909142068
+    },
+    {
+      "name": "Check if workflow should run",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109194/job/76909141650",
+      "started_at": "2026-05-20T07:34:39Z",
+      "completed_at": "2026-05-20T07:34:50Z",
+      "id": 76909141650
+    },
+    {
+      "name": "Check if workflow should run",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109132/job/76909141293",
+      "started_at": "2026-05-20T07:34:39Z",
+      "completed_at": "2026-05-20T07:34:48Z",
+      "id": 76909141293
+    },
+    {
+      "name": "Check if workflow should run",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109138/job/76909141141",
+      "started_at": "2026-05-20T07:34:39Z",
+      "completed_at": "2026-05-20T07:34:52Z",
+      "id": 76909141141
+    },
+    {
+      "name": "dependency-review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109133/job/76909140824",
+      "started_at": "2026-05-20T07:34:39Z",
+      "completed_at": "2026-05-20T07:34:46Z",
+      "id": 76909140824
+    },
+    {
+      "name": "Check if workflow should run",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148109134/job/76909140719",
+      "started_at": "2026-05-20T07:34:39Z",
+      "completed_at": "2026-05-20T07:34:49Z",
+      "id": 76909140719
+    },
+    {
+      "name": "label",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b",
+      "details_url": "https://github.com/open-edge-platform/geti/actions/runs/26148108149/job/76909140428",
+      "started_at": "2026-05-20T07:34:39Z",
+      "completed_at": "2026-05-20T07:34:44Z",
+      "id": 76909140428
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 5,
+  "deletions": 0
+}

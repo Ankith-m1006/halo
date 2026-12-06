@@ -1,0 +1,72 @@
+{
+  "url": "https://github.com/cogine-ai/cliq-agent/pull/397",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 4
+  },
+  "row": {
+    "id": "https://github.com/cogine-ai/cliq-agent/pull/397",
+    "repo": "cogine-ai/cliq-agent",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "count",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"cogine-ai/cliq-agent\", \"task\": \"Public pull request https://github.com/cogine-ai/cliq-agent/pull/397\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/policy/bash-parse.test.ts | status=modified | +31 -0\\nsrc/policy/bash-parse.ts | status=modified | +407 -5\\nsrc/policy/engine.test.ts | status=modified | +34 -1\\nsrc/policy/subjects.test.ts | status=modified | +32 -1\"}, {\"kind\": \"edit\", \"path\": \"src/policy/bash-parse.test.ts\", \"diff\": \"src/policy/bash-parse.test.ts | status=modified | +31 -0\"}, {\"kind\": \"edit\", \"path\": \"src/policy/bash-parse.ts\", \"diff\": \"src/policy/bash-parse.ts | status=modified | +407 -5\"}, {\"kind\": \"edit\", \"path\": \"src/policy/engine.test.ts\", \"diff\": \"src/policy/engine.test.ts | status=modified | +34 -1\"}, {\"kind\": \"edit\", \"path\": \"src/policy/subjects.test.ts\", \"diff\": \"src/policy/subjects.test.ts | status=modified | +32 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 8e621541958870a5700a8b6193f40c669fedee90\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: notify-feishu | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nAfter PR [#388](https://github.com/cogine-ai/cliq-agent/pull/388) landed nested-rm deny fixes, three bypass families remained on `main` that let destructive `rm` auto-approve under broad bash allow rules (`allow: bash: *` or `allow: bash: git *`) even in `policy=yolo`:\n\n1. **Privilege wrapper trailing argv** — `su root rm -rf /`, `sudo su root rm -rf /` parsed only the wrapper head (`su`) and skipped builtin `bash: rm` deny.\n2. **Git shell aliases** — `git -c alias.x='!rm -rf /' x` matched `allow: bash: git *` without inspecting the alias payload.\n3. **Unscanned prefix wrappers** — `ionice rm -rf /`, `script -c \"rm -rf /\"`, `setsid/unshare/flock/chronic/catchsegv/watch/taskset rm` hid `rm` behind wrappers not in `PREFIX_COMMAND_WRAPPER_HEADS`.\n\n## Type\n\n- [x]  Bug fix\n\n## Validation\n\n- [x] `npm test` (1186 tests pass)\n- [x] `npm run build`\n\n## Risk\n\n- [x]  Local command execution or file mutation behavior changed (policy deny/ask semantics only; no runtime execution change)\n\n## Notes for reviewers\n\n- Merges prior work from `cursor/critical-bug-investigation-9dd1` (git alias detection, extended prefix wrappers, `privilegeWrapperBuiltinDenyHead`, `script -c` inline extraction) with `cursor/critical-bug-investigation-9887` (`scanArgvForBuiltinDenyHead` to catch trailing `rm` after privilege wrappers like `su root rm`).\n- Concrete trigger: workspace with `allow: bash: *` \\+ `policy=yolo` → `su root rm -rf /` previously returned `behavior: allow`; now `behavior: deny` via `nestedBuiltinDenyHead: rm`.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-4b53e9d3-dc59-4a39-8e41-128e7cb2be56)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/4431c6b8-dea9-44d2-b659-e6d41be8fcf3)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"After PR [#388](https://github.com/cogine-ai/cliq-agent/pull/388) landed nested-rm deny fixes, three bypass families remained on `main` that let destructive `rm` auto-approve under broad bash allow rules (`allow: bash: *` or `allow: bash: git *`) even in `policy=yolo`:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm test` (1186 tests pass)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Local command execution or file mutation behavior changed (policy deny/ask semantics only\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"now `behavior: deny` via `nestedBuiltinDenyHead: rm`.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "After PR [#388](https://github.com/cogine-ai/cliq-agent/pull/388) landed nested-rm deny fixes, three bypass families remained on `main` that let destructive `rm` auto-approve under broad bash allow rules (`allow: bash: *` or `allow: bash: git *`) even in `policy=yolo`:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm test` (1186 tests pass)",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Local command execution or file mutation behavior changed (policy deny/ask semantics only",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "now `behavior: deny` via `nestedBuiltinDenyHead: rm`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

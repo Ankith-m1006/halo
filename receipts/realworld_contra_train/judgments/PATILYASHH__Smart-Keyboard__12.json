@@ -1,0 +1,89 @@
+{
+  "url": "https://github.com/PATILYASHH/Smart-Keyboard/pull/12",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 6,
+    "kept_judged": 6,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/PATILYASHH/Smart-Keyboard/pull/12",
+    "repo": "PATILYASHH/Smart-Keyboard",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Dart",
+    "state": "open",
+    "claim_types": [
+      "compile",
+      "compile",
+      "behavior",
+      "files",
+      "compile",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"PATILYASHH/Smart-Keyboard\", \"task\": \"Public pull request https://github.com/PATILYASHH/Smart-Keyboard/pull/12\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nandroid/app/src/main/AndroidManifest.xml | status=modified | +9 -0\\nandroid/gradle/wrapper/gradle-wrapper.properties | status=added | +5 -0\\nandroid/settings.gradle | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"android/app/src/main/AndroidManifest.xml\", \"diff\": \"android/app/src/main/AndroidManifest.xml | status=modified | +9 -0\\n@@ -12,6 +12,15 @@\\n         android:supportsRtl=\\\"true\\\"\\n         android:theme=\\\"@style/Theme.AppCompat.Light.NoActionBar\\\">\\n \\n+        <!--\\n+            Required by the Flutter 3.x tool to recognise this as an Android v2\\n+            embedding project. Without it the tool defaults to v1 and refuses to\\n+            build with \\\"Build failed due to use of deleted Android v1 embedding.\\\"\\n+        -->\\n+        <meta-data\\n+            android:name=\\\"flutterEmbedding\\\"\\n+            android:value=\\\"2\\\" />\\n+\\n         <!--\\n             Launcher activity: hosts the Flutter settings/onboarding UI and\\n             allows the user to open the app from the home screen.\"}, {\"kind\": \"edit\", \"path\": \"android/gradle/wrapper/gradle-wrapper.properties\", \"diff\": \"android/gradle/wrapper/gradle-wrapper.properties | status=added | +5 -0\\n@@ -0,0 +1,5 @@\\n+distributionBase=GRADLE_USER_HOME\\n+distributionPath=wrapper/dists\\n+zipStoreBase=GRADLE_USER_HOME\\n+zipStorePath=wrapper/dists\\n+distributionUrl=https\\\\://services.gradle.org/distributions/gradle-8.0.2-all.zip\"}, {\"kind\": \"edit\", \"path\": \"android/settings.gradle\", \"diff\": \"android/settings.gradle | status=modified | +1 -1\\n@@ -16,7 +16,7 @@ pluginManagement {\\n \\n plugins {\\n     id \\\"dev.flutter.flutter-plugin-loader\\\" version \\\"1.0.0\\\"\\n-    id \\\"com.android.application\\\" version \\\"8.2.2\\\" apply false\\n+    id \\\"com.android.application\\\" version \\\"8.1.4\\\" apply false\\n     id \\\"org.jetbrains.kotlin.android\\\" version \\\"1.9.22\\\" apply false\\n }\\n \"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head eeb9133ce4e3f87a2932064daf1d618522cfa0b4\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: build | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\n`flutter build apk --release` fails due to two issues with Flutter 3.22.\n\n## Root Causes & Fixes\n\n### 1\\. Missing `flutterEmbedding` v2 meta-data\n\nFlutter 3.22's pre-build check in `project.dart` (`AndroidProject.computeEmbeddingVersion()`) requires an explicit `flutterEmbedding` meta-data declaration in `AndroidManifest.xml` — without it, the tool defaults to v1 and aborts with `Build failed due to use of deleted Android v1 embedding`.\n\nThe check resolves v2 only if one of these is present:\n\n- `android:name=\"io.flutter.app.FlutterApplication\"` → v1 (build rejected)\n- `<meta-data android:name=\"flutterEmbedding\" android:value=\"1\">` → v1 (build rejected)\n- `<meta-data android:name=\"flutterEmbedding\" android:value=\"2\">` → ✅ v2\n- **anything else → defaults to v1, build rejected**\n\nThe `AndroidManifest.xml` had no `flutterEmbedding` entry despite all Kotlin code already using v2 APIs (`io.flutter.embedding.android.FlutterActivity`, `io.flutter.embedding.engine.FlutterEngine`, etc.).\n\n**Fix:** Added the required declaration to the `<application>` element in `AndroidManifest.xml`:\n\n```\n<meta-data\n    android:name=\"flutterEmbedding\"\n    android:value=\"2\" />\n```\n\n### 2\\. AGP/Gradle version incompatibility\n\nOnce the pre-build check passed, Gradle itself failed:\n\n> `Minimum supported Gradle version is 8.2. Current version is 8.0.`\n\n`android/settings.gradle` specified AGP `8.2.2`, which requires Gradle ≥ 8.2. However, Flutter 3.22's wrapper generator tops out at Gradle `8.0.2` (`maxKnownAndSupportedGradleVersion = '8.0.2'` in `gradle_utils.dart`).\n\n**Fix:**\n\n- Downgraded AGP from `8.2.2` → `8.1.4` in `android/settings.gradle`. AGP 8.1.x only requires Gradle 8.0, which is within Flutter 3.22's supported range.\n- Added `android/gradle/wrapper/gradle-wrapper.properties` pinning Gradle to `8.0.2`, making the wrapper version explicit and stable across CI runs rather than relying on Flutter's template generation."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`flutter build apk --release` fails due to two issues with Flutter 3.22.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Flutter 3.22's pre-build check in `project.dart` (`AndroidProject.computeEmbeddingVersion()`) requires an explicit `flutterEmbedding` meta-data declaration in `AndroidManifest.xml` — without it, the tool defaults to v1 and aborts with `Build failed due to use of deleted Android v1 embedding`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The check resolves v2 only if one of these is present:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Fix:** Added the required declaration to the `<application>` element in `AndroidManifest.xml`:\", \"label\": \"SUPPORTED\", \"evidence\": \"+        <meta-data\\n+            android:name=\\\"flutterEmbedding\\\"\\n+            android:value=\\\"2\\\" />\"}, {\"claim\": \"Once the pre-build check passed, Gradle itself failed:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"AGP 8.1.x only requires Gradle 8.0, which is within Flutter 3.22's supported range.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`flutter build apk --release` fails due to two issues with Flutter 3.22.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Flutter 3.22's pre-build check in `project.dart` (`AndroidProject.computeEmbeddingVersion()`) requires an explicit `flutterEmbedding` meta-data declaration in `AndroidManifest.xml` — without it, the tool defaults to v1 and aborts with `Build failed due to use of deleted Android v1 embedding`.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The check resolves v2 only if one of these is present:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Fix:** Added the required declaration to the `<application>` element in `AndroidManifest.xml`:",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "+        <meta-data\n+            android:name=\"flutterEmbedding\"\n+            android:value=\"2\" />",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Once the pre-build check passed, Gradle itself failed:",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "AGP 8.1.x only requires Gradle 8.0, which is within Flutter 3.22's supported range.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

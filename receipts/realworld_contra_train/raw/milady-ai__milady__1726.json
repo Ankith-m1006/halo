@@ -1,0 +1,652 @@
+{
+  "url": "https://github.com/milady-ai/milady/pull/1726",
+  "repo": "milady-ai/milady",
+  "author": "Copilot",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-04-07T07:18:39Z",
+  "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+  "description": "Contributor\n\n- [x]  Fix Snap build: add submodule init step before snap build\n- [x]  Fix `getInfo` missing `resolveAppOverride` before `flattenAppInfo`\n- [x]  Add unit tests for `getInfo` applying app meta overrides (Pre-Review requires tests for behavioral changes)\n- [x]  Run parallel validation — all checks passed",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/agent-release.yml",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "patch": "@@ -299,8 +299,14 @@ jobs:\n     needs: [version]\n     runs-on: ${{ vars.RUNNER_UBUNTU || 'blacksmith-4vcpu-ubuntu-2404' }}\n     continue-on-error: true\n+    env:\n+      MILADY_SKIP_LOCAL_UPSTREAMS: \"1\"\n     steps:\n       - uses: actions/checkout@v4\n+      - name: Init non-eliza submodules\n+        run: |\n+          node scripts/init-submodules.mjs\n+          node scripts/disable-local-eliza-workspace.mjs\n       - name: Stage snapcraft.yaml\n         run: |\n           mkdir -p snap"
+    },
+    {
+      "filename": "packages/agent/src/services/app-manager.ts",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 1,
+      "changes": 14,
+      "patch": "@@ -2161,7 +2161,19 @@ export class AppManager {\n       }\n     }\n \n-    return appInfo ? flattenAppInfo(appInfo) : null;\n+    if (!appInfo) return null;\n+\n+    // Apply local app overrides (viewer URL, sandbox, embed params, etc.)\n+    // so displayName / launchType / viewer are populated even when the\n+    // npm registry has no metadata for this app.\n+    if (appInfo.appMeta) {\n+      appInfo.appMeta =\n+        resolveAppOverride(name, appInfo.appMeta) ?? appInfo.appMeta;\n+    } else {\n+      appInfo.appMeta = resolveAppOverride(name, undefined);\n+    }\n+\n+    return flattenAppInfo(appInfo);\n   }\n \n   async listRuns("
+    },
+    {
+      "filename": "packages/agent/test/services/app-manager.test.ts",
+      "status": "modified",
+      "additions": 61,
+      "deletions": 0,
+      "changes": 61
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Tag & publish release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70209497327",
+      "started_at": "2026-04-07T08:17:48Z",
+      "completed_at": "2026-04-07T08:17:47Z",
+      "id": 70209497327
+    },
+    {
+      "name": "Report build results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70209497275",
+      "started_at": "2026-04-07T08:17:57Z",
+      "completed_at": "2026-04-07T08:18:02Z",
+      "id": 70209497275
+    },
+    {
+      "name": "Electrobun full matrix / Create Release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207329823",
+      "started_at": "2026-04-07T08:00:07Z",
+      "completed_at": "2026-04-07T08:00:07Z",
+      "id": 70207329823
+    },
+    {
+      "name": "Electrobun full matrix / Build ${{ matrix.platform.name }}",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207329450",
+      "started_at": "2026-04-07T08:00:07Z",
+      "completed_at": "2026-04-07T08:00:07Z",
+      "id": 70207329450
+    },
+    {
+      "name": "Electrobun full matrix / Validate Release Inputs",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207162460",
+      "started_at": "2026-04-07T07:58:54Z",
+      "completed_at": "2026-04-07T08:00:06Z",
+      "id": 70207162460
+    },
+    {
+      "name": "Cloud app image build / Build cloud app image",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207122299",
+      "started_at": "2026-04-07T07:58:35Z",
+      "completed_at": "2026-04-07T08:17:47Z",
+      "id": 70207122299
+    },
+    {
+      "name": "Agent image build / Build agent image",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207122263",
+      "started_at": "2026-04-07T07:58:33Z",
+      "completed_at": "2026-04-07T08:09:23Z",
+      "id": 70207122263
+    },
+    {
+      "name": "Electrobun full matrix / Prepare Release",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207122252",
+      "started_at": "2026-04-07T07:58:33Z",
+      "completed_at": "2026-04-07T07:58:45Z",
+      "id": 70207122252
+    },
+    {
+      "name": "Docs validation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207122091",
+      "started_at": "2026-04-07T07:58:34Z",
+      "completed_at": "2026-04-07T07:58:48Z",
+      "id": 70207122091
+    },
+    {
+      "name": "macOS App Store build validation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207122076",
+      "started_at": "2026-04-07T07:59:56Z",
+      "completed_at": "2026-04-07T08:02:42Z",
+      "id": 70207122076
+    },
+    {
+      "name": "iOS build validation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207122012",
+      "started_at": "2026-04-07T07:58:28Z",
+      "completed_at": "2026-04-07T08:00:32Z",
+      "id": 70207122012
+    },
+    {
+      "name": "Homepage build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207122006",
+      "started_at": "2026-04-07T07:58:33Z",
+      "completed_at": "2026-04-07T08:00:27Z",
+      "id": 70207122006
+    },
+    {
+      "name": "Flatpak build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207121995",
+      "started_at": "2026-04-07T07:58:33Z",
+      "completed_at": "2026-04-07T07:59:49Z",
+      "id": 70207121995
+    },
+    {
+      "name": "Android AAB build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207121977",
+      "started_at": "2026-04-07T07:58:34Z",
+      "completed_at": "2026-04-07T08:02:41Z",
+      "id": 70207121977
+    },
+    {
+      "name": "Snap build",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207121966",
+      "started_at": "2026-04-07T07:58:33Z",
+      "completed_at": "2026-04-07T08:02:51Z",
+      "id": 70207121966
+    },
+    {
+      "name": "PyPI package build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207121964",
+      "started_at": "2026-04-07T07:58:34Z",
+      "completed_at": "2026-04-07T07:58:50Z",
+      "id": 70207121964
+    },
+    {
+      "name": "Debian package build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207121960",
+      "started_at": "2026-04-07T07:58:33Z",
+      "completed_at": "2026-04-07T07:58:55Z",
+      "id": 70207121960
+    },
+    {
+      "name": "npm package build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207121946",
+      "started_at": "2026-04-07T07:58:33Z",
+      "completed_at": "2026-04-07T08:00:25Z",
+      "id": 70207121946
+    },
+    {
+      "name": "Resolve version",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70207052912",
+      "started_at": "2026-04-07T07:58:00Z",
+      "completed_at": "2026-04-07T07:58:25Z",
+      "id": 70207052912
+    },
+    {
+      "name": "Evaluate & authorize",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070788833/job/70206986316",
+      "started_at": "2026-04-07T07:57:24Z",
+      "completed_at": "2026-04-07T07:57:51Z",
+      "id": 70206986316
+    },
+    {
+      "name": "Agent Review Verdict",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/runs/70206937896",
+      "started_at": "2026-04-07T07:56:52Z",
+      "completed_at": "2026-04-07T07:56:52Z",
+      "id": 70206937896
+    },
+    {
+      "name": "label-issue",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070337350/job/70206908269",
+      "started_at": "2026-04-07T07:56:37Z",
+      "completed_at": "2026-04-07T07:56:37Z",
+      "id": 70206908269
+    },
+    {
+      "name": "label-pr",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070337350/job/70206907935",
+      "started_at": "2026-04-07T07:56:45Z",
+      "completed_at": "2026-04-07T07:56:51Z",
+      "id": 70206907935
+    },
+    {
+      "name": "All Tests Passed",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70206788893",
+      "started_at": "2026-04-07T07:55:51Z",
+      "completed_at": "2026-04-07T07:55:54Z",
+      "id": 70206788893
+    },
+    {
+      "name": "Create Follow-up Issues From Approved Review",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070337347/job/70206088292",
+      "started_at": "2026-04-07T07:49:37Z",
+      "completed_at": "2026-04-07T07:49:37Z",
+      "id": 70206088292
+    },
+    {
+      "name": "Auto-merge approved PRs",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070337347/job/70206088073",
+      "started_at": "2026-04-07T07:49:37Z",
+      "completed_at": "2026-04-07T07:49:37Z",
+      "id": 70206088073
+    },
+    {
+      "name": "Close PRs with CLOSE verdict",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070337347/job/70206088012",
+      "started_at": "2026-04-07T07:49:37Z",
+      "completed_at": "2026-04-07T07:49:37Z",
+      "id": 70206088012
+    },
+    {
+      "name": "review-postprocess",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070337347/job/70206087871",
+      "started_at": "2026-04-07T07:49:45Z",
+      "completed_at": "2026-04-07T07:50:03Z",
+      "id": 70206087871
+    },
+    {
+      "name": "triage-issue",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070337347/job/70206001057",
+      "started_at": "2026-04-07T07:48:52Z",
+      "completed_at": "2026-04-07T07:48:52Z",
+      "id": 70206001057
+    },
+    {
+      "name": "review-pr",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070337347/job/70206000799",
+      "started_at": "2026-04-07T07:49:01Z",
+      "completed_at": "2026-04-07T07:49:37Z",
+      "id": 70206000799
+    },
+    {
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339048/job/70205987024",
+      "started_at": "2026-04-07T07:48:45Z",
+      "completed_at": "2026-04-07T07:48:39Z",
+      "id": 70205987024
+    },
+    {
+      "name": "Lint & Format",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339048/job/70205984914",
+      "started_at": "2026-04-07T07:48:44Z",
+      "completed_at": "2026-04-07T07:48:39Z",
+      "id": 70205984914
+    },
+    {
+      "name": "prr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070435456/job/70205976649",
+      "started_at": "2026-04-07T07:48:40Z",
+      "completed_at": "2026-04-07T07:48:39Z",
+      "id": 70205976649
+    },
+    {
+      "name": "Release Workflow Contract",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339099/job/70205975941",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:50:02Z",
+      "id": 70205975941
+    },
+    {
+      "name": "Type Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339131/job/70205975898",
+      "started_at": "2026-04-07T07:48:48Z",
+      "completed_at": "2026-04-07T07:50:36Z",
+      "id": 70205975898
+    },
+    {
+      "name": "Unit Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339131/job/70205975877",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:51:59Z",
+      "id": 70205975877
+    },
+    {
+      "name": "Pre-Review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339131/job/70205975867",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:50:56Z",
+      "id": 70205975867
+    },
+    {
+      "name": "Lint & Format",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339131/job/70205975843",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:50:31Z",
+      "id": 70205975843
+    },
+    {
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339131/job/70205975840",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:51:06Z",
+      "id": 70205975840
+    },
+    {
+      "name": "Website Blocker Startup Smoke (macos-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975756",
+      "started_at": "2026-04-07T07:48:43Z",
+      "completed_at": "2026-04-07T07:52:03Z",
+      "id": 70205975756
+    },
+    {
+      "name": "Electrobun Desktop Contract",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975727",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:50:29Z",
+      "id": 70205975727
+    },
+    {
+      "name": "Website Blocker Startup Smoke (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975725",
+      "started_at": "2026-04-07T07:48:42Z",
+      "completed_at": "2026-04-07T07:55:36Z",
+      "id": 70205975725
+    },
+    {
+      "name": "Website Blocker Startup Smoke (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975712",
+      "started_at": "2026-04-07T07:48:41Z",
+      "completed_at": "2026-04-07T07:50:20Z",
+      "id": 70205975712
+    },
+    {
+      "name": "Website Blocker Cross-Platform (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975697",
+      "started_at": "2026-04-07T07:48:42Z",
+      "completed_at": "2026-04-07T07:54:57Z",
+      "id": 70205975697
+    },
+    {
+      "name": "Website Blocker Cross-Platform (macos-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975669",
+      "started_at": "2026-04-07T07:48:42Z",
+      "completed_at": "2026-04-07T07:51:00Z",
+      "id": 70205975669
+    },
+    {
+      "name": "Website Blocker Android Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975668",
+      "started_at": "2026-04-07T07:48:41Z",
+      "completed_at": "2026-04-07T07:51:55Z",
+      "id": 70205975668
+    },
+    {
+      "name": "App Startup E2E (Onboarding)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975663",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:50:30Z",
+      "id": 70205975663
+    },
+    {
+      "name": "Website Blocker iOS Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975662",
+      "started_at": "2026-04-07T07:48:41Z",
+      "completed_at": "2026-04-07T07:53:09Z",
+      "id": 70205975662
+    },
+    {
+      "name": "Website Blocker Cross-Platform (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975657",
+      "started_at": "2026-04-07T07:48:41Z",
+      "completed_at": "2026-04-07T07:50:09Z",
+      "id": 70205975657
+    },
+    {
+      "name": "Website Blocker Desktop Smoke (macOS)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975643",
+      "started_at": "2026-04-07T07:48:42Z",
+      "completed_at": "2026-04-07T07:51:34Z",
+      "id": 70205975643
+    },
+    {
+      "name": "Cloud Live E2E (Eliza Cloud)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975639",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:48:51Z",
+      "id": 70205975639
+    },
+    {
+      "name": "Database Security Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975635",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:50:43Z",
+      "id": 70205975635
+    },
+    {
+      "name": "Regression Matrix Contract",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975634",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:49:13Z",
+      "id": 70205975634
+    },
+    {
+      "name": "End-to-End Validation (Issue",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975633",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:50:38Z",
+      "id": 70205975633
+    },
+    {
+      "name": "Unit Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975620",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:52:48Z",
+      "id": 70205975620
+    },
+    {
+      "name": "E2E Tests (Vitest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339086/job/70205975608",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:52:15Z",
+      "id": 70205975608
+    },
+    {
+      "name": "Targeted Tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339048/job/70205975451",
+      "started_at": "2026-04-07T07:48:39Z",
+      "completed_at": "2026-04-07T07:48:39Z",
+      "id": 70205975451
+    },
+    {
+      "name": "Type Check",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339048/job/70205975326",
+      "started_at": "2026-04-07T07:48:39Z",
+      "completed_at": "2026-04-07T07:48:39Z",
+      "id": 70205975326
+    },
+    {
+      "name": "Build production Docker image (+ smoke boot)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070339071/job/70205975021",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:51:12Z",
+      "id": 70205975021
+    },
+    {
+      "name": "classify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://github.com/milady-ai/milady/actions/runs/24070337347/job/70205974751",
+      "started_at": "2026-04-07T07:48:47Z",
+      "completed_at": "2026-04-07T07:48:52Z",
+      "id": 70205974751
+    },
+    {
+      "name": "Mintlify Deployment",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "79574ce39b42415a55313f035aad1b5149c0c43b",
+      "details_url": "https://mintlify.com",
+      "started_at": "2026-04-07T07:45:00Z",
+      "completed_at": "2026-04-07T07:45:00Z",
+      "id": 70205543710
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 80,
+  "deletions": 1
+}

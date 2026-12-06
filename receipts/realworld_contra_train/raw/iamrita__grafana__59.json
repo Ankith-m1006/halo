@@ -1,0 +1,1067 @@
+{
+  "url": "https://github.com/iamrita/grafana/pull/59",
+  "repo": "iamrita/grafana",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-03-27T10:22:46Z",
+  "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+  "description": "Removes the `alertingRulePermanentlyDelete` toggle and obsolete gated branch in alerting deleted-rules UI, plus corresponding feature-toggle registry/generated wiring. Safe because the flag is GA and enabled by default, with only one frontend gate path; behavioral parity checks: targeted Jest test for deleted-rules passed, feature-toggle generation verification passed, and ESLint passed for changed TypeScript files.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-c2de4787-2ea8-41ec-a78a-6fb997f992bc)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/4420b637-c2c3-45ec-99f4-19c5e8c8bec2)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "packages/grafana-data/src/types/featureToggles.gen.ts",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 5,
+      "changes": 5,
+      "patch": "@@ -1076,11 +1076,6 @@ export interface FeatureToggles {\n   */\n   unifiedStorageGrpcConnectionPool?: boolean;\n   /**\n-  * Enables UI functionality to permanently delete alert rules\n-  * @default true\n-  */\n-  alertingRulePermanentlyDelete?: boolean;\n-  /**\n   * Enables the UI functionality to recover and view deleted alert rules\n   * @default true\n   */"
+    },
+    {
+      "filename": "pkg/services/featuremgmt/registry.go",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 9,
+      "changes": 9,
+      "patch": "@@ -1687,15 +1687,6 @@ var (\n \t\t\tHideFromDocs: true,\n \t\t\tExpression:   \"false\",\n \t\t},\n-\t\t{\n-\t\t\tName:         \"alertingRulePermanentlyDelete\",\n-\t\t\tDescription:  \"Enables UI functionality to permanently delete alert rules\",\n-\t\t\tFrontendOnly: true,\n-\t\t\tStage:        FeatureStageGeneralAvailability,\n-\t\t\tOwner:        grafanaAlertingSquad,\n-\t\t\tHideFromDocs: true,\n-\t\t\tExpression:   \"true\", // enabled by default\n-\t\t},\n \t\t{\n \t\t\tName:         \"alertingRuleRecoverDeleted\",\n \t\t\tDescription:  \"Enables the UI functionality to recover and view deleted alert rules\","
+    },
+    {
+      "filename": "pkg/services/featuremgmt/toggles_gen.csv",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 1,
+      "changes": 1,
+      "patch": "@@ -210,7 +210,6 @@ Created,Name,Stage,Owner,requiresDevMode,RequiresRestart,FrontendOnly\n 2025-04-02,azureMonitorLogsBuilderEditor,preview,@grafana/partner-datasources,false,false,false\n 2025-03-31,localeFormatPreference,deprecated,@grafana/grafana-frontend-platform,false,false,false\n 2025-03-21,unifiedStorageGrpcConnectionPool,experimental,@grafana/search-and-storage,false,false,false\n-2025-04-03,alertingRulePermanentlyDelete,GA,@grafana/alerting-squad,false,false,true\n 2025-03-27,alertingRuleRecoverDeleted,GA,@grafana/alerting-squad,false,false,false\n 2025-04-02,multiTenantTempCredentials,experimental,@grafana/aws-datasources,false,false,false\n 2025-04-09,unifiedNavbars,GA,@grafana/plugins-platform-backend,false,false,true"
+    },
+    {
+      "filename": "pkg/services/featuremgmt/toggles_gen.json",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -638,7 +638,8 @@\n       \"metadata\": {\n         \"name\": \"alertingRulePermanentlyDelete\",\n         \"resourceVersion\": \"1771434338561\",\n-        \"creationTimestamp\": \"2025-04-03T11:18:25Z\"\n+        \"creationTimestamp\": \"2025-04-03T11:18:25Z\",\n+        \"deletionTimestamp\": \"2026-03-27T10:12:37Z\"\n       },\n       \"spec\": {\n         \"description\": \"Enables UI functionality to permanently delete alert rules\","
+    },
+    {
+      "filename": "public/app/features/alerting/unified/components/rules/deleted-rules/DeletedRules.test.tsx",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -15,7 +15,7 @@ import { DeletedRules } from './DeletedRules';\n \n setupMswServer();\n testWithFeatureToggles({\n-  enable: ['alertingRulePermanentlyDelete', 'alertingRuleRecoverDeleted', 'alertRuleRestore'],\n+  enable: ['alertingRuleRecoverDeleted', 'alertRuleRestore'],\n });\n beforeEach(() => {\n   grantUserRole('Admin');"
+    },
+    {
+      "filename": "public/app/features/alerting/unified/featureToggles.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 2,
+      "changes": 3,
+      "patch": "@@ -19,8 +19,7 @@ export const shouldUseAlertingListViewV2 = () => {\n export const shouldAllowRecoveringDeletedRules = () =>\n   (isAdmin() && config.featureToggles.alertingRuleRecoverDeleted && config.featureToggles.alertRuleRestore) ?? false;\n \n-export const shouldAllowPermanentlyDeletingRules = () =>\n-  (shouldAllowRecoveringDeletedRules() && config.featureToggles.alertingRulePermanentlyDelete) ?? false;\n+export const shouldAllowPermanentlyDeletingRules = () => shouldAllowRecoveringDeletedRules();\n \n export const shouldUseBackendFilters = () => config.featureToggles.alertingUIUseBackendFilters ?? false;\n "
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "All backend integration tests complete",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68998448134",
+      "started_at": "2026-03-28T10:23:18Z",
+      "completed_at": "2026-03-28T10:23:21Z",
+      "id": 68998448134
+    },
+    {
+      "name": "Storybook a11y tests",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764328/job/68998447512",
+      "started_at": "2026-03-29T10:23:12Z",
+      "completed_at": "2026-03-29T10:23:12Z",
+      "id": 68998447512
+    },
+    {
+      "name": "All coverage checks pass",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764339/job/68998435339",
+      "started_at": "2026-03-29T10:22:51Z",
+      "completed_at": "2026-03-29T10:22:51Z",
+      "id": 68998435339
+    },
+    {
+      "name": "Compare & Report - ${{ matrix.codeowner }}",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764339/job/68998435305",
+      "started_at": "2026-03-28T10:22:51Z",
+      "completed_at": "2026-03-28T10:22:51Z",
+      "id": 68998435305
+    },
+    {
+      "name": "Post skip warning",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764339/job/68998435274",
+      "started_at": "2026-03-28T10:22:51Z",
+      "completed_at": "2026-03-28T10:22:51Z",
+      "id": 68998435274
+    },
+    {
+      "name": "Coverage ${{ matrix.branch }} - ${{ matrix.codeowner }}",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764339/job/68998435273",
+      "started_at": "2026-03-28T10:22:51Z",
+      "completed_at": "2026-03-28T10:22:51Z",
+      "id": 68998435273
+    },
+    {
+      "name": "Cleanup coverage comments",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764339/job/68998435249",
+      "started_at": "2026-03-28T10:22:51Z",
+      "completed_at": "2026-03-28T10:22:51Z",
+      "id": 68998435249
+    },
+    {
+      "name": "Playwright E2E tests (${{ matrix.shard }}/${{ matrix.shardTotal }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764318/job/68998434969",
+      "started_at": "2026-03-28T10:22:50Z",
+      "completed_at": "2026-03-28T10:22:50Z",
+      "id": 68998434969
+    },
+    {
+      "name": "Devenv frontend-service build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764337/job/68998434894",
+      "started_at": "2026-03-28T10:22:50Z",
+      "completed_at": "2026-03-28T10:22:50Z",
+      "id": 68998434894
+    },
+    {
+      "name": "All Playwright tests complete",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764318/job/68998434882",
+      "started_at": "2026-03-28T10:22:50Z",
+      "completed_at": "2026-03-29T10:22:52Z",
+      "id": 68998434882
+    },
+    {
+      "name": "All E2E tests complete",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764318/job/68998434875",
+      "started_at": "2026-03-29T10:22:52Z",
+      "completed_at": "2026-03-29T10:22:52Z",
+      "id": 68998434875
+    },
+    {
+      "name": "Generate golden files",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764337/job/68998434873",
+      "started_at": "2026-03-28T10:22:50Z",
+      "completed_at": "2026-03-28T10:22:50Z",
+      "id": 68998434873
+    },
+    {
+      "name": "All frontend unit tests complete",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764337/job/68998434869",
+      "started_at": "2026-03-29T10:22:51Z",
+      "completed_at": "2026-03-29T10:22:51Z",
+      "id": 68998434869
+    },
+    {
+      "name": "Report Playwright benchmarks",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764318/job/68998434867",
+      "started_at": "2026-03-29T10:22:52Z",
+      "completed_at": "2026-03-29T10:22:52Z",
+      "id": 68998434867
+    },
+    {
+      "name": "Verify Storybook (Playwright)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764318/job/68998434866",
+      "started_at": "2026-03-28T10:22:50Z",
+      "completed_at": "2026-03-28T10:22:50Z",
+      "id": 68998434866
+    },
+    {
+      "name": "Unit tests (${{ matrix.shard }} / ${{ matrix.total }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764337/job/68998434864",
+      "started_at": "2026-03-28T10:22:50Z",
+      "completed_at": "2026-03-28T10:22:50Z",
+      "id": 68998434864
+    },
+    {
+      "name": "Decoupled plugin tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764337/job/68998434861",
+      "started_at": "2026-03-28T10:22:50Z",
+      "completed_at": "2026-03-28T10:22:50Z",
+      "id": 68998434861
+    },
+    {
+      "name": "Build frontend",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764318/job/68998434842",
+      "started_at": "2026-03-28T10:22:50Z",
+      "completed_at": "2026-03-28T10:22:50Z",
+      "id": 68998434842
+    },
+    {
+      "name": "Unit tests (${{ matrix.shard }} / ${{ matrix.total }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764337/job/68998434841",
+      "started_at": "2026-03-28T10:22:50Z",
+      "completed_at": "2026-03-28T10:22:50Z",
+      "id": 68998434841
+    },
+    {
+      "name": "Build backend",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764318/job/68998434825",
+      "started_at": "2026-03-28T10:22:50Z",
+      "completed_at": "2026-03-28T10:22:50Z",
+      "id": 68998434825
+    },
+    {
+      "name": "Packages unit tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764337/job/68998434811",
+      "started_at": "2026-03-28T10:22:50Z",
+      "completed_at": "2026-03-28T10:22:50Z",
+      "id": 68998434811
+    },
+    {
+      "name": "All backend unit tests complete",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764331/job/68865400429",
+      "started_at": "2026-03-27T10:34:42Z",
+      "completed_at": "2026-03-27T10:34:46Z",
+      "id": 68865400429
+    },
+    {
+      "name": "Report breaking changes in PR comment",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764347/job/68864515900",
+      "started_at": "2026-03-27T10:27:31Z",
+      "completed_at": "2026-03-27T10:27:30Z",
+      "id": 68864515900
+    },
+    {
+      "name": "Detect breaking changes between PR and base",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764347/job/68864454661",
+      "started_at": "2026-03-27T10:27:04Z",
+      "completed_at": "2026-03-27T10:27:30Z",
+      "id": 68864454661
+    },
+    {
+      "name": "All Go Workspace Checks complete",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764336/job/68864207888",
+      "started_at": "2026-03-27T10:25:03Z",
+      "completed_at": "2026-03-27T10:25:05Z",
+      "id": 68864207888
+    },
+    {
+      "name": "Validate Backend Configs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764295/job/68864017881",
+      "started_at": "2026-03-27T10:24:11Z",
+      "completed_at": "2026-03-27T10:32:40Z",
+      "id": 68864017881
+    },
+    {
+      "name": "lint-go",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764334/job/68864013514",
+      "started_at": "2026-03-28T10:23:26Z",
+      "completed_at": "2026-03-28T10:23:26Z",
+      "id": 68864013514
+    },
+    {
+      "name": "go-fmt",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764334/job/68864013511",
+      "started_at": "2026-03-27T10:23:28Z",
+      "completed_at": "2026-03-27T10:24:15Z",
+      "id": 68864013511
+    },
+    {
+      "name": "Verify committed API specs match",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764376/job/68864000896",
+      "started_at": "2026-03-27T10:23:19Z",
+      "completed_at": "2026-03-27T10:23:19Z",
+      "id": 68864000896
+    },
+    {
+      "name": "Typecheck",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764352/job/68863986627",
+      "started_at": "2026-03-27T10:23:13Z",
+      "completed_at": "2026-03-27T10:23:12Z",
+      "id": 68863986627
+    },
+    {
+      "name": "Lint",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764352/job/68863986305",
+      "started_at": "2026-03-27T10:23:13Z",
+      "completed_at": "2026-03-27T10:23:12Z",
+      "id": 68863986305
+    },
+    {
+      "name": "Validate yarn install",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764352/job/68863986204",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-27T10:23:12Z",
+      "id": 68863986204
+    },
+    {
+      "name": "Typecheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764352/job/68863985979",
+      "started_at": "2026-03-27T10:23:20Z",
+      "completed_at": "2026-03-27T10:28:48Z",
+      "id": 68863985979
+    },
+    {
+      "name": "Lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764352/job/68863985950",
+      "started_at": "2026-03-27T10:23:18Z",
+      "completed_at": "2026-03-27T10:26:48Z",
+      "id": 68863985950
+    },
+    {
+      "name": "Verify packed frontend packages",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764352/job/68863985946",
+      "started_at": "2026-03-27T10:23:21Z",
+      "completed_at": "2026-03-27T10:28:47Z",
+      "id": 68863985946
+    },
+    {
+      "name": "Check circular dependencies",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764352/job/68863985920",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863985920
+    },
+    {
+      "name": "Sqlite Enterprise (${{ matrix.shard }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863985243",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-27T10:23:12Z",
+      "id": 68863985243
+    },
+    {
+      "name": "Grafana Enterprise (${{ matrix.shard }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764331/job/68863985203",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-27T10:23:12Z",
+      "id": 68863985203
+    },
+    {
+      "name": "Postgres Enterprise (${{ matrix.shard }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863985069",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-27T10:23:12Z",
+      "id": 68863985069
+    },
+    {
+      "name": "Postgres (7/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863985041",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863985041
+    },
+    {
+      "name": "Grafana (5/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764331/job/68863984969",
+      "started_at": "2026-03-27T10:23:15Z",
+      "completed_at": "2026-03-27T10:33:26Z",
+      "id": 68863984969
+    },
+    {
+      "name": "Grafana (6/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764331/job/68863984954",
+      "started_at": "2026-03-27T10:23:23Z",
+      "completed_at": "2026-03-27T10:33:31Z",
+      "id": 68863984954
+    },
+    {
+      "name": "Grafana (8/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764331/job/68863984951",
+      "started_at": "2026-03-27T10:23:21Z",
+      "completed_at": "2026-03-27T10:34:39Z",
+      "id": 68863984951
+    },
+    {
+      "name": "Grafana (2/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764331/job/68863984948",
+      "started_at": "2026-03-27T10:23:20Z",
+      "completed_at": "2026-03-27T10:33:42Z",
+      "id": 68863984948
+    },
+    {
+      "name": "Grafana (1/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764331/job/68863984945",
+      "started_at": "2026-03-27T10:24:15Z",
+      "completed_at": "2026-03-27T10:34:17Z",
+      "id": 68863984945
+    },
+    {
+      "name": "Grafana (7/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764331/job/68863984933",
+      "started_at": "2026-03-27T10:23:32Z",
+      "completed_at": "2026-03-27T10:33:53Z",
+      "id": 68863984933
+    },
+    {
+      "name": "Grafana (4/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764331/job/68863984930",
+      "started_at": "2026-03-27T10:23:22Z",
+      "completed_at": "2026-03-27T10:34:22Z",
+      "id": 68863984930
+    },
+    {
+      "name": "Grafana (3/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764331/job/68863984920",
+      "started_at": "2026-03-27T10:23:15Z",
+      "completed_at": "2026-03-27T10:33:26Z",
+      "id": 68863984920
+    },
+    {
+      "name": "Postgres (15/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984890",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984890
+    },
+    {
+      "name": "Postgres (6/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984885",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984885
+    },
+    {
+      "name": "Postgres (1/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984883",
+      "started_at": "2026-03-28T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:12Z",
+      "id": 68863984883
+    },
+    {
+      "name": "MySQL (1/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984878",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984878
+    },
+    {
+      "name": "MySQL Enterprise (${{ matrix.shard }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984876",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-27T10:23:12Z",
+      "id": 68863984876
+    },
+    {
+      "name": "Postgres (11/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984874",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984874
+    },
+    {
+      "name": "Postgres (8/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984868",
+      "started_at": "2026-03-28T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:12Z",
+      "id": 68863984868
+    },
+    {
+      "name": "Postgres (13/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984856",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984856
+    },
+    {
+      "name": "MySQL (16/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984853",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984853
+    },
+    {
+      "name": "Postgres (14/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984851",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984851
+    },
+    {
+      "name": "Postgres (12/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984848",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984848
+    },
+    {
+      "name": "Postgres (16/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984845",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984845
+    },
+    {
+      "name": "Postgres (9/16)",
+      "status": "in_progress",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984828",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984828
+    },
+    {
+      "name": "Postgres (4/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984810",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984810
+    },
+    {
+      "name": "Postgres (10/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984808",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984808
+    },
+    {
+      "name": "Postgres (3/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984807",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984807
+    },
+    {
+      "name": "MySQL (9/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984803",
+      "started_at": "2026-03-28T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:12Z",
+      "id": 68863984803
+    },
+    {
+      "name": "Postgres (5/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984788",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984788
+    },
+    {
+      "name": "MySQL (13/16)",
+      "status": "in_progress",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984785",
+      "started_at": "2026-03-28T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:12Z",
+      "id": 68863984785
+    },
+    {
+      "name": "Postgres (2/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984782",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984782
+    },
+    {
+      "name": "MySQL (11/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984767",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984767
+    },
+    {
+      "name": "MySQL (5/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984758",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984758
+    },
+    {
+      "name": "MySQL (14/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984755",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984755
+    },
+    {
+      "name": "MySQL (6/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984744",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984744
+    },
+    {
+      "name": "MySQL (12/16)",
+      "status": "in_progress",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984737",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984737
+    },
+    {
+      "name": "MySQL (10/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984735",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984735
+    },
+    {
+      "name": "MySQL (2/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984730",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984730
+    },
+    {
+      "name": "MySQL (4/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984727",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984727
+    },
+    {
+      "name": "MySQL (15/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984724",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:12Z",
+      "id": 68863984724
+    },
+    {
+      "name": "MySQL (7/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984709",
+      "started_at": "2026-03-28T10:23:13Z",
+      "completed_at": "2026-03-28T10:23:13Z",
+      "id": 68863984709
+    },
+    {
+      "name": "MySQL (8/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984706",
+      "started_at": "2026-03-28T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:12Z",
+      "id": 68863984706
+    },
+    {
+      "name": "MySQL (3/16)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984693",
+      "started_at": "2026-03-28T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:12Z",
+      "id": 68863984693
+    },
+    {
+      "name": "Sqlite (profiled)",
+      "status": "in_progress",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984583",
+      "started_at": "2026-03-28T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:12Z",
+      "id": 68863984583
+    },
+    {
+      "name": "Sqlite (2/4)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984567",
+      "started_at": "2026-03-28T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:12Z",
+      "id": 68863984567
+    },
+    {
+      "name": "Sqlite (4/4)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984565",
+      "started_at": "2026-03-27T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:12Z",
+      "id": 68863984565
+    },
+    {
+      "name": "Sqlite (3/4)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984548",
+      "started_at": "2026-03-28T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:12Z",
+      "id": 68863984548
+    },
+    {
+      "name": "Sqlite (1/4)",
+      "status": "in_progress",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764342/job/68863984525",
+      "started_at": "2026-03-28T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:12Z",
+      "id": 68863984525
+    },
+    {
+      "name": "Run Storybook a11y tests (deuteranopia_protanopia_light theme)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764328/job/68863983134",
+      "started_at": "2026-03-27T10:23:11Z",
+      "completed_at": "2026-03-28T10:23:11Z",
+      "id": 68863983134
+    },
+    {
+      "name": "Run Storybook a11y tests (tritanopia_dark theme)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764328/job/68863983108",
+      "started_at": "2026-03-27T10:23:11Z",
+      "completed_at": "2026-03-28T10:23:11Z",
+      "id": 68863983108
+    },
+    {
+      "name": "Run Storybook a11y tests (light theme)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764328/job/68863983085",
+      "started_at": "2026-03-28T10:23:12Z",
+      "completed_at": "2026-03-28T10:23:12Z",
+      "id": 68863983085
+    },
+    {
+      "name": "Run Storybook a11y tests (tritanopia_light theme)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764328/job/68863983079",
+      "started_at": "2026-03-28T10:23:11Z",
+      "completed_at": "2026-03-28T10:23:11Z",
+      "id": 68863983079
+    },
+    {
+      "name": "Run Storybook a11y tests (dark theme)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764328/job/68863983076",
+      "started_at": "2026-03-28T10:23:11Z",
+      "completed_at": "2026-03-28T10:23:11Z",
+      "id": 68863983076
+    },
+    {
+      "name": "Run Storybook a11y tests (deuteranopia_protanopia_dark theme)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764328/job/68863983036",
+      "started_at": "2026-03-28T10:23:11Z",
+      "completed_at": "2026-03-28T10:23:11Z",
+      "id": 68863983036
+    },
+    {
+      "name": "Go Workspace Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764336/job/68863982362",
+      "started_at": "2026-03-27T10:23:14Z",
+      "completed_at": "2026-03-27T10:24:59Z",
+      "id": 68863982362
+    },
+    {
+      "name": "Feature toggles documentation is in sync with source",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764303/job/68863982360",
+      "started_at": "2026-03-27T10:23:14Z",
+      "completed_at": "2026-03-27T10:25:03Z",
+      "id": 68863982360
+    },
+    {
+      "name": "Check Wire Changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764336/job/68863982359",
+      "started_at": "2026-03-27T10:23:14Z",
+      "completed_at": "2026-03-27T10:24:21Z",
+      "id": 68863982359
+    },
+    {
+      "name": "build-dockerfile",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764330/job/68863981691",
+      "started_at": "2026-03-28T10:23:11Z",
+      "completed_at": "2026-03-28T10:23:11Z",
+      "id": 68863981691
+    },
+    {
+      "name": "check-separation",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764346/job/68863979555",
+      "started_at": "2026-03-27T10:23:13Z",
+      "completed_at": "2026-03-27T10:23:17Z",
+      "id": 68863979555
+    },
+    {
+      "name": "GitHub Actions lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/runs/68863975589",
+      "started_at": "2026-03-27T10:23:07Z",
+      "completed_at": "2026-03-27T10:23:09Z",
+      "id": 68863975589
+    },
+    {
+      "name": "main",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764314/job/68863955730",
+      "started_at": "2026-03-27T10:22:58Z",
+      "completed_at": "2026-03-27T10:22:49Z",
+      "id": 68863955730
+    },
+    {
+      "name": "Publish metrics",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764318/job/68863937639",
+      "started_at": "2026-03-27T10:22:50Z",
+      "completed_at": "2026-03-27T10:22:49Z",
+      "id": 68863937639
+    },
+    {
+      "name": "main",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "de4e5b198ea7b087722402f294d268f0f79934c2",
+      "details_url": "https://github.com/iamrita/grafana/actions/runs/23641764289/job/68863937637",
+      "started_at": "2026-03-27T10:22:50Z",
+      "completed_at": "2026-03-27T10:22:49Z",
+      "id": 68863937637
+    }
+  ],
+  "check_runs_complete": false,
+  "additions": 4,
+  "deletions": 19
+}

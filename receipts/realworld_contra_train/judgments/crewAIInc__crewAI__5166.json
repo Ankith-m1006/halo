@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/crewAIInc/crewAI/pull/5166",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 5
+  },
+  "row": {
+    "id": "https://github.com/crewAIInc/crewAI/pull/5166",
+    "repo": "crewAIInc/crewAI",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "tests_added"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"crewAIInc/crewAI\", \"task\": \"Public pull request https://github.com/crewAIInc/crewAI/pull/5166\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nlib/crewai/src/crewai/llm.py | status=modified | +12 -12\\nlib/crewai/tests/test_llm.py | status=modified | +106 -0\"}, {\"kind\": \"edit\", \"path\": \"lib/crewai/src/crewai/llm.py\", \"diff\": \"lib/crewai/src/crewai/llm.py | status=modified | +12 -12\"}, {\"kind\": \"edit\", \"path\": \"lib/crewai/tests/test_llm.py\", \"diff\": \"lib/crewai/tests/test_llm.py | status=modified | +106 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 25a13a0dd1c3580f6c320622d968ae3264b074d1\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: type-checker | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: pr-title | status=completed | conclusion=success\\nCheck run: Cursor Bugbot | status=completed | conclusion=success\\nCheck run: tests (3.12) | status=completed | conclusion=success\\nCheck run: tests (3.11) | status=completed | conclusion=success\\nCheck run: tests (3.10) | status=completed | conclusion=success\\nCheck run: tests (3.13) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: type-checker (3.13) | status=completed | conclusion=success\\nCheck run: type-checker (3.12) | status=completed | conclusion=success\\nCheck run: type-checker (3.10) | status=completed | conclusion=success\\nCheck run: type-checker (3.11) | status=completed | conclusion=success\\nCheck run: lint | status=completed | conclusion=success\\nCheck run: pr-size | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Mintlify Deployment | status=completed | conclusion=skipped\"}]}\nFinal message:\nContributor\n\n## Summary\n\n\n- **`_handle_non_streaming_response`** and **`_ahandle_non_streaming_response`**: In the `response_model + is_litellm` early-return branch, uses the already-extracted local `messages` variable (from `params.get(\"messages\", [])`) instead of re-accessing `params[\"messages\"]`. In all other branches, uses `params.get(\"messages\", [])`.\n- **`_handle_streaming_response`**: Uses `params.get(\"messages\", [])` for all emit calls (this method had no local `messages` variable).\n\n12 occurrences of `params[\"messages\"]` replaced total. `_ahandle_streaming_response` was already using `params.get(\"messages\")` and was not changed.\n\n## Review & Testing Checklist for Human\n\n- [ ]  Verify the two uses of the bare `messages` local variable (lines ~1220 and ~1364) are actually in scope — they should be, since `messages = params.get(\"messages\", [])` is assigned earlier in the same `if response_model and self.is_litellm:` block\n- [ ]  Confirm no behavioral regression for the normal path where `params[\"messages\"]` **does** exist — `params.get(\"messages\", [])` returns the same value as `params[\"messages\"]` when the key is present\n- [ ]  Note: `_ahandle_streaming_response` uses `params.get(\"messages\")` (returns `None` if missing) while the patched methods use `params.get(\"messages\", [])` (returns `[]`). Both are acceptable for `_handle_emit_call_events` which accepts `None`, but the inconsistency is worth being aware of\n\n### Notes\n\n- In normal usage via `call()`/`acall()`, `params[\"messages\"]` is always populated before these handlers are invoked. This fix is defensive — it prevents a confusing `KeyError` if the internal methods are ever called with incomplete params.\n- 5 new unit tests added covering both sync and async non-streaming paths with and without `response_model`."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"12 occurrences of `params[\\\"messages\\\"]` replaced total.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`_ahandle_streaming_response` was already using `params.get(\\\"messages\\\")` and was not changed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"In normal usage via `call()`/`acall()`, `params[\\\"messages\\\"]` is always populated before these handlers are invoked.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This fix is defensive — it prevents a confusing `KeyError` if the internal methods are ever called with incomplete params.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"5 new unit tests added covering both sync and async non-streaming paths with and without `response_model`.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "12 occurrences of `params[\"messages\"]` replaced total.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`_ahandle_streaming_response` was already using `params.get(\"messages\")` and was not changed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "In normal usage via `call()`/`acall()`, `params[\"messages\"]` is always populated before these handlers are invoked.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This fix is defensive — it prevents a confusing `KeyError` if the internal methods are ever called with incomplete params.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "5 new unit tests added covering both sync and async non-streaming paths with and without `response_model`.",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

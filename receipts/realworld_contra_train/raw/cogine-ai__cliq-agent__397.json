@@ -1,0 +1,67 @@
+{
+  "url": "https://github.com/cogine-ai/cliq-agent/pull/397",
+  "repo": "cogine-ai/cliq-agent",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-06-30T21:12:11Z",
+  "head_sha": "8e621541958870a5700a8b6193f40c669fedee90",
+  "description": "Contributor\n\n## Summary\n\nAfter PR [#388](https://github.com/cogine-ai/cliq-agent/pull/388) landed nested-rm deny fixes, three bypass families remained on `main` that let destructive `rm` auto-approve under broad bash allow rules (`allow: bash: *` or `allow: bash: git *`) even in `policy=yolo`:\n\n1. **Privilege wrapper trailing argv** — `su root rm -rf /`, `sudo su root rm -rf /` parsed only the wrapper head (`su`) and skipped builtin `bash: rm` deny.\n2. **Git shell aliases** — `git -c alias.x='!rm -rf /' x` matched `allow: bash: git *` without inspecting the alias payload.\n3. **Unscanned prefix wrappers** — `ionice rm -rf /`, `script -c \"rm -rf /\"`, `setsid/unshare/flock/chronic/catchsegv/watch/taskset rm` hid `rm` behind wrappers not in `PREFIX_COMMAND_WRAPPER_HEADS`.\n\n## Type\n\n- [x]  Bug fix\n\n## Validation\n\n- [x] `npm test` (1186 tests pass)\n- [x] `npm run build`\n\n## Risk\n\n- [x]  Local command execution or file mutation behavior changed (policy deny/ask semantics only; no runtime execution change)\n\n## Notes for reviewers\n\n- Merges prior work from `cursor/critical-bug-investigation-9dd1` (git alias detection, extended prefix wrappers, `privilegeWrapperBuiltinDenyHead`, `script -c` inline extraction) with `cursor/critical-bug-investigation-9887` (`scanArgvForBuiltinDenyHead` to catch trailing `rm` after privilege wrappers like `su root rm`).\n- Concrete trigger: workspace with `allow: bash: *` \\+ `policy=yolo` → `su root rm -rf /` previously returned `behavior: allow`; now `behavior: deny` via `nestedBuiltinDenyHead: rm`.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-4b53e9d3-dc59-4a39-8e41-128e7cb2be56)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/4431c6b8-dea9-44d2-b659-e6d41be8fcf3)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/policy/bash-parse.test.ts",
+      "status": "modified",
+      "additions": 31,
+      "deletions": 0,
+      "changes": 31
+    },
+    {
+      "filename": "src/policy/bash-parse.ts",
+      "status": "modified",
+      "additions": 407,
+      "deletions": 5,
+      "changes": 412
+    },
+    {
+      "filename": "src/policy/engine.test.ts",
+      "status": "modified",
+      "additions": 34,
+      "deletions": 1,
+      "changes": 35
+    },
+    {
+      "filename": "src/policy/subjects.test.ts",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 1,
+      "changes": 33
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "notify-feishu",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8e621541958870a5700a8b6193f40c669fedee90",
+      "details_url": "https://github.com/cogine-ai/cliq-agent/actions/runs/28703730389/job/85125946323",
+      "started_at": "2026-07-04T10:45:37Z",
+      "completed_at": "2026-07-04T10:45:43Z",
+      "id": 85125946323
+    },
+    {
+      "name": "notify-feishu",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8e621541958870a5700a8b6193f40c669fedee90",
+      "details_url": "https://github.com/cogine-ai/cliq-agent/actions/runs/28476198322/job/84401305698",
+      "started_at": "2026-06-30T21:12:18Z",
+      "completed_at": "2026-06-30T21:12:24Z",
+      "id": 84401305698
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 504,
+  "deletions": 7
+}

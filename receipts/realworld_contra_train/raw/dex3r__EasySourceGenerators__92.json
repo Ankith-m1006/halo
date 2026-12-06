@@ -1,0 +1,77 @@
+{
+  "url": "https://github.com/dex3r/EasySourceGenerators/pull/92",
+  "repo": "dex3r/EasySourceGenerators",
+  "author": "Copilot",
+  "language": "C#",
+  "state": "merged",
+  "created_at": "2026-03-25T14:58:29Z",
+  "head_sha": "c4fdc7b7800f0fadb6fb050a26457e29e17948af",
+  "description": "Contributor\n\n`[MethodBodyGenerator]` methods with invalid return types were silently accepted. The defined MSGH008 diagnostic was never reported.\n\n- Added validation in `GeneratesMethodGenerationTargetCollector.Collect()` after partial method resolution: generator return type must be either `IMethodBodyGenerator` (fluent pattern) or match the target partial method's return type (simple pattern)\n- Diagnostic location uses `generatorMethod.ReturnType.GetLocation()` to highlight exactly the return type token\n\n```\n// Returns object instead of int — now reports MSGH008 on \"object\"\n[MethodBodyGenerator(nameof(JustReturnConstant))]\npublic static object JustReturnConstantGenerator() =>\n    Generate.MethodBody()\n        .ForMethod().WithReturnType<int>().WithNoParameters()\n        .UseProvidedBody(() => 42);\n```\n\nAll 3 `WrongReturnType` tests now pass. Full suite green with no regressions.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "EasySourceGenerators.Generators/IncrementalGenerators/GeneratesMethodGenerationTargetCollector.cs",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 0,
+      "changes": 12,
+      "patch": "@@ -111,6 +111,18 @@ internal static List<GeneratesMethodGenerationTarget> Collect(\n                 continue;\n             }\n \n+            string generatorReturnType = methodSymbol.ReturnType.ToDisplayString();\n+            string targetReturnType = partialMethodSymbol.ReturnType.ToDisplayString();\n+\n+            if (generatorReturnType != IMethodImplementationGeneratorFullName && generatorReturnType != targetReturnType)\n+            {\n+                context.ReportDiagnostic(Diagnostic.Create(\n+                    GeneratesMethodGeneratorDiagnostics.MethodBodyGeneratorInvalidReturnType,\n+                    generatorMethod.ReturnType.GetLocation(),\n+                    methodSymbol.Name));\n+                continue;\n+            }\n+\n             validMethods.Add(new GeneratesMethodGenerationTarget(\n                 generatorMethod,\n                 methodSymbol,"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cleanup artifacts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c4fdc7b7800f0fadb6fb050a26457e29e17948af",
+      "details_url": "https://github.com/dex3r/EasySourceGenerators/actions/runs/23548597276/job/68556754674",
+      "started_at": "2026-03-25T15:21:19Z",
+      "completed_at": "2026-03-25T15:21:25Z",
+      "id": 68556754674
+    },
+    {
+      "name": "Upload results",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c4fdc7b7800f0fadb6fb050a26457e29e17948af",
+      "details_url": "https://github.com/dex3r/EasySourceGenerators/actions/runs/23548597276/job/68556695286",
+      "started_at": "2026-03-25T15:20:57Z",
+      "completed_at": "2026-03-25T15:21:09Z",
+      "id": 68556695286
+    },
+    {
+      "name": "Agent",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c4fdc7b7800f0fadb6fb050a26457e29e17948af",
+      "details_url": "https://github.com/dex3r/EasySourceGenerators/actions/runs/23548597276/job/68555908170",
+      "started_at": "2026-03-25T15:16:32Z",
+      "completed_at": "2026-03-25T15:20:53Z",
+      "id": 68555908170
+    },
+    {
+      "name": "Prepare",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c4fdc7b7800f0fadb6fb050a26457e29e17948af",
+      "details_url": "https://github.com/dex3r/EasySourceGenerators/actions/runs/23548597276/job/68555886540",
+      "started_at": "2026-03-25T15:16:24Z",
+      "completed_at": "2026-03-25T15:16:29Z",
+      "id": 68555886540
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c4fdc7b7800f0fadb6fb050a26457e29e17948af",
+      "details_url": "https://github.com/dex3r/EasySourceGenerators/actions/runs/23548594224/job/68555872233",
+      "started_at": "2026-03-25T15:16:20Z",
+      "completed_at": "2026-03-25T15:17:06Z",
+      "id": 68555872233
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 12,
+  "deletions": 0
+}

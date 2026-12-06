@@ -1,0 +1,126 @@
+{
+  "url": "https://github.com/armancodes-com/arman/pull/511",
+  "repo": "armancodes-com/arman",
+  "author": "Copilot",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-03-29T16:05:39Z",
+  "head_sha": "fc54eef0b2fac17395586789c967591efd41c80c",
+  "description": "Contributor\n\n## Summary\n\nThis PR addresses request-path bottlenecks that were increasing latency and timeouts during stress tests by reducing server work done on each request.\n\n## Changes\n\n- Added ISR caching to the home page with a 7-day revalidation window.\n- Precomputed article `readingTime` in Contentlayer so read-time parsing is no longer done at request/render time in list views.\n- Updated home/articles list components to use precomputed `article.readingTime`.\n- Simplified article page list preparation to a single clear filter + reverse pipeline.\n- Refactored middleware CSP header generation to avoid multiline template creation and whitespace regex normalization per request.\n\n## Validation\n\n- Installed dependencies (`npm ci`) successfully.\n- Ran `npm run lint` successfully.\n- Ran `npm run test` successfully (all tests passed).\n- Ran `npm run build` successfully.\n\n  - Existing non-blocking warnings observed (e.g., Next image quality warning in tests, middleware deprecation notice in Next 16, module type warning), but build/test pass.\n\n## Security Summary\n\n- Ran automated code review and addressed feedback.\n- Ran CodeQL scan (`javascript`) and found **0 alerts**.\n- No new dependencies were added.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "contentlayer.config.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -8,6 +8,7 @@ import rehypePrism from \"rehype-prism-plus\";\n import rehypeSlug from \"rehype-slug\";\n import textEllipsisFormatter from \"./src/utils/text-ellipsis\";\n import rehypeAutolinkHeadings from \"rehype-autolink-headings\";\n+import readingTime from \"./src/utils/reading-time\";\n \n // computing some values from docs\n const getSlug = (doc: any) =>\n@@ -42,6 +43,10 @@ const articleComputedFields: ComputedFields = {\n     type: \"string\",\n     resolve: (doc) => `${textEllipsisFormatter(doc?.summary, 130)}`,\n   },\n+  readingTime: {\n+    type: \"number\",\n+    resolve: (doc) => readingTime(doc?.body?.raw).minutes,\n+  },\n };\n \n export const Article = defineDocumentType(() => ({"
+    },
+    {
+      "filename": "src/app/(articles)/_components/ArticlesList.tsx",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 2,
+      "changes": 3,
+      "patch": "@@ -3,7 +3,6 @@\n import type { Article as ArticleType } from \"contentlayer/generated\";\n \n import ArticleItem from \"./ArticleItem\";\n-import readingTime from \"@/utils/reading-time\";\n import useQueryString from \"@/hooks/useQueryString\";\n import { useEffect, useState, useMemo } from \"react\";\n import { SHOW_PER_PAGE } from \"@/constants/Pagination.constants\";\n@@ -32,7 +31,7 @@ const ArticlesList: React.FC<IArticlesListProps> = ({ articles }) => {\n     () =>\n       articles.slice(startIdx, endIdx).map((article) => ({\n         article,\n-        readTime: readingTime(article?.body?.raw).minutes,\n+        readTime: article.readingTime,\n       })),\n     [articles, startIdx, endIdx],\n   );"
+    },
+    {
+      "filename": "src/app/(articles)/articles/page.tsx",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 8,
+      "changes": 12,
+      "patch": "@@ -8,7 +8,6 @@ import Section from \"@/components/ui/Section\";\n import Pagination from \"@/components/Navigation/Pagination\";\n import { SHOW_PER_PAGE } from \"@/constants/Pagination.constants\";\n import { IS_PRODUCTION, SITE_URL } from \"@/constants\";\n-import reverseArrayHandler from \"@/utils/reverse-array\";\n \n export const metadata: Metadata = {\n   title: \"Arman Ahmadi - Articles\",\n@@ -40,13 +39,10 @@ export const metadata: Metadata = {\n };\n \n const Page = () => {\n-  const publishedArticles = allArticles?.filter((article) => !article?.isDraft);\n-  const allArticlesReversed = reverseArrayHandler(allArticles);\n-  const publishedArticlesReversed = reverseArrayHandler(publishedArticles);\n-\n-  const displayedArticles = IS_PRODUCTION\n-    ? publishedArticlesReversed\n-    : allArticlesReversed;\n+  const displayedArticles = allArticles\n+    .filter((article) => (IS_PRODUCTION ? !article?.isDraft : true))\n+    .slice()\n+    .reverse();\n \n   return (\n     <main>"
+    },
+    {
+      "filename": "src/app/(home)/_components/HomePageArticlesList.tsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 3,
+      "changes": 5,
+      "patch": "@@ -1,7 +1,6 @@\n import type { Article as ArticleType } from \"contentlayer/generated\";\n \n import { IS_PRODUCTION } from \"@/constants\";\n-import readingTime from \"@/utils/reading-time\";\n import reverseArrayHandler from \"@/utils/reverse-array\";\n import ArticleItem from \"@/app/(articles)/_components/ArticleItem\";\n \n@@ -21,14 +20,14 @@ const HomePageArticlesList: React.FC<IArticlesListProps> = ({ articles }) => {\n             <ArticleItem\n               key={article?.title}\n               data={article}\n-              readTime={readingTime(article?.body?.raw).minutes}\n+              readTime={article.readingTime}\n             />\n           ))\n         : allArticlesReversed?.map((article) => (\n             <ArticleItem\n               key={article?.title}\n               data={article}\n-              readTime={readingTime(article?.body?.raw).minutes}\n+              readTime={article.readingTime}\n             />\n           ))}\n     </div>"
+    },
+    {
+      "filename": "src/app/(home)/page.tsx",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -7,6 +7,9 @@ import Header from \"@/components/ui/Header\";\n import HomePageArticlesList from \"./_components/HomePageArticlesList\";\n import { SITE_URL } from \"@/constants\";\n \n+// Keep home page content cached for up to 7 days, matching article listing freshness.\n+export const revalidate = 604800;\n+\n export const metadata: Metadata = {\n   title: \"Arman Ahmadi - Backend Engineer\",\n   description: `Hey there! This is where I share my journey through software engineering, personal anecdotes, and articles covering a wide range of topics.`,"
+    },
+    {
+      "filename": "src/middleware.ts",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 24,
+      "changes": 43
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "codecov/patch",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "fc54eef0b2fac17395586789c967591efd41c80c",
+      "details_url": "https://app.codecov.io/gh/armancodes-com/arman/pull/511",
+      "started_at": "2026-03-29T16:11:52Z",
+      "completed_at": "2026-03-29T16:11:52Z",
+      "id": 69076319446
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fc54eef0b2fac17395586789c967591efd41c80c",
+      "details_url": "https://github.com/armancodes-com/arman/runs/69076273676",
+      "started_at": "2026-03-29T16:10:59Z",
+      "completed_at": "2026-03-29T16:11:01Z",
+      "id": 69076273676
+    },
+    {
+      "name": "ci",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fc54eef0b2fac17395586789c967591efd41c80c",
+      "details_url": "https://github.com/armancodes-com/arman/actions/runs/23713255652/job/69076237569",
+      "started_at": "2026-03-29T16:10:21Z",
+      "completed_at": "2026-03-29T16:11:35Z",
+      "id": 69076237569
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fc54eef0b2fac17395586789c967591efd41c80c",
+      "details_url": "https://github.com/armancodes-com/arman/actions/runs/23713255075/job/69076237168",
+      "started_at": "2026-03-29T16:10:20Z",
+      "completed_at": "2026-03-29T16:11:08Z",
+      "id": 69076237168
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fc54eef0b2fac17395586789c967591efd41c80c",
+      "details_url": "https://github.com/armancodes-com/arman/actions/runs/23713255054/job/69076237048",
+      "started_at": "2026-03-29T16:10:21Z",
+      "completed_at": "2026-03-29T16:11:10Z",
+      "id": 69076237048
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fc54eef0b2fac17395586789c967591efd41c80c",
+      "details_url": "https://github.com/armancodes-com/arman/actions/runs/23713255054/job/69076237045",
+      "started_at": "2026-03-29T16:10:20Z",
+      "completed_at": "2026-03-29T16:11:20Z",
+      "id": 69076237045
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 34,
+  "deletions": 37
+}

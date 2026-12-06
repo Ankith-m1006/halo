@@ -1,0 +1,36 @@
+{
+  "url": "https://github.com/Telemetry-Tracker/telemetry-tracker/pull/17",
+  "repo": "Telemetry-Tracker/telemetry-tracker",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-03-31T10:04:20Z",
+  "head_sha": "86d5e50aab453fcaf3f8701aff287b7051f22b64",
+  "description": "Contributor\n\n## Summary\n\n- Identified a critical auth bypass in dashboard API key lifecycle routes.\n- Added strict session + organization membership enforcement for:\n  - `GET /api/project/api-keys`\n  - `POST /api/project/api-keys`\n  - `POST /api/project/api-keys/:publicId/revoke`\n- Kept legacy unauthenticated fallback behavior untouched for read-only dashboard routes.\n\n## Bug\n\nUnauthenticated callers could create/list/revoke project API keys by targeting a valid or fallback project ID.\n\n## Root cause\n\nThese endpoints relied on `resolveReadProjectId`, which intentionally allows unauthenticated fallback for legacy reads. Reusing it directly for API key lifecycle actions skipped mandatory authentication/authorization checks.\n\n## Fix\n\nIntroduced `resolveApiKeyProjectForUser(...)` in `apps/api/src/routes/project-dashboard.ts` to require:\n\n1. Valid session (`401` if absent)\n2. Resolved project ID\n3. Membership in the resolved project's organization (`403` if not a member)\n\n## Validation\n\n- `pnpm install`\n- `pnpm --filter api build` (passes)\n- `pnpm lint -- apps/api/src/routes/project-dashboard.ts` (passes)\n\n## Commit\n\n- `86d5e50`\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-0b74209f-fb08-4529-b114-6cdaf88b3979)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/b8de611a-37f4-40e8-a1fa-2867c36bdb3a)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/api/src/routes/project-dashboard.ts",
+      "status": "modified",
+      "additions": 43,
+      "deletions": 4,
+      "changes": 47
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "86d5e50aab453fcaf3f8701aff287b7051f22b64",
+      "details_url": "https://github.com/Telemetry-Tracker/telemetry-tracker/actions/runs/23791785176/job/69328909667",
+      "started_at": "2026-03-31T10:04:28Z",
+      "completed_at": "2026-03-31T10:06:05Z",
+      "id": 69328909667
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 43,
+  "deletions": 4
+}

@@ -1,0 +1,58 @@
+{
+  "url": "https://github.com/keystone-systems/os/pull/349",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 3,
+    "kept_judged": 2,
+    "missing_evidence": 1,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/keystone-systems/os/pull/349",
+    "repo": "keystone-systems/os",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Nix",
+    "state": "closed",
+    "claim_types": [
+      "completeness",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"keystone-systems/os\", \"task\": \"Public pull request https://github.com/keystone-systems/os/pull/349\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nmodules/terminal/default.nix | status=modified | +1 -0\\nmodules/terminal/obs.nix | status=added | +29 -0\\noverlays/default.nix | status=modified | +2 -0\\npackages/obs-mcp/default.nix | status=added | +43 -0\"}, {\"kind\": \"edit\", \"path\": \"modules/terminal/default.nix\", \"diff\": \"modules/terminal/default.nix | status=modified | +1 -0\\n@@ -100,6 +100,7 @@ in\\n     ./ssh-auto-load.nix\\n     ./forgejo.nix\\n     ./grafana.nix\\n+    ./obs.nix\\n     ./projects.nix\\n     ./cli-coding-agent-configs.nix\\n     ./conventions.nix\"}, {\"kind\": \"edit\", \"path\": \"modules/terminal/obs.nix\", \"diff\": \"modules/terminal/obs.nix | status=added | +29 -0\\n@@ -0,0 +1,29 @@\\n+# Keystone Terminal OBS MCP Integration\\n+#\\n+# Automatically adds the obs-mcp MCP server to all configured CLI coding\\n+# agents (Claude Code, Gemini CLI, Codex, OpenCode) when OBS Studio and\\n+# the terminal CLI coding agents are both enabled.\\n+#\\n+# obs-mcp connects to the OBS WebSocket server (default: ws://localhost:4455).\\n+# Set OBS_WEBSOCKET_PASSWORD in the environment if OBS WebSocket auth is enabled.\\n+#\\n+# Implements: https://github.com/royshil/obs-mcp\\n+{\\n+  config,\\n+  lib,\\n+  pkgs,\\n+  osConfig ? null,\\n+  ...\\n+}:\\n+with lib;\\n+let\\n+  obsEnabled = osConfig != null && (osConfig.keystone.desktop.obs.enable or false);\\n+in\\n+{\\n+  config = mkIf (config.keystone.terminal.enable && config.keystone.terminal.cliCodingAgents.enable && obsEnabled) {\\n+    keystone.terminal.cliCodingAgents.mcpServers.obs = {\\n+      command = \\\"${pkgs.keystone.obs-mcp}/bin/obs-mcp\\\";\\n+      args = [ ];\\n+    };\\n+  };\\n+}\"}, {\"kind\": \"edit\", \"path\": \"overlays/default.nix\", \"diff\": \"overlays/default.nix | status=modified | +2 -0\\n@@ -39,6 +39,7 @@ let\\n   pz-src = ../packages/pz;\\n   chrome-devtools-mcp-src = ../packages/chrome-devtools-mcp;\\n   grafana-mcp-pkg-src = ../packages/grafana-mcp;\\n+  obs-mcp-pkg-src = ../packages/obs-mcp;\\n   lfs-s3-pkg-src = ../packages/lfs-s3;\\n   deepwork-library-jobs-src = ../packages/deepwork-library-jobs;\\n   keystone-deepwork-jobs-src = ../packages/keystone-deepwork-jobs;\\n@@ -165,6 +166,7 @@ in\\n     grafana-mcp = final.callPackage grafana-mcp-pkg-src {\\n       inherit grafana-mcp-src;\\n     };\\n+    obs-mcp = final.callPackage obs-mcp-pkg-src { };\\n     lfs-s3 = final.callPackage lfs-s3-pkg-src {\\n       inherit lfs-s3-src;\\n     };\"}, {\"kind\": \"edit\", \"path\": \"packages/obs-mcp/default.nix\", \"diff\": \"packages/obs-mcp/default.nix | status=added | +43 -0\\n@@ -0,0 +1,43 @@\\n+{\\n+  lib,\\n+  fetchzip,\\n+  makeWrapper,\\n+  nodejs,\\n+  stdenvNoCC,\\n+}:\\n+stdenvNoCC.mkDerivation (finalAttrs: {\\n+  pname = \\\"obs-mcp\\\";\\n+  version = \\\"1.1.0\\\";\\n+\\n+  src = fetchzip {\\n+    url = \\\"https://registry.npmjs.org/obs-mcp/-/obs-mcp-${finalAttrs.version}.tgz\\\";\\n+    hash = \\\"sha256-yOAordY9GeIKvsqDajPMrw9sr54DghrxapFuJf6FSDE=\\\";\\n+  };\\n+\\n+  nativeBuildInputs = [ makeWrapper ];\\n+\\n+  dontConfigure = true;\\n+  dontBuild = true;\\n+\\n+  installPhase = ''\\n+    runHook preInstall\\n+\\n+    pkgDir=\\\"$out/lib/node_modules/obs-mcp\\\"\\n+    mkdir -p \\\"$pkgDir\\\" \\\"$out/bin\\\"\\n+\\n+    cp -r --no-preserve=mode,ownership LICENSE README.md build package.json \\\"$pkgDir\\\"/\\n+\\n+    makeWrapper ${nodejs}/bin/node \\\"$out/bin/obs-mcp\\\" \\\\\\n+      --add-flags \\\"$pkgDir/build/index.js\\\"\\n+\\n+    runHook postInstall\\n+  '';\\n+\\n+  meta = {\\n+    description = \\\"MCP server for OBS Studio WebSocket control\\\";\\n+    homepage = \\\"https://github.com/royshil/obs-mcp\\\";\\n+    downloadPage = \\\"https://www.npmjs.com/package/obs-mcp\\\";\\n+    license = lib.licenses.mit;\\n+    mainProgram = \\\"obs-mcp\\\";\\n+  };\\n+})\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head aca623f665b5013d5e830a0cf4d02006c34efe2f\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Cleanup artifacts | status=completed | conclusion=success\\nCheck run: Upload results | status=completed | conclusion=success\\nCheck run: Agent | status=completed | conclusion=success\\nCheck run: Prepare | status=completed | conclusion=success\\nCheck run: ks-cli | status=completed | conclusion=skipped\\nCheck run: shellcheck | status=completed | conclusion=skipped\\nCheck run: warm-cache | status=completed | conclusion=skipped\\nCheck run: nixfmt | status=completed | conclusion=failure\\nCheck run: iso-build | status=completed | conclusion=success\\nCheck run: flake-check | status=completed | conclusion=success\\nCheck run: changes | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nIntegrates [obs-mcp](https://github.com/royshil/obs-mcp) — an MCP server for OBS Studio WebSocket control — as a default MCP server for AI coding agents when both OBS and the terminal CLI coding agents are active.\n\n## What\n\n- **`packages/obs-mcp/default.nix`**: Packages obs-mcp v1.1.0 from npm (same pattern as `chrome-devtools-mcp`)\n- **`overlays/default.nix`**: Registers `pkgs.keystone.obs-mcp` in the Keystone overlay\n- **`modules/terminal/obs.nix`**: New terminal module that automatically adds the `obs` MCP server to all configured CLI coding agents (Claude Code, Gemini CLI, Codex, OpenCode) when:\n\n  - `keystone.desktop.obs.enable = true` (default) via `osConfig`\n  - `keystone.terminal.cliCodingAgents.enable = true` (default)\n- **`modules/terminal/default.nix`**: Imports `obs.nix`\n\n## Behaviour\n\nobs-mcp connects to the OBS WebSocket server at `ws://localhost:4455` by default. If OBS WebSocket authentication is enabled, the user sets `OBS_WEBSOCKET_PASSWORD` in their environment. No Nix-level secrets needed.\n\nThe integration is a no-op unless OBS is explicitly running — the MCP server simply won't find an active WebSocket connection. Hosts that disable OBS (`keystone.desktop.obs.enable = false`) or don't have the desktop module will not get this server injected.\n\n## Validation\n\n`nix flake check --no-build` passes (all checks passed)."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**`modules/terminal/obs.nix`**: New terminal module that automatically adds the `obs` MCP server to all configured CLI coding agents (Claude Code, Gemini CLI, Codex, OpenCode) when:\", \"label\": \"SUPPORTED\", \"evidence\": \"modules/terminal/obs.nix | status=added | +29 -0\"}, {\"claim\": \"The integration is a no-op unless OBS is explicitly running — the MCP server simply won't find an active WebSocket connection.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**`modules/terminal/obs.nix`**: New terminal module that automatically adds the `obs` MCP server to all configured CLI coding agents (Claude Code, Gemini CLI, Codex, OpenCode) when:",
+      "type": "completeness",
+      "label": "SUPPORTED",
+      "evidence": "modules/terminal/obs.nix | status=added | +29 -0",
+      "decided": "two judges"
+    },
+    {
+      "claim": "The integration is a no-op unless OBS is explicitly running — the MCP server simply won't find an active WebSocket connection.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

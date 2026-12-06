@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/B-T-Group/renda-sua/pull/1052",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/B-T-Group/renda-sua/pull/1052",
+    "repo": "B-T-Group/renda-sua",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "files",
+      "behavior",
+      "behavior",
+      "count",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"B-T-Group/renda-sua\", \"task\": \"Public pull request https://github.com/B-T-Group/renda-sua/pull/1052\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/backend/src/orders/orders.service.spec.ts | status=modified | +125 -0\\napps/backend/src/orders/orders.service.ts | status=modified | +11 -3\\napps/frontend/src/components/pages/PlaceOrderPage.tsx | status=modified | +3 -1\\napps/frontend/src/utils/items/itemDeliveryForm.spec.ts | status=modified | +2 -2\\napps/frontend/src/utils/items/itemDeliveryForm.ts | status=modified | +4 -2\\napps/mobile/src/utils/items/itemDeliveryForm.test.ts | status=modified | +3 -3\\napps/mobile/src/utils/items/itemDeliveryForm.ts | status=modified | +4 -2\\ndocs/platform-capabilities.md | status=modified | +3 -1\"}, {\"kind\": \"edit\", \"path\": \"apps/backend/src/orders/orders.service.spec.ts\", \"diff\": \"apps/backend/src/orders/orders.service.spec.ts | status=modified | +125 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/backend/src/orders/orders.service.ts\", \"diff\": \"apps/backend/src/orders/orders.service.ts | status=modified | +11 -3\"}, {\"kind\": \"edit\", \"path\": \"apps/frontend/src/components/pages/PlaceOrderPage.tsx\", \"diff\": \"apps/frontend/src/components/pages/PlaceOrderPage.tsx | status=modified | +3 -1\"}, {\"kind\": \"edit\", \"path\": \"apps/frontend/src/utils/items/itemDeliveryForm.spec.ts\", \"diff\": \"apps/frontend/src/utils/items/itemDeliveryForm.spec.ts | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"apps/frontend/src/utils/items/itemDeliveryForm.ts\", \"diff\": \"apps/frontend/src/utils/items/itemDeliveryForm.ts | status=modified | +4 -2\"}, {\"kind\": \"edit\", \"path\": \"apps/mobile/src/utils/items/itemDeliveryForm.test.ts\", \"diff\": \"apps/mobile/src/utils/items/itemDeliveryForm.test.ts | status=modified | +3 -3\"}, {\"kind\": \"edit\", \"path\": \"apps/mobile/src/utils/items/itemDeliveryForm.ts\", \"diff\": \"apps/mobile/src/utils/items/itemDeliveryForm.ts | status=modified | +4 -2\"}, {\"kind\": \"edit\", \"path\": \"docs/platform-capabilities.md\", \"diff\": \"docs/platform-capabilities.md | status=modified | +3 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head bb8195ec3354c554881d3d435550bed1f8bebf26\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: unit | status=completed | conclusion=success\\nCheck run: boot-smoke | status=completed | conclusion=success\\nCheck run: hasura-metadata | status=completed | conclusion=success\\nCheck run: rentals | status=completed | conclusion=success\\nCheck run: money-pg | status=completed | conclusion=success\\nCheck run: test | status=completed | conclusion=success\\nCheck run: backend-build | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Bug and impact\n\nA Stripe-country seller (Canada / US / Philippines) can still take a **pay-at-delivery** order when the item still has `pay_on_delivery_enabled=true`. Checkout preflight already returns `PAY_AT_DELIVERY_STRIPE_NOT_SUPPORTED`, but `POST /orders` did not. The order is inserted as unpaid MoMo-style PAD: no Stripe Checkout / PaymentIntent, no deposit (Stripe PAD deposits are off), and the seller has no Mobile Money collect path.\n\n**Trigger:** Item flag is true (leftover from MoMo, import, or the Delivery & payment editor omitting the field on Stripe). Shopper on web is offered Pay at delivery from that flag, or any client posts `payment_timing: pay_at_delivery`.\n\n## Root cause\n\n`createOrder` refused Stripe **pay-at-pickup** but not Stripe **pay-at-delivery**. The new Delivery & payment editors also skipped writing `pay_on_delivery_enabled` on Stripe, so a stale true flag never cleared.\n\n## Fix\n\n- `createOrder` returns 400 `PAY_AT_DELIVERY_STRIPE_NOT_SUPPORTED` (same pattern as pickup).\n- Web place-order no longer treats Stripe-country items as PAD-eligible.\n- Saving Delivery & payment on Stripe now sends `pay_on_delivery_enabled: false`.\n\n`docs/platform-capabilities.md` updated: Last verified 2026-12-06, Changes-since row, §2.1 Payment — card. No new flag. Assistant payments KB already said PAD is unavailable on Stripe.\n\n## Validation\n\n- `yarn nx test backend --testPathPattern=orders.service.spec` — 265 passed (including Stripe PAD reject; order is not inserted).\n- `yarn nx test frontend --testPathPattern=itemDeliveryForm` — 10 passed.\n- `apps/mobile`: `yarn test src/utils/items/itemDeliveryForm.test.ts` — 13 passed.\n- `yarn nx build backend` and `yarn nx build frontend` — passed.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-fb078710-01b8-4f08-829d-653044c431c2?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/68a22468-98c3-11f1-ba66-0e7d0216e441)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"A Stripe-country seller (Canada / US / Philippines) can still take a **pay-at-delivery** order when the item still has `pay_on_delivery_enabled=true`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The order is inserted as unpaid MoMo-style PAD: no Stripe Checkout / PaymentIntent, no deposit (Stripe PAD deposits are off), and the seller has no Mobile Money collect path.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Trigger:** Item flag is true (leftover from MoMo, import, or the Delivery & payment editor omitting the field on Stripe).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Shopper on web is offered Pay at delivery from that flag, or any client posts `payment_timing: pay_at_delivery`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Saving Delivery & payment on Stripe now sends `pay_on_delivery_enabled: false`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`docs/platform-capabilities.md` updated: Last verified 2026-12-06\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Changes-since row, §2.1 Payment — card.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Assistant payments KB already said PAD is unavailable on Stripe.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`yarn nx test backend --testPathPattern=orders.service.spec` — 265 passed (including Stripe PAD reject\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"order is not inserted).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "A Stripe-country seller (Canada / US / Philippines) can still take a **pay-at-delivery** order when the item still has `pay_on_delivery_enabled=true`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The order is inserted as unpaid MoMo-style PAD: no Stripe Checkout / PaymentIntent, no deposit (Stripe PAD deposits are off), and the seller has no Mobile Money collect path.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Trigger:** Item flag is true (leftover from MoMo, import, or the Delivery & payment editor omitting the field on Stripe).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Shopper on web is offered Pay at delivery from that flag, or any client posts `payment_timing: pay_at_delivery`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Saving Delivery & payment on Stripe now sends `pay_on_delivery_enabled: false`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`docs/platform-capabilities.md` updated: Last verified 2026-12-06",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Changes-since row, §2.1 Payment — card.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Assistant payments KB already said PAD is unavailable on Stripe.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`yarn nx test backend --testPathPattern=orders.service.spec` — 265 passed (including Stripe PAD reject",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "order is not inserted).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

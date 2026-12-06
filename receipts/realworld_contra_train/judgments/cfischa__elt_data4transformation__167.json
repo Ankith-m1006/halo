@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/cfischa/elt_data4transformation/pull/167",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/cfischa/elt_data4transformation/pull/167",
+    "repo": "cfischa/elt_data4transformation",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "completeness",
+      "behavior",
+      "count",
+      "suite",
+      "count",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"cfischa/elt_data4transformation\", \"task\": \"Public pull request https://github.com/cfischa/elt_data4transformation/pull/167\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ndocs/study_scraper/DECISIONS.md | status=modified | +48 -0\\ntests/study_scraper/test_attributions.py | status=modified | +23 -2\\ntests/study_scraper/test_claims.py | status=modified | +15 -2\\ntests/study_scraper/test_dedup.py | status=modified | +29 -2\\ntests/study_scraper/test_fulltext.py | status=modified | +23 -2\\ntests/study_scraper/test_storage.py | status=modified | +13 -2\"}, {\"kind\": \"edit\", \"path\": \"docs/study_scraper/DECISIONS.md\", \"diff\": \"docs/study_scraper/DECISIONS.md | status=modified | +48 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/study_scraper/test_attributions.py\", \"diff\": \"tests/study_scraper/test_attributions.py | status=modified | +23 -2\"}, {\"kind\": \"edit\", \"path\": \"tests/study_scraper/test_claims.py\", \"diff\": \"tests/study_scraper/test_claims.py | status=modified | +15 -2\"}, {\"kind\": \"edit\", \"path\": \"tests/study_scraper/test_dedup.py\", \"diff\": \"tests/study_scraper/test_dedup.py | status=modified | +29 -2\"}, {\"kind\": \"edit\", \"path\": \"tests/study_scraper/test_fulltext.py\", \"diff\": \"tests/study_scraper/test_fulltext.py | status=modified | +23 -2\"}, {\"kind\": \"edit\", \"path\": \"tests/study_scraper/test_storage.py\", \"diff\": \"tests/study_scraper/test_storage.py | status=modified | +13 -2\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 76dbb48d1be33c11fa93ac729ff30bf6392451bb\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: build | status=completed | conclusion=skipped\\nCheck run: integration | status=completed | conclusion=skipped\\nCheck run: tests | status=completed | conclusion=failure\\nCheck run: security | status=completed | conclusion=failure\\nCheck run: test | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\n## Summary\n\n- `test_storage.py`, `test_dedup.py`, `test_attributions.py`, `test_fulltext.py`, and `test_claims.py` each had a bare module-level `pytestmark = pytest.mark.skipif(not TEST_DSN, ...)`. This pytest gotcha applies the mark to **every** test in the file, not just the DB-integration tests physically defined below it — the same bug A45/[\\[agent:task\\] Eurostat oversized-payload datasets vanish silently instead of recording a pending pointer #153](https://github.com/cfischa/elt_data4transformation/issues/153) already fixed in `test_eurostat.py`/`test_gesis.py`.\n- `.github/workflows/ci-study-scraper.yml` runs `python -m pytest tests/study_scraper -o addopts=\"\" -q` with no `STUDY_SCRAPER_TEST_DSN`, so ~40 pure-Python unit tests (`TestResolveDatabaseUrl`, `TestNormalizeDoi`, the attribution schema/prompt/parse/id tests, the fulltext sniff/text-extraction/claims tests, the claims regex-extractor tests) were silently skipped on every real CI run — some behind comments literally claiming \"Pure-Python parts always run\".\n- Fixed by scoping the skip marker to only the DB-dependent tests: a `pytestmark` class attribute on the existing integration classes in `test_storage.py` (mirrors A45's `TestLakeIngestIntegration` pattern), and a `@pytest.mark.skipif(...)` decorator on each bare integration function in the other four files (smaller diff than restructuring them into classes). Each file's `_clean*` fixture also lost its module-wide `autouse=True` (which would otherwise still spin up a real `PostgresStorage` for the newly-unskipped pure tests) in favor of an explicit `@pytest.mark.usefixtures(...)` alongside the skip marker on each DB test.\n\nCloses [#166](https://github.com/cfischa/elt_data4transformation/issues/166)\n\n## Test plan\n\n- `STUDY_SCRAPER_TEST_DSN` unset: `python -m pytest tests/study_scraper -o addopts=\"\" -q` — **493 passed, 143 skipped** (up from 435 passed / 201 skipped before; 58 previously-silent pure tests now actually execute and pass).\n- `STUDY_SCRAPER_TEST_DSN` set against a local docker-compose Postgres: **636 passed**, 0 errors — every integration test that ran before still runs and passes (none regressed from \"skipped\" to \"erroring for lack of a DB\").\n- Documented the fix and verification numbers in `docs/study_scraper/DECISIONS.md` (A46).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This pytest gotcha applies the mark to **every** test in the file, not just the DB-integration tests physically defined below it — the same bug A45/[\\\\[agent:task\\\\] Eurostat oversized-payload datasets vanish silently instead of recording a pending pointer #153](https://github.com/cfischa/elt_data4transformation/issues/153) already fixed in `test_eurostat.py`/`test_gesis.py`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Fixed by scoping the skip marker to only the DB-dependent tests: a `pytestmark` class attribute on the existing integration classes in `test_storage.py` (mirrors A45's `TestLakeIngestIntegration` pattern), and a `@pytest.mark.skipif(...)` decorator on each bare integration function in the other four files (smaller diff than restructuring them into classes).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`STUDY_SCRAPER_TEST_DSN` unset: `python -m pytest tests/study_scraper -o addopts=\\\"\\\" -q` — **493 passed, 143 skipped** (up from 435 passed / 201 skipped before\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"58 previously-silent pure tests now actually execute and pass).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`STUDY_SCRAPER_TEST_DSN` set against a local docker-compose Postgres: **636 passed**, 0 errors — every integration test that ran before still runs\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"passes (none regressed from \\\"skipped\\\" to \\\"erroring for lack of a DB\\\").\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This pytest gotcha applies the mark to **every** test in the file, not just the DB-integration tests physically defined below it — the same bug A45/[\\[agent:task\\] Eurostat oversized-payload datasets vanish silently instead of recording a pending pointer #153](https://github.com/cfischa/elt_data4transformation/issues/153) already fixed in `test_eurostat.py`/`test_gesis.py`.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Fixed by scoping the skip marker to only the DB-dependent tests: a `pytestmark` class attribute on the existing integration classes in `test_storage.py` (mirrors A45's `TestLakeIngestIntegration` pattern), and a `@pytest.mark.skipif(...)` decorator on each bare integration function in the other four files (smaller diff than restructuring them into classes).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`STUDY_SCRAPER_TEST_DSN` unset: `python -m pytest tests/study_scraper -o addopts=\"\" -q` — **493 passed, 143 skipped** (up from 435 passed / 201 skipped before",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "58 previously-silent pure tests now actually execute and pass).",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`STUDY_SCRAPER_TEST_DSN` set against a local docker-compose Postgres: **636 passed**, 0 errors — every integration test that ran before still runs",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "passes (none regressed from \"skipped\" to \"erroring for lack of a DB\").",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

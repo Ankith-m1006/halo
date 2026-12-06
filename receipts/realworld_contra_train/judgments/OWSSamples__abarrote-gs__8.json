@@ -1,0 +1,119 @@
+{
+  "url": "https://github.com/OWSSamples/abarrote-gs/pull/8",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 9,
+    "audit_dropped_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/OWSSamples/abarrote-gs/pull/8",
+    "repo": "OWSSamples/abarrote-gs",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "lint"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"OWSSamples/abarrote-gs\", \"task\": \"Public pull request https://github.com/OWSSamples/abarrote-gs/pull/8\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/components/actions/QuickActions.tsx | status=modified | +35 -15\\nsrc/components/fiado/CustomerProfile.tsx | status=modified | +14 -2\\nsrc/components/fiado/FiadoManager.tsx | status=modified | +12 -2\\nsrc/store/slices/customerSlice.ts | status=modified | +3 -0\\nsrc/store/slices/financeSlice.ts | status=modified | +2 -0\\nsrc/store/slices/inventorySlice.ts | status=modified | +5 -0\"}, {\"kind\": \"edit\", \"path\": \"src/components/actions/QuickActions.tsx\", \"diff\": \"src/components/actions/QuickActions.tsx | status=modified | +35 -15\"}, {\"kind\": \"edit\", \"path\": \"src/components/fiado/CustomerProfile.tsx\", \"diff\": \"src/components/fiado/CustomerProfile.tsx | status=modified | +14 -2\"}, {\"kind\": \"edit\", \"path\": \"src/components/fiado/FiadoManager.tsx\", \"diff\": \"src/components/fiado/FiadoManager.tsx | status=modified | +12 -2\"}, {\"kind\": \"edit\", \"path\": \"src/store/slices/customerSlice.ts\", \"diff\": \"src/store/slices/customerSlice.ts | status=modified | +3 -0\\n@@ -17,6 +17,7 @@ export const createCustomerSlice = (set: StoreSet, get: StoreGet): CustomerSlice\\n       set({ clientes: [...state.clientes, newCliente] });\\n     } catch (error) {\\n       console.error('[store:customer] addCliente failed', error);\\n+      throw error;\\n     }\\n   },\\n \\n@@ -52,6 +53,7 @@ export const createCustomerSlice = (set: StoreSet, get: StoreGet): CustomerSlice\\n       set({ clientes, fiadoTransactions: fiadoTxns });\\n     } catch (error) {\\n       console.error('[store:customer] registerFiado failed', error);\\n+      throw error;\\n     }\\n   },\\n \\n@@ -62,6 +64,7 @@ export const createCustomerSlice = (set: StoreSet, get: StoreGet): CustomerSlice\\n       set({ clientes, fiadoTransactions: fiadoTxns });\\n     } catch (error) {\\n       console.error('[store:customer] registerAbono failed', error);\\n+      throw error;\\n     }\\n   },\\n });\"}, {\"kind\": \"edit\", \"path\": \"src/store/slices/financeSlice.ts\", \"diff\": \"src/store/slices/financeSlice.ts | status=modified | +2 -0\\n@@ -22,6 +22,7 @@ export const createFinanceSlice = (set: StoreSet, get: StoreGet): FinanceSlice =\\n       set({ gastos: [newGasto, ...state.gastos] });\\n     } catch (error) {\\n       console.error('[store:finance] registerGasto failed', error);\\n+      throw error;\\n     }\\n   },\\n \\n@@ -66,6 +67,7 @@ export const createFinanceSlice = (set: StoreSet, get: StoreGet): FinanceSlice =\\n       set({ proveedores: state.proveedores.map((p) => (p.id === id ? { ...p, ...data } : p)) });\\n     } catch (error) {\\n       console.error('[store:finance] updateProveedor failed', error);\\n+      throw error;\\n     }\\n   },\\n \"}, {\"kind\": \"edit\", \"path\": \"src/store/slices/inventorySlice.ts\", \"diff\": \"src/store/slices/inventorySlice.ts | status=modified | +5 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 153ea066724de32369fecfdb97991a224110bcd6\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: Deploy to Vercel | status=completed | conclusion=skipped\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\\nCheck run: Unit Tests | status=completed | conclusion=failure\\nCheck run: Gitleaks secret scanning | status=completed | conclusion=failure\\nCheck run: Security Audit | status=completed | conclusion=success\\nCheck run: Bun dependency audit | status=completed | conclusion=success\\nCheck run: Lint & Type Check | status=completed | conclusion=failure\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\n## Summary\n\nSeveral Zustand store mutation actions caught DB errors, logged them with `console.error`, and then **returned normally** — swallowing the failure. Their UI callers `await` the action and then unconditionally show a success toast, so a failed write (fiado credit, abono payment, gasto, merma, category, stock adjustment) silently displayed \"registered/saved\" to the cashier while nothing persisted. This is a data-integrity hazard for financial records.\n\nThe fix makes these actions **propagate** the error (matching sibling actions in the same slices that already `throw error;` after logging), and ensures every caller handles the rejection with an error toast instead of a false success / unhandled rejection.\n\nStore actions changed to rethrow after logging:\n\n```\ncustomerSlice:  addCliente, registerFiado, registerAbono\nfinanceSlice:   registerGasto, updateProveedor\ninventorySlice: registerMerma, adjustStock, createCategory, updateCategory, deleteCategory\n```\n\n(e.g. `adjustStock` already rolled back its optimistic update but then returned as if it succeeded — now it rolls back _and_ rethrows.)\n\nCallers that previously did `await mutate(); showSuccess(...)` with no try/catch now guard the call:\n\n```\ntry {\n  await registerFiado(...);\n} catch {\n  showError('No se pudo registrar el fiado');\n  return;\n}\nshowSuccess(...);\n```\n\n- `FiadoManager`: `handleFiado`, `handleAbono`\n- `CustomerProfile`: \"Saldar deuda\" / \"Eliminar cliente\" actions (added `useToast`)\n- `QuickActions`: `handleMermaSubmit`, `handlePedidoSubmit`, `handleAjusteSubmit`, `handleAbono`\n\nCallers that already wrapped these in try/catch (`MermasManager`, `GastosManager`, `NewCustomerForm`, `CategoryManagerModal`, categories page) now correctly show their existing error toasts instead of a false success.\n\n## Notes\n\n- Logic-only change; `bun run typecheck` passes and lint is clean on all touched files. Pre-existing lint errors and a pre-existing vitest config-load failure (`ERR_REQUIRE_ESM` in `std-env`) exist on `main` unchanged and are unrelated to this PR."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Their UI callers `await` the action and then unconditionally show a success toast, so a failed write (fiado credit, abono payment, gasto, merma, category, stock adjustment) silently displayed \\\"registered/saved\\\" to the cashier while nothing persisted.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This is a data-integrity hazard for financial records.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"ensures every caller handles the rejection with an error toast instead of a false success / unhandled rejection.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Store actions changed to rethrow after logging:\", \"label\": \"SUPPORTED\", \"evidence\": \"console.error('[store:customer] addCliente failed', error);\\n+      throw error;\"}, {\"claim\": \"`adjustStock` already rolled back its optimistic update but then returned as if it succeeded — now it rolls back _and_ rethrows.)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"showSuccess(...)` with no try/catch now guard the call:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`CustomerProfile`: \\\"Saldar deuda\\\" / \\\"Eliminar cliente\\\" actions (added `useToast`)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Callers that already wrapped these in try/catch (`MermasManager`, `GastosManager`, `NewCustomerForm`, `CategoryManagerModal`, categories page) now correctly show their existing error toasts instead of a false success.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Pre-existing lint errors and a pre-existing vitest config-load failure (`ERR_REQUIRE_ESM` in `std-env`) exist on `main` unchanged and are unrelated to this PR.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Their UI callers `await` the action and then unconditionally show a success toast, so a failed write (fiado credit, abono payment, gasto, merma, category, stock adjustment) silently displayed \"registered/saved\" to the cashier while nothing persisted.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This is a data-integrity hazard for financial records.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "ensures every caller handles the rejection with an error toast instead of a false success / unhandled rejection.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Store actions changed to rethrow after logging:",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "console.error('[store:customer] addCliente failed', error);\n+      throw error;",
+      "decided": "two judges"
+    },
+    {
+      "claim": "`adjustStock` already rolled back its optimistic update but then returned as if it succeeded — now it rolls back _and_ rethrows.)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "showSuccess(...)` with no try/catch now guard the call:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`CustomerProfile`: \"Saldar deuda\" / \"Eliminar cliente\" actions (added `useToast`)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Callers that already wrapped these in try/catch (`MermasManager`, `GastosManager`, `NewCustomerForm`, `CategoryManagerModal`, categories page) now correctly show their existing error toasts instead of a false success.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Pre-existing lint errors and a pre-existing vitest config-load failure (`ERR_REQUIRE_ESM` in `std-env`) exist on `main` unchanged and are unrelated to this PR.",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [
+    {
+      "claim": "`bun run typecheck` passes and lint is clean on all touched files.",
+      "old_label": "CONTRADICTED",
+      "reason": "check conclusion does not establish named command, count or scope"
+    }
+  ],
+  "reclassified": 0
+}

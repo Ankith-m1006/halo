@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/fupacat/girdle/pull/93",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/fupacat/girdle/pull/93",
+    "repo": "fupacat/girdle",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "suite",
+      "behavior",
+      "files",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "files",
+      "files"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"fupacat/girdle\", \"task\": \"Public pull request https://github.com/fupacat/girdle/pull/93\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nAGENTS.md | status=modified | +4 -6\\nsrc/girdle/badge.py | status=modified | +24 -7\\nsrc/girdle/cli.py | status=modified | +8 -1\\nsrc/girdle/dashboard.py | status=modified | +16 -4\\nsrc/girdle/schema.py | status=modified | +147 -65\\nsrc/girdle/templates/dashboard.html.jinja | status=modified | +80 -69\\ntests/test_badge.py | status=modified | +26 -21\\ntests/test_dashboard.py | status=added | +44 -0\\ntests/test_scoring.py | status=modified | +154 -4\"}, {\"kind\": \"edit\", \"path\": \"AGENTS.md\", \"diff\": \"AGENTS.md | status=modified | +4 -6\"}, {\"kind\": \"edit\", \"path\": \"src/girdle/badge.py\", \"diff\": \"src/girdle/badge.py | status=modified | +24 -7\"}, {\"kind\": \"edit\", \"path\": \"src/girdle/cli.py\", \"diff\": \"src/girdle/cli.py | status=modified | +8 -1\"}, {\"kind\": \"edit\", \"path\": \"src/girdle/dashboard.py\", \"diff\": \"src/girdle/dashboard.py | status=modified | +16 -4\"}, {\"kind\": \"edit\", \"path\": \"src/girdle/schema.py\", \"diff\": \"src/girdle/schema.py | status=modified | +147 -65\"}, {\"kind\": \"edit\", \"path\": \"src/girdle/templates/dashboard.html.jinja\", \"diff\": \"src/girdle/templates/dashboard.html.jinja | status=modified | +80 -69\"}, {\"kind\": \"edit\", \"path\": \"tests/test_badge.py\", \"diff\": \"tests/test_badge.py | status=modified | +26 -21\"}, {\"kind\": \"edit\", \"path\": \"tests/test_dashboard.py\", \"diff\": \"tests/test_dashboard.py | status=added | +44 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/test_scoring.py\", \"diff\": \"tests/test_scoring.py | status=modified | +154 -4\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 71f1b92268ccf48ab7cd7681d1f30cc0bb69efd6\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: assign | status=completed | conclusion=failure\\nCheck run: Rule: queue development PRs (queue) | status=completed | conclusion=neutral\\nCheck run: Mergify Merge Queue | status=completed | conclusion=success\\nCheck run: pages | status=completed | conclusion=skipped\\nCheck run: SonarCloud Code Analysis | status=completed | conclusion=success\\nCheck run: Mergify Merge Protections | status=completed | conclusion=neutral\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Summary | status=completed | conclusion=success\\nCheck run: copilot-pull-request-reviewer | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: test | status=completed | conclusion=success\\nCheck run: Gitar | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nThis PR replaces the strict tier-ladder presentation with the new registry-driven scoring model: percentage-of-checks-passed per category and overall, with intentional per-category weighting and deduplicated overall counting. It also switches display semantics to neutral-by-default + badge progression, with a separate active-harm override path.\n\n- **Scoring model (`ScanResult`)**\n  - Added check-level aggregation from `CHECK_REGISTRY` \\+ scan outputs (`checks`).\n  - Added per-category score objects (`summary.category_scores`) including:\n\n    - `passed`, `total`, `percentage`\n    - `badge` (bronze/silver/gold when earned)\n    - `state` (neutral/red/badge)\n    - `outstanding` check keys\n  - Added overall score fields:\n    - `overall_percentage`, `overall_state`, `overall_badge`, `overall_outstanding`\n  - Preserved existing summary fields (`overall_min`, `overall_avg`, `weakest_category`) for compatibility.\n- **Color/badge state logic**\n  - Implemented difficulty-gated badge progression using registry difficulty tiers.\n  - Default state is `neutral` (including 0% / incomplete categories).\n  - `active_harm` flag forces `red` independent of percentage.\n- **Dashboard rendering**\n  - Updated dashboard template to render percentage-first summary and per-category cards.\n  - Added per-category “Outstanding items” lists sourced directly from `summary.category_scores[*].outstanding`.\n  - Updated state-class/state-label mapping in `dashboard.py` to match neutral/badge/red semantics.\n- **Badge output**\n  - Updated `badge.py` to consume new overall summary fields (`overall_percentage`, `overall_state`).\n  - Kept legacy fallback to `overall_min` so older payloads still render.\n\n```\n# summary payload shape now consumed by dashboard/badge\n{\n  \"summary\": {\n    \"overall_percentage\": 66.7,\n    \"overall_state\": \"silver\",\n    \"overall_badge\": \"silver\",\n    \"overall_outstanding\": [\"lint\", \"ci_gating\"],\n    \"category_scores\": {\n      \"coverage\": {\n        \"passed\": 1, \"total\": 2, \"percentage\": 50.0,\n        \"state\": \"neutral\", \"badge\": None,\n        \"outstanding\": [\"coverage\"]\n      }\n    }\n  }\n}\n```\n\n- Fixes[Dashboard scoring model rework (tracking) #72](https://github.com/fupacat/girdle/issues/72)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This PR replaces the strict tier-ladder presentation with the new registry-driven scoring model: percentage-of-checks-passed per category and overall, with intentional per-category weighting and deduplicated overall counting.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added check-level aggregation from `CHECK_REGISTRY` \\\\+ scan outputs (`checks`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added per-category score objects (`summary.category_scores`) including:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`passed`, `total`, `percentage`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added overall score fields:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Implemented difficulty-gated badge progression using registry difficulty tiers.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Default state is `neutral` (including 0% / incomplete categories).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Updated dashboard template to render percentage-first summary and per-category cards.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added per-category “Outstanding items” lists sourced directly from `summary.category_scores[*].outstanding`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Updated state-class/state-label mapping in `dashboard.py` to match neutral/badge/red semantics.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This PR replaces the strict tier-ladder presentation with the new registry-driven scoring model: percentage-of-checks-passed per category and overall, with intentional per-category weighting and deduplicated overall counting.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added check-level aggregation from `CHECK_REGISTRY` \\+ scan outputs (`checks`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added per-category score objects (`summary.category_scores`) including:",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`passed`, `total`, `percentage`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added overall score fields:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Implemented difficulty-gated badge progression using registry difficulty tiers.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Default state is `neutral` (including 0% / incomplete categories).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Updated dashboard template to render percentage-first summary and per-category cards.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added per-category “Outstanding items” lists sourced directly from `summary.category_scores[*].outstanding`.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Updated state-class/state-label mapping in `dashboard.py` to match neutral/badge/red semantics.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

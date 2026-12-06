@@ -1,0 +1,67 @@
+{
+  "url": "https://github.com/eduardotai/rundb/pull/32",
+  "repo": "eduardotai/rundb",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-06-28T11:07:51Z",
+  "head_sha": "21a272f95dfcde0d81f649e7b648ed965cc7a39c",
+  "description": "## Summary\n\n- Fixed a critical automated ingest correctness bug where existing `games` were read with a single unpaginated Supabase select before deduping Steam discoveries.\n- Added a shared paginated `readExistingGameDedupRows` helper and used it from both admin discovery/enqueue and `npm run import:latest`.\n- Reused the admin action's raw discovery results for dedup to avoid a second Steam fetch, and constrained the test-only admin bypass to `NODE_ENV === 'test'`.\n\nBug and impact: on catalogs beyond the PostgREST response cap, an existing Steam AppID outside the first page could be treated as fresh and inserted/enqueued under a different slug, splitting catalog metadata/reports or creating duplicate skeletons.\n\nRoot cause: recent automation code depended on `.select('slug, steam_app_id')` without pagination for whole-catalog dedup.\n\n## Test plan\n\n- [x] `npm test -- tests/ingest-queue.test.ts`\n- [x] `npm test`\n- [x] `npm run lint` passes locally (existing warnings remain)\n- [x] `npm run build` passes locally\n- [ ]  Manually verified affected pages/flows\n\n## Notes\n\n- Build still reports an existing Turbopack/NFT trace warning for `next.config.ts` via dashboard diff route; build exits successfully.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-d7cc6255-fcac-405a-990d-8e416a33936b)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/f1defcf4-55c1-480d-bb53-6e4a62989d1f)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "app/actions/ingest-queue.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 5,
+      "changes": 10
+    },
+    {
+      "filename": "lib/server/ingest-queue.ts",
+      "status": "modified",
+      "additions": 35,
+      "deletions": 8,
+      "changes": 43
+    },
+    {
+      "filename": "scripts/import-latest-games.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 6,
+      "changes": 10
+    },
+    {
+      "filename": "tests/ingest-queue.test.ts",
+      "status": "modified",
+      "additions": 60,
+      "deletions": 30,
+      "changes": 90
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "21a272f95dfcde0d81f649e7b648ed965cc7a39c",
+      "details_url": "https://github.com/eduardotai/rundb/actions/runs/28370399762/job/84046454374",
+      "started_at": "2026-06-29T11:59:54Z",
+      "completed_at": "2026-06-29T12:00:39Z",
+      "id": 84046454374
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "21a272f95dfcde0d81f649e7b648ed965cc7a39c",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-06-29T11:59:44Z",
+      "completed_at": "2026-06-29T11:59:44Z",
+      "id": 84046433377
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 104,
+  "deletions": 49
+}

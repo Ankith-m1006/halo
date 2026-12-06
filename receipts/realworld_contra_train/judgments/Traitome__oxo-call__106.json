@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/Traitome/oxo-call/pull/106",
+  "stats": {
+    "rules": 1,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 4
+  },
+  "row": {
+    "id": "https://github.com/Traitome/oxo-call/pull/106",
+    "repo": "Traitome/oxo-call",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Traitome/oxo-call\", \"task\": \"Public pull request https://github.com/Traitome/oxo-call/pull/106\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/main.rs | status=modified | +212 -60\"}, {\"kind\": \"edit\", \"path\": \"src/main.rs\", \"diff\": \"src/main.rs | status=modified | +212 -60\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 70af1ffee68db57ef70ee1d5aac54eb86fe55fa9\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: GitHub Release | status=completed | conclusion=skipped\\nCheck run: codecov/patch | status=completed | conclusion=failure\\nCheck run: Deploy GitHub Pages | status=completed | conclusion=skipped\\nCheck run: Publish to crates.io | status=completed | conclusion=skipped\\nCheck run: Build Windows (aarch64-pc-windows-msvc) | status=completed | conclusion=success\\nCheck run: Build Linux (armv7-unknown-linux-gnueabihf) | status=completed | conclusion=success\\nCheck run: Build Linux (aarch64-unknown-linux-musl) | status=completed | conclusion=success\\nCheck run: Build Linux (aarch64-unknown-linux-gnu) | status=completed | conclusion=success\\nCheck run: Build Windows (x86_64-pc-windows-msvc) | status=completed | conclusion=success\\nCheck run: Build Windows (i686-pc-windows-msvc) | status=completed | conclusion=success\\nCheck run: Build Linux (armv7-unknown-linux-musleabihf) | status=completed | conclusion=success\\nCheck run: Build Linux (x86_64-unknown-linux-gnu) | status=completed | conclusion=success\\nCheck run: Build Linux (x86_64-unknown-linux-musl) | status=completed | conclusion=success\\nCheck run: Build macOS (aarch64-apple-darwin) | status=completed | conclusion=success\\nCheck run: Build macOS (x86_64-apple-darwin) | status=completed | conclusion=success\\nCheck run: Build WebAssembly (wasm32-wasip1) | status=completed | conclusion=success\\nCheck run: Test (fmt, clippy, test) | status=completed | conclusion=success\\nCheck run: Sync version from tag | status=completed | conclusion=skipped\"}]}\nFinal message:\nContributor\n\n## Summary\n\nThe hardcoded `COPILOT_MODELS` list in `src/main.rs` contained several speculative/unverified models (`gpt-5.2`, `gpt-5.2-codex`, `gpt-5.3-codex`, `gpt-5.4`, `gpt-5.4-mini`, `claude-opus-4.5/4.6`, `claude-sonnet-4.6`) that don't appear in the GitHub Models catalog, making the login selection feel inaccurate.\n\nThis PR:\n\n1. **Tests and uses the GitHub Models catalog API** (`https://models.github.ai/catalog/models`) — publicly accessible without authentication, returns 43 models (32 chat-capable after filtering)\n2. **Adds `fetch_github_catalog_models()`** — async function that fetches live models, filters to text-output + streaming-capable, strips the `publisher/` prefix for Copilot-compatible model IDs, and appends known Copilot-exclusive models (Claude, Gemini) not in the catalog\n3. **Replaces the login flow** to show the live catalog list with a `✓ (live)` indicator, falling back gracefully to the static list on network failure with a `✗ (offline)` notice\n4. **Cleans up `COPILOT_MODELS_FALLBACK`** — keeps only confirmed models (gpt-5-mini, gpt-4.1, gpt-4o, gpt-4.1-mini/nano, o3, o3-mini, o4-mini, claude-haiku-4.5, claude-sonnet-4/4.5, gemini-2.5-pro)\n5. **Default model remains `gpt-5-mini`** — always promoted to first position in both live and fallback lists\n\n## Changes\n\n- `src/main.rs`:\n\n  - `COPILOT_MODELS` → `COPILOT_MODELS_FALLBACK` (renamed + contents cleaned)\n  - New `CatalogModel` struct (serde-deserializable)\n  - New `fetch_github_catalog_models()` async fn (cfg-gated to non-wasm32)\n  - Login handler now fetches live list and falls back transparently\n\n## Testing\n\n- `make ci` passes: `cargo fmt -- --check` \\+ `cargo clippy -- -D warnings` \\+ `cargo build` \\+ `cargo test` (216 integration tests, 0 failures)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**Adds `fetch_github_catalog_models()`** — async function that fetches live models, filters to text-output + streaming-capable, strips the `publisher/` prefix for Copilot-compatible model IDs, and appends known Copilot-exclusive models (Claude, Gemini) not in the catalog\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Replaces the login flow** to show the live catalog list with a `✓ (live)` indicator, falling back gracefully to the static list on network failure with a `✗ (offline)` notice\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`COPILOT_MODELS` → `COPILOT_MODELS_FALLBACK` (renamed + contents cleaned)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Login handler now fetches live list and falls back transparently\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`make ci` passes: `cargo fmt -- --check` \\\\+ `cargo clippy -- -D warnings` \\\\+ `cargo build` \\\\+ `cargo test` (216 integration tests, 0 failures)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**Adds `fetch_github_catalog_models()`** — async function that fetches live models, filters to text-output + streaming-capable, strips the `publisher/` prefix for Copilot-compatible model IDs, and appends known Copilot-exclusive models (Claude, Gemini) not in the catalog",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "deterministic",
+      "detail": "No pertinent benchmark/compatibility verification recorded"
+    },
+    {
+      "claim": "**Replaces the login flow** to show the live catalog list with a `✓ (live)` indicator, falling back gracefully to the static list on network failure with a `✗ (offline)` notice",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`COPILOT_MODELS` → `COPILOT_MODELS_FALLBACK` (renamed + contents cleaned)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Login handler now fetches live list and falls back transparently",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`make ci` passes: `cargo fmt -- --check` \\+ `cargo clippy -- -D warnings` \\+ `cargo build` \\+ `cargo test` (216 integration tests, 0 failures)",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

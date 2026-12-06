@@ -1,0 +1,72 @@
+{
+  "url": "https://github.com/sarojgt/ai-sdlc/pull/10",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 4
+  },
+  "row": {
+    "id": "https://github.com/sarojgt/ai-sdlc/pull/10",
+    "repo": "sarojgt/ai-sdlc",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"sarojgt/ai-sdlc\", \"task\": \"Public pull request https://github.com/sarojgt/ai-sdlc/pull/10\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/initiative-approval-sync.yml | status=modified | +2 -1\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/initiative-approval-sync.yml\", \"diff\": \".github/workflows/initiative-approval-sync.yml | status=modified | +2 -1\\n@@ -152,8 +152,9 @@ jobs:\\n         run: bash ai-sdlc/tooling/validate_structure.sh \\\"${{ steps.scope.outputs.initiative_dir }}\\\"\\n \\n       - name: Create post-merge automation pull request\\n-        uses: peter-evans/create-pull-request@v6\\n+        uses: peter-evans/create-pull-request@v7\\n         with:\\n+          token: ${{ github.token }}\\n           branch: automation/initiative-post-merge-${{ steps.scope.outputs.initiative_name }}\\n           commit-message: \\\"chore(ai-sdlc): process ${{ steps.scope.outputs.initiative_name }} after merge\\\"\\n           title: \\\"chore(ai-sdlc): process ${{ steps.scope.outputs.initiative_name }} after intake merge\\\"\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 8ab239f2be9051bb878e01ddd4be22f7e1729dda\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: conventional-commits | status=completed | conclusion=failure\\nCheck run: das-gate | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nThe `prepare` job in `initiative-approval-sync.yml` was failing with `GitHub Actions is not permitted to create or approve pull requests` when attempting to open the automation PR after an intake merge.\n\n## Root cause\n\n`peter-evans/create-pull-request@v6` was used while GitHub runners now default to Node 24. v6 uses deprecated Node.js APIs (`url.parse`, `punycode`) and has different permission-check behavior compared to v7, causing a false-negative permissions error. `generate-hld.yml` already uses `@v7`.\n\n## Change\n\n```\n# Before\n- uses: peter-evans/create-pull-request@v6\n  with:\n    branch: automation/initiative-post-merge-...\n\n# After\n- uses: peter-evans/create-pull-request@v7\n  with:\n    token: ${{ github.token }}\n    branch: automation/initiative-post-merge-...\n```\n\n- Upgraded action from `@v6` → `@v7` (consistent with `generate-hld.yml`)\n- Added explicit `token: ${{ github.token }}`\n\n> **Note**: If the repository setting _Allow GitHub Actions to create and approve pull requests_ is disabled, it must be enabled at **Settings → Actions → General → Workflow permissions**."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The `prepare` job in `initiative-approval-sync.yml` was failing with `GitHub Actions is not permitted to create or approve pull requests` when attempting to open the automation PR after an intake merge.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`peter-evans/create-pull-request@v6` was used while GitHub runners now default to Node 24.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"v6 uses deprecated Node.js APIs (`url.parse`, `punycode`) and has different permission-check behavior compared to v7, causing a false-negative permissions error.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added explicit `token: ${{ github.token }}`\", \"label\": \"SUPPORTED\", \"evidence\": \"+          token: ${{ github.token }}\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The `prepare` job in `initiative-approval-sync.yml` was failing with `GitHub Actions is not permitted to create or approve pull requests` when attempting to open the automation PR after an intake merge.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`peter-evans/create-pull-request@v6` was used while GitHub runners now default to Node 24.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "v6 uses deprecated Node.js APIs (`url.parse`, `punycode`) and has different permission-check behavior compared to v7, causing a false-negative permissions error.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added explicit `token: ${{ github.token }}`",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+          token: ${{ github.token }}",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

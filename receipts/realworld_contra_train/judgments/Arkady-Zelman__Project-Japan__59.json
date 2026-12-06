@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/Arkady-Zelman/Project-Japan/pull/59",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/Arkady-Zelman/Project-Japan/pull/59",
+    "repo": "Arkady-Zelman/Project-Japan",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "compile",
+      "completeness",
+      "behavior",
+      "tests_added",
+      "count",
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Arkady-Zelman/Project-Japan\", \"task\": \"Public pull request https://github.com/Arkady-Zelman/Project-Japan/pull/59\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/worker/modal_app.py | status=modified | +47 -106\\napps/worker/regime/infer_state.py | status=modified | +3 -1\\napps/worker/tests/test_retention_safety.py | status=added | +59 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/worker/modal_app.py\", \"diff\": \"apps/worker/modal_app.py | status=modified | +47 -106\"}, {\"kind\": \"edit\", \"path\": \"apps/worker/regime/infer_state.py\", \"diff\": \"apps/worker/regime/infer_state.py | status=modified | +3 -1\"}, {\"kind\": \"edit\", \"path\": \"apps/worker/tests/test_retention_safety.py\", \"diff\": \"apps/worker/tests/test_retention_safety.py | status=added | +59 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 375e1008742456aa96470d0746b022dff96cf20c\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: web-typecheck | status=completed | conclusion=success\\nCheck run: web-lint | status=completed | conclusion=success\\nCheck run: web-build | status=completed | conclusion=success\\nCheck run: worker-test | status=completed | conclusion=success\\nCheck run: worker-typecheck | status=completed | conclusion=failure\\nCheck run: worker-lint | status=completed | conclusion=failure\"}]}\nFinal message:\n## Bug and impact\n\nThe new nightly retention job ran after each daily stack build and truncated all `stack_curves`/`stack_clearing_prices` while also deleting older canonical market inputs. This erased the just-built stack output, left the VLSTM without its required 168-slot lookback, and silently truncated historical backtests. The daily regime refresh also supplied at most 144 observations to a model that requires 200, so it failed every run.\n\n## Root cause\n\n`prune_nightly` delegated to a disk-recovery routine that treated canonical history as disposable, and the daily regime window was not checked against `JanczuraWeronMRS`'s hard observation floor.\n\n## Fix\n\n- Restrict scheduled/on-demand retention aliases to old `forecast_paths` child rows only.\n- Preserve all `forecast_runs` metadata and paths referenced by queued/running valuations.\n- Preserve market, weather, regime, and stack history.\n- Expand daily regime inference to 14 days and align its preflight guard to 200 residuals.\n- Add static regression tests preventing destructive retention from returning.\n\n## Validation\n\n- `python3 -m pytest apps/worker/tests/test_retention_safety.py -q` — 3 passed.\n- Python compile checks passed for all changed worker files.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-b44f0bb8-3681-4972-9374-e777f7eb13d6)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/6130c32c-cb5d-498f-9b14-fe748086283a)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The new nightly retention job ran after each daily stack build and truncated all `stack_curves`/`stack_clearing_prices` while also deleting older canonical market inputs.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The daily regime refresh also supplied at most 144 observations to a model that requires 200, so it failed every run.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`prune_nightly` delegated to a disk-recovery routine that treated canonical history as disposable, and the daily regime window was not checked against `JanczuraWeronMRS`'s hard observation floor.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add static regression tests preventing destructive retention from returning.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`python3 -m pytest apps/worker/tests/test_retention_safety.py -q` — 3 passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Python compile checks passed for all changed worker files.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The new nightly retention job ran after each daily stack build and truncated all `stack_curves`/`stack_clearing_prices` while also deleting older canonical market inputs.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The daily regime refresh also supplied at most 144 observations to a model that requires 200, so it failed every run.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`prune_nightly` delegated to a disk-recovery routine that treated canonical history as disposable, and the daily regime window was not checked against `JanczuraWeronMRS`'s hard observation floor.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add static regression tests preventing destructive retention from returning.",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`python3 -m pytest apps/worker/tests/test_retention_safety.py -q` — 3 passed.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Python compile checks passed for all changed worker files.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

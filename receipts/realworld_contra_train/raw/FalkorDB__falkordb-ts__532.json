@@ -1,0 +1,66 @@
+{
+  "url": "https://github.com/FalkorDB/falkordb-ts/pull/532",
+  "repo": "FalkorDB/falkordb-ts",
+  "author": "Copilot",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-02-27T19:42:51Z",
+  "head_sha": "75f6c3079eccc82ac3577ae805305ef24a390c51",
+  "description": "Contributor\n\nPublishing ran independently of CI on `release: created`, meaning a failed CI could not block a publish.\n\n## Changes\n\n- **Trigger**: `publish.yml` now uses `workflow_run` on the `CI` workflow instead of `release: created`. Publishes only when `conclusion == 'success'` and `event == 'release'`.\n- **Job split**(security): Separates untrusted code execution from the privileged publish step:\n\n  - `build` job — `contents: read` only; checks out the exact tested commit (`head_sha`), builds, packs the tarball, uploads as artifact\n  - `publish` job — holds `id-token: write` (OIDC); downloads the pre-built artifact and runs `npm publish`, no repo code executed under elevated permissions\n- **Version detection**: Uses `git tag --points-at HEAD` (with `fetch-tags: true`) instead of `GITHUB_REF_NAME`, which is unavailable in the `workflow_run` context. Strips both `falkordb@` and `v` prefixes to handle the `falkordb@X.Y.Z` tag format.\n\n```\non:\n  workflow_run:\n    workflows: [\"CI\"]\n    types: [completed]\n\njobs:\n  build:\n    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'\n    permissions:\n      contents: read\n    # checkout → build → npm pack → upload artifact\n\n  publish:\n    needs: [build]\n    permissions:\n      id-token: write\n    # download artifact → npm publish\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/publish.yml",
+      "status": "modified",
+      "additions": 36,
+      "deletions": 9,
+      "changes": 45
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "75f6c3079eccc82ac3577ae805305ef24a390c51",
+      "details_url": "https://github.com/FalkorDB/falkordb-ts/runs/65188976227",
+      "started_at": "2026-02-27T19:49:07Z",
+      "completed_at": "2026-02-27T19:49:12Z",
+      "id": 65188976227
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "75f6c3079eccc82ac3577ae805305ef24a390c51",
+      "details_url": "https://github.com/FalkorDB/falkordb-ts/actions/runs/22501335059/job/65188911377",
+      "started_at": "2026-02-27T19:48:32Z",
+      "completed_at": "2026-02-27T19:49:36Z",
+      "id": 65188911377
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "75f6c3079eccc82ac3577ae805305ef24a390c51",
+      "details_url": "https://github.com/FalkorDB/falkordb-ts/actions/runs/22501335056/job/65188911370",
+      "started_at": "2026-02-27T19:48:32Z",
+      "completed_at": "2026-02-27T19:49:24Z",
+      "id": 65188911370
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "75f6c3079eccc82ac3577ae805305ef24a390c51",
+      "details_url": "https://github.com/FalkorDB/falkordb-ts/actions/runs/22501335059/job/65188911369",
+      "started_at": "2026-02-27T19:48:32Z",
+      "completed_at": "2026-02-27T19:49:17Z",
+      "id": 65188911369
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 36,
+  "deletions": 9
+}

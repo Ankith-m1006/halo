@@ -22,6 +22,8 @@ FIRECRAWL_CAP = 2000
 DATE_START = "2026-01-01"
 DATE_END = "2026-12-04"
 EXCLUDED_OWNERS = frozenset()
+# Optional pre-scrape gate (None = off): skip PRs whose API body is too long for the 2400-character excerpt.
+MAX_BODY_CHARS = None
 LOCK = threading.RLock()
 EMAIL = re.compile(r'[^\s<>"\'`,;()]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}', re.I)
 SECRET = re.compile(r'(?i)\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|fc-[A-Za-z0-9_-]{20,}|AKIA[A-Z0-9]{16})\b|(?:password|api[_-]?key|secret|token)\s*[:=]\s*["\'][^"\'\s]{12,}["\']')
@@ -153,6 +155,8 @@ def prepare(item):
         return 'excluded title'
     if ROOT != T9_ROOT and not p.get('body'):
         return 'empty description metadata'
+    if MAX_BODY_CHARS and len(p['body']) > MAX_BODY_CHARS:
+        return 'long description metadata'
     sha = p['head']['sha']
     if p.get('changed_files', 0) > 35 or not p.get('changed_files'):
         return 'file count'
@@ -329,7 +333,7 @@ def remaining_firecrawl():
 
 
 def main():
-    global ROOT, LEDGER, GH_CAP, FIRECRAWL_CAP, DATE_START, DATE_END, EXCLUDED_OWNERS
+    global ROOT, LEDGER, GH_CAP, FIRECRAWL_CAP, DATE_START, DATE_END, EXCLUDED_OWNERS, MAX_BODY_CHARS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output-dir', type=Path, default=T9_ROOT)
     parser.add_argument('--candidates', type=Path)
@@ -343,6 +347,7 @@ def main():
     parser.add_argument('--target', type=int, default=175)
     parser.add_argument('--workers', type=int, default=8)
     parser.add_argument('--candidate-batch-size', type=int, default=64)
+    parser.add_argument('--max-body-chars', type=int, help='skip PRs whose API body is longer, before any scrape')
     args = parser.parse_args()
     ROOT = args.output_dir.resolve()
     LEDGER = (args.ledger or ROOT/'spend.json').resolve()
@@ -353,6 +358,7 @@ def main():
     if date.fromisoformat(args.start) > date.fromisoformat(args.end):
         parser.error('Start date must not follow end date')
     GH_CAP, FIRECRAWL_CAP = args.gh_cap, args.firecrawl_cap
+    MAX_BODY_CHARS = args.max_body_chars
     DATE_START, DATE_END = args.start, args.end
     EXCLUDED_OWNERS = excluded_owners(args.exclude_from) if args.exclude_from else frozenset()
     ROOT.mkdir(parents=True, exist_ok=True)

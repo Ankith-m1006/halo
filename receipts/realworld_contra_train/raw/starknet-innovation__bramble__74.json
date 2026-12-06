@@ -1,0 +1,45 @@
+{
+  "url": "https://github.com/starknet-innovation/bramble/pull/74",
+  "repo": "starknet-innovation/bramble",
+  "author": "claude[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-07-13T11:31:07Z",
+  "head_sha": "b02509fd501aaa793a97a7cca5e7574be27ab045",
+  "description": "_Requested by **Teddy Pender** · [Slack thread](https://snfplus.slack.com/archives/C0B5Z7C9JR5/p1783938918773909)_\n\n## Summary\n\n**Before** — `check:files` fails on `main` because the config-standards gate still required five README headings (`## Architecture`, `## Migration Workflow`, `## Design System`, `## Krusty KMS`, `## Extension`) that the README refresh ( [#73](https://github.com/starknet-innovation/bramble/pull/73)) moved into `docs/ARCHITECTURE.md`.\n\n**After** — the gate requires the new README's actual sections (`## Features`, `## Quick start`, `## Docs`) and separately asserts the five moved topics live in `docs/ARCHITECTURE.md`, so CI passes and nothing is silently ungated.\n\n**How** — updated `EXPECTED_README_SECTIONS` in `scripts/config-standards-policy.ts`, added a new exported `EXPECTED_ARCHITECTURE_SECTIONS` constant, and added a matching loop in `scripts/check-config-standards.ts` that reads `docs/ARCHITECTURE.md` and pushes `docs/ARCHITECTURE.md must document <name>` for any missing section — mirroring the existing README-section check exactly.\n\n## Checks\n\n- [x] `bun run check:files` passes\n- [x] `bun run check:types` passes\n- [ ] `bun run check:lint` — my edited files pass cleanly; the full command remains red only on pre-existing issues unrelated to this change (a Biome internal panic on `scripts/check-krusty-adapter.ts` and lint findings in `examples/provider-tester/index.html`)\n- [x]  No lint or type suppressions added (`@ts-ignore`, `biome-ignore`, etc.)\n- [x]  All changed files stay under the 500-line cap\n\n## Dependencies\n\nnone",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "scripts/check-config-standards.ts",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -4,6 +4,7 @@\n import { readFile } from \"node:fs/promises\";\n import {\n   DEPENDENCY_FIELDS,\n+  EXPECTED_ARCHITECTURE_SECTIONS,\n   EXPECTED_CONTRIBUTING_RULES,\n   EXPECTED_CONTRIBUTING_SECTIONS,\n   EXPECTED_DEPENDENCIES,\n@@ -42,6 +43,7 @@ const biomeJson = await readJson(\"biome.json\");\n const gitignore = await readFile(\".gitignore\", \"utf8\");\n const manifestJson = await readJson(\"public/manifest.json\");\n const readme = await readFile(\"README.md\", \"utf8\");\n+const architecture = await readFile(\"docs/ARCHITECTURE.md\", \"utf8\");\n const contributing = await readFile(\"CONTRIBUTING.md\", \"utf8\");\n const tsconfigJson = await readJson(\"tsconfig.json\");\n const buildScript = await readFile(\"scripts/build-extension.ts\", \"utf8\");\n@@ -286,6 +288,12 @@ for (const section of EXPECTED_README_SECTIONS) {\n   }\n }\n \n+for (const section of EXPECTED_ARCHITECTURE_SECTIONS) {\n+  if (!architecture.includes(section)) {\n+    failures.push(`docs/ARCHITECTURE.md must document ${section.slice(3).toLowerCase()}`);\n+  }\n+}\n+\n for (const section of EXPECTED_CONTRIBUTING_SECTIONS) {\n   if (!contributing.includes(section)) {\n     failures.push(`CONTRIBUTING.md must document ${section.slice(3).toLowerCase()}`);"
+    },
+    {
+      "filename": "scripts/config-standards-policy.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4,
+      "patch": "@@ -47,7 +47,9 @@ export const EXPECTED_GITIGNORE_ENTRIES = [\n   \"vendor/multisig/\",\n ] as const;\n \n-export const EXPECTED_README_SECTIONS = [\n+export const EXPECTED_README_SECTIONS = [\"## Features\", \"## Quick start\", \"## Docs\"] as const;\n+\n+export const EXPECTED_ARCHITECTURE_SECTIONS = [\n   \"## Architecture\",\n   \"## Migration Workflow\",\n   \"## Design System\","
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "b02509fd501aaa793a97a7cca5e7574be27ab045",
+      "details_url": "https://github.com/starknet-innovation/bramble/actions/runs/29246524600/job/86804635820",
+      "started_at": "2026-07-13T11:31:29Z",
+      "completed_at": "2026-07-13T11:33:20Z",
+      "id": 86804635820
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 11,
+  "deletions": 1
+}

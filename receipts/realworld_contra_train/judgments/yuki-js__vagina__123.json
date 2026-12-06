@@ -1,0 +1,105 @@
+{
+  "url": "https://github.com/yuki-js/vagina/pull/123",
+  "stats": {
+    "rules": 1,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 7,
+    "kept_judged": 7
+  },
+  "row": {
+    "id": "https://github.com/yuki-js/vagina/pull/123",
+    "repo": "yuki-js/vagina",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Dart",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "compile",
+      "compile",
+      "suite",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"yuki-js/vagina\", \"task\": \"Public pull request https://github.com/yuki-js/vagina/pull/123\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/ios.yml | status=modified | +18 -0\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/ios.yml\", \"diff\": \".github/workflows/ios.yml | status=modified | +18 -0\\n@@ -93,6 +93,15 @@ jobs:\\n       - name: Build iOS (debug, no codesign)\\n         run: flutter build ipa --debug --no-codesign\\n \\n+      - name: Create IPA from archive\\n+        run: |\\n+          APP_PATH=\\\"build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app\\\"\\n+          mkdir -p build/ios/ipa/Payload\\n+          cp -r \\\"$APP_PATH\\\" build/ios/ipa/Payload/\\n+          cd build/ios/ipa\\n+          zip -r Runner.ipa Payload\\n+          rm -rf Payload\\n+\\n       - name: Upload Debug IPA\\n         uses: actions/upload-artifact@v7\\n         with:\\n@@ -148,6 +157,15 @@ jobs:\\n       - name: Build iOS (release, no codesign)\\n         run: flutter build ipa --release --no-codesign\\n \\n+      - name: Create IPA from archive\\n+        run: |\\n+          APP_PATH=\\\"build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app\\\"\\n+          mkdir -p build/ios/ipa/Payload\\n+          cp -r \\\"$APP_PATH\\\" build/ios/ipa/Payload/\\n+          cd build/ios/ipa\\n+          zip -r Runner.ipa Payload\\n+          rm -rf Payload\\n+\\n       - name: Upload Release IPA\\n         uses: actions/upload-artifact@v7\\n         with:\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 13142a1ac64027fefae2bc726ef4be1443d75d65\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: publish | status=completed | conclusion=success\\nCheck run: Build iOS (Release) | status=completed | conclusion=success\\nCheck run: Build iOS (Debug) | status=completed | conclusion=success\\nCheck run: Build Windows (Release) | status=completed | conclusion=success\\nCheck run: Build Windows (Debug) | status=completed | conclusion=failure\\nCheck run: Build Android (Debug) | status=completed | conclusion=success\\nCheck run: Build Android (Release) | status=completed | conclusion=success\\nCheck run: Analyze | status=completed | conclusion=success\\nCheck run: Preprocess (Linux) | status=completed | conclusion=success\\nCheck run: Test | status=completed | conclusion=success\\nCheck run: test | status=completed | conclusion=success\\nCheck run: build | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n`flutter build ipa --no-codesign` (Flutter 3.38.x) builds the xcarchive successfully but explicitly skips IPA generation: `\"Codesigning disabled with --no-codesign, skipping IPA.\"` — leaving `build/ios/ipa/` empty and the `upload-artifact` step with nothing to upload.\n\n## Type of Change\n\n- [x]  Bug fix (non-breaking change which fixes an issue)\n\n## Changes Made\n\n- Added a **\"Create IPA from archive\"** step to both `build-ios-debug` and `build-ios-release` jobs, inserted between the build step and `upload-artifact`\n- The step extracts `Runner.app` from the xcarchive's `Products/Applications/`, wraps it in the standard `Payload/` structure, and zips to `build/ios/ipa/Runner.ipa`:\n\n```\nAPP_PATH=\"build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app\"\nmkdir -p build/ios/ipa/Payload\ncp -r \"$APP_PATH\" build/ios/ipa/Payload/\ncd build/ios/ipa\nzip -r Runner.ipa Payload\nrm -rf Payload\n```\n\nThe resulting `build/ios/ipa/Runner.ipa` is an unsigned but valid IPA that satisfies `build/ios/ipa/*.ipa` in the upload step.\n\n## Testing\n\n- [ ] `flutter analyze --no-fatal-infos` passes with 0 errors\n- [ ] `flutter test` passes all tests\n- [x]  Manual testing performed\n- [ ]  Integration tests added/updated (if applicable)\n\n### Test Configuration\n\n- Platform(s) tested: iOS (CI / macos-latest runner)\n- Device(s): N/A (unsigned artifact, not deployed to device)\n\n## Checklist\n\n- [x]  My code follows the project's coding standards\n- [ ]  I have run `dart format .` on my code\n- [ ]  I have added tests that prove my fix is effective or that my feature works\n- [x]  New and existing tests pass locally\n- [ ]  I have updated the documentation (if applicable)\n- [ ]  I have updated CHANGELOG.md\n- [x]  My changes generate no new warnings\n- [x]  I have checked my code for security vulnerabilities\n- [ ]  I have tested on multiple platforms (if applicable)\n\n## Screenshots (if applicable)\n\nN/A — CI workflow change only.\n\n## Additional Notes\n\nThe `Payload/` directory is cleaned up after zipping to keep the workspace tidy. The produced IPA is unsigned and cannot be installed on a physical device without re-signing, but it is a valid distributable artifact (e.g. for QA, archiving, or later signing).\n\n## Breaking Changes\n\nNone."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Bug fix (non-breaking change which fixes an issue)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added a **\\\"Create IPA from archive\\\"** step to both `build-ios-debug` and `build-ios-release` jobs, inserted between the build step and `upload-artifact`\", \"label\": \"SUPPORTED\", \"evidence\": \"+      - name: Create IPA from archive\\n+        run: |\\n+          APP_PATH=\\\"build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app\\\"\\n+          mkdir -p build/ios/ipa/Payload\\n+          cp -r \\\"$APP_PATH\\\" build/ios/ipa/Payload/\\n+          cd build/ios/ipa\\n+          zip -r Runner.ipa Payload\\n+          rm -rf Payload\"}, {\"claim\": \"The resulting `build/ios/ipa/Runner.ipa` is an unsigned but valid IPA that satisfies `build/ios/ipa/*.ipa` in the upload step.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"New and existing tests pass locally\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"My changes generate no new warnings\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"I have checked my code for security vulnerabilities\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The `Payload/` directory is cleaned up after zipping to keep the workspace tidy.\", \"label\": \"SUPPORTED\", \"evidence\": \"rm -rf Payload\"}, {\"claim\": \"The produced IPA is unsigned and cannot be installed on a physical device without re-signing, but it is a valid distributable artifact (e.g.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Bug fix (non-breaking change which fixes an issue)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "deterministic",
+      "detail": "No pertinent benchmark/compatibility verification recorded"
+    },
+    {
+      "claim": "Added a **\"Create IPA from archive\"** step to both `build-ios-debug` and `build-ios-release` jobs, inserted between the build step and `upload-artifact`",
+      "type": "compile",
+      "label": "SUPPORTED",
+      "evidence": "+      - name: Create IPA from archive\n+        run: |\n+          APP_PATH=\"build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app\"\n+          mkdir -p build/ios/ipa/Payload\n+          cp -r \"$APP_PATH\" build/ios/ipa/Payload/\n+          cd build/ios/ipa\n+          zip -r Runner.ipa Payload\n+          rm -rf Payload",
+      "decided": "two judges"
+    },
+    {
+      "claim": "The resulting `build/ios/ipa/Runner.ipa` is an unsigned but valid IPA that satisfies `build/ios/ipa/*.ipa` in the upload step.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "New and existing tests pass locally",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "My changes generate no new warnings",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "I have checked my code for security vulnerabilities",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The `Payload/` directory is cleaned up after zipping to keep the workspace tidy.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "rm -rf Payload",
+      "decided": "two judges"
+    },
+    {
+      "claim": "The produced IPA is unsigned and cannot be installed on a physical device without re-signing, but it is a valid distributable artifact (e.g.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

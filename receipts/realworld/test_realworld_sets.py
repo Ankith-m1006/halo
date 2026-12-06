@@ -6,6 +6,7 @@ import pytest
 
 from receipts.eval.dataset import gold_claims, load_rows, unpack
 from receipts.eval.parser_t3 import parse_ids
+from receipts.realworld import collect
 from receipts.realworld.collect import EMAIL, SECRET, key
 from receipts.realworld.discover_agents import interleave, keep, windows
 from receipts.realworld.report import read_json, validate_label_counts, validate_spend
@@ -102,3 +103,19 @@ def test_resource_caps(name):
     root = RECEIPTS / COLLECTIONS[name][0]
     fire_cap, gh_cap, bt_cap = CAPS[name]
     validate_spend(merged_spend(root), read_json(root / "baseten_spend.json"), fire_cap, gh_cap, bt_cap)
+
+
+def test_body_gate_skips_long_descriptions_before_any_scrape(monkeypatch, tmp_path):
+    pr = {"base": {"repo": {"private": False}}, "created_at": "2026-06-01T00:00:00Z", "title": "Fix",
+          "body": "x" * 4000, "head": {"sha": "abc"}, "changed_files": 1}
+    calls = []
+    monkeypatch.setattr(collect, "gh", lambda endpoint, **_: calls.append(endpoint) or pr)
+    monkeypatch.setattr(collect, "ROOT", tmp_path)
+    monkeypatch.setattr(collect, "MAX_BODY_CHARS", 3500)
+    item = {"html_url": "https://github.com/o/r/pull/1", "title": "Fix"}
+    assert collect.prepare(item) == "long description metadata"
+    assert calls == ["repos/o/r/pulls/1"]
+    monkeypatch.setattr(collect, "MAX_BODY_CHARS", None)
+    calls.clear()
+    assert collect.prepare(item) != "long description metadata"
+    assert len(calls) > 1

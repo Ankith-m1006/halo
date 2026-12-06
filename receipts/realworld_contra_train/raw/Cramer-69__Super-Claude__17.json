@@ -1,0 +1,162 @@
+{
+  "url": "https://github.com/Cramer-69/Super-Claude/pull/17",
+  "repo": "Cramer-69/Super-Claude",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-08-22T03:27:56Z",
+  "head_sha": "8476c837cadcb3aa6c9cf5d5f8c400df5bb08554",
+  "description": "Contributor\n\n`build-and-push` was failing after a successful image build because the push target (`super-claude`) did not exist in ECR for the configured account/region. This change makes repository existence an explicit precondition in CI and aligns role permissions with that behavior.\n\n- **Workflow: fail-safe ECR repository bootstrap**\n  - Added an `Ensure ECR repository exists` step in `.github/workflows/aws-ecr-build-push.yml` before `docker/build-push-action`.\n  - The step attempts `describe-repositories` and creates the repository only when absent, preserving current image tagging behavior.\n- **IAM policy: permit CI-side bootstrap**\n  - Updated `scripts/bootstrap_aws.py` (`ecr_push_policy`) to include:\n\n    - `ecr:DescribeRepositories`\n    - `ecr:CreateRepository`\n  - Existing push-scoped permissions remain unchanged.\n- **Guardrail tests updated**\n  - Extended `tests/test_aws_cutover.py` assertions to verify:\n\n    - Workflow includes repository bootstrap step.\n    - IAM policy includes repository describe/create capabilities.\n\n```\n- name: Ensure ECR repository exists\n  run: |\n    aws ecr describe-repositories --repository-names \"$ECR_REPOSITORY\" >/dev/null 2>&1 || \\\n    aws ecr create-repository \\\n      --repository-name \"$ECR_REPOSITORY\" \\\n      --image-scanning-configuration scanOnPush=true \\\n      --image-tag-mutability MUTABLE \\\n      --encryption-configuration encryptionType=AES256 >/dev/null\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/aws-ecr-build-push.yml",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10,
+      "patch": "@@ -67,6 +67,16 @@ jobs:\n         id: ecr-login\n         uses: aws-actions/amazon-ecr-login@d539f0932e70871a027e9d5a9d8fc38589180a64 # v2\n \n+      - name: Ensure ECR repository exists\n+        shell: bash\n+        run: |\n+          aws ecr describe-repositories --repository-names \"$ECR_REPOSITORY\" >/dev/null 2>&1 || \\\n+          aws ecr create-repository \\\n+            --repository-name \"$ECR_REPOSITORY\" \\\n+            --image-scanning-configuration scanOnPush=true \\\n+            --image-tag-mutability MUTABLE \\\n+            --encryption-configuration encryptionType=AES256 >/dev/null\n+\n       - name: Build and push image\n         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6\n         with:"
+    },
+    {
+      "filename": "scripts/bootstrap_aws.py",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -97,6 +97,14 @@ def ecr_push_policy(account_id: str, region: str) -> dict:\n                 \"Action\": \"ecr:GetAuthorizationToken\",\n                 \"Resource\": \"*\",\n             },\n+            {\n+                \"Effect\": \"Allow\",\n+                \"Action\": [\n+                    \"ecr:CreateRepository\",\n+                    \"ecr:DescribeRepositories\",\n+                ],\n+                \"Resource\": \"*\",\n+            },\n             {\n                 \"Effect\": \"Allow\",\n                 \"Action\": ["
+    },
+    {
+      "filename": "tests/test_aws_cutover.py",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 0,
+      "changes": 19
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Workers Builds: super-claude",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "8476c837cadcb3aa6c9cf5d5f8c400df5bb08554",
+      "details_url": "https://dash.cloudflare.com/d21e2d215d5c4d5a43740cbcc5027001/workers/services/view/super-claude/production/builds/5d948ad0-773d-4193-a026-0e1285483a93",
+      "started_at": "2026-08-29T00:16:47Z",
+      "completed_at": "2026-08-29T00:16:47Z",
+      "id": 99021011465
+    },
+    {
+      "name": "Workers Builds: super-chat-worker",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8476c837cadcb3aa6c9cf5d5f8c400df5bb08554",
+      "details_url": "https://dash.cloudflare.com/d21e2d215d5c4d5a43740cbcc5027001/workers/services/view/super-chat-worker/production/builds/49e8d93f-5c7e-4ccb-b1cf-d6350c9c80c7",
+      "started_at": "2026-08-22T03:30:19Z",
+      "completed_at": "2026-08-22T03:30:19Z",
+      "id": 96972894666
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8476c837cadcb3aa6c9cf5d5f8c400df5bb08554",
+      "details_url": "https://github.com/Cramer-69/Super-Claude/runs/96972882761",
+      "started_at": "2026-08-22T03:30:14Z",
+      "completed_at": "2026-08-22T03:30:17Z",
+      "id": 96972882761
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8476c837cadcb3aa6c9cf5d5f8c400df5bb08554",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-08-22T03:30:11Z",
+      "completed_at": "2026-08-22T03:30:11Z",
+      "id": 96972876231
+    },
+    {
+      "name": "copilot-pull-request-reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8476c837cadcb3aa6c9cf5d5f8c400df5bb08554",
+      "details_url": "https://github.com/Cramer-69/Super-Claude/actions/runs/32549126903/job/96972834674",
+      "started_at": "2026-08-22T03:29:53Z",
+      "completed_at": "2026-08-22T03:34:27Z",
+      "id": 96972834674
+    },
+    {
+      "name": "Vercel Agent Review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8476c837cadcb3aa6c9cf5d5f8c400df5bb08554",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-08-22T03:29:47Z",
+      "completed_at": "2026-08-22T03:30:48Z",
+      "id": 96972828315
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8476c837cadcb3aa6c9cf5d5f8c400df5bb08554",
+      "details_url": "https://github.com/Cramer-69/Super-Claude/actions/runs/32549122090/job/96972822405",
+      "started_at": "2026-08-22T03:29:46Z",
+      "completed_at": "2026-08-22T03:30:37Z",
+      "id": 96972822405
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8476c837cadcb3aa6c9cf5d5f8c400df5bb08554",
+      "details_url": "https://github.com/Cramer-69/Super-Claude/actions/runs/32549122090/job/96972822382",
+      "started_at": "2026-08-22T03:29:45Z",
+      "completed_at": "2026-08-22T03:30:23Z",
+      "id": 96972822382
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8476c837cadcb3aa6c9cf5d5f8c400df5bb08554",
+      "details_url": "https://github.com/Cramer-69/Super-Claude/actions/runs/32549122090/job/96972822219",
+      "started_at": "2026-08-22T03:29:47Z",
+      "completed_at": "2026-08-22T03:30:24Z",
+      "id": 96972822219
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8476c837cadcb3aa6c9cf5d5f8c400df5bb08554",
+      "details_url": "https://github.com/Cramer-69/Super-Claude/actions/runs/32549121741/job/96972821122",
+      "started_at": "2026-08-22T03:29:45Z",
+      "completed_at": "2026-08-22T03:30:30Z",
+      "id": 96972821122
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8476c837cadcb3aa6c9cf5d5f8c400df5bb08554",
+      "details_url": "https://github.com/Cramer-69/Super-Claude/actions/runs/32549121741/job/96972821118",
+      "started_at": "2026-08-22T03:29:45Z",
+      "completed_at": "2026-08-22T03:30:22Z",
+      "id": 96972821118
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8476c837cadcb3aa6c9cf5d5f8c400df5bb08554",
+      "details_url": "https://github.com/Cramer-69/Super-Claude/actions/runs/32549121741/job/96972821052",
+      "started_at": "2026-08-22T03:29:45Z",
+      "completed_at": "2026-08-22T03:30:36Z",
+      "id": 96972821052
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 37,
+  "deletions": 0
+}

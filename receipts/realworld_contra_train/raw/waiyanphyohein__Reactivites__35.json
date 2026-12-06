@@ -1,0 +1,221 @@
+{
+  "url": "https://github.com/waiyanphyohein/Reactivites/pull/35",
+  "repo": "waiyanphyohein/Reactivites",
+  "author": "cursor[bot]",
+  "language": "C#",
+  "state": "open",
+  "created_at": "2026-06-11T11:10:58Z",
+  "head_sha": "47925b39815e1a02bcfcd69b61045075b7b22630",
+  "description": "## Bug and impact\n\n- Event detail/edit/delete routes used EF primary-key lookup even though the API routes by `EventId`; events whose inherited `GroupId` differed from `EventId` could be listed but not retrieved, edited, or deleted.\n- Database initialization treated partially-populated migrated databases as empty unless every tracked table had data, causing duplicate seed data after migrations added new empty tables.\n- Frontend activity creation only updated React state, so newly-created activities disappeared after refresh/logout and were never persisted.\n\n## Root cause\n\n- `Event` inherits from `Group`, making `GroupId` the EF key, but handlers called `FindAsync(EventId)`.\n- The seeding guard used `&&` across all table `AnyAsync()` checks instead of detecting any existing data.\n- `App.handleCreateActivity` never called `POST /api/activities`.\n\n## Fix\n\n- Resolve event details, edits, and deletes by `EventId`; preserve the inherited `GroupId` during edits.\n- Skip automatic seeding when any tracked application table already has data.\n- Submit created activities to the backend and update UI state from the persisted API response.\n- Added regression tests and feature documentation for the fixed behavior.\n\n## Validation\n\n- `npm run test -- App.test.tsx` passed.\n- `npm run lint` passed.\n- `npm run build` passed.\n- `npm run test` passed (65 frontend tests).\n- Backend targeted test command could not run in this Cloud image because `dotnet` is not installed; Docker validation was also unavailable (`docker: command not found`).\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-a534bd20-0f92-412f-9863-95bd18b5b006)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/e87b77ab-1706-4035-9fcd-a5b55731064e)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "Application/Events/Commands/DeleteEvent.cs",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4
+    },
+    {
+      "filename": "Application/Events/Commands/EditEvent.cs",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 1,
+      "changes": 5
+    },
+    {
+      "filename": "Application/Events/Queries/GetEventDetails.cs",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4
+    },
+    {
+      "filename": "Persistence/DbInitializer.cs",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "changes": 8
+    },
+    {
+      "filename": "Tests/Application/Events/Commands/DeleteEventHandlerTests.cs",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 0,
+      "changes": 19
+    },
+    {
+      "filename": "Tests/Application/Events/Commands/EditEventHandlerTests.cs",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 0,
+      "changes": 32
+    },
+    {
+      "filename": "Tests/Application/Events/Queries/GetEventDetailsHandlerTests.cs",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 0,
+      "changes": 19
+    },
+    {
+      "filename": "Tests/Application/TestHelpers/EventTestData.cs",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7
+    },
+    {
+      "filename": "Tests/Persistence/DbInitializerTests.cs",
+      "status": "added",
+      "additions": 48,
+      "deletions": 0,
+      "changes": 48
+    },
+    {
+      "filename": "client/src/app/layout/App.tsx",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 5,
+      "changes": 26
+    },
+    {
+      "filename": "client/src/app/layout/__tests__/App.test.tsx",
+      "status": "modified",
+      "additions": 30,
+      "deletions": 10,
+      "changes": 40
+    },
+    {
+      "filename": "client/src/feature/activities/dashboard/ActivityDashboard.tsx",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "client/src/feature/activities/form/ActivityForm.tsx",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6
+    },
+    {
+      "filename": "docs/features/activity-creation.md",
+      "status": "added",
+      "additions": 50,
+      "deletions": 0,
+      "changes": 50
+    },
+    {
+      "filename": "docs/features/event-identity-and-seeding.md",
+      "status": "added",
+      "additions": 50,
+      "deletions": 0,
+      "changes": 50
+    },
+    {
+      "filename": "docs/logs/actions_2026-06-11.md",
+      "status": "added",
+      "additions": 97,
+      "deletions": 0,
+      "changes": 97
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Code Quality Checks",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "47925b39815e1a02bcfcd69b61045075b7b22630",
+      "details_url": "https://github.com/waiyanphyohein/Reactivites/actions/runs/27342704281/job/80783448728",
+      "started_at": "2026-06-11T11:11:51Z",
+      "completed_at": "2026-06-11T11:11:51Z",
+      "id": 80783448728
+    },
+    {
+      "name": "All Checks Passed",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "47925b39815e1a02bcfcd69b61045075b7b22630",
+      "details_url": "https://github.com/waiyanphyohein/Reactivites/actions/runs/27342704281/job/80783448059",
+      "started_at": "2026-06-11T11:11:53Z",
+      "completed_at": "2026-06-11T11:11:55Z",
+      "id": 80783448059
+    },
+    {
+      "name": "Analyze Bundle Size",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47925b39815e1a02bcfcd69b61045075b7b22630",
+      "details_url": "https://github.com/waiyanphyohein/Reactivites/actions/runs/27342704265/job/80783430359",
+      "started_at": "2026-06-11T11:11:49Z",
+      "completed_at": "2026-06-11T11:12:29Z",
+      "id": 80783430359
+    },
+    {
+      "name": "Build Docker Image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "47925b39815e1a02bcfcd69b61045075b7b22630",
+      "details_url": "https://github.com/waiyanphyohein/Reactivites/actions/runs/27342704261/job/80783414877",
+      "started_at": "2026-06-11T11:11:39Z",
+      "completed_at": "2026-06-11T11:11:39Z",
+      "id": 80783414877
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47925b39815e1a02bcfcd69b61045075b7b22630",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-06-11T11:11:07Z",
+      "completed_at": "2026-06-11T11:11:07Z",
+      "id": 80783324181
+    },
+    {
+      "name": "Build and Test .NET (10.0.x)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "47925b39815e1a02bcfcd69b61045075b7b22630",
+      "details_url": "https://github.com/waiyanphyohein/Reactivites/actions/runs/27342704261/job/80783313138",
+      "started_at": "2026-06-11T11:11:05Z",
+      "completed_at": "2026-06-11T11:11:39Z",
+      "id": 80783313138
+    },
+    {
+      "name": "Backend Build & Test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "47925b39815e1a02bcfcd69b61045075b7b22630",
+      "details_url": "https://github.com/waiyanphyohein/Reactivites/actions/runs/27342704281/job/80783313129",
+      "started_at": "2026-06-11T11:11:05Z",
+      "completed_at": "2026-06-11T11:11:36Z",
+      "id": 80783313129
+    },
+    {
+      "name": "Build and Test Frontend (20.x)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47925b39815e1a02bcfcd69b61045075b7b22630",
+      "details_url": "https://github.com/waiyanphyohein/Reactivites/actions/runs/27342704265/job/80783313076",
+      "started_at": "2026-06-11T11:11:05Z",
+      "completed_at": "2026-06-11T11:11:44Z",
+      "id": 80783313076
+    },
+    {
+      "name": "Frontend Build & Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "47925b39815e1a02bcfcd69b61045075b7b22630",
+      "details_url": "https://github.com/waiyanphyohein/Reactivites/actions/runs/27342704281/job/80783313074",
+      "started_at": "2026-06-11T11:11:05Z",
+      "completed_at": "2026-06-11T11:11:51Z",
+      "id": 80783313074
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 391,
+  "deletions": 26
+}

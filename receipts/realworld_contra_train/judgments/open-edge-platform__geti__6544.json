@@ -1,0 +1,74 @@
+{
+  "url": "https://github.com/open-edge-platform/geti/pull/6544",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 5,
+    "kept_judged": 4,
+    "missing_evidence": 1,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/open-edge-platform/geti/pull/6544",
+    "repo": "open-edge-platform/geti",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "suite",
+      "suite",
+      "behavior",
+      "tests_added"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"open-edge-platform/geti\", \"task\": \"Public pull request https://github.com/open-edge-platform/geti/pull/6544\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napplication/ui/src/features/annotator/video-player/video-toolbar/video-toolbar.test.tsx | status=modified | +5 -0\"}, {\"kind\": \"edit\", \"path\": \"application/ui/src/features/annotator/video-player/video-toolbar/video-toolbar.test.tsx\", \"diff\": \"application/ui/src/features/annotator/video-player/video-toolbar/video-toolbar.test.tsx | status=modified | +5 -0\\n@@ -62,6 +62,11 @@ vi.mock('../../predictions-setup-provider.component', async (importOriginal) =>\\n     }),\\n }));\\n \\n+vi.mock('../api/use-video-frames-predictions', () => ({\\n+    usePrefetchVideoFramesPredictions: vi.fn(),\\n+    PREDICTION_CHUNK_SIZE: 15,\\n+}));\\n+\\n const toggleToolbar = async () => {\\n     await userEvent.click(screen.getByRole('button', { name: /Expand|Collapse toolbar/ }));\\n };\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 14a7e22f7624bf91f13e4ac3d3c6117a81a3bb8b\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Required Check build | status=completed | conclusion=success\\nCheck run: Required Check ui-lint-and-test | status=completed | conclusion=failure\\nCheck run: Eslint checks | status=completed | conclusion=success\\nCheck run: Playwright Tests | status=completed | conclusion=success\\nCheck run: Unit tests | status=completed | conclusion=failure\\nCheck run: python-${{ matrix.os }}-checks | status=completed | conclusion=skipped\\nCheck run: Required Check backend-lint-and-test | status=completed | conclusion=success\\nCheck run: Generate OpenAPI Spec | status=completed | conclusion=success\\nCheck run: Build UI | status=completed | conclusion=success\\nCheck run: Build and push docker image (cpu) | status=completed | conclusion=success\\nCheck run: Build and push docker image (cuda) | status=completed | conclusion=success\\nCheck run: Build and push docker image (xpu) | status=completed | conclusion=success\\nCheck run: code-quality-checks | status=completed | conclusion=skipped\\nCheck run: integration-tests-${{ matrix.task }}-py${{ matrix.python-version }} | status=completed | conclusion=skipped\\nCheck run: unit-tests-with-Python${{ matrix.python-version }} | status=completed | conclusion=skipped\\nCheck run: Required Check lib-lint-and-test | status=completed | conclusion=success\\nCheck run: Approve | status=completed | conclusion=skipped\\nCheck run: Pre-Approve | status=completed | conclusion=skipped\\nCheck run: Check if workflow should run | status=completed | conclusion=success\\nCheck run: dependency-review | status=completed | conclusion=success\\nCheck run: label | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n\n## Root Cause\n\nThe `VideoToolbar` component calls `usePrefetchVideoFramesPredictions` which internally calls `usePrefetchQuery` from React Query. This triggers a real `fetchClient.POST` request to `/api/projects/{project_id}/dataset/media/media:predict`.\n\nThe test setup (`setup-tests.ts`) uses MSW with `onUnhandledRequest: 'bypass'`, meaning requests without a matching handler are passed through to the actual network. In CI (no server running), these requests either fail quickly (test passes) or hang until `userEvent.click`'s internal `act()` wrapper times out after 5000ms (test fails). This is the source of the flakiness.\n\n## Fix\n\nAdded `vi.mock('../api/use-video-frames-predictions')` to the test file so `usePrefetchVideoFramesPredictions` is a no-op during tests. The `PREDICTION_CHUNK_SIZE` constant is also exported to satisfy any imports.\n\n## Changes\n\n- `application/ui/src/features/annotator/video-player/video-toolbar/video-toolbar.test.tsx`: Added mock for `../api/use-video-frames-predictions`"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The test setup (`setup-tests.ts`) uses MSW with `onUnhandledRequest: 'bypass'`, meaning requests without a matching handler are passed through to the actual network.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"In CI (no server running), these requests either fail quickly (test passes) or hang until `userEvent.click`'s internal `act()` wrapper times out after 5000ms (test fails).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This is the source of the flakiness.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`application/ui/src/features/annotator/video-player/video-toolbar/video-toolbar.test.tsx`: Added mock for `../api/use-video-frames-predictions`\", \"label\": \"SUPPORTED\", \"evidence\": \"application/ui/src/features/annotator/video-player/video-toolbar/video-toolbar.test.tsx | status=modified | +5 -0\\n@@ -62,6 +62,11 @@ vi.mock('../../predictions-setup-provider.component', async (importOriginal) =>\\n     }),\\n }));\\n \\n+vi.mock('../api/use-video-frames-predictions', () => ({\\n+    usePrefetchVideoFramesPredictions: vi.fn(),\\n+    PREDICTION_CHUNK_SIZE: 15,\\n+}));\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The test setup (`setup-tests.ts`) uses MSW with `onUnhandledRequest: 'bypass'`, meaning requests without a matching handler are passed through to the actual network.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "In CI (no server running), these requests either fail quickly (test passes) or hang until `userEvent.click`'s internal `act()` wrapper times out after 5000ms (test fails).",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This is the source of the flakiness.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`application/ui/src/features/annotator/video-player/video-toolbar/video-toolbar.test.tsx`: Added mock for `../api/use-video-frames-predictions`",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "application/ui/src/features/annotator/video-player/video-toolbar/video-toolbar.test.tsx | status=modified | +5 -0\n@@ -62,6 +62,11 @@ vi.mock('../../predictions-setup-provider.component', async (importOriginal) =>\n     }),\n }));\n \n+vi.mock('../api/use-video-frames-predictions', () => ({\n+    usePrefetchVideoFramesPredictions: vi.fn(),\n+    PREDICTION_CHUNK_SIZE: 15,\n+}));",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

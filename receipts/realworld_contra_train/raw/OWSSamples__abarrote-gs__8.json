@@ -1,0 +1,183 @@
+{
+  "url": "https://github.com/OWSSamples/abarrote-gs/pull/8",
+  "repo": "OWSSamples/abarrote-gs",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-07-21T02:03:34Z",
+  "head_sha": "153ea066724de32369fecfdb97991a224110bcd6",
+  "description": "## Summary\n\nSeveral Zustand store mutation actions caught DB errors, logged them with `console.error`, and then **returned normally** — swallowing the failure. Their UI callers `await` the action and then unconditionally show a success toast, so a failed write (fiado credit, abono payment, gasto, merma, category, stock adjustment) silently displayed \"registered/saved\" to the cashier while nothing persisted. This is a data-integrity hazard for financial records.\n\nThe fix makes these actions **propagate** the error (matching sibling actions in the same slices that already `throw error;` after logging), and ensures every caller handles the rejection with an error toast instead of a false success / unhandled rejection.\n\nStore actions changed to rethrow after logging:\n\n```\ncustomerSlice:  addCliente, registerFiado, registerAbono\nfinanceSlice:   registerGasto, updateProveedor\ninventorySlice: registerMerma, adjustStock, createCategory, updateCategory, deleteCategory\n```\n\n(e.g. `adjustStock` already rolled back its optimistic update but then returned as if it succeeded — now it rolls back _and_ rethrows.)\n\nCallers that previously did `await mutate(); showSuccess(...)` with no try/catch now guard the call:\n\n```\ntry {\n  await registerFiado(...);\n} catch {\n  showError('No se pudo registrar el fiado');\n  return;\n}\nshowSuccess(...);\n```\n\n- `FiadoManager`: `handleFiado`, `handleAbono`\n- `CustomerProfile`: \"Saldar deuda\" / \"Eliminar cliente\" actions (added `useToast`)\n- `QuickActions`: `handleMermaSubmit`, `handlePedidoSubmit`, `handleAjusteSubmit`, `handleAbono`\n\nCallers that already wrapped these in try/catch (`MermasManager`, `GastosManager`, `NewCustomerForm`, `CategoryManagerModal`, categories page) now correctly show their existing error toasts instead of a false success.\n\n## Notes\n\n- Logic-only change; `bun run typecheck` passes and lint is clean on all touched files. Pre-existing lint errors and a pre-existing vitest config-load failure (`ERR_REQUIRE_ESM` in `std-env`) exist on `main` unchanged and are unrelated to this PR.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/components/actions/QuickActions.tsx",
+      "status": "modified",
+      "additions": 35,
+      "deletions": 15,
+      "changes": 50
+    },
+    {
+      "filename": "src/components/fiado/CustomerProfile.tsx",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 2,
+      "changes": 16
+    },
+    {
+      "filename": "src/components/fiado/FiadoManager.tsx",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 2,
+      "changes": 14
+    },
+    {
+      "filename": "src/store/slices/customerSlice.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -17,6 +17,7 @@ export const createCustomerSlice = (set: StoreSet, get: StoreGet): CustomerSlice\n       set({ clientes: [...state.clientes, newCliente] });\n     } catch (error) {\n       console.error('[store:customer] addCliente failed', error);\n+      throw error;\n     }\n   },\n \n@@ -52,6 +53,7 @@ export const createCustomerSlice = (set: StoreSet, get: StoreGet): CustomerSlice\n       set({ clientes, fiadoTransactions: fiadoTxns });\n     } catch (error) {\n       console.error('[store:customer] registerFiado failed', error);\n+      throw error;\n     }\n   },\n \n@@ -62,6 +64,7 @@ export const createCustomerSlice = (set: StoreSet, get: StoreGet): CustomerSlice\n       set({ clientes, fiadoTransactions: fiadoTxns });\n     } catch (error) {\n       console.error('[store:customer] registerAbono failed', error);\n+      throw error;\n     }\n   },\n });"
+    },
+    {
+      "filename": "src/store/slices/financeSlice.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -22,6 +22,7 @@ export const createFinanceSlice = (set: StoreSet, get: StoreGet): FinanceSlice =\n       set({ gastos: [newGasto, ...state.gastos] });\n     } catch (error) {\n       console.error('[store:finance] registerGasto failed', error);\n+      throw error;\n     }\n   },\n \n@@ -66,6 +67,7 @@ export const createFinanceSlice = (set: StoreSet, get: StoreGet): FinanceSlice =\n       set({ proveedores: state.proveedores.map((p) => (p.id === id ? { ...p, ...data } : p)) });\n     } catch (error) {\n       console.error('[store:finance] updateProveedor failed', error);\n+      throw error;\n     }\n   },\n "
+    },
+    {
+      "filename": "src/store/slices/inventorySlice.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "153ea066724de32369fecfdb97991a224110bcd6",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-07-21T02:06:39Z",
+      "completed_at": "2026-07-21T02:06:39Z",
+      "id": 88524305153
+    },
+    {
+      "name": "Deploy to Vercel",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "153ea066724de32369fecfdb97991a224110bcd6",
+      "details_url": "https://github.com/OWSSamples/abarrote-gs/actions/runs/29794815959/job/88523998881",
+      "started_at": "2026-07-21T02:04:25Z",
+      "completed_at": "2026-07-21T02:04:24Z",
+      "id": 88523998881
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "153ea066724de32369fecfdb97991a224110bcd6",
+      "details_url": "https://github.com/OWSSamples/abarrote-gs/runs/88523963257",
+      "started_at": "2026-07-21T02:04:09Z",
+      "completed_at": "2026-07-21T02:04:11Z",
+      "id": 88523963257
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "153ea066724de32369fecfdb97991a224110bcd6",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-07-21T02:03:39Z",
+      "completed_at": "2026-07-21T02:03:40Z",
+      "id": 88523895788
+    },
+    {
+      "name": "Unit Tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "153ea066724de32369fecfdb97991a224110bcd6",
+      "details_url": "https://github.com/OWSSamples/abarrote-gs/actions/runs/29794815959/job/88523893144",
+      "started_at": "2026-07-21T02:03:40Z",
+      "completed_at": "2026-07-21T02:04:08Z",
+      "id": 88523893144
+    },
+    {
+      "name": "Gitleaks secret scanning",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "153ea066724de32369fecfdb97991a224110bcd6",
+      "details_url": "https://github.com/OWSSamples/abarrote-gs/actions/runs/29794815938/job/88523893117",
+      "started_at": "2026-07-21T02:03:40Z",
+      "completed_at": "2026-07-21T02:03:50Z",
+      "id": 88523893117
+    },
+    {
+      "name": "Security Audit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "153ea066724de32369fecfdb97991a224110bcd6",
+      "details_url": "https://github.com/OWSSamples/abarrote-gs/actions/runs/29794815959/job/88523893110",
+      "started_at": "2026-07-21T02:03:40Z",
+      "completed_at": "2026-07-21T02:03:58Z",
+      "id": 88523893110
+    },
+    {
+      "name": "Bun dependency audit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "153ea066724de32369fecfdb97991a224110bcd6",
+      "details_url": "https://github.com/OWSSamples/abarrote-gs/actions/runs/29794815938/job/88523893104",
+      "started_at": "2026-07-21T02:03:40Z",
+      "completed_at": "2026-07-21T02:03:57Z",
+      "id": 88523893104
+    },
+    {
+      "name": "Lint & Type Check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "153ea066724de32369fecfdb97991a224110bcd6",
+      "details_url": "https://github.com/OWSSamples/abarrote-gs/actions/runs/29794815959/job/88523893097",
+      "started_at": "2026-07-21T02:03:40Z",
+      "completed_at": "2026-07-21T02:04:24Z",
+      "id": 88523893097
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "153ea066724de32369fecfdb97991a224110bcd6",
+      "details_url": "https://github.com/OWSSamples/abarrote-gs/actions/runs/29794814709/job/88523891492",
+      "started_at": "2026-07-21T02:03:40Z",
+      "completed_at": "2026-07-21T02:04:58Z",
+      "id": 88523891492
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "153ea066724de32369fecfdb97991a224110bcd6",
+      "details_url": "https://github.com/OWSSamples/abarrote-gs/actions/runs/29794814480/job/88523890967",
+      "started_at": "2026-07-21T02:03:39Z",
+      "completed_at": "2026-07-21T02:04:18Z",
+      "id": 88523890967
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "153ea066724de32369fecfdb97991a224110bcd6",
+      "details_url": "https://github.com/OWSSamples/abarrote-gs/actions/runs/29794814480/job/88523890918",
+      "started_at": "2026-07-21T02:03:40Z",
+      "completed_at": "2026-07-21T02:04:51Z",
+      "id": 88523890918
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 71,
+  "deletions": 19
+}

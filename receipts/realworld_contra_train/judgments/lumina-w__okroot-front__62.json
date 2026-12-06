@@ -1,0 +1,104 @@
+{
+  "url": "https://github.com/lumina-w/okroot-front/pull/62",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 8
+  },
+  "row": {
+    "id": "https://github.com/lumina-w/okroot-front/pull/62",
+    "repo": "lumina-w/okroot-front",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "files",
+      "compile",
+      "lint",
+      "count",
+      "compile",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"lumina-w/okroot-front\", \"task\": \"Public pull request https://github.com/lumina-w/okroot-front/pull/62\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.claude/CHECKPOINT.md | status=added | +24 -0\\nsrc/features/recipes/hooks/useRecipeDetail.ts | status=modified | +5 -0\\nsrc/features/recipes/hooks/useRecipes.test.tsx | status=modified | +33 -0\\nsrc/features/recipes/hooks/useRecipes.ts | status=modified | +12 -1\\nsrc/features/recipes/lib/favoriteIngredients.ts | status=added | +27 -0\\nsrc/shared/api/shoppingListApi.test.ts | status=modified | +34 -1\\nsrc/shared/api/shoppingListApi.ts | status=modified | +34 -0\\nsrc/test/mocks/handlers.ts | status=modified | +15 -0\"}, {\"kind\": \"edit\", \"path\": \".claude/CHECKPOINT.md\", \"diff\": \".claude/CHECKPOINT.md | status=added | +24 -0\"}, {\"kind\": \"edit\", \"path\": \"src/features/recipes/hooks/useRecipeDetail.ts\", \"diff\": \"src/features/recipes/hooks/useRecipeDetail.ts | status=modified | +5 -0\"}, {\"kind\": \"edit\", \"path\": \"src/features/recipes/hooks/useRecipes.test.tsx\", \"diff\": \"src/features/recipes/hooks/useRecipes.test.tsx | status=modified | +33 -0\"}, {\"kind\": \"edit\", \"path\": \"src/features/recipes/hooks/useRecipes.ts\", \"diff\": \"src/features/recipes/hooks/useRecipes.ts | status=modified | +12 -1\"}, {\"kind\": \"edit\", \"path\": \"src/features/recipes/lib/favoriteIngredients.ts\", \"diff\": \"src/features/recipes/lib/favoriteIngredients.ts | status=added | +27 -0\"}, {\"kind\": \"edit\", \"path\": \"src/shared/api/shoppingListApi.test.ts\", \"diff\": \"src/shared/api/shoppingListApi.test.ts | status=modified | +34 -1\"}, {\"kind\": \"edit\", \"path\": \"src/shared/api/shoppingListApi.ts\", \"diff\": \"src/shared/api/shoppingListApi.ts | status=modified | +34 -0\"}, {\"kind\": \"edit\", \"path\": \"src/test/mocks/handlers.ts\", \"diff\": \"src/test/mocks/handlers.ts | status=modified | +15 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head c9921ef74f1daa3d046d2b1161f9b75b25003851\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Build production image | status=completed | conclusion=success\\nCheck run: Lint · typecheck · test · build | status=completed | conclusion=success\\nCheck run: gitleaks / Secret scan (gitleaks) | status=completed | conclusion=success\\nCheck run: review / Claude Code Review | status=completed | conclusion=success\\nCheck run: pr-title / PR title (Conventional Commits) | status=completed | conclusion=success\\nCheck run: validate-base / PR base must follow dev -> stg -> main | status=completed | conclusion=success\\nCheck run: enable / enable | status=completed | conclusion=success\\nCheck run: commitlint / Conventional Commits | status=completed | conclusion=success\"}]}\nFinal message:\nCloses [#59](https://github.com/lumina-w/okroot-front/issues/59)\n\n## What\n\n- Favoriting a recipe (from the list or the detail page) now copies its ingredients onto the persisted shopping list (\"Mi lista\", `/recipes/shopping-list/items/`). Ingredients already on the list are skipped (trimmed, case-insensitive name match), so re-favoriting or overlapping recipes do not create duplicates.\n- `src/shared/api/shoppingListApi.ts`: new `listShoppingItems()` (envelope-tolerant) and `addIngredients()`.\n- `src/features/recipes/lib/favoriteIngredients.ts`: best-effort helper called from the add-favorite `onSuccess` in `useRecipes` and `useRecipeDetail`. It does not block the favorite button and a failure only leaves the list unchanged. It also invalidates `[\"shopping\",\"items\"]`, `[\"insights\",\"favorites-shopping-list\"]` and `[\"market\"]` so every list fed by favorites refetches.\n- Default MSW handlers for GET/POST `/recipes/shopping-list/items/`, plus tests for dedup and for the favorite-to-list flow.\n\n## Why\n\nBefore this change, favoriting a recipe only called `POST /recipes/<id>/favorite/` and refreshed `[\"recipes\"]` queries. Nothing wrote the ingredients to the user's persisted list, so the recipe showed up as a favorite but its ingredients did not reach \"Mi lista\" (issue [#59](https://github.com/lumina-w/okroot-front/issues/59)).\n\n## Test plan\n\n- [x] `pnpm typecheck`: passed\n- [x] `pnpm lint`: passed (0 warnings)\n- [x] `pnpm test`: 53 files, 280 tests passed (including the new `shoppingListApi.addIngredients` and `useRecipes` favorite-to-list tests)\n- [x] `pnpm build`: passed\n\n## Not verified\n\n- Not run against the real backend or in a browser; the item POST payload (`{ name }`) matches the existing \"Agregar item\" form, which already uses this endpoint.\n- Removing a favorite does not remove its ingredients from \"Mi lista\", because the user may have edited or checked them. Product should confirm this is the desired behavior.\n- The Pro weekly market (`/market`) is built by the backend on regenerate. This change only refetches it after a favorite. If new favorites must show up in the market without regenerating, that belongs in `okroot-back`.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Favoriting a recipe (from the list or the detail page) now copies its ingredients onto the persisted shopping list (\\\"Mi lista\\\", `/recipes/shopping-list/items/`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Ingredients already on the list are skipped (trimmed, case-insensitive name match), so re-favoriting or overlapping recipes do not create duplicates.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`src/features/recipes/lib/favoriteIngredients.ts`: best-effort helper called from the add-favorite `onSuccess` in `useRecipes` and `useRecipeDetail`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm typecheck`: passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm lint`: passed (0 warnings)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm test`: 53 files, 280 tests passed (including the new `shoppingListApi.addIngredients` and `useRecipes` favorite-to-list tests)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm build`: passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The Pro weekly market (`/market`) is built by the backend on regenerate.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Favoriting a recipe (from the list or the detail page) now copies its ingredients onto the persisted shopping list (\"Mi lista\", `/recipes/shopping-list/items/`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Ingredients already on the list are skipped (trimmed, case-insensitive name match), so re-favoriting or overlapping recipes do not create duplicates.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`src/features/recipes/lib/favoriteIngredients.ts`: best-effort helper called from the add-favorite `onSuccess` in `useRecipes` and `useRecipeDetail`.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm typecheck`: passed",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm lint`: passed (0 warnings)",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm test`: 53 files, 280 tests passed (including the new `shoppingListApi.addIngredients` and `useRecipes` favorite-to-list tests)",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm build`: passed",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The Pro weekly market (`/market`) is built by the backend on regenerate.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

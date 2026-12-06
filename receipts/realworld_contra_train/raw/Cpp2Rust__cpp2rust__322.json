@@ -1,0 +1,189 @@
+{
+  "url": "https://github.com/Cpp2Rust/cpp2rust/pull/322",
+  "repo": "Cpp2Rust/cpp2rust",
+  "author": "Copilot",
+  "language": "Rust",
+  "state": "closed",
+  "created_at": "2026-08-30T10:07:01Z",
+  "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+  "description": "Contributor\n\nWhen `size_t` and `unsigned long` (or similar typedef-aliased types) are used interchangeably as pointer types, Clang emits a `CK_NoOp``ImplicitCastExpr` in the AST. The translator was silently dropping this, producing a type mismatch in the generated Rust code (`Ptr<usize>` passed where `Ptr<u64>` is expected).\n\n## Changes\n\n- **`converter_refcount.cpp`** — In the `CK_NoOp` handler of `VisitImplicitCastExpr`, detect when both sides are pointer types whose Rust pointee representations differ and append `.reinterpret_cast::<DestType>()`.\n\n- **`converter.cpp`** — Same detection in the base class `CK_NoOp` case (unsafe model), emitting an `as *mut T` cast instead.\n\n- **`tests/unit/implicit_ptr_cast.c`** — New regression test passing a `size_t *` to a function expecting `unsigned long *`, with expected outputs for both models.\n\n\n## Example\n\n```\nvoid foo(unsigned long *p) {}\n\nint main() {\n  size_t arr = 0;\n  foo(&arr);   // was: foo((arr.as_pointer()))  — Rust type error\n               // now: foo((arr.as_pointer().reinterpret_cast::<u64>()))\n}\n```\n\n> The expected output files for the new test were hand-constructed from analysis of existing test outputs; minor formatting differences may surface on CI and require a regeneration pass with `REPLACE_EXPECTED=1`.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "cpp2rust/converter/converter.cpp",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 5,
+      "changes": 18,
+      "patch": "@@ -2165,6 +2165,7 @@ bool Converter::VisitImplicitCastExpr(clang::ImplicitCastExpr *expr) {\n   }\n   case clang::CastKind::CK_NoOp: {\n     const char *suffix = nullptr;\n+    bool type_changed = false;\n     if (expr->getType()->isPointerType() &&\n         sub_expr->getType()->isPointerType() &&\n         !clang::isa<clang::CXXThisExpr>(expr->IgnoreImplicit())) {\n@@ -2177,15 +2178,22 @@ bool Converter::VisitImplicitCastExpr(clang::ImplicitCastExpr *expr) {\n         suffix = \".cast_mut()\";\n         break;\n       default:\n+        type_changed = !IsCastRedundantInRust(sub_expr, type);\n         break;\n       }\n     }\n-    {\n-      PushParen paren(*this, suffix);\n+    if (type_changed) {\n+      PushParen paren(*this);\n       Convert(sub_expr);\n-    }\n-    if (suffix) {\n-      StrCat(suffix);\n+      ConvertCast(type);\n+    } else {\n+      {\n+        PushParen paren(*this, suffix);\n+        Convert(sub_expr);\n+      }\n+      if (suffix) {\n+        StrCat(suffix);\n+      }\n     }\n     break;\n   }"
+    },
+    {
+      "filename": "cpp2rust/converter/models/converter_refcount.cpp",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10,
+      "patch": "@@ -1264,6 +1264,16 @@ bool ConverterRefCount::VisitImplicitCastExpr(clang::ImplicitCastExpr *expr) {\n \n   if (expr->getCastKind() == clang::CastKind::CK_NoOp) {\n     Convert(sub_expr);\n+\n+    if (expr->getType()->isPointerType() &&\n+        sub_expr->getType()->isPointerType()) {\n+      auto dest_type = ConvertPointeeType(expr->getType());\n+      if (dest_type != ConvertPointeeType(sub_expr->getType())) {\n+        StrCat(std::format(\".reinterpret_cast::<{}>()\", dest_type));\n+        computed_expr_type_ = ComputedExprType::FreshPointer;\n+        return false;\n+      }\n+    }\n     return false;\n   }\n "
+    },
+    {
+      "filename": "tests/unit/implicit_ptr_cast.c",
+      "status": "added",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11,
+      "patch": "@@ -0,0 +1,11 @@\n+#include <assert.h>\n+#include <stddef.h>\n+\n+static void write_ulong(unsigned long *p) { *p = 42; }\n+\n+int main(void) {\n+  size_t x = 0;\n+  write_ulong(&x);\n+  assert(x == 42);\n+  return 0;\n+}"
+    },
+    {
+      "filename": "tests/unit/out/refcount/implicit_ptr_cast.rs",
+      "status": "added",
+      "additions": 21,
+      "deletions": 0,
+      "changes": 21,
+      "patch": "@@ -0,0 +1,21 @@\n+extern crate libcc2rs;\n+use libcc2rs::*;\n+use std::cell::RefCell;\n+use std::collections::BTreeMap;\n+use std::io::prelude::*;\n+use std::io::{Read, Seek, Write};\n+use std::os::fd::AsFd;\n+use std::rc::{Rc, Weak};\n+pub fn write_ulong_0(p: Ptr<u64>) {\n+    let p: Value<Ptr<u64>> = Rc::new(RefCell::new(p));\n+    (*p.borrow()).write(42_u64);\n+}\n+pub fn main() {\n+    std::process::exit(main_0());\n+}\n+fn main_0() -> i32 {\n+    let x: Value<usize> = Rc::new(RefCell::new(0_usize));\n+    ({ write_ulong_0((x.as_pointer().reinterpret_cast::<u64>())) });\n+    assert!(((((*x.borrow()) == 42_usize) as i32) != 0));\n+    return 0;\n+}"
+    },
+    {
+      "filename": "tests/unit/out/unsafe/implicit_ptr_cast.rs",
+      "status": "added",
+      "additions": 22,
+      "deletions": 0,
+      "changes": 22,
+      "patch": "@@ -0,0 +1,22 @@\n+extern crate libc;\n+use libc::*;\n+extern crate libcc2rs;\n+use libcc2rs::*;\n+use std::collections::BTreeMap;\n+use std::io::{Read, Seek, Write};\n+use std::os::fd::{AsFd, FromRawFd, IntoRawFd};\n+use std::rc::Rc;\n+pub unsafe fn write_ulong_0(p: *mut u64) {\n+    (*p) = 42_u64;\n+}\n+pub fn main() {\n+    unsafe {\n+        std::process::exit(main_0() as i32);\n+    }\n+}\n+unsafe fn main_0() -> i32 {\n+    let mut x: usize = 0_usize;\n+    (unsafe { write_ulong_0((&mut x as *mut usize as *mut u64)) });\n+    assert!(((((x) == (42_usize)) as i32) != 0));\n+    return 0;\n+}"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+      "details_url": "https://github.com/Cpp2Rust/cpp2rust/actions/runs/34110668549/job/101705905329",
+      "started_at": "2026-09-07T10:17:29Z",
+      "completed_at": "2026-09-07T10:17:46Z",
+      "id": 101705905329
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+      "details_url": "https://github.com/Cpp2Rust/cpp2rust/actions/runs/34110500153/job/101705357367",
+      "started_at": "2026-09-07T10:15:33Z",
+      "completed_at": "2026-09-07T10:15:51Z",
+      "id": 101705357367
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+      "details_url": "https://github.com/Cpp2Rust/cpp2rust/actions/runs/33879107547/job/101043115667",
+      "started_at": "2026-09-04T13:37:35Z",
+      "completed_at": "2026-09-04T13:37:52Z",
+      "id": 101043115667
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+      "details_url": "https://github.com/Cpp2Rust/cpp2rust/actions/runs/33306491629/job/99243852990",
+      "started_at": "2026-08-30T10:26:45Z",
+      "completed_at": "2026-08-30T10:29:53Z",
+      "id": 99243852990
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+      "details_url": "https://github.com/Cpp2Rust/cpp2rust/runs/99242878163",
+      "started_at": "2026-08-30T10:17:31Z",
+      "completed_at": "2026-08-30T10:17:33Z",
+      "id": 99242878163
+    },
+    {
+      "name": "Run Tests (ubuntu-latest, Debug)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+      "details_url": "https://github.com/Cpp2Rust/cpp2rust/actions/runs/33306091754/job/99242848004",
+      "started_at": "2026-08-30T10:17:17Z",
+      "completed_at": "2026-08-30T10:23:32Z",
+      "id": 99242848004
+    },
+    {
+      "name": "Run Tests (macos-latest, Debug)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+      "details_url": "https://github.com/Cpp2Rust/cpp2rust/actions/runs/33306091754/job/99242848001",
+      "started_at": "2026-08-30T10:17:17Z",
+      "completed_at": "2026-08-30T10:25:12Z",
+      "id": 99242848001
+    },
+    {
+      "name": "Run Tests (macos-latest, Release)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+      "details_url": "https://github.com/Cpp2Rust/cpp2rust/actions/runs/33306091754/job/99242847993",
+      "started_at": "2026-08-30T10:17:18Z",
+      "completed_at": "2026-08-30T10:24:17Z",
+      "id": 99242847993
+    },
+    {
+      "name": "Run Tests (ubuntu-latest, Release)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+      "details_url": "https://github.com/Cpp2Rust/cpp2rust/actions/runs/33306091754/job/99242847940",
+      "started_at": "2026-08-30T10:17:16Z",
+      "completed_at": "2026-08-30T10:23:27Z",
+      "id": 99242847940
+    },
+    {
+      "name": "format",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+      "details_url": "https://github.com/Cpp2Rust/cpp2rust/actions/runs/33306091716/job/99242809593",
+      "started_at": "2026-08-30T10:16:56Z",
+      "completed_at": "2026-08-30T10:18:31Z",
+      "id": 99242809593
+    },
+    {
+      "name": "Analyze rust",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+      "details_url": "https://github.com/Cpp2Rust/cpp2rust/actions/runs/33306091722/job/99242809484",
+      "started_at": "2026-08-30T10:16:55Z",
+      "completed_at": "2026-08-30T10:20:50Z",
+      "id": 99242809484
+    },
+    {
+      "name": "Analyze actions",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+      "details_url": "https://github.com/Cpp2Rust/cpp2rust/actions/runs/33306091722/job/99242809443",
+      "started_at": "2026-08-30T10:16:56Z",
+      "completed_at": "2026-08-30T10:17:39Z",
+      "id": 99242809443
+    },
+    {
+      "name": "Analyze cpp",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9d111e77dd81dca50250565a39f8674cb7411c1d",
+      "details_url": "https://github.com/Cpp2Rust/cpp2rust/actions/runs/33306091722/job/99242809364",
+      "started_at": "2026-08-30T10:16:55Z",
+      "completed_at": "2026-08-30T10:27:42Z",
+      "id": 99242809364
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 77,
+  "deletions": 5
+}

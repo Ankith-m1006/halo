@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/candasoz01-cmd/lumos-core/pull/934",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/candasoz01-cmd/lumos-core/pull/934",
+    "repo": "candasoz01-cmd/lumos-core",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "lint",
+      "count",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"candasoz01-cmd/lumos-core\", \"task\": \"Public pull request https://github.com/candasoz01-cmd/lumos-core/pull/934\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ndocs/contracts/lumos-wall-v1.md | status=modified | +1 -1\\nsrc/kando/agent_runner.py | status=modified | +50 -0\\nsrc/lumos_board/claim_cli.py | status=modified | +17 -0\\nsrc/lumos_board/task_claim.py | status=modified | +67 -0\\nsrc/lumos_board/write_gate.py | status=added | +37 -0\\ntests/test_lumos_board_write_gate.py | status=added | +238 -0\"}, {\"kind\": \"edit\", \"path\": \"docs/contracts/lumos-wall-v1.md\", \"diff\": \"docs/contracts/lumos-wall-v1.md | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"src/kando/agent_runner.py\", \"diff\": \"src/kando/agent_runner.py | status=modified | +50 -0\"}, {\"kind\": \"edit\", \"path\": \"src/lumos_board/claim_cli.py\", \"diff\": \"src/lumos_board/claim_cli.py | status=modified | +17 -0\"}, {\"kind\": \"edit\", \"path\": \"src/lumos_board/task_claim.py\", \"diff\": \"src/lumos_board/task_claim.py | status=modified | +67 -0\"}, {\"kind\": \"edit\", \"path\": \"src/lumos_board/write_gate.py\", \"diff\": \"src/lumos_board/write_gate.py | status=added | +37 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/test_lumos_board_write_gate.py\", \"diff\": \"tests/test_lumos_board_write_gate.py | status=added | +238 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f4fd62a3f86c75b98681319f542f5f3dd0d94dc8\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: Cursor Security Agent: Security Reviewer | status=completed | conclusion=success\\nCheck run: standing-class | status=completed | conclusion=failure\\nCheck run: test | status=completed | conclusion=success\\nCheck run: macos-app-build | status=completed | conclusion=success\\nCheck run: rust | status=completed | conclusion=success\\nCheck run: node-tests | status=completed | conclusion=success\\nCheck run: ui-smoke | status=completed | conclusion=success\\nCheck run: publication-gate | status=completed | conclusion=success\\nCheck run: ui-e2e | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## What and why\n\n**Faz:** FAZ-2 Altyapı · **Paket:** görev kontrolcüsü / merkezi claim kilidi · **Taban:**`main``6b0ad0b3`\n\nAjanların aynı göreve veya çakışan kapsama eşzamanlı yazmasını, mevcut `claims.lock` deposu üzerinden **zorunlu yazma kapısı** ile durdurur. İkinci store, ikinci CLI veya yeni orchestration katmanı yok.\n\n- `TaskClaimStore.assert_write` / `lumos_board.write_gate`: ACTIVE sahip yazabilir; `DUPLICATE_TASK`, `SCOPE_CONFLICT`, `SCOPE_OUTSIDE_CLAIM`, `WRITE_WITHOUT_CLAIM`, kuyruk bekleyeni yazamaz.\n- `python -m lumos_board.claim_cli assert-write` — tek kapıya bağlı kontrol.\n- Ajan `task_lock` fazı `LUMOS_WRITE_GATE=1` veya `LUMOS_TASK_ID`+`LUMOS_CLAIM_OWNER` iken kilidi sorar.\n- Kimlikler v1’de self-asserted kalır (TD-10).\n\n`#930` kapalı; `#909` / `#929`’a dokunulmadı. Deploy yok.\n\nCloses: yok.\n\n## Local checks\n\n- [x] `ruff check` (değişen dosyalar) → All checks passed\n- [x] `python3 -m pytest -q tests/test_lumos_board_write_gate.py tests/test_lumos_board_task_claim.py` → 37 passed\n- [x]  G1 ajan alt kümesi (WRITE\\_GATE kapalı varsayılan) → 9 passed\n\nTam `make test` bu ortamda koşulmadı.\n\n## Scope\n\n- [x]  Tek tema\n- [x]  Üretim sırrı / özel orkestrasyon yok\n- [x] `docs/contracts/lumos-wall-v1.md` madde 2 eşlemesi güncellendi\n- [ ]  Yeni ADR yok — mevcut KA-002 / ADR-032 kapısı\n\n## Merge gate\n\nÜç kapı bu head SHA için henüz değerlendirilmedi. Merge/deploy yok.\n\n## Risk and rollback\n\nYanlış env ile ajan hattı `WRITE_WITHOUT_CLAIM` dönebilir. Geri alma: commit revert; varsayılan test yolu (`KANDO_MOCK` / kapı kapalı) değişmez.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-d1ad473c-8f8a-4a51-a125-f1831ffe0ccf?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/2a3ddcc9-8fbd-11f1-a7d1-d6b4613131ce)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`ruff check` (değişen dosyalar) → All checks passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`python3 -m pytest -q tests/test_lumos_board_write_gate.py tests/test_lumos_board_task_claim.py` → 37 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"G1 ajan alt kümesi (WRITE\\\\_GATE kapalı varsayılan) → 9 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`ruff check` (değişen dosyalar) → All checks passed",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`python3 -m pytest -q tests/test_lumos_board_write_gate.py tests/test_lumos_board_task_claim.py` → 37 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "G1 ajan alt kümesi (WRITE\\_GATE kapalı varsayılan) → 9 passed",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

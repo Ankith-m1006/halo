@@ -1,0 +1,325 @@
+{
+  "url": "https://github.com/edtubbs/dogecoin/pull/18",
+  "repo": "edtubbs/dogecoin",
+  "author": "Copilot",
+  "language": "C++",
+  "state": "closed",
+  "created_at": "2026-06-30T20:54:56Z",
+  "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+  "description": "The aarch64-linux CI job fails at `check-symbols` because all binaries import `getentropy@GLIBC_2.25`, violating the AARCH64 max of `GLIBC_2.17`.\n\n**Root cause:** The `configure.ac` check for `HAVE_SYS_GETRANDOM` included `<linux/random.h>`, which fails to compile in the aarch64 cross-compilation environment (`g++-aarch64-linux-gnu` on Ubuntu 20.04). With `HAVE_SYS_GETRANDOM` unset, the next check finds `getentropy` in the GLIBC 2.31 sysroot headers and sets `HAVE_GETENTROPY` — causing `random.cpp` to link `getentropy@GLIBC_2.25` instead of using the safe `syscall(SYS_getrandom, ...)` path.\n\n## Changes\n\n- **`configure.ac`**: Remove `<linux/random.h>` from the `HAVE_SYS_GETRANDOM` compile test — `SYS_getrandom` is defined in `<sys/syscall.h>` alone\n\n```\n AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <unistd.h>\\\n-  #include <sys/syscall.h>\\\n-  #include <linux/random.h>]],\\\n+  #include <sys/syscall.h>]],\n  [[ syscall(SYS_getrandom, nullptr, 32, 0); ]])],\n```\n\n- **`src/random.cpp`**: Drop `<linux/random.h>` from the `HAVE_SYS_GETRANDOM` include block — no `GRND_*` flags are used (the syscall is invoked with flags `0`)\n\nThis follows the same pattern as the existing `libevent/glibc_compatibility.patch`, which strips `HAVE_GETRANDOM` from libevent's config to avoid the identical class of GLIBC\\_2.25 symbol leak.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "configure.ac",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 2,
+      "changes": 3,
+      "patch": "@@ -664,8 +664,7 @@ AC_LINK_IFELSE([AC_LANG_SOURCE([\n # Check for different ways of gathering OS randomness\n AC_MSG_CHECKING(for Linux getrandom syscall)\n AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <unistd.h>\n-  #include <sys/syscall.h>\n-  #include <linux/random.h>]],\n+  #include <sys/syscall.h>]],\n  [[ syscall(SYS_getrandom, nullptr, 32, 0); ]])],\n  [ AC_MSG_RESULT(yes); AC_DEFINE(HAVE_SYS_GETRANDOM, 1,[Define this symbol if the Linux getrandom system call is available]) ],\n  [ AC_MSG_RESULT(no)]"
+    },
+    {
+      "filename": "src/random.cpp",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 1,
+      "changes": 1,
+      "patch": "@@ -25,7 +25,6 @@\n \n #ifdef HAVE_SYS_GETRANDOM\n #include <sys/syscall.h>\n-#include <linux/random.h>\n #endif\n #if defined(HAVE_GETENTROPY)\n #include <unistd.h>"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "armhf-linux",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475538862/job/84399444677",
+      "started_at": "2026-06-30T21:03:13Z",
+      "completed_at": "2026-06-30T21:05:14Z",
+      "id": 84399444677
+    },
+    {
+      "name": "x86_64-linux-nowallet",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475538862/job/84399444648",
+      "started_at": "2026-06-30T21:02:51Z",
+      "completed_at": "2026-06-30T21:04:41Z",
+      "id": 84399444648
+    },
+    {
+      "name": "i686-win",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475538862/job/84399444615",
+      "started_at": "2026-06-30T21:02:58Z",
+      "completed_at": "2026-06-30T21:05:36Z",
+      "id": 84399444615
+    },
+    {
+      "name": "x86_64-win-experimental",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475538862/job/84399444608",
+      "started_at": "2026-06-30T21:03:16Z",
+      "completed_at": "2026-06-30T21:05:54Z",
+      "id": 84399444608
+    },
+    {
+      "name": "aarch64-linux-experimental",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475538862/job/84399444577",
+      "started_at": "2026-06-30T21:02:27Z",
+      "completed_at": "2026-06-30T21:04:29Z",
+      "id": 84399444577
+    },
+    {
+      "name": "x86_64-linux-experimental",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475538862/job/84399444565",
+      "started_at": "2026-06-30T21:02:21Z",
+      "completed_at": "2026-06-30T21:04:29Z",
+      "id": 84399444565
+    },
+    {
+      "name": "x86_64-win",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475538862/job/84399444546",
+      "started_at": "2026-06-30T21:02:31Z",
+      "completed_at": "2026-06-30T21:05:21Z",
+      "id": 84399444546
+    },
+    {
+      "name": "x86_64-linux-dbg",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475538862/job/84399444545",
+      "started_at": "2026-06-30T21:02:21Z",
+      "completed_at": "2026-06-30T21:04:08Z",
+      "id": 84399444545
+    },
+    {
+      "name": "x86_64-macos",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475538862/job/84399444544",
+      "started_at": "2026-06-30T21:02:21Z",
+      "completed_at": "2026-06-30T21:03:11Z",
+      "id": 84399444544
+    },
+    {
+      "name": "aarch64-linux",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475538862/job/84399444541",
+      "started_at": "2026-06-30T21:02:21Z",
+      "completed_at": "2026-06-30T21:05:28Z",
+      "id": 84399444541
+    },
+    {
+      "name": "i686-linux",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475538862/job/84399444540",
+      "started_at": "2026-06-30T21:02:23Z",
+      "completed_at": "2026-06-30T21:04:23Z",
+      "id": 84399444540
+    },
+    {
+      "name": "x86_64-linux-dbg",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475542487/job/84399441395",
+      "started_at": "2026-06-30T21:02:20Z",
+      "completed_at": "2026-06-30T21:04:13Z",
+      "id": 84399441395
+    },
+    {
+      "name": "aarch64-linux-experimental",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475542487/job/84399441359",
+      "started_at": "2026-06-30T21:02:21Z",
+      "completed_at": "2026-06-30T21:04:33Z",
+      "id": 84399441359
+    },
+    {
+      "name": "x86_64-linux-nowallet",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475542487/job/84399441345",
+      "started_at": "2026-06-30T21:02:20Z",
+      "completed_at": "2026-06-30T21:04:11Z",
+      "id": 84399441345
+    },
+    {
+      "name": "i686-win",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475542487/job/84399441343",
+      "started_at": "2026-06-30T21:02:20Z",
+      "completed_at": "2026-06-30T21:05:37Z",
+      "id": 84399441343
+    },
+    {
+      "name": "aarch64-linux",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475542487/job/84399441329",
+      "started_at": "2026-06-30T21:02:21Z",
+      "completed_at": "2026-06-30T21:04:27Z",
+      "id": 84399441329
+    },
+    {
+      "name": "armhf-linux",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475542487/job/84399441327",
+      "started_at": "2026-06-30T21:02:20Z",
+      "completed_at": "2026-06-30T21:04:26Z",
+      "id": 84399441327
+    },
+    {
+      "name": "i686-linux",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475542487/job/84399441322",
+      "started_at": "2026-06-30T21:02:20Z",
+      "completed_at": "2026-06-30T21:04:07Z",
+      "id": 84399441322
+    },
+    {
+      "name": "x86_64-win",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475542487/job/84399441316",
+      "started_at": "2026-06-30T21:02:20Z",
+      "completed_at": "2026-06-30T21:04:48Z",
+      "id": 84399441316
+    },
+    {
+      "name": "x86_64-win-experimental",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475542487/job/84399441313",
+      "started_at": "2026-06-30T21:02:20Z",
+      "completed_at": "2026-06-30T21:05:00Z",
+      "id": 84399441313
+    },
+    {
+      "name": "x86_64-macos",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475542487/job/84399441304",
+      "started_at": "2026-06-30T21:02:20Z",
+      "completed_at": "2026-06-30T21:03:14Z",
+      "id": 84399441304
+    },
+    {
+      "name": "x86_64-linux-experimental",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475542487/job/84399441276",
+      "started_at": "2026-06-30T21:02:20Z",
+      "completed_at": "2026-06-30T21:04:17Z",
+      "id": 84399441276
+    },
+    {
+      "name": "Check Translations",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475542520/job/84399440625",
+      "started_at": "2026-06-30T21:02:21Z",
+      "completed_at": "2026-06-30T21:02:28Z",
+      "id": 84399440625
+    },
+    {
+      "name": "Check Subtrees",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475542520/job/84399440596",
+      "started_at": "2026-06-30T21:02:20Z",
+      "completed_at": "2026-06-30T21:02:48Z",
+      "id": 84399440596
+    },
+    {
+      "name": "Check Translations",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475538805/job/84399439256",
+      "started_at": "2026-06-30T21:02:19Z",
+      "completed_at": "2026-06-30T21:02:25Z",
+      "id": 84399439256
+    },
+    {
+      "name": "Check Subtrees",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475538805/job/84399439252",
+      "started_at": "2026-06-30T21:02:20Z",
+      "completed_at": "2026-06-30T21:02:56Z",
+      "id": 84399439252
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/runs/84399201671",
+      "started_at": "2026-06-30T21:01:03Z",
+      "completed_at": "2026-06-30T21:01:05Z",
+      "id": 84399201671
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475539099/job/84399109520",
+      "started_at": "2026-06-30T21:00:37Z",
+      "completed_at": "2026-06-30T21:01:18Z",
+      "id": 84399109520
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c887d6bc903bfc6755e73208a2e41cdd63e80488",
+      "details_url": "https://github.com/edtubbs/dogecoin/actions/runs/28475539099/job/84399109490",
+      "started_at": "2026-06-30T21:00:38Z",
+      "completed_at": "2026-06-30T21:01:12Z",
+      "id": 84399109490
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 1,
+  "deletions": 3
+}

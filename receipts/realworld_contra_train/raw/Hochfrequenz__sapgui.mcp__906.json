@@ -1,0 +1,354 @@
+{
+  "url": "https://github.com/Hochfrequenz/sapgui.mcp/pull/906",
+  "repo": "Hochfrequenz/sapgui.mcp",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-09-30T21:44:24Z",
+  "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+  "description": "Contributor\n\nThe desktop SAP GUI backend was serializing all COM work through a single worker, but it did not surface that fact clearly when the same connection was already busy. As a result, long scripts could block unrelated calls and parallel same-connection COM work could produce ambiguous, mixed results instead of an actionable error.\n\n- Key changes\n  - Added an explicit same-connection “engine busy” guard in the desktop COM worker. If a second call targets a connection that is already running SAP work, it now fails fast with a clear error like `engine busy: session s2 is already running SAP work on connection /app/con[1] ...` instead of silently hanging or mixing results.\n  - Kept the single-engine rule visible where agents actually look: the server instructions and the key desktop SAP/COM scripting tool descriptions now spell out the contract: one SAP GUI connection = one COM engine; shared-session work must be sequential.\n  - The guard is enforced before queued calls can overlap, so same-connection parallel work no longer silently produces plausible but wrong data.\n- Why this matters\n  - A long `sap_run_script` on one connection should not make other tool calls on that connection look like random failures.\n  - Agents can now distinguish “this connection is busy” from “the tool failed for another reason,” and the same-connection concurrency rule is discoverable outside the few tool docs that were already mentioning it.\n\n```\n# before\n# long script on /app/con[1] blocks sibling calls and can mix results\n\n# after\nraise ComEngineBusyError(\n    \"engine busy: session s2 is already running SAP work on connection /app/con[1]\"\n)\n```\n\n- Fixes[Concurrency: make 'one COM engine per connection' discoverable and fail loudly instead of blocking/mixing results #905](https://github.com/Hochfrequenz/sapgui.mcp/issues/905)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/sapguimcp/backend/desktop/__init__.py",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 2,
+      "changes": 9
+    },
+    {
+      "filename": "src/sapguimcp/backend/desktop/_com_thread.py",
+      "status": "modified",
+      "additions": 62,
+      "deletions": 10,
+      "changes": 72
+    },
+    {
+      "filename": "src/sapguimcp/backend/desktop/_session_registry.py",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7
+    },
+    {
+      "filename": "src/sapguimcp/server.py",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 4,
+      "changes": 12
+    },
+    {
+      "filename": "src/sapguimcp/tools/com_tools.py",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 3,
+      "changes": 8
+    },
+    {
+      "filename": "src/sapguimcp/tools/sap_tools.py",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 8,
+      "changes": 18
+    },
+    {
+      "filename": "src/sapguimcp/tools/script_tools.py",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 4,
+      "changes": 9
+    },
+    {
+      "filename": "unittests/desktop/test_com_thread.py",
+      "status": "modified",
+      "additions": 71,
+      "deletions": 1,
+      "changes": 72
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092263/job/110841763774",
+      "started_at": "2026-10-02T12:42:37Z",
+      "completed_at": "2026-10-02T12:42:37Z",
+      "id": 110841763774
+    },
+    {
+      "name": "Smoke Test (macos-latest, Chrome: true)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092263/job/110841552264",
+      "started_at": "2026-10-02T12:42:05Z",
+      "completed_at": "2026-10-02T12:42:37Z",
+      "id": 110841552264
+    },
+    {
+      "name": "Smoke Test (windows-latest, Chrome: false)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092263/job/110841552253",
+      "started_at": "2026-10-02T12:42:02Z",
+      "completed_at": "2026-10-02T12:42:28Z",
+      "id": 110841552253
+    },
+    {
+      "name": "Smoke Test (windows-latest, Chrome: true)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092263/job/110841552234",
+      "started_at": "2026-10-02T12:42:02Z",
+      "completed_at": "2026-10-02T12:42:37Z",
+      "id": 110841552234
+    },
+    {
+      "name": "Smoke Test (macos-latest, Chrome: false)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092263/job/110841552225",
+      "started_at": "2026-10-02T12:42:07Z",
+      "completed_at": "2026-10-02T12:42:26Z",
+      "id": 110841552225
+    },
+    {
+      "name": "dependabot",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092627/job/110841036152",
+      "started_at": "2026-10-02T12:40:23Z",
+      "completed_at": "2026-10-02T12:40:23Z",
+      "id": 110841036152
+    },
+    {
+      "name": "test (3.11, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092354/job/110841034544",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:41:39Z",
+      "id": 110841034544
+    },
+    {
+      "name": "test (3.13, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092354/job/110841034485",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:41:46Z",
+      "id": 110841034485
+    },
+    {
+      "name": "test (3.14, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092354/job/110841034385",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:41:38Z",
+      "id": 110841034385
+    },
+    {
+      "name": "formatting",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092405/job/110841034346",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:40:39Z",
+      "id": 110841034346
+    },
+    {
+      "name": "check_packaging",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092363/job/110841034220",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:41:16Z",
+      "id": 110841034220
+    },
+    {
+      "name": "spell_check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092276/job/110841034209",
+      "started_at": "2026-10-02T12:40:28Z",
+      "completed_at": "2026-10-02T12:40:41Z",
+      "id": 110841034209
+    },
+    {
+      "name": "prettier",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092426/job/110841034174",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:40:36Z",
+      "id": 110841034174
+    },
+    {
+      "name": "test (3.12, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092354/job/110841033988",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:41:46Z",
+      "id": 110841033988
+    },
+    {
+      "name": "linting",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092415/job/110841033580",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:40:39Z",
+      "id": 110841033580
+    },
+    {
+      "name": "check (3.13, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092304/job/110841033204",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:40:40Z",
+      "id": 110841033204
+    },
+    {
+      "name": "check (3.12, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092304/job/110841033156",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:40:37Z",
+      "id": 110841033156
+    },
+    {
+      "name": "check (3.14, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092304/job/110841033071",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:40:38Z",
+      "id": 110841033071
+    },
+    {
+      "name": "build (macos-latest, sapgui_mcp_macos_arm64, sapgui_mcp_macos_arm64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092263/job/110841032987",
+      "started_at": "2026-10-02T12:40:30Z",
+      "completed_at": "2026-10-02T12:41:31Z",
+      "id": 110841032987
+    },
+    {
+      "name": "build (windows-latest, sapgui_mcp_windows, sapgui_mcp_windows.exe)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092263/job/110841032863",
+      "started_at": "2026-10-02T12:40:27Z",
+      "completed_at": "2026-10-02T12:41:59Z",
+      "id": 110841032863
+    },
+    {
+      "name": "check (3.11, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092304/job/110841032768",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:40:38Z",
+      "id": 110841032768
+    },
+    {
+      "name": "bom-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092326/job/110841032684",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:40:39Z",
+      "id": 110841032684
+    },
+    {
+      "name": "Build (with_remote_logging)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092263/job/110841032566",
+      "started_at": "2026-10-02T12:40:28Z",
+      "completed_at": "2026-10-02T12:42:12Z",
+      "id": 110841032566
+    },
+    {
+      "name": "Python Code Quality and Lint (linting)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092261/job/110841032372",
+      "started_at": "2026-10-02T12:40:26Z",
+      "completed_at": "2026-10-02T12:40:34Z",
+      "id": 110841032372
+    },
+    {
+      "name": "coverage",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092272/job/110841032359",
+      "started_at": "2026-10-02T12:40:25Z",
+      "completed_at": "2026-10-02T12:41:51Z",
+      "id": 110841032359
+    },
+    {
+      "name": "Python Code Quality and Lint (spell_check)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092261/job/110841032327",
+      "started_at": "2026-10-02T12:40:25Z",
+      "completed_at": "2026-10-02T12:40:38Z",
+      "id": 110841032327
+    },
+    {
+      "name": "Python Code Quality and Lint (type_check)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "964e9632cdcf0896eb98190ba28ccb5a7679adc2",
+      "details_url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092261/job/110841032026",
+      "started_at": "2026-10-02T12:40:30Z",
+      "completed_at": "2026-10-02T12:40:56Z",
+      "id": 110841032026
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 175,
+  "deletions": 32,
+  "failure_log_excerpts": [
+    {
+      "check": "linting",
+      "url": "https://github.com/Hochfrequenz/sapgui.mcp/actions/runs/37008092415/job/110841033580",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

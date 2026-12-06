@@ -1,0 +1,155 @@
+{
+  "url": "https://github.com/barestate-ai/oms/pull/71",
+  "repo": "barestate-ai/oms",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-06T16:30:59Z",
+  "head_sha": "bb8bf11f722efaf4e26470f3ea226d0765ffc20e",
+  "description": "Contributor\n\n## Summary\n\nAdds Rowan's contract-A headless task mode as `oms run --headless --task <file> --json-events`, without changing the existing pinned benchmark headless path.\n\nThe new runner:\n\n- reads plain-text tasks or JSON task metadata, opens a bounded folder chat, and honors `--spend-usd`, `--tokens`, `--minutes`, `--output-tokens`, and `--input-tokens`\n- writes secret-masked contract events as valid JSON lines to stdout and `/run/oms/events.jsonl` (overrideable in tests with `OMS_HEADLESS_RUNTIME_DIR`)\n- reads newline-delimited `steer`, `stop`, `pause`, and `resume` commands from stdin, deduplicated by command id and task id; paused steering is queued until resume\n- emits exactly one process-terminal `done` or `error`, with typed `CAP_REACHED` / `OMS_FAILED` failures and terminal product states for stop, cap, completion, and crash\n- supports `--resume <session-id|checkpoint-manifest>` by restoring the referenced OMS chat session; checkpoint extraction and worktree restoration remain the cloud job's responsibility\n- treats the outer headless VM/container as the shell trust boundary so tasks can run their own test commands\n\nVerification: the GitHub typecheck/test matrix and package smoke tests pass. Focused fixture coverage proves a no-TTY run emits one terminal event, a shell command and file edit are observed, `steer` reaches the session, malformed/wrong-task commands are ignored, `stop` is clean, paused steering does not restart work before resume, paused tasks still hit their time cap, output-length truncation fails, and cap exhaustion exits nonzero as `CAP_REACHED`.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "packages/cli/src/harness.ts",
+      "status": "modified",
+      "additions": 41,
+      "deletions": 3,
+      "changes": 44
+    },
+    {
+      "filename": "packages/cli/src/rowan-headless.ts",
+      "status": "added",
+      "additions": 565,
+      "deletions": 0,
+      "changes": 565
+    },
+    {
+      "filename": "packages/cli/test/rowan-headless.test.ts",
+      "status": "added",
+      "additions": 341,
+      "deletions": 0,
+      "changes": 341
+    },
+    {
+      "filename": "packages/engine/src/index.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "packages/engine/src/runtime/chain-rpc.ts",
+      "status": "added",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13
+    },
+    {
+      "filename": "packages/engine/src/runtime/sandbox-tools.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3
+    },
+    {
+      "filename": "packages/engine/src/runtime/session-tools.ts",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 2,
+      "changes": 22
+    },
+    {
+      "filename": "packages/engine/src/runtime/session-types.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Typecheck and test (macos-latest, Node 24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8bf11f722efaf4e26470f3ea226d0765ffc20e",
+      "details_url": "https://github.com/barestate-ai/oms/actions/runs/47680376968/job/146179878981",
+      "started_at": "2026-12-06T17:39:10Z",
+      "completed_at": "2026-12-06T17:46:12Z",
+      "id": 146179878981
+    },
+    {
+      "name": "Typecheck and test (ubuntu-latest, Node 22.19.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8bf11f722efaf4e26470f3ea226d0765ffc20e",
+      "details_url": "https://github.com/barestate-ai/oms/actions/runs/47680376968/job/146179878921",
+      "started_at": "2026-12-06T17:39:10Z",
+      "completed_at": "2026-12-06T17:45:16Z",
+      "id": 146179878921
+    },
+    {
+      "name": "Installer (macos-latest, system)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8bf11f722efaf4e26470f3ea226d0765ffc20e",
+      "details_url": "https://github.com/barestate-ai/oms/actions/runs/47680376968/job/146179878915",
+      "started_at": "2026-12-06T17:39:11Z",
+      "completed_at": "2026-12-06T17:40:20Z",
+      "id": 146179878915
+    },
+    {
+      "name": "Search Worker typecheck and test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8bf11f722efaf4e26470f3ea226d0765ffc20e",
+      "details_url": "https://github.com/barestate-ai/oms/actions/runs/47680376968/job/146179878903",
+      "started_at": "2026-12-06T17:39:10Z",
+      "completed_at": "2026-12-06T17:39:36Z",
+      "id": 146179878903
+    },
+    {
+      "name": "Installer (ubuntu-latest, system)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8bf11f722efaf4e26470f3ea226d0765ffc20e",
+      "details_url": "https://github.com/barestate-ai/oms/actions/runs/47680376968/job/146179878900",
+      "started_at": "2026-12-06T17:39:09Z",
+      "completed_at": "2026-12-06T17:39:43Z",
+      "id": 146179878900
+    },
+    {
+      "name": "Typecheck and test (ubuntu-latest, Node 24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8bf11f722efaf4e26470f3ea226d0765ffc20e",
+      "details_url": "https://github.com/barestate-ai/oms/actions/runs/47680376968/job/146179878867",
+      "started_at": "2026-12-06T17:39:10Z",
+      "completed_at": "2026-12-06T17:45:24Z",
+      "id": 146179878867
+    },
+    {
+      "name": "Installer (ubuntu-latest, download)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8bf11f722efaf4e26470f3ea226d0765ffc20e",
+      "details_url": "https://github.com/barestate-ai/oms/actions/runs/47680376968/job/146179878844",
+      "started_at": "2026-12-06T17:39:10Z",
+      "completed_at": "2026-12-06T17:39:51Z",
+      "id": 146179878844
+    },
+    {
+      "name": "Build and smoke-test the npm package",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bb8bf11f722efaf4e26470f3ea226d0765ffc20e",
+      "details_url": "https://github.com/barestate-ai/oms/actions/runs/47680376968/job/146179878633",
+      "started_at": "2026-12-06T17:39:10Z",
+      "completed_at": "2026-12-06T17:39:52Z",
+      "id": 146179878633
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 985,
+  "deletions": 6
+}

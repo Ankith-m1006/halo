@@ -1,0 +1,170 @@
+{
+  "url": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/pull/265",
+  "repo": "xXKillerNoobYT/Copilot-Orchestration-Extension-COE-",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-09-17T00:02:52Z",
+  "head_sha": "1d20bfec8d4a6a699a230a6b472e281a277f7337",
+  "description": "## Bug and impact\n\nSaving GitHub settings from the Settings Panel wrote the personal access token to `copilot-orchestrator.github.token` via `workspace.getConfiguration().update()`. That persists the PAT in plaintext `settings.json` (and Settings Sync backups). A user who pastes a token and clicks Save leaks the credential to disk even though auth already uses VS Code Secret Storage.\n\n## Root cause\n\n`SettingsPanel._saveGitHubSettings` stored `github.token` as a regular configuration value. `GitHubAuthProvider` reads/writes the same logical token only through `SecretStorage`, so the settings copy was unused and unsafe. The setting is not even declared in `package.json` (no `secret: true`).\n\n## Fix\n\n- Store the PAT with `GitHubAuthProvider.storeToken()` when Secret Storage is available.\n- Always clear any leftover `github.token` from configuration on save.\n- Pass `context.secrets` into the Settings Panel from `extension.ts` and `configureLLM`.\n- Refuse to persist the token if Secret Storage is missing.\n\n## Validation\n\n- `src/webviews/settingsPanel.test.ts`: asserts Secret Storage write, config token wipe, and no plaintext persist when secrets are missing.\n- `src/commands/__tests__/configureLLM.test.ts`: command now forwards secrets.\n- Jest: 46 tests passed in the settings/configureLLM suites.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-ad5a3f8e-85a3-4d9b-857e-530b0ed9d349?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/e089d25f-b227-11f1-a3d8-362438fd9788)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/commands/__tests__/configureLLM.test.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4
+    },
+    {
+      "filename": "src/commands/configureLLM.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "src/extension.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "src/integration/settingsGitHubSync.integration.test.ts",
+      "status": "modified",
+      "additions": 41,
+      "deletions": 23,
+      "changes": 64
+    },
+    {
+      "filename": "src/webviews/settingsPanel.test.ts",
+      "status": "modified",
+      "additions": 87,
+      "deletions": 43,
+      "changes": 130
+    },
+    {
+      "filename": "src/webviews/settingsPanel.ts",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 4,
+      "changes": 32
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Quality Gate ✅",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "1d20bfec8d4a6a699a230a6b472e281a277f7337",
+      "details_url": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/actions/runs/35164900841/job/105023767979",
+      "started_at": "2026-09-17T00:03:17Z",
+      "completed_at": "2026-09-17T00:03:21Z",
+      "id": 105023767979
+    },
+    {
+      "name": "Coverage Summary",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "1d20bfec8d4a6a699a230a6b472e281a277f7337",
+      "details_url": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/actions/runs/35164900841/job/105023755222",
+      "started_at": "2026-09-17T00:03:12Z",
+      "completed_at": "2026-09-17T00:03:11Z",
+      "id": 105023755222
+    },
+    {
+      "name": "uneditable / uneditable",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1d20bfec8d4a6a699a230a6b472e281a277f7337",
+      "details_url": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/actions/runs/35164901217/job/105023694168",
+      "started_at": "2026-09-17T00:02:57Z",
+      "completed_at": "2026-09-17T00:03:01Z",
+      "id": 105023694168
+    },
+    {
+      "name": "uneditable / draft",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1d20bfec8d4a6a699a230a6b472e281a277f7337",
+      "details_url": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/actions/runs/35164901217/job/105023693960",
+      "started_at": "2026-09-17T00:02:58Z",
+      "completed_at": "2026-09-17T00:03:03Z",
+      "id": 105023693960
+    },
+    {
+      "name": "Extension Tests (Jest)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "1d20bfec8d4a6a699a230a6b472e281a277f7337",
+      "details_url": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/actions/runs/35164900841/job/105023693128",
+      "started_at": "2026-09-17T00:02:57Z",
+      "completed_at": "2026-09-17T00:03:11Z",
+      "id": 105023693128
+    },
+    {
+      "name": "PRD Validation",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "1d20bfec8d4a6a699a230a6b472e281a277f7337",
+      "details_url": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/actions/runs/35164900841/job/105023693098",
+      "started_at": "2026-09-17T00:02:57Z",
+      "completed_at": "2026-09-17T00:03:06Z",
+      "id": 105023693098
+    },
+    {
+      "name": "Laravel Tests (PHP 8.2)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "1d20bfec8d4a6a699a230a6b472e281a277f7337",
+      "details_url": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/actions/runs/35164900841/job/105023693087",
+      "started_at": "2026-09-17T00:02:57Z",
+      "completed_at": "2026-09-17T00:03:08Z",
+      "id": 105023693087
+    },
+    {
+      "name": "Laravel Tests (PHP 8.3)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "1d20bfec8d4a6a699a230a6b472e281a277f7337",
+      "details_url": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/actions/runs/35164900841/job/105023693086",
+      "started_at": "2026-09-17T00:02:57Z",
+      "completed_at": "2026-09-17T00:03:08Z",
+      "id": 105023693086
+    },
+    {
+      "name": "Code Quality (Lint & Type Check)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "1d20bfec8d4a6a699a230a6b472e281a277f7337",
+      "details_url": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/actions/runs/35164900841/job/105023693035",
+      "started_at": "2026-09-17T00:02:57Z",
+      "completed_at": "2026-09-17T00:03:15Z",
+      "id": 105023693035
+    },
+    {
+      "name": "Context Manager Tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "1d20bfec8d4a6a699a230a6b472e281a277f7337",
+      "details_url": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/actions/runs/35164900841/job/105023692883",
+      "started_at": "2026-09-17T00:02:57Z",
+      "completed_at": "2026-09-17T00:03:04Z",
+      "id": 105023692883
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 160,
+  "deletions": 74,
+  "failure_log_excerpts": [
+    {
+      "check": "Quality Gate ✅",
+      "url": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/actions/runs/35164900841/job/105023767979",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

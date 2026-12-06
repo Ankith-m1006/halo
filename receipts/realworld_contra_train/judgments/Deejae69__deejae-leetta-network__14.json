@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/Deejae69/deejae-leetta-network/pull/14",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/Deejae69/deejae-leetta-network/pull/14",
+    "repo": "Deejae69/deejae-leetta-network",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "suite",
+      "completeness",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Deejae69/deejae-leetta-network\", \"task\": \"Public pull request https://github.com/Deejae69/deejae-leetta-network/pull/14\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nagents/campaign_optimizer_agent.py | status=modified | +4 -2\\nagents/ecommerce_client_finder.py | status=modified | +2 -2\\napi/webhook_handler.py | status=modified | +3 -3\\ntests/test_agents.py | status=added | +582 -0\\ntests/test_base_agent.py | status=modified | +153 -31\\ntests/test_trading_strategy.py | status=modified | +270 -17\\ntests/test_webhook_handler.py | status=added | +243 -0\"}, {\"kind\": \"edit\", \"path\": \"agents/campaign_optimizer_agent.py\", \"diff\": \"agents/campaign_optimizer_agent.py | status=modified | +4 -2\"}, {\"kind\": \"edit\", \"path\": \"agents/ecommerce_client_finder.py\", \"diff\": \"agents/ecommerce_client_finder.py | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"api/webhook_handler.py\", \"diff\": \"api/webhook_handler.py | status=modified | +3 -3\"}, {\"kind\": \"edit\", \"path\": \"tests/test_agents.py\", \"diff\": \"tests/test_agents.py | status=added | +582 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/test_base_agent.py\", \"diff\": \"tests/test_base_agent.py | status=modified | +153 -31\"}, {\"kind\": \"edit\", \"path\": \"tests/test_trading_strategy.py\", \"diff\": \"tests/test_trading_strategy.py | status=modified | +270 -17\"}, {\"kind\": \"edit\", \"path\": \"tests/test_webhook_handler.py\", \"diff\": \"tests/test_webhook_handler.py | status=added | +243 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 2418c686a866750d0e6ae0ba8d01338457bfac63\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: copilot | status=completed | conclusion=success\\nCheck run: Cleanup artifacts | status=completed | conclusion=success\\nCheck run: Upload results | status=completed | conclusion=success\\nCheck run: notify | status=completed | conclusion=success\\nCheck run: cubic · AI code reviewer | status=completed | conclusion=neutral\\nCheck run: Agent | status=completed | conclusion=success\\nCheck run: build-check | status=completed | conclusion=success\\nCheck run: lint-and-test (3.11) | status=completed | conclusion=failure\\nCheck run: lint-and-test (3.9) | status=completed | conclusion=cancelled\\nCheck run: lint-and-test (3.10) | status=completed | conclusion=cancelled\\nCheck run: security-scan | status=completed | conclusion=success\\nCheck run: Prepare | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nTest coverage was critically low: the entire `api/webhook_handler.py` was untested (and actually unimportable due to a bug), all 6 individual agents had no dedicated tests, and `test_trading_strategy.py` had one failing assertion.\n\n## Bugs fixed\n\n- **`api/webhook_handler.py`** — `jsonify()` called at decoration time (module import) with no app context, making the module impossible to import. Changed all three `@handle_errors``default_return` args from `(jsonify({...}), 500)` to plain dicts, which Flask handles natively at response time:\n\n\n\n```\n# Before — crashes on import\n@handle_errors(error_type=Exception, default_return=(jsonify({\"error\": \"Internal error\"}), 500))\n\n# After\n@handle_errors(error_type=Exception, default_return=({\"error\": \"Internal error\"}, 500))\n```\n\n- **`agents/ecommerce_client_finder.py`** — `_generate_optimization_recommendations` divided by `visitors` without guarding `visitors == 0`.\n- **`agents/campaign_optimizer_agent.py`** — `_identify_optimizations` used `metrics.get(\"impressions\", 1)` but the default is never applied when impressions is explicitly `0`, causing `ZeroDivisionError`.\n\n## New / expanded tests (78 → 205 passing)\n\n- **`tests/test_trading_strategy.py`** (+28): `RiskManager` stop-loss/take-profit/should-close logic; `MomentumStrategy` and `MeanReversionStrategy` buy/sell/hold/insufficient-data paths; `TradingEngine` process, execute, update-positions, portfolio-summary.\n- **`tests/test_base_agent.py`** (+14): failure tracking with retry counting, queue drain, inactive-agent guard, avg-completion-time, mixed success rate.\n- **`tests/test_webhook_handler.py`** (new, +23): health endpoint, `verify_signature` (valid/invalid/no-secret), all three webhook endpoints (GitHub events, trading signals, campaign events) with valid payloads, missing signatures, and empty bodies.\n- **`tests/test_agents.py`** (new, +62): all 6 agents (`MMOCustomerAgent`, `ECommerceClientFinder`, `ArtsMarketingAgent`, `CampaignOptimizerAgent`, `InvestorRelationsAgent`, `TradingStrategyAgent`) covering every task type, `learn_from_result`, and public helper methods."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Test coverage was critically low: the entire `api/webhook_handler.py` was untested (and actually unimportable due to a bug), all 6 individual agents had no dedicated tests, and `test_trading_strategy.py` had one failing assertion.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Changed all three `@handle_errors``default_return` args from `(jsonify({...}), 500)` to plain dicts, which Flask handles natively at response time:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`agents/campaign_optimizer_agent.py`** — `_identify_optimizations` used `metrics.get(\\\"impressions\\\", 1)` but the default is never applied when impressions is explicitly `0`, causing `ZeroDivisionError`.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Test coverage was critically low: the entire `api/webhook_handler.py` was untested (and actually unimportable due to a bug), all 6 individual agents had no dedicated tests, and `test_trading_strategy.py` had one failing assertion.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Changed all three `@handle_errors``default_return` args from `(jsonify({...}), 500)` to plain dicts, which Flask handles natively at response time:",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`agents/campaign_optimizer_agent.py`** — `_identify_optimizations` used `metrics.get(\"impressions\", 1)` but the default is never applied when impressions is explicitly `0`, causing `ZeroDivisionError`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

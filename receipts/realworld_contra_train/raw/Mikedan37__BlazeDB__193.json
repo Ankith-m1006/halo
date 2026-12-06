@@ -1,0 +1,54 @@
+{
+  "url": "https://github.com/Mikedan37/BlazeDB/pull/193",
+  "repo": "Mikedan37/BlazeDB",
+  "author": "cursor[bot]",
+  "language": "Swift",
+  "state": "closed",
+  "created_at": "2026-05-13T11:05:08Z",
+  "head_sha": "132919a59e9abc508643dcfbc5350a9d662f805d",
+  "description": "Contributor\n\n**Quick rules:** [CONTRIBUTING.md — PR expectations](https://github.com/Mikedan37/BlazeDB/pull/CONTRIBUTING.md#pr-expectations) (one branch, `preflight`, list commands, docs with behavior, squash merge).\n\n## Summary\n\n- What changed?\n  - Route `BlazeDBClient.open(named:password:)` and deprecated `openDefault(name:password:)` through `defaultDatabaseURL(for:)`.\n  - Add a Linux regression test that seeds a valid legacy Application Support database and verifies `open(named:)` reopens it instead of creating a split canonical database.\n- Why was it needed?\n  - The recent legacy Linux path preservation only affected `defaultDatabaseURL(for:)` and `databaseExists(named:)`; the primary open API still constructed `~/.local/share/blazedb/<name>.blazedb` directly. Users with existing legacy files could see the database as existing but open a brand-new empty database at the canonical path.\n\n## Scope\n\n- In scope:\n  - Name-based default database path resolution.\n  - Linux legacy Application Support database preservation for primary open APIs.\n- Out of scope:\n  - Broader default path migration behavior.\n  - Telemetry path API changes.\n\n## Validation\n\nList **exact** commands you ran (copy-paste from your terminal):\n\n```\nBLAZEDB_TEST_SCOPE=tier0 swift test --filter PathResolverDefaultLocationTests\n# Failed in this container: swift: command not found\ngit diff --check HEAD^ HEAD\ngit status --short --branch\n```\n\n## Checklist\n\n- [x]  One branch = one concern\n- [x] `git status` / `git diff` reviewed for containment\n- [x]  Docs updated in this PR if behavior or public usage changed\n- [x] `Docs/SYSTEM_MAP.md` / `Docs/Testing/CI_AND_TEST_TIERS.md` updated **only if** this PR changes material surface, architecture, or CI/tier semantics (see PR expectations)\n- [ ]  CI checks pass\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-ad1f95eb-1c0e-4f1d-9a9c-e1a784d21987)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/c0440edf-9cd6-43b5-883d-1d41502cb748)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "BlazeDB/Exports/BlazeDBClient+EasyOpen.swift",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 13,
+      "changes": 15,
+      "patch": "@@ -36,8 +36,7 @@ extension BlazeDBClient {\n         named name: String,\n         password: String\n     ) throws -> BlazeDBClient {\n-        let baseDirectory = try PathResolver.defaultDatabaseDirectory()\n-        let dbURL = baseDirectory.appendingPathComponent(\"\\(name).blazedb\")\n+        let dbURL = try defaultDatabaseURL(for: name)\n         try PathResolver.validateDatabasePath(dbURL)\n         return try BlazeDBClient(name: name, fileURL: dbURL, password: password)\n     }\n@@ -77,17 +76,7 @@ extension BlazeDBClient {\n         name: String,\n         password: String\n     ) throws -> BlazeDBClient {\n-        // Get default directory\n-        let baseDirectory = try PathResolver.defaultDatabaseDirectory()\n-        \n-        // Construct database path\n-        let dbURL = baseDirectory.appendingPathComponent(\"\\(name).blazedb\")\n-        \n-        // Validate path\n-        try PathResolver.validateDatabasePath(dbURL)\n-        \n-        // Open with defaults\n-        return try BlazeDBClient(name: name, fileURL: dbURL, password: password)\n+        return try open(named: name, password: password)\n     }\n     \n     /// Open database with custom path (advanced)"
+    },
+    {
+      "filename": "BlazeDBTests/Tier0Core/CoreCorrectness/PathResolverDefaultLocationTests.swift",
+      "status": "modified",
+      "additions": 43,
+      "deletions": 0,
+      "changes": 43
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Linux (Swift 6.2) — core + Tier 0",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "132919a59e9abc508643dcfbc5350a9d662f805d",
+      "details_url": "https://github.com/Mikedan37/BlazeDB/actions/runs/25795140349/job/75770400257",
+      "started_at": "2026-05-13T11:05:23Z",
+      "completed_at": "2026-05-13T11:07:50Z",
+      "id": 75770400257
+    },
+    {
+      "name": "macOS 15 — build, CLI, tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "132919a59e9abc508643dcfbc5350a9d662f805d",
+      "details_url": "https://github.com/Mikedan37/BlazeDB/actions/runs/25795140349/job/75770400218",
+      "started_at": "2026-05-13T11:05:17Z",
+      "completed_at": "2026-05-13T11:16:58Z",
+      "id": 75770400218
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 45,
+  "deletions": 13
+}

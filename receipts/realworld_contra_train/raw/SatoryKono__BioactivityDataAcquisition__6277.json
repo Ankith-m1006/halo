@@ -1,0 +1,503 @@
+{
+  "url": "https://github.com/SatoryKono/BioactivityDataAcquisition/pull/6277",
+  "repo": "SatoryKono/BioactivityDataAcquisition",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-07-13T23:32:42Z",
+  "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+  "description": "Contributor\n\n## Summary\n\n`TargetProteinClassificationSnapshotDataSource` was resolving its upstream tables from `<output>/chembl/…` while Gold producers write to `<output>/gold/chembl/…`, causing `FileNotFoundError` (exit 66) on every fresh-root run.\n\n## Changes\n\n- **`_models.py`** — Added `gold_path: Path` to `ProviderSettingsProtocol`; surfaces the canonical path abstraction already defined in `StoragePathSettingsMixin` through the typed protocol so no caller ever duplicates the layout string.\n- **`registration_bio.py`** — Replaced `Path(settings.data_dir) / \"output\"` with `settings.gold_path` as the `DeltaReader` base path; removed now-unused `Path` import.\n- **`test_registration_data_sources.py`** — Updated settings stub to carry `gold_path` and asserts `DeltaReader` receives `<data_dir>/output/gold`.\n\n```\n# Before — wrong base; resolves to output/chembl/target\nDeltaReader(base_path=Path(settings.data_dir) / \"output\", logger=logger)\n\n# After — canonical Gold base; resolves to output/gold/chembl/target\nDeltaReader(base_path=settings.gold_path, logger=logger)\n```\n\n## Type\n\n- [x]  Bug fix\n- [ ]  New feature\n- [ ]  Refactoring (no functional changes)\n- [ ]  Config / pipeline change\n- [ ]  Documentation\n- [ ]  CI / infrastructure\n\n## Affected layers\n\n- [ ]  Domain\n- [ ]  Application\n- [ ]  Infrastructure\n- [x]  Composition\n- [ ]  Interfaces\n- [ ]  Configs\n\n## Test plan\n\n- [x]  Unit tests pass (`pytest tests/unit/`)\n- [ ]  Architecture tests pass (`pytest tests/architecture/`)\n- [ ]  Type check passes (`mypy --strict src/bioetl/`)\n- [ ]  Manual verification (describe below if applicable)\n\n## Architecture verification evidence\n\n- Before metrics: n/a (bug fix only)\n- After metrics: n/a\n- Gates / verification: `ruff check` — clean; 34 unit tests pass\n- Outcome: `unchanged`\n- Justification: Pure path fix; no layer boundary changes, no new dependencies.\n\n## Checklist\n\n- No new import boundary violations (ARCH-001)\n\n- No hardcoded secrets (AP-005)\n\n- Type annotations on all public functions (TYPE-001)\n\n- Tests added/updated for new code (TEST-002)\n\n- If `checks-complete` fails, I first triage `lint` → `c901-governance` →\n\n`arch-tests` and do not debug `checks-complete` separately\n\n- If many jobs fail quickly, I inspected `dependency-preflight` first (`reports/ci/dependency-preflight.log`)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/bioetl/composition/providers/_models.py",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "patch": "@@ -3,6 +3,7 @@\n from __future__ import annotations\n \n from dataclasses import dataclass, field\n+from pathlib import Path\n from typing import TYPE_CHECKING, Protocol\n \n if TYPE_CHECKING:\n@@ -31,6 +32,11 @@ def get_secret_value(self) -> str:\n class ProviderSettingsProtocol(Protocol):\n     \"\"\"Minimal settings surface required by provider registration helpers.\"\"\"\n \n+    @property\n+    def gold_path(self) -> Path:\n+        \"\"\"Return the canonical Gold layer storage path.\"\"\"\n+        ...\n+\n     @property\n     def default_email(self) -> str | None:\n         \"\"\"Return the default contact email used by provider clients.\"\"\""
+    },
+    {
+      "filename": "src/bioetl/composition/providers/registration_bio.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 2,
+      "changes": 3,
+      "patch": "@@ -2,7 +2,6 @@\n \n from __future__ import annotations\n \n-from pathlib import Path\n from typing import TYPE_CHECKING\n \n from bioetl.application.core.data_sources.idmapping import IDMappingDataSource\n@@ -80,7 +79,7 @@ def _create_chembl_data_source(\n         return _wrap_with_filter(\n             TargetProteinClassificationSnapshotDataSource(\n                 delta_reader=DeltaReader(\n-                    base_path=Path(settings.data_dir) / \"output\",\n+                    base_path=settings.gold_path,\n                     logger=logger,\n                 ),\n                 logger=logger,"
+    },
+    {
+      "filename": "tests/unit/composition/providers/test_registration_data_sources.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 2,
+      "changes": 5,
+      "patch": "@@ -90,7 +90,8 @@ def test_uses_snapshot_source_without_http_adapter(\n     ) -> None:\n         support = MagicMock()\n         logger = MagicMock()\n-        settings = SimpleNamespace(data_dir=\"/tmp/bioetl-data\")\n+        gold_path = Path(\"/tmp/bioetl-data\") / \"output\" / \"gold\"\n+        settings = SimpleNamespace(gold_path=gold_path)\n         pipeline_config = MagicMock()\n         pipeline_config.entity_type = \"target_protein_classification\"\n         pipeline_config.extraction_params = {\n@@ -114,7 +115,7 @@ def test_uses_snapshot_source_without_http_adapter(\n \n         assert result is filtered_source\n         mock_delta_reader_cls.assert_called_once_with(\n-            base_path=Path(\"/tmp/bioetl-data\") / \"output\",\n+            base_path=gold_path,\n             logger=logger,\n         )\n         mock_snapshot_source_cls.assert_called_once_with("
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "checks-complete",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629237/job/86964107033",
+      "started_at": "2026-07-13T23:50:17Z",
+      "completed_at": "2026-07-13T23:50:19Z",
+      "id": 86964107033
+    },
+    {
+      "name": "SonarCloud",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/runs/86963008689",
+      "started_at": "2026-07-13T23:42:49Z",
+      "completed_at": "2026-07-13T23:42:52Z",
+      "id": 86963008689
+    },
+    {
+      "name": "SonarCloud Code Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://sonarcloud.io/dashboard?id=SatoryKono_BioactivityDataAcquisition&pullRequest=6277",
+      "started_at": "2026-07-13T23:39:22Z",
+      "completed_at": "2026-07-13T23:42:48Z",
+      "id": 86963007693
+    },
+    {
+      "name": "neo4j-memory-live-audit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962562121",
+      "started_at": "2026-07-13T23:39:43Z",
+      "completed_at": "2026-07-13T23:39:43Z",
+      "id": 86962562121
+    },
+    {
+      "name": "quality-metrics-gate",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962562027",
+      "started_at": "2026-07-13T23:39:43Z",
+      "completed_at": "2026-07-13T23:39:43Z",
+      "id": 86962562027
+    },
+    {
+      "name": "dq-consistency-gate",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962561761",
+      "started_at": "2026-07-13T23:39:43Z",
+      "completed_at": "2026-07-13T23:39:43Z",
+      "id": 86962561761
+    },
+    {
+      "name": "coverage-verify",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962552881",
+      "started_at": "2026-07-13T23:39:39Z",
+      "completed_at": "2026-07-13T23:39:39Z",
+      "id": 86962552881
+    },
+    {
+      "name": "memory-tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962552666",
+      "started_at": "2026-07-13T23:39:39Z",
+      "completed_at": "2026-07-13T23:39:39Z",
+      "id": 86962552666
+    },
+    {
+      "name": "performance-budgets",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962552629",
+      "started_at": "2026-07-13T23:39:39Z",
+      "completed_at": "2026-07-13T23:39:39Z",
+      "id": 86962552629
+    },
+    {
+      "name": "contract-confidence",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962552500",
+      "started_at": "2026-07-13T23:39:39Z",
+      "completed_at": "2026-07-13T23:39:39Z",
+      "id": 86962552500
+    },
+    {
+      "name": "test-matrix",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962552423",
+      "started_at": "2026-07-13T23:39:39Z",
+      "completed_at": "2026-07-13T23:39:39Z",
+      "id": 86962552423
+    },
+    {
+      "name": "control-plane-e2e",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962552420",
+      "started_at": "2026-07-13T23:39:39Z",
+      "completed_at": "2026-07-13T23:39:39Z",
+      "id": 86962552420
+    },
+    {
+      "name": "track-d-gates",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962552311",
+      "started_at": "2026-07-13T23:39:39Z",
+      "completed_at": "2026-07-13T23:39:39Z",
+      "id": 86962552311
+    },
+    {
+      "name": "test-fast",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962552302",
+      "started_at": "2026-07-13T23:39:39Z",
+      "completed_at": "2026-07-13T23:39:39Z",
+      "id": 86962552302
+    },
+    {
+      "name": "duration-telemetry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962552285",
+      "started_at": "2026-07-13T23:39:45Z",
+      "completed_at": "2026-07-13T23:40:17Z",
+      "id": 86962552285
+    },
+    {
+      "name": "type-check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629202/job/86962482867",
+      "started_at": "2026-07-13T23:39:12Z",
+      "completed_at": "2026-07-13T23:40:06Z",
+      "id": 86962482867
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "neutral",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/runs/86962482769",
+      "started_at": "2026-07-13T23:39:08Z",
+      "completed_at": "2026-07-13T23:39:11Z",
+      "id": 86962482769
+    },
+    {
+      "name": "governance-preflight",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962475393",
+      "started_at": "2026-07-13T23:39:07Z",
+      "completed_at": "2026-07-13T23:39:43Z",
+      "id": 86962475393
+    },
+    {
+      "name": "smoke-check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962475342",
+      "started_at": "2026-07-13T23:39:09Z",
+      "completed_at": "2026-07-13T23:39:38Z",
+      "id": 86962475342
+    },
+    {
+      "name": "arch-tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629237/job/86962462694",
+      "started_at": "2026-07-13T23:39:02Z",
+      "completed_at": "2026-07-13T23:50:15Z",
+      "id": 86962462694
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629237/job/86962462660",
+      "started_at": "2026-07-13T23:39:02Z",
+      "completed_at": "2026-07-13T23:39:59Z",
+      "id": 86962462660
+    },
+    {
+      "name": "C901 Governance (blocking)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629237/job/86962462652",
+      "started_at": "2026-07-13T23:39:02Z",
+      "completed_at": "2026-07-13T23:39:31Z",
+      "id": 86962462652
+    },
+    {
+      "name": "root-hygiene",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293628955/job/86962399920",
+      "started_at": "2026-07-13T23:38:42Z",
+      "completed_at": "2026-07-13T23:39:09Z",
+      "id": 86962399920
+    },
+    {
+      "name": "pip-audit",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293628943/job/86962399226",
+      "started_at": "2026-07-13T23:38:36Z",
+      "completed_at": "2026-07-13T23:39:18Z",
+      "id": 86962399226
+    },
+    {
+      "name": "detect-secrets",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293628943/job/86962399189",
+      "started_at": "2026-07-13T23:38:42Z",
+      "completed_at": "2026-07-13T23:39:10Z",
+      "id": 86962399189
+    },
+    {
+      "name": "bandit",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293628943/job/86962399187",
+      "started_at": "2026-07-13T23:38:36Z",
+      "completed_at": "2026-07-13T23:39:16Z",
+      "id": 86962399187
+    },
+    {
+      "name": "no-pyc-check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629007/job/86962399151",
+      "started_at": "2026-07-13T23:38:36Z",
+      "completed_at": "2026-07-13T23:39:04Z",
+      "id": 86962399151
+    },
+    {
+      "name": "matrix-smoke-nightly-live",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629272/job/86962397633",
+      "started_at": "2026-07-13T23:38:33Z",
+      "completed_at": "2026-07-13T23:38:33Z",
+      "id": 86962397633
+    },
+    {
+      "name": "matrix-smoke-blocking",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629272/job/86962397053",
+      "started_at": "2026-07-13T23:38:35Z",
+      "completed_at": "2026-07-13T23:39:09Z",
+      "id": 86962397053
+    },
+    {
+      "name": "no-pyc-check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629319/job/86962396266",
+      "started_at": "2026-07-13T23:38:36Z",
+      "completed_at": "2026-07-13T23:39:10Z",
+      "id": 86962396266
+    },
+    {
+      "name": "root-hygiene",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629267/job/86962396089",
+      "started_at": "2026-07-13T23:38:36Z",
+      "completed_at": "2026-07-13T23:39:05Z",
+      "id": 86962396089
+    },
+    {
+      "name": "config-schema-preflight",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962395595",
+      "started_at": "2026-07-13T23:38:35Z",
+      "completed_at": "2026-07-13T23:39:30Z",
+      "id": 86962395595
+    },
+    {
+      "name": "dependency-preflight",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629251/job/86962395521",
+      "started_at": "2026-07-13T23:38:34Z",
+      "completed_at": "2026-07-13T23:39:05Z",
+      "id": 86962395521
+    },
+    {
+      "name": "quality-and-architecture",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629242/job/86962395049",
+      "started_at": "2026-07-13T23:38:34Z",
+      "completed_at": "2026-07-13T23:38:58Z",
+      "id": 86962395049
+    },
+    {
+      "name": "bandit",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629215/job/86962394811",
+      "started_at": "2026-07-13T23:38:34Z",
+      "completed_at": "2026-07-13T23:39:15Z",
+      "id": 86962394811
+    },
+    {
+      "name": "pip-audit",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629215/job/86962394767",
+      "started_at": "2026-07-13T23:38:35Z",
+      "completed_at": "2026-07-13T23:39:25Z",
+      "id": 86962394767
+    },
+    {
+      "name": "detect-secrets",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629215/job/86962394751",
+      "started_at": "2026-07-13T23:38:34Z",
+      "completed_at": "2026-07-13T23:38:54Z",
+      "id": 86962394751
+    },
+    {
+      "name": "commit-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629230/job/86962394419",
+      "started_at": "2026-07-13T23:38:34Z",
+      "completed_at": "2026-07-13T23:39:32Z",
+      "id": 86962394419
+    },
+    {
+      "name": "duplication-complexity",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629228/job/86962394067",
+      "started_at": "2026-07-13T23:38:36Z",
+      "completed_at": "2026-07-13T23:39:28Z",
+      "id": 86962394067
+    },
+    {
+      "name": "Executor Complexity Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629228/job/86962394010",
+      "started_at": "2026-07-13T23:38:35Z",
+      "completed_at": "2026-07-13T23:38:54Z",
+      "id": 86962394010
+    },
+    {
+      "name": "Constructor Arguments Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629228/job/86962394008",
+      "started_at": "2026-07-13T23:38:34Z",
+      "completed_at": "2026-07-13T23:38:55Z",
+      "id": 86962394008
+    },
+    {
+      "name": "label",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629016/job/86962393999",
+      "started_at": "2026-07-13T23:38:34Z",
+      "completed_at": "2026-07-13T23:38:39Z",
+      "id": 86962393999
+    },
+    {
+      "name": "dependency-preflight",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293629202/job/86962393791",
+      "started_at": "2026-07-13T23:38:35Z",
+      "completed_at": "2026-07-13T23:39:08Z",
+      "id": 86962393791
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293627354/job/86962361557",
+      "started_at": "2026-07-13T23:38:21Z",
+      "completed_at": "2026-07-13T23:40:12Z",
+      "id": 86962361557
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293627354/job/86962361544",
+      "started_at": "2026-07-13T23:38:22Z",
+      "completed_at": "2026-07-13T23:39:18Z",
+      "id": 86962361544
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f143310caa16eae927bfcdfc6497a1a2c7284027",
+      "details_url": "https://github.com/SatoryKono/BioactivityDataAcquisition/actions/runs/29293627354/job/86962361517",
+      "started_at": "2026-07-13T23:38:21Z",
+      "completed_at": "2026-07-13T23:39:28Z",
+      "id": 86962361517
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 10,
+  "deletions": 4
+}

@@ -1,0 +1,117 @@
+{
+  "url": "https://github.com/AllenInstitute/biofile-finder/pull/769",
+  "repo": "AllenInstitute/biofile-finder",
+  "author": "Copilot",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-05-01T08:17:22Z",
+  "head_sha": "a822132717f21a977b3b3e4b7e43375838e764f5",
+  "description": "Contributor\n\n## Context\n\nDownloading multiple files at once produced a separate notification banner per file, cluttering the UI. This change groups all downloads triggered together into one consolidated status message with a collapsible file list.\n\n## Changes\n\n**`state/interaction/actions.ts`**\n\n- Added `fullMsg?: string` to `StatusUpdate.data` — carries the full untruncated message for \"View more\" expansion (replaces the earlier `fileNames` array approach)\n- Extended `processStart`, `processProgress`, and `processError` signatures with optional `fullMsg` parameter\n\n**`state/interaction/logics.ts`** (core change)\n\n- Replaced per-file `downloadRequestId` process messages with a single `groupProcessId` for the entire batch\n- Aggregate progress tracked across all concurrent downloads via one shared counter + throttled dispatcher\n- Group cancel dispatches `cancelFileDownload` for each individual request\n- Final status summarizes outcome: success count, partial failure with named files, or full cancellation\n- Builds `msg` (header + first 3 file names as HTML) and `fullMsg` (header + all file names), only setting `fullMsg` when there are more than 3 files\n\n**`components/StatusMessage/index.tsx`**\n\n- Uses `expandedIds` state + `toggleExpanded` to track per-process expansion\n- Displays `msg` by default; switches to `fullMsg` when expanded: `displayMsg = isExpanded && fullMsg ? fullMsg : msg`\n- Shows a **\"View more\" / \"View less\"** button whenever `fullMsg` is present\n\n```\n// Before: N files → N separate banners\n// After:  N files → 1 banner\n// \"Downloading 5 files.  42 MB set to download\n//  • file_a.tiff\n//  • file_b.tiff\n//  • file_c.tiff\"\n//                              [View more]\n```\n\n## Testing\n\n- Updated `logics.test.ts`: \"downloads multiple files\" now asserts exactly **one**`SET_STATUS` action is dispatched for the batch, containing all `fileId` entries\n- All 548 core unit tests pass; TypeScript and ESLint clean",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "packages/core/state/interaction/actions.ts",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 2,
+      "changes": 8
+    },
+    {
+      "filename": "packages/core/state/interaction/downloadFileUtils.ts",
+      "status": "added",
+      "additions": 281,
+      "deletions": 0,
+      "changes": 281
+    },
+    {
+      "filename": "packages/core/state/interaction/logics.ts",
+      "status": "modified",
+      "additions": 136,
+      "deletions": 65,
+      "changes": 201
+    },
+    {
+      "filename": "packages/core/state/interaction/test/logics.test.ts",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 14,
+      "changes": 24
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build-desktop (macos-latest)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "a822132717f21a977b3b3e4b7e43375838e764f5",
+      "details_url": "https://github.com/AllenInstitute/biofile-finder/actions/runs/25343419323/job/74306533491",
+      "started_at": "2026-05-04T21:05:10Z",
+      "completed_at": "2026-05-04T21:06:27Z",
+      "id": 74306533491
+    },
+    {
+      "name": "build-desktop (windows-latest)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "a822132717f21a977b3b3e4b7e43375838e764f5",
+      "details_url": "https://github.com/AllenInstitute/biofile-finder/actions/runs/25343419323/job/74306533481",
+      "started_at": "2026-05-04T21:05:13Z",
+      "completed_at": "2026-05-04T21:06:46Z",
+      "id": 74306533481
+    },
+    {
+      "name": "build-desktop (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a822132717f21a977b3b3e4b7e43375838e764f5",
+      "details_url": "https://github.com/AllenInstitute/biofile-finder/actions/runs/25343419323/job/74306533450",
+      "started_at": "2026-05-04T21:05:15Z",
+      "completed_at": "2026-05-04T21:06:23Z",
+      "id": 74306533450
+    },
+    {
+      "name": "test-desktop",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a822132717f21a977b3b3e4b7e43375838e764f5",
+      "details_url": "https://github.com/AllenInstitute/biofile-finder/actions/runs/25343419323/job/74306390986",
+      "started_at": "2026-05-04T21:04:20Z",
+      "completed_at": "2026-05-04T21:05:03Z",
+      "id": 74306390986
+    },
+    {
+      "name": "test-core",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a822132717f21a977b3b3e4b7e43375838e764f5",
+      "details_url": "https://github.com/AllenInstitute/biofile-finder/actions/runs/25343419323/job/74306390970",
+      "started_at": "2026-05-04T21:04:20Z",
+      "completed_at": "2026-05-04T21:05:06Z",
+      "id": 74306390970
+    },
+    {
+      "name": "test-web",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a822132717f21a977b3b3e4b7e43375838e764f5",
+      "details_url": "https://github.com/AllenInstitute/biofile-finder/actions/runs/25343419323/job/74306390944",
+      "started_at": "2026-05-04T21:04:13Z",
+      "completed_at": "2026-05-04T21:04:52Z",
+      "id": 74306390944
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a822132717f21a977b3b3e4b7e43375838e764f5",
+      "details_url": "https://github.com/AllenInstitute/biofile-finder/actions/runs/25343419323/job/74306279777",
+      "started_at": "2026-05-04T21:03:30Z",
+      "completed_at": "2026-05-04T21:04:10Z",
+      "id": 74306279777
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 433,
+  "deletions": 81
+}

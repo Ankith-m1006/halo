@@ -1,0 +1,62 @@
+{
+  "url": "https://github.com/briangbrown/drumline-scores/pull/45",
+  "repo": "briangbrown/drumline-scores",
+  "author": "claude[bot]",
+  "language": "HTML",
+  "state": "merged",
+  "created_at": "2026-03-31T15:55:28Z",
+  "head_sha": "50ff8cb399a0bf312d0b3403079b87f739dfb513",
+  "description": "Contributor\n\nCloses [#44](https://github.com/briangbrown/drumline-scores/issues/44).\n\n## What changed\n\n- **Clear stale shows on year switch**: `useSeasonData` now resets `shows` and `season` to empty when starting to load a new year, preventing the previous year's data from briefly rendering in `MyEnsembleView` during the loading transition\n- **Sort shows chronologically**: `loadAllShowsForSeason` now sorts shows by parsed date, fixing out-of-sequence display in seasons where the JSON wasn't ordered chronologically (e.g., 2016 had championships listed first)\n\n## How it was verified\n\n- All 104 tests pass\n- Build succeeds\n- Added tests for `parseShowDate` covering dates with/without venue suffixes and correct sort ordering\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/data.test.ts",
+      "status": "added",
+      "additions": 38,
+      "deletions": 0,
+      "changes": 38
+    },
+    {
+      "filename": "src/data.ts",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13,
+      "patch": "@@ -46,14 +46,27 @@ export async function loadShowData(year: number, showId: string): Promise<ShowDa\n   return data\n }\n \n+/**\n+ * Parse a show date string into a Date for sorting.\n+ * Handles formats like \"Saturday, February 27, 2016 - Heritage High School\"\n+ * and \"Saturday, April 6, 2019\".\n+ */\n+export function parseShowDate(dateStr: string): Date {\n+  const withoutDay = dateStr.replace(/^\\w+,\\s*/, '')\n+  const withoutVenue = withoutDay.replace(/\\s*-\\s*.*$/, '')\n+  return new Date(withoutVenue)\n+}\n+\n /**\n  * Load all shows for a season (for progression view).\n+ * Shows are sorted chronologically by date.\n  */\n export async function loadAllShowsForSeason(year: number): Promise<Array<ShowData>> {\n   const season = await loadSeasonMetadata(year)\n   const shows = await Promise.all(\n     season.shows.map((show) => loadShowData(year, show.id)),\n   )\n+  shows.sort((a, b) => parseShowDate(a.metadata.date).getTime() - parseShowDate(b.metadata.date).getTime())\n   return shows\n }\n "
+    },
+    {
+      "filename": "src/hooks/use-season-data.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -51,7 +51,7 @@ export function useSeasonData(year: number): SeasonDataState {\n   useEffect(() => {\n     let cancelled = false\n \n-    setState((prev) => ({ ...prev, isLoading: true, error: null }))\n+    setState((prev) => ({ ...prev, isLoading: true, error: null, shows: [], season: null }))\n \n     Promise.all([\n       loadSeasonMetadata(year),"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cloudflare Pages",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "50ff8cb399a0bf312d0b3403079b87f739dfb513",
+      "details_url": "https://dash.cloudflare.com/?to=/2dcbc4a84d2084222b2b3772b4ff545c/pages/view/drumline-scores/4ab52475-3225-4813-9e75-cd39f683a490",
+      "started_at": "2026-03-31T15:55:58Z",
+      "completed_at": "2026-03-31T15:55:58Z",
+      "id": 69382310927
+    },
+    {
+      "name": "coverage",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "50ff8cb399a0bf312d0b3403079b87f739dfb513",
+      "details_url": "https://github.com/briangbrown/drumline-scores/actions/runs/23806751722/job/69382244379",
+      "started_at": "2026-03-31T15:55:37Z",
+      "completed_at": "2026-03-31T15:55:52Z",
+      "id": 69382244379
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 52,
+  "deletions": 1
+}

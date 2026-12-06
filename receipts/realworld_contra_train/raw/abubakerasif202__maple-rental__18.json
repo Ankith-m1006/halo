@@ -1,0 +1,63 @@
+{
+  "url": "https://github.com/abubakerasif202/maple-rental/pull/18",
+  "repo": "abubakerasif202/maple-rental",
+  "author": "google-labs-jules[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-02-25T18:48:10Z",
+  "head_sha": "2022c3bde3df200424c79aea76832c0ad0bd7341",
+  "description": "Contributor\n\nMoves the authFetch utility function from AdminDashboard.tsx to src/lib/api.ts\n\nto promote reuse and consistency. Updates AdminDashboard and AdminLogin to use\n\nthe centralized utility.\n\nVerification:\n\n- Confirmed authFetch is correctly exported in src/lib/api.ts\n- Confirmed authFetch is correctly imported and used in AdminDashboard.tsx\n- Confirmed authFetch is correctly imported and used in AdminLogin.tsx\n- Ran `bun run lint` (tsc) - Passed\n- Ran `bun run build` \\- Passed",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/lib/api.ts",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9,
+      "patch": "@@ -25,3 +25,12 @@ export const createCheckoutSession = async (bookingData: Partial<Booking>) => {\n   if (!res.ok) throw new Error(data.error || 'Failed to create booking');\n   return data;\n };\n+\n+export const authFetch = (url: string, init?: RequestInit) =>\n+  fetch(url, {\n+    ...init,\n+    credentials: 'include',\n+    headers: {\n+      ...(init?.headers || {}),\n+    },\n+  });"
+    },
+    {
+      "filename": "src/pages/AdminDashboard.tsx",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 9,
+      "changes": 10,
+      "patch": "@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';\n import { useNavigate } from 'react-router-dom';\n import { LogOut, Car as CarIcon, Calendar, DollarSign, Plus, Edit, Trash2, Users, FileText, CheckCircle, XCircle, Clock, ExternalLink } from 'lucide-react';\n import { motion, AnimatePresence } from 'motion/react';\n+import { authFetch } from '../lib/api';\n import type { Car, Application, Rental, CarStatus, ApplicationStatus } from '../types';\n \n export default function AdminDashboard() {\n@@ -25,15 +26,6 @@ export default function AdminDashboard() {\n   const [error, setError] = useState<string | null>(null);\n   const navigate = useNavigate();\n \n-  const authFetch = (url: string, init?: RequestInit) =>\n-    fetch(url, {\n-      ...init,\n-      credentials: 'include',\n-      headers: {\n-        ...(init?.headers || {}),\n-      },\n-    });\n-\n   useEffect(() => {\n     const fetchData = async () => {\n       try {"
+    },
+    {
+      "filename": "src/pages/AdminLogin.tsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -1,6 +1,7 @@\n import React, { useState } from 'react';\n import { useNavigate } from 'react-router-dom';\n import { Lock } from 'lucide-react';\n+import { authFetch } from '../lib/api';\n \n export default function AdminLogin() {\n   const [username, setUsername] = useState('');\n@@ -13,10 +14,9 @@ export default function AdminLogin() {\n     setError('');\n \n     try {\n-      const res = await fetch('/api/auth/login', {\n+      const res = await authFetch('/api/auth/login', {\n         method: 'POST',\n         headers: { 'Content-Type': 'application/json' },\n-        credentials: 'include',\n         body: JSON.stringify({ username, password }),\n       });\n "
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2022c3bde3df200424c79aea76832c0ad0bd7341",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-02-25T18:48:40Z",
+      "completed_at": "2026-02-25T18:48:40Z",
+      "id": 64884284753
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "2022c3bde3df200424c79aea76832c0ad0bd7341",
+      "details_url": "https://github.com/abubakerasif202/maple-rental/actions/runs/22411025155/job/64884229627",
+      "started_at": "2026-02-25T18:48:15Z",
+      "completed_at": "2026-02-25T18:48:17Z",
+      "id": 64884229627
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 12,
+  "deletions": 11
+}

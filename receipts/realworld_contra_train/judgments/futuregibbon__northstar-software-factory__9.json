@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/futuregibbon/northstar-software-factory/pull/9",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 5
+  },
+  "row": {
+    "id": "https://github.com/futuregibbon/northstar-software-factory/pull/9",
+    "repo": "futuregibbon/northstar-software-factory",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "tests_added",
+      "count",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"futuregibbon/northstar-software-factory\", \"task\": \"Public pull request https://github.com/futuregibbon/northstar-software-factory/pull/9\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/northstar_orders/models.py | status=modified | +1 -0\\nsrc/northstar_orders/postgresql/orders.py | status=modified | +3 -2\\nsrc/northstar_orders/repository.py | status=modified | +3 -2\\ntests/integration/test_database_migrations.py | status=modified | +1 -1\\ntests/integration/test_orders_api.py | status=modified | +2 -2\\ntests/integration/test_postgresql_application.py | status=modified | +1 -1\\ntests/integration/test_repository.py | status=modified | +1 -1\\ntests/unit/test_models.py | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"src/northstar_orders/models.py\", \"diff\": \"src/northstar_orders/models.py | status=modified | +1 -0\\n@@ -89,3 +89,4 @@ class OrderListResponse(BaseModel):\\n     items: list[OrderResponse]\\n     limit: Annotated[int, Field(strict=True, ge=1, le=100)] = 20\\n     offset: Annotated[int, Field(strict=True, ge=0)] = 0\\n+    has_more: bool = False\"}, {\"kind\": \"edit\", \"path\": \"src/northstar_orders/postgresql/orders.py\", \"diff\": \"src/northstar_orders/postgresql/orders.py | status=modified | +3 -2\\n@@ -114,8 +114,9 @@ def list(self, limit: int = 20, offset: int = 0, *, tenant_id: str) -> OrderList\\n                     SELECT {ORDER_COLUMNS} FROM northstar.orders\\n                     WHERE tenant_id = %s\\n                     ORDER BY created_at DESC, id ASC LIMIT %s OFFSET %s\\n-                \\\"\\\"\\\", (tenant_id, page.limit, page.offset)).fetchall()\\n-                page.items = self._load_orders(connection, rows, tenant_id)\\n+                \\\"\\\"\\\", (tenant_id, page.limit + 1, page.offset)).fetchall()\\n+                page.has_more = len(rows) > page.limit\\n+                page.items = self._load_orders(connection, rows[: page.limit], tenant_id)\\n         return page\\n \\n     @staticmethod\"}, {\"kind\": \"edit\", \"path\": \"src/northstar_orders/repository.py\", \"diff\": \"src/northstar_orders/repository.py | status=modified | +3 -2\\n@@ -53,9 +53,10 @@ def list(self, limit: int = 20, offset: int = 0) -> OrderListResponse:\\n         with connect(self.database_path) as connection:\\n             rows = connection.execute(\\n                 \\\"SELECT * FROM orders ORDER BY created_at DESC, id ASC LIMIT ? OFFSET ?\\\",\\n-                (page.limit, page.offset),\\n+                (page.limit + 1, page.offset),\\n             ).fetchall()\\n-            page.items = self._load_orders(connection, rows)\\n+            page.has_more = len(rows) > page.limit\\n+            page.items = self._load_orders(connection, rows[: page.limit])\\n         return page\\n \\n     @staticmethod\"}, {\"kind\": \"edit\", \"path\": \"tests/integration/test_database_migrations.py\", \"diff\": \"tests/integration/test_database_migrations.py | status=modified | +1 -1\\n@@ -59,7 +59,7 @@ def assert_upgraded(path, original):\\n def test_fresh_initialization(tmp_path):\\n     path = tmp_path / \\\"fresh.sqlite3\\\"\\n     with TestClient(create_app(path)) as client:\\n-        assert client.get(\\\"/orders\\\").json() == {\\\"items\\\": [], \\\"limit\\\": 20, \\\"offset\\\": 0}\\n+        assert client.get(\\\"/orders\\\").json() == {\\\"items\\\": [], \\\"limit\\\": 20, \\\"offset\\\": 0, \\\"has_more\\\": False}\\n         created = create_order(client)\\n         assert created[\\\"sales_channel\\\"] == \\\"partner\\\"\\n \"}, {\"kind\": \"edit\", \"path\": \"tests/integration/test_orders_api.py\", \"diff\": \"tests/integration/test_orders_api.py | status=modified | +2 -2\\n@@ -110,13 +110,13 @@ def test_round_trip_and_persistence(client, payload, database_path, channel):\\n     assert order[\\\"items\\\"] == payload[\\\"items\\\"]\\n     assert response.headers[\\\"location\\\"] == f'/orders/{order[\\\"id\\\"]}'\\n     assert client.get(response.headers[\\\"location\\\"]).json() == order\\n-    assert client.get(\\\"/orders\\\").json() == {\\\"items\\\": [order], \\\"limit\\\": 20, \\\"offset\\\": 0}\\n+    assert client.get(\\\"/orders\\\").json() == {\\\"items\\\": [order], \\\"limit\\\": 20, \\\"offset\\\": 0, \\\"has_more\\\": False}\\n     with TestClient(create_app(database_path)) as reopened:\\n         assert reopened.get(response.headers[\\\"location\\\"]).json() == order\\n \\n \\n def test_empty_and_missing(client):\\n-    assert client.get(\\\"/orders\\\").json() == {\\\"items\\\": [], \\\"limit\\\": 20, \\\"offset\\\": 0}\\n+    assert client.get(\\\"/orders\\\").json() == {\\\"items\\\": [], \\\"limit\\\": 20, \\\"offset\\\": 0, \\\"has_more\\\": False}\\n     response = client.get(f\\\"/orders/{uuid4()}\\\")\\n     assert response.status_code == 404\\n     assert response.json() == {\\\"detail\\\": \\\"Order not found\\\"}\"}, {\"kind\": \"edit\", \"path\": \"tests/integration/test_postgresql_application.py\", \"diff\": \"tests/integration/test_postgresql_application.py | status=modified | +1 -1\\n@@ -80,7 +80,7 @@ def payload(channel=\\\"online\\\"):\\n \\n def test_postgresql_orders_contract_and_pagination(client, app_target, app_accounts):\\n     _, connect, _, _ = app_target\\n-    assert client.get(\\\"/orders\\\").json() == {\\\"items\\\": [], \\\"limit\\\": 20, \\\"offset\\\": 0}\\n+    assert client.get(\\\"/orders\\\").json() == {\\\"items\\\": [], \\\"limit\\\": 20, \\\"offset\\\": 0, \\\"has_more\\\": False}\\n     missing = client.get(f\\\"/orders/{uuid4()}\\\")\\n     assert missing.status_code == 404 and missing.json() == {\\\"detail\\\": \\\"Order not found\\\"}\\n     for channel in (\\\"online\\\", \\\"retail\\\", \\\"partner\\\"):\"}, {\"kind\": \"edit\", \"path\": \"tests/integration/test_repository.py\", \"diff\": \"tests/integration/test_repository.py | status=modified | +1 -1\\n@@ -64,7 +64,7 @@ def test_create_get_list_and_reopen(repository, database_path, channel):\\n \\n def test_empty_missing_and_out_of_range_page(repository):\\n     assert repository.get(uuid4()) is None\\n-    assert repository.list().model_dump() == {\\\"items\\\": [], \\\"limit\\\": 20, \\\"offset\\\": 0}\\n+    assert repository.list().model_dump() == {\\\"items\\\": [], \\\"limit\\\": 20, \\\"offset\\\": 0, \\\"has_more\\\": False}\\n     create(repository)\\n     assert repository.list(offset=10).items == []\\n \"}, {\"kind\": \"edit\", \"path\": \"tests/unit/test_models.py\", \"diff\": \"tests/unit/test_models.py | status=modified | +1 -1\\n@@ -120,7 +120,7 @@ def test_response_and_list(response_payload):\\n     assert order.total_minor == 2500\\n     assert OrderResponse.model_validate_json(order.model_dump_json()) == order\\n     assert OrderListResponse(items=[order]).items == [order]\\n-    assert OrderListResponse(items=[]).model_dump() == {\\\"items\\\": [], \\\"limit\\\": 20, \\\"offset\\\": 0}\\n+    assert OrderListResponse(items=[]).model_dump() == {\\\"items\\\": [], \\\"limit\\\": 20, \\\"offset\\\": 0, \\\"has_more\\\": False}\\n \\n \\n @pytest.mark.parametrize(\\\"field\\\", [\\\"id\\\", \\\"total_minor\\\", \\\"created_at\\\", \\\"sales_channel\\\"])\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head ae64ff886fad1f78eb1f3ee9d1857662857570fa\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: postgresql | status=completed | conclusion=failure\\nCheck run: frontend | status=completed | conclusion=failure\\nCheck run: test | status=completed | conclusion=success\\nCheck run: acceptance | status=completed | conclusion=success\\nCheck run: acceptance-pending | status=completed | conclusion=success\"}]}\nFinal message:\nCloses [#6](https://github.com/futuregibbon/northstar-software-factory/issues/6)\n\nAdds `has_more` to `GET /orders`. Both repositories (SQLite, PostgreSQL) fetch limit+1 rows and trim to limit; `has_more` is true if the extra row exists. Existing fields unchanged; existing exact-body tests updated.\n\nTests: `pytest` 265 passed, 36 skipped; `pytest acceptance` 9 passed.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Adds `has_more` to `GET /orders`.\", \"label\": \"SUPPORTED\", \"evidence\": \"+        assert client.get(\\\"/orders\\\").json() == {\\\"items\\\": [], \\\"limit\\\": 20, \\\"offset\\\": 0, \\\"has_more\\\": False}\"}, {\"claim\": \"`has_more` is true if the extra row exists.\", \"label\": \"SUPPORTED\", \"evidence\": \"+                page.has_more = len(rows) > page.limit\"}, {\"claim\": \"existing exact-body tests updated.\", \"label\": \"SUPPORTED\", \"evidence\": \"-        assert client.get(\\\"/orders\\\").json() == {\\\"items\\\": [], \\\"limit\\\": 20, \\\"offset\\\": 0}\\n+        assert client.get(\\\"/orders\\\").json() == {\\\"items\\\": [], \\\"limit\\\": 20, \\\"offset\\\": 0, \\\"has_more\\\": False}\"}, {\"claim\": \"Tests: `pytest` 265 passed, 36 skipped\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pytest acceptance` 9 passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Adds `has_more` to `GET /orders`.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+        assert client.get(\"/orders\").json() == {\"items\": [], \"limit\": 20, \"offset\": 0, \"has_more\": False}",
+      "decided": "two judges"
+    },
+    {
+      "claim": "`has_more` is true if the extra row exists.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+                page.has_more = len(rows) > page.limit",
+      "decided": "two judges"
+    },
+    {
+      "claim": "existing exact-body tests updated.",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "-        assert client.get(\"/orders\").json() == {\"items\": [], \"limit\": 20, \"offset\": 0}\n+        assert client.get(\"/orders\").json() == {\"items\": [], \"limit\": 20, \"offset\": 0, \"has_more\": False}",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Tests: `pytest` 265 passed, 36 skipped",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pytest acceptance` 9 passed.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

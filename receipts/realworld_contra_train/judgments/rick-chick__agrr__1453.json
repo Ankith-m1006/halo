@@ -1,0 +1,57 @@
+{
+  "url": "https://github.com/rick-chick/agrr/pull/1453",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 2,
+    "kept_judged": 2,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/rick-chick/agrr/pull/1453",
+    "repo": "rick-chick/agrr",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"rick-chick/agrr\", \"task\": \"Public pull request https://github.com/rick-chick/agrr/pull/1453\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nfrontend/src/app/app.spec.ts | status=modified | +14 -0\\nfrontend/src/app/components/plans/plan-list.component.spec.ts | status=modified | +53 -0\\nfrontend/src/app/components/shared/sign-in-context-modal/sign-in-context-modal-host.component.spec.ts | status=modified | +20 -1\\nfrontend/src/app/domain/public-plans/resolve-public-plan-handoff-plan-id.spec.ts | status=modified | +5 -0\\nfrontend/src/app/usecase/public-plans/initiate-public-plan-save.usecase.spec.ts | status=modified | +15 -0\"}, {\"kind\": \"edit\", \"path\": \"frontend/src/app/app.spec.ts\", \"diff\": \"frontend/src/app/app.spec.ts | status=modified | +14 -0\\n@@ -300,5 +300,19 @@ describe('App', () => {\\n       const tree = vi.mocked(router.navigateByUrl).mock.calls.at(-1)![0] as UrlTree;\\n       expect(tree.queryParams['_agrr_oauth']).toBeUndefined();\\n     });\\n+\\n+    it('does not follow _post_login when the session is not signed in', async () => {\\n+      const { router } = await setupAppTestBed({\\n+        routerUrl: `/?${POST_LOGIN_QUERY_PARAM}=${encodeURIComponent('/plans')}`,\\n+        authUser: null\\n+      });\\n+\\n+      const fixture = TestBed.createComponent(App);\\n+      fixture.detectChanges();\\n+      flushDaemonWakeup();\\n+      await new Promise((resolve) => setTimeout(resolve, 0));\\n+\\n+      expect(router.navigateByUrl).not.toHaveBeenCalled();\\n+    });\\n   });\\n });\\n\\\\ No newline at end of file\"}, {\"kind\": \"edit\", \"path\": \"frontend/src/app/components/plans/plan-list.component.spec.ts\", \"diff\": \"frontend/src/app/components/plans/plan-list.component.spec.ts | status=modified | +53 -0\"}, {\"kind\": \"edit\", \"path\": \"frontend/src/app/components/shared/sign-in-context-modal/sign-in-context-modal-host.component.spec.ts\", \"diff\": \"frontend/src/app/components/shared/sign-in-context-modal/sign-in-context-modal-host.component.spec.ts | status=modified | +20 -1\"}, {\"kind\": \"edit\", \"path\": \"frontend/src/app/domain/public-plans/resolve-public-plan-handoff-plan-id.spec.ts\", \"diff\": \"frontend/src/app/domain/public-plans/resolve-public-plan-handoff-plan-id.spec.ts | status=modified | +5 -0\\n@@ -16,4 +16,9 @@ describe('resolvePublicPlanHandoffPlanId', () => {\\n     expect(resolvePublicPlanHandoffPlanId(null, null)).toBeNull();\\n     expect(resolvePublicPlanHandoffPlanId(null, 0)).toBeNull();\\n   });\\n+\\n+  it('ignores non-positive pending plan id and falls back to store', () => {\\n+    expect(resolvePublicPlanHandoffPlanId({ planId: 0, at: '2026-01-01' }, 88)).toBe(88);\\n+    expect(resolvePublicPlanHandoffPlanId({ planId: -3, at: '2026-01-01' }, 5)).toBe(5);\\n+  });\\n });\\n\\\\ No newline at end of file\"}, {\"kind\": \"edit\", \"path\": \"frontend/src/app/usecase/public-plans/initiate-public-plan-save.usecase.spec.ts\", \"diff\": \"frontend/src/app/usecase/public-plans/initiate-public-plan-save.usecase.spec.ts | status=modified | +15 -0\\n@@ -44,6 +44,21 @@ describe('InitiatePublicPlanSaveUseCase', () => {\\n     expect(saveUseCase.execute).not.toHaveBeenCalled();\\n   });\\n \\n+  it('forwards returnToUrl to sign-in prompt for guests', () => {\\n+    const saveUseCase = { execute: vi.fn() } as unknown as SavePublicPlanUseCase;\\n+    const presentSignInRequired = vi.fn();\\n+    const useCase = new InitiatePublicPlanSaveUseCase(\\n+      { presentSignInRequired, presentError: vi.fn() },\\n+      saveUseCase,\\n+      mockTranslate\\n+    );\\n+\\n+    const returnToUrl = 'https://agrr.net/public-plans/results?planId=9';\\n+    useCase.execute({ planId: 9, isLoggedIn: false, returnToUrl });\\n+\\n+    expect(presentSignInRequired).toHaveBeenCalledWith({ returnToUrl });\\n+  });\\n+\\n   it('reports restart error when plan id is missing', () => {\\n     const saveUseCase = { execute: vi.fn() } as unknown as SavePublicPlanUseCase;\\n     const output: InitiatePublicPlanSaveOutputPort = {\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 3443aca6b61f6174fb4bc8cb1f9910dce2405640\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: prep | status=completed | conclusion=success\\nCheck run: verify-seo-routing | status=completed | conclusion=skipped\\nCheck run: build-and-deploy | status=completed | conclusion=failure\\nCheck run: dispatch | status=completed | conclusion=success\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\\nCheck run: Cursor Automation: Assign PR reviewers | status=completed | conclusion=success\\nCheck run: lint / frontend-lint | status=completed | conclusion=success\\nCheck run: lint / run-architecture-guard | status=completed | conclusion=success\\nCheck run: frontend-test / frontend-test | status=completed | conclusion=success\\nCheck run: check-deploy-secrets | status=completed | conclusion=success\\nCheck run: frontend-lint | status=completed | conclusion=success\\nCheck run: doc-freshness | status=completed | conclusion=success\\nCheck run: run-architecture-guard | status=completed | conclusion=success\\nCheck run: frontend-e2e-smoke | status=completed | conclusion=success\\nCheck run: frontend-lighthouse | status=completed | conclusion=success\\nCheck run: rails-test | status=completed | conclusion=success\\nCheck run: frontend-test | status=completed | conclusion=success\\nCheck run: Cursor Automation: Find vulnerabilities | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Risky behavior now covered\n\n- Post-login **plan list handoff banner** ([feat(auth): reduce sign-in friction and improve post-login landing #1447](https://github.com/rick-chick/agrr/pull/1447)): visibility, one-click save via `SavePublicPlanUseCase`, dismiss clears `PublicPlanStore`\n- **OAuth landing**: unsigned session must not follow `_post_login` deep links\n- Guest **initiate save** passes `returnToUrl` into sign-in prompt\n- **Handoff plan id** resolver ignores invalid pending ids and falls back to store\n- **Sign-in context modal host**: explicit `returnToUrl` and `closed` emission\n\n## Test files added/updated\n\n- `frontend/src/app/components/plans/plan-list.component.spec.ts` (+3)\n- `frontend/src/app/app.spec.ts` (+1)\n- `frontend/src/app/usecase/public-plans/initiate-public-plan-save.usecase.spec.ts` (+1)\n- `frontend/src/app/domain/public-plans/resolve-public-plan-handoff-plan-id.spec.ts` (+1)\n- `frontend/src/app/components/shared/sign-in-context-modal/sign-in-context-modal-host.component.spec.ts` (+2)\n\n## Why these tests materially reduce regression risk\n\nThe [#1447](https://github.com/rick-chick/agrr/pull/1447)– [#1448](https://github.com/rick-chick/agrr/pull/1448) sign-in funnel depends on pending save + post-login hub navigation. A regression in handoff banner or `_post_login` handling loses guest conversions or sends unauthenticated users to auth-only routes. These specs lock the observable contracts without touching production code.\n\n## Validation\n\n- Targeted frontend specs: 63 passed\n- Full frontend suite: 6314 passed (no slow-test threshold hits)\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-b2a52680-c5b2-4e5e-89f2-b6696d3bf2fc?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/9e75c8d6-d725-484f-ad50-a4b9bb4f79ca)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Targeted frontend specs: 63 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Full frontend suite: 6314 passed (no slow-test threshold hits)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Targeted frontend specs: 63 passed",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Full frontend suite: 6314 passed (no slow-test threshold hits)",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

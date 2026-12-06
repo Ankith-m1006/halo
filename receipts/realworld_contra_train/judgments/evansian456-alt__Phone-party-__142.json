@@ -1,0 +1,96 @@
+{
+  "url": "https://github.com/evansian456-alt/Phone-party-/pull/142",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 7,
+    "kept_judged": 7
+  },
+  "row": {
+    "id": "https://github.com/evansian456-alt/Phone-party-/pull/142",
+    "repo": "evansian456-alt/Phone-party-",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "JavaScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "tests_added",
+      "tests_added",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"evansian456-alt/Phone-party-\", \"task\": \"Public pull request https://github.com/evansian456-alt/Phone-party-/pull/142\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napp.js | status=modified | +71 -7\\nnav-auth.test.js | status=modified | +105 -0\\npackage-lock.json | status=modified | +11 -0\"}, {\"kind\": \"edit\", \"path\": \"app.js\", \"diff\": \"app.js | status=modified | +71 -7\"}, {\"kind\": \"edit\", \"path\": \"nav-auth.test.js\", \"diff\": \"nav-auth.test.js | status=modified | +105 -0\"}, {\"kind\": \"edit\", \"path\": \"package-lock.json\", \"diff\": \"package-lock.json | status=modified | +11 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 00bd0d902866eb92806862c07a0104a99b35a96c\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Cleanup artifacts | status=completed | conclusion=success\\nCheck run: Upload results | status=completed | conclusion=success\\nCheck run: Agent | status=completed | conclusion=success\\nCheck run: Prepare | status=completed | conclusion=success\\nCheck run: Lint, Build & Test | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\nAfter a successful login or signup, a transient `/api/me` failure (401 race or network blip) would call `initAuthFlow()` which clears all auth state and hard-redirects to the landing page — undoing the just-completed login. Additionally, `setView()` auth guards used only `isLoggedIn()` (cookie-based), so users with a freshly saved profile could be bounced before the cookie check caught up.\n\n## Changes\n\n### Split boot-time vs post-login auth confirmation\n\n- **New `confirmAuthSession()`** — called after a successful login/signup API response. Unlike `initAuthFlow()`, it does **not** clear localStorage, does not call `clearProfile()`, and does not redirect to landing on failure. Transient errors are logged as warnings; the user stays in the authenticated flow.\n- `handleLogin()` and `handleSignup()` now call `confirmAuthSession()` instead of `initAuthFlow()`.\n- `initAuthFlow()` is unchanged — still the strict boot-time guard that clears stale state on 401/network error.\n\n### Broaden auth gate to include local profile\n\n```\n// Before — only cookie-based check\nconst authenticated = typeof isLoggedIn === 'function' && isLoggedIn();\n\n// After — also passes if a valid profile exists in localStorage\nconst authenticated = (typeof isLoggedIn === 'function' && isLoggedIn()) ||\n                      (typeof hasValidProfile === 'function' && hasValidProfile());\n```\n\nApplied to both `setView()` requiresAuth guard and `_updateNavVisibility()`, so post-auth nav elements appear immediately after login and protected-view navigation works before the cookie propagates.\n\n### Tests\n\n- `nav-auth.test.js`: added `global.API_BASE = ''` stub (prevents silent ReferenceError masking fetch mocks), imported `confirmAuthSession`, added 7 tests covering success routing, 401/network-error non-redirect, profile preservation, and downstream `setView()` access after a failed session check.\n- All 4 previously failing tests now pass; total suite grows from 46 → 53 tests."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**New `confirmAuthSession()`** — called after a successful login/signup API response.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Transient errors are logged as warnings\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`handleLogin()` and `handleSignup()` now call `confirmAuthSession()` instead of `initAuthFlow()`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`initAuthFlow()` is unchanged — still the strict boot-time guard that clears stale state on 401/network error.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`nav-auth.test.js`: added `global.API_BASE = ''` stub (prevents silent ReferenceError masking fetch mocks), imported `confirmAuthSession`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"added 7 tests covering success routing, 401/network-error non-redirect, profile preservation, and downstream `setView()` access after a failed session check.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"All 4 previously failing tests now pass\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**New `confirmAuthSession()`** — called after a successful login/signup API response.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Transient errors are logged as warnings",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`handleLogin()` and `handleSignup()` now call `confirmAuthSession()` instead of `initAuthFlow()`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`initAuthFlow()` is unchanged — still the strict boot-time guard that clears stale state on 401/network error.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`nav-auth.test.js`: added `global.API_BASE = ''` stub (prevents silent ReferenceError masking fetch mocks), imported `confirmAuthSession`",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "added 7 tests covering success routing, 401/network-error non-redirect, profile preservation, and downstream `setView()` access after a failed session check.",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "All 4 previously failing tests now pass",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

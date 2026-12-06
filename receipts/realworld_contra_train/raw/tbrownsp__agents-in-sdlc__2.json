@@ -1,0 +1,145 @@
+{
+  "url": "https://github.com/tbrownsp/agents-in-sdlc/pull/2",
+  "repo": "tbrownsp/agents-in-sdlc",
+  "author": "Copilot",
+  "language": "JavaScript",
+  "state": "closed",
+  "created_at": "2026-07-19T23:59:42Z",
+  "head_sha": "770e9da03e5b1b452ac8da90027254f7ebd2da7a",
+  "description": "Contributor\n\n## Summary\n\nPrevents the `Deploy to GitHub Pages` job from failing in repositories where Pages has not been enabled yet. The workflow now follows the recommended Pages setup path and only attempts a live deploy when the repo explicitly opts in.\n\n## Type of change\n\n- [x]  Workshop content (lesson Markdown, images)\n- [x]  Site shell (`website/` Astro + Starlight wrapper)\n- [x]  Copilot configuration (`.github/copilot-instructions.md`, instructions, agents, skills)\n- [x]  Repo housekeeping (CI, dependabot, README, license)\n- [x]  Other:\n\n## Verification\n\n- [x] `cd website && rm -rf dist && npm run build` succeeds (target: 36 routes × 6 locales + 1 redirect = 217 built pages excluding 404; build reports 218 HTML files including 404, or note any intentional change)\n- [x]  Lychee link check passes:\n\n`mkdir -p /tmp/lychee-root && ln -sfn $PWD/website/dist /tmp/lychee-root/copilot-workshops && lychee --offline --no-progress --root-dir /tmp/lychee-root 'website/dist/**/*.html'`\n- [ ]  External GitHub URLs that I changed have been clicked manually (lychee runs offline)\n\n## Screenshots\n\nN/A\n\n## Notes for reviewers\n\n- **Workflow behavior**\n  - Adds `actions/configure-pages@v5` to align the Pages flow with GitHub’s current guidance.\n  - Gates artifact upload and `deploy-pages` behind `vars.ENABLE_GITHUB_PAGES_DEPLOY == 'true'` on `main` pushes.\n- **Result**\n  - PRs and normal pushes still run the build + link validation.\n  - Repos/forks without Pages enabled no longer fail on the deploy job.\n  - Live Pages deploy remains available once the repo enables Pages and sets the opt-in variable.\n\n```\nif: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_GITHUB_PAGES_DEPLOY == 'true'\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/skills/build-and-verify-docs/SKILL.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -89,7 +89,7 @@ Lychee runs offline and won't catch broken **external** GitHub URLs. When you ch\n 2. `npm run build` (Astro build) — must succeed\n 3. lychee offline link check against `website/dist/` — must pass\n \n-After a push to `main`, `pages.yml` deploys `website/dist` to GitHub Pages. Browser validation and content-alignment analysis are separate optional/safety-net workflows, not part of the Pages build job.\n+After a push to `main`, `pages.yml` deploys `website/dist` to GitHub Pages only when the repository has GitHub Pages enabled and `ENABLE_GITHUB_PAGES_DEPLOY=true`. Browser validation and content-alignment analysis are separate optional/safety-net workflows, not part of the Pages build job.\n \n ## PR-time consistency pass\n "
+    },
+    {
+      "filename": ".github/skills/publish-to-pages/README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -2,7 +2,7 @@\n \n `publish-to-pages` is a general-purpose skill for converting and publishing arbitrary content (PPTX, PDF, HTML, Google Slides) to a **new** GitHub Pages repo.\n \n-**It is NOT the deployment workflow for this repo's site.** This repo's workshop site is built and deployed by [`.github/workflows/pages.yml`](../../workflows/pages.yml). That workflow runs automatically on pushes to `main` and publishes the Astro + Starlight build under `website/dist/` to <https://github-samples.github.io/copilot-workshops/>.\n+**It is NOT the deployment workflow for this repo's site.** This repo's workshop site is built by [`.github/workflows/pages.yml`](../../workflows/pages.yml) on every PR/push and, when the repository has GitHub Pages enabled and `ENABLE_GITHUB_PAGES_DEPLOY=true`, publishes the Astro + Starlight build under `website/dist/` to GitHub Pages.\n \n Use `publish-to-pages` when you want to spin up a *separate* Pages site for, say, a slide deck or a one-off HTML artifact. Don't use it to deploy this repo.\n "
+    },
+    {
+      "filename": ".github/workflows/pages.yml",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 5,
+      "changes": 16
+    },
+    {
+      "filename": "AUTHORING.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -33,7 +33,7 @@ For PR/CI rules, see **[CONTRIBUTING.md](./CONTRIBUTING.md)**.\n - **`.github/`**\n   - `copilot-instructions.md` + `instructions/*.md` — Authoring guidance for Copilot.\n   - `agents/`, `skills/` — Custom agents and skills available to Copilot in this repo.\n-  - `workflows/pages.yml` — Builds and deploys the site on pushes to `main`.\n+  - `workflows/pages.yml` — Builds the site on PRs and pushes, and deploys it from `main` when the repository has GitHub Pages enabled and `ENABLE_GITHUB_PAGES_DEPLOY=true`.\n \n ## Local development\n "
+    },
+    {
+      "filename": "website/README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -26,4 +26,4 @@ The workshop home (`/`) is generated from `../docs/README.md` (its `slug: index`\n \n ## Deployment\n \n-Deployed by [`../.github/workflows/pages.yml`](../.github/workflows/pages.yml) to GitHub Pages on pushes to `main`.\n+Deployed by [`../.github/workflows/pages.yml`](../.github/workflows/pages.yml) to GitHub Pages on pushes to `main` when the repository has GitHub Pages enabled and `ENABLE_GITHUB_PAGES_DEPLOY=true`."
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Deploy to GitHub Pages",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "770e9da03e5b1b452ac8da90027254f7ebd2da7a",
+      "details_url": "https://github.com/tbrownsp/agents-in-sdlc/actions/runs/29708993223/job/88251526244",
+      "started_at": "2026-07-20T00:28:54Z",
+      "completed_at": "2026-07-20T00:28:53Z",
+      "id": 88251526244
+    },
+    {
+      "name": "Deploy to GitHub Pages",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "770e9da03e5b1b452ac8da90027254f7ebd2da7a",
+      "details_url": "https://github.com/tbrownsp/agents-in-sdlc/actions/runs/29708994284/job/88251495669",
+      "started_at": "2026-07-20T00:28:17Z",
+      "completed_at": "2026-07-20T00:28:17Z",
+      "id": 88251495669
+    },
+    {
+      "name": "Build site (astro build)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "770e9da03e5b1b452ac8da90027254f7ebd2da7a",
+      "details_url": "https://github.com/tbrownsp/agents-in-sdlc/actions/runs/29708994284/job/88251487789",
+      "started_at": "2026-07-20T00:28:10Z",
+      "completed_at": "2026-07-20T00:28:16Z",
+      "id": 88251487789
+    },
+    {
+      "name": "Build site (astro build)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "770e9da03e5b1b452ac8da90027254f7ebd2da7a",
+      "details_url": "https://github.com/tbrownsp/agents-in-sdlc/actions/runs/29708993223/job/88251487556",
+      "started_at": "2026-07-20T00:28:10Z",
+      "completed_at": "2026-07-20T00:28:53Z",
+      "id": 88251487556
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "770e9da03e5b1b452ac8da90027254f7ebd2da7a",
+      "details_url": "https://github.com/tbrownsp/agents-in-sdlc/actions/runs/29709427502/job/88251231841",
+      "started_at": "2026-07-20T00:23:26Z",
+      "completed_at": "2026-07-20T00:24:47Z",
+      "id": 88251231841
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "770e9da03e5b1b452ac8da90027254f7ebd2da7a",
+      "details_url": "https://github.com/tbrownsp/agents-in-sdlc/actions/runs/29709390602/job/88251147704",
+      "started_at": "2026-07-20T00:21:53Z",
+      "completed_at": "2026-07-20T00:22:49Z",
+      "id": 88251147704
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "770e9da03e5b1b452ac8da90027254f7ebd2da7a",
+      "details_url": "https://github.com/tbrownsp/agents-in-sdlc/actions/runs/29709311882/job/88250963091",
+      "started_at": "2026-07-20T00:18:25Z",
+      "completed_at": "2026-07-20T00:19:26Z",
+      "id": 88250963091
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "770e9da03e5b1b452ac8da90027254f7ebd2da7a",
+      "details_url": "https://github.com/tbrownsp/agents-in-sdlc/actions/runs/29709024225/job/88250372627",
+      "started_at": "2026-07-20T00:08:13Z",
+      "completed_at": "2026-07-20T00:09:13Z",
+      "id": 88250372627
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 16,
+  "deletions": 10
+}

@@ -1,0 +1,200 @@
+{
+  "url": "https://github.com/grpc-ecosystem/grpc-gateway/pull/6428",
+  "repo": "grpc-ecosystem/grpc-gateway",
+  "author": "Copilot",
+  "language": "Go",
+  "state": "closed",
+  "created_at": "2026-03-04T16:41:12Z",
+  "head_sha": "15843ce670320288895604e84069f5feac64270b",
+  "description": "Contributor\n\n- [x]  Investigate CI failures in PR [chore(deps): update dependency protobuf to v34 #6422](https://github.com/grpc-ecosystem/grpc-gateway/pull/6422)\n- [x] Fix[support streaming API calls #1](https://github.com/grpc-ecosystem/grpc-gateway/pull/1): Add protobuf/34.0 entries to MODULE.bazel.lock (commit [`570bfbb`](https://github.com/grpc-ecosystem/grpc-gateway/commit/570bfbb965f27c714f3b7a34bd439044cf5b4df8))\n- [x] Fix[implement ABitOfEverythingService #2](https://github.com/grpc-ecosystem/grpc-gateway/pull/2): Patch protobuf v34.0 CC toolchain for Bazel 9.0.0 compatibility (commit [`f519f17`](https://github.com/grpc-ecosystem/grpc-gateway/commit/f519f1772f10d86308fefad154d4b7333ea86f79))\n- [x] Fix[Use a globally unique id for the custom option #3](https://github.com/grpc-ecosystem/grpc-gateway/pull/3): Remove stale entries from MODULE.bazel.lock that Bazel was dropping because they are no longer referenced by the updated dependency graph (commit pending):\n\n  - `nlohmann_json/3.6.1/source.json`\n  - `protobuf/33.5/MODULE.bazel`\n  - `protobuf/33.5/source.json`\n  - `rules_apple/4.1.0/source.json`\n  - `rules_swift/3.1.2/source.json`\n  - `swift_argument_parser/1.3.1.2/source.json`\n- [ ]  Verify CI passes after the fix",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "MODULE.bazel",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11,
+      "patch": "@@ -15,6 +15,17 @@ bazel_dep(name = \"rules_shell\", version = \"0.6.1\")\n bazel_dep(name = \"gazelle\", version = \"0.47.0\", repo_name = \"bazel_gazelle\")\n bazel_dep(name = \"bazel_skylib\", version = \"1.9.0\")\n bazel_dep(name = \"protobuf\", version = \"34.0.bcr.1\", repo_name = \"com_google_protobuf\")\n+\n+# Protobuf v34.0 registers CC cross-compilation toolchains (without dev_dependency=True)\n+# that use CcToolchainConfigInfo as a global which is None in Bazel 9.0.0.\n+# This patch adds the proper import from rules_cc to fix the toolchain loading error.\n+# TODO: Remove this override once protobuf v34.x fixes the toolchain compatibility.\n+single_version_override(\n+    module_name = \"protobuf\",\n+    patch_strip = 1,\n+    patches = [\"//patches:protobuf_fix_cc_toolchain_config.patch\"],\n+)\n+\n bazel_dep(name = \"googleapis\", version = \"0.0.0-20260223-edfe7983\")\n \n # This is required as a transitive dependency and not directly needed by this module."
+    },
+    {
+      "filename": "MODULE.bazel.lock",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 6,
+      "changes": 8
+    },
+    {
+      "filename": "patches/BUILD.bazel",
+      "status": "added",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -0,0 +1 @@\n+exports_files(glob([\"*.patch\"]))"
+    },
+    {
+      "filename": "patches/protobuf_fix_cc_toolchain_config.patch",
+      "status": "added",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -0,0 +1,8 @@\n+--- a/toolchain/cc_toolchain_config.bzl\n++++ b/toolchain/cc_toolchain_config.bzl\n+@@ -1,4 +1,5 @@\n+ load(\"@bazel_tools//tools/build_defs/cc:action_names.bzl\", \"ACTION_NAMES\")\n++load(\"@rules_cc//cc/toolchains:cc_toolchain_config_info.bzl\", \"CcToolchainConfigInfo\")\n+ load(\n+     \"@bazel_tools//tools/cpp:cc_toolchain_config_lib.bzl\",\n+     \"artifact_name_pattern\","
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631866",
+      "started_at": "2026-03-10T15:42:19Z",
+      "completed_at": "2026-03-10T15:43:31Z",
+      "id": 66482631866
+    },
+    {
+      "name": "generate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631846",
+      "started_at": "2026-03-10T15:42:19Z",
+      "completed_at": "2026-03-10T15:44:29Z",
+      "id": 66482631846
+    },
+    {
+      "name": "build (oldstable, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631805",
+      "started_at": "2026-03-10T15:42:19Z",
+      "completed_at": "2026-03-10T15:42:56Z",
+      "id": 66482631805
+    },
+    {
+      "name": "build (oldstable, windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631777",
+      "started_at": "2026-03-10T15:42:20Z",
+      "completed_at": "2026-03-10T15:43:54Z",
+      "id": 66482631777
+    },
+    {
+      "name": "build (oldstable, macos-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631767",
+      "started_at": "2026-03-10T15:42:19Z",
+      "completed_at": "2026-03-10T15:42:59Z",
+      "id": 66482631767
+    },
+    {
+      "name": "fuzz",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631746",
+      "started_at": "2026-03-10T15:42:19Z",
+      "completed_at": "2026-03-10T15:54:05Z",
+      "id": 66482631746
+    },
+    {
+      "name": "build (stable, macos-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631716",
+      "started_at": "2026-03-10T15:42:19Z",
+      "completed_at": "2026-03-10T15:43:11Z",
+      "id": 66482631716
+    },
+    {
+      "name": "build (stable, ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631696",
+      "started_at": "2026-03-10T15:42:19Z",
+      "completed_at": "2026-03-10T15:42:55Z",
+      "id": 66482631696
+    },
+    {
+      "name": "gorelease",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631684",
+      "started_at": "2026-03-10T15:42:19Z",
+      "completed_at": "2026-03-10T15:43:34Z",
+      "id": 66482631684
+    },
+    {
+      "name": "build (stable, windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631674",
+      "started_at": "2026-03-10T15:42:19Z",
+      "completed_at": "2026-03-10T15:44:07Z",
+      "id": 66482631674
+    },
+    {
+      "name": "proto_lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631615",
+      "started_at": "2026-03-10T15:42:19Z",
+      "completed_at": "2026-03-10T15:43:37Z",
+      "id": 66482631615
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631596",
+      "started_at": "2026-03-10T15:42:19Z",
+      "completed_at": "2026-03-10T15:43:03Z",
+      "id": 66482631596
+    },
+    {
+      "name": "bazel",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631579",
+      "started_at": "2026-03-10T15:42:18Z",
+      "completed_at": "2026-03-10T15:43:15Z",
+      "id": 66482631579
+    },
+    {
+      "name": "node_test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910877769/job/66482631572",
+      "started_at": "2026-03-10T15:42:19Z",
+      "completed_at": "2026-03-10T15:43:24Z",
+      "id": 66482631572
+    },
+    {
+      "name": "rebuild",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "15843ce670320288895604e84069f5feac64270b",
+      "details_url": "https://github.com/grpc-ecosystem/grpc-gateway/actions/runs/22910867264/job/66482590700",
+      "started_at": "2026-03-10T15:42:03Z",
+      "completed_at": "2026-03-10T15:45:09Z",
+      "id": 66482590700
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 22,
+  "deletions": 6
+}

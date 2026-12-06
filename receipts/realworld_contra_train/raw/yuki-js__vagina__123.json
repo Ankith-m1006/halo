@@ -1,0 +1,157 @@
+{
+  "url": "https://github.com/yuki-js/vagina/pull/123",
+  "repo": "yuki-js/vagina",
+  "author": "Copilot",
+  "language": "Dart",
+  "state": "merged",
+  "created_at": "2026-03-22T12:33:19Z",
+  "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+  "description": "Contributor\n\n`flutter build ipa --no-codesign` (Flutter 3.38.x) builds the xcarchive successfully but explicitly skips IPA generation: `\"Codesigning disabled with --no-codesign, skipping IPA.\"` — leaving `build/ios/ipa/` empty and the `upload-artifact` step with nothing to upload.\n\n## Type of Change\n\n- [x]  Bug fix (non-breaking change which fixes an issue)\n\n## Changes Made\n\n- Added a **\"Create IPA from archive\"** step to both `build-ios-debug` and `build-ios-release` jobs, inserted between the build step and `upload-artifact`\n- The step extracts `Runner.app` from the xcarchive's `Products/Applications/`, wraps it in the standard `Payload/` structure, and zips to `build/ios/ipa/Runner.ipa`:\n\n```\nAPP_PATH=\"build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app\"\nmkdir -p build/ios/ipa/Payload\ncp -r \"$APP_PATH\" build/ios/ipa/Payload/\ncd build/ios/ipa\nzip -r Runner.ipa Payload\nrm -rf Payload\n```\n\nThe resulting `build/ios/ipa/Runner.ipa` is an unsigned but valid IPA that satisfies `build/ios/ipa/*.ipa` in the upload step.\n\n## Testing\n\n- [ ] `flutter analyze --no-fatal-infos` passes with 0 errors\n- [ ] `flutter test` passes all tests\n- [x]  Manual testing performed\n- [ ]  Integration tests added/updated (if applicable)\n\n### Test Configuration\n\n- Platform(s) tested: iOS (CI / macos-latest runner)\n- Device(s): N/A (unsigned artifact, not deployed to device)\n\n## Checklist\n\n- [x]  My code follows the project's coding standards\n- [ ]  I have run `dart format .` on my code\n- [ ]  I have added tests that prove my fix is effective or that my feature works\n- [x]  New and existing tests pass locally\n- [ ]  I have updated the documentation (if applicable)\n- [ ]  I have updated CHANGELOG.md\n- [x]  My changes generate no new warnings\n- [x]  I have checked my code for security vulnerabilities\n- [ ]  I have tested on multiple platforms (if applicable)\n\n## Screenshots (if applicable)\n\nN/A — CI workflow change only.\n\n## Additional Notes\n\nThe `Payload/` directory is cleaned up after zipping to keep the workspace tidy. The produced IPA is unsigned and cannot be installed on a physical device without re-signing, but it is a valid distributable artifact (e.g. for QA, archiving, or later signing).\n\n## Breaking Changes\n\nNone.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/ios.yml",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 0,
+      "changes": 18,
+      "patch": "@@ -93,6 +93,15 @@ jobs:\n       - name: Build iOS (debug, no codesign)\n         run: flutter build ipa --debug --no-codesign\n \n+      - name: Create IPA from archive\n+        run: |\n+          APP_PATH=\"build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app\"\n+          mkdir -p build/ios/ipa/Payload\n+          cp -r \"$APP_PATH\" build/ios/ipa/Payload/\n+          cd build/ios/ipa\n+          zip -r Runner.ipa Payload\n+          rm -rf Payload\n+\n       - name: Upload Debug IPA\n         uses: actions/upload-artifact@v7\n         with:\n@@ -148,6 +157,15 @@ jobs:\n       - name: Build iOS (release, no codesign)\n         run: flutter build ipa --release --no-codesign\n \n+      - name: Create IPA from archive\n+        run: |\n+          APP_PATH=\"build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app\"\n+          mkdir -p build/ios/ipa/Payload\n+          cp -r \"$APP_PATH\" build/ios/ipa/Payload/\n+          cd build/ios/ipa\n+          zip -r Runner.ipa Payload\n+          rm -rf Payload\n+\n       - name: Upload Release IPA\n         uses: actions/upload-artifact@v7\n         with:"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "publish",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+      "details_url": "https://github.com/yuki-js/vagina/actions/runs/23403215360/job/68077827680",
+      "started_at": "2026-03-22T12:39:31Z",
+      "completed_at": "2026-03-22T12:40:00Z",
+      "id": 68077827680
+    },
+    {
+      "name": "Build iOS (Release)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+      "details_url": "https://github.com/yuki-js/vagina/actions/runs/23403216282/job/68077824566",
+      "started_at": "2026-03-22T12:39:27Z",
+      "completed_at": "2026-03-22T12:43:11Z",
+      "id": 68077824566
+    },
+    {
+      "name": "Build iOS (Debug)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+      "details_url": "https://github.com/yuki-js/vagina/actions/runs/23403216282/job/68077824565",
+      "started_at": "2026-03-22T12:39:27Z",
+      "completed_at": "2026-03-22T12:42:08Z",
+      "id": 68077824565
+    },
+    {
+      "name": "Build Windows (Release)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+      "details_url": "https://github.com/yuki-js/vagina/actions/runs/23403216283/job/68077813725",
+      "started_at": "2026-03-22T12:39:11Z",
+      "completed_at": "2026-03-22T12:44:36Z",
+      "id": 68077813725
+    },
+    {
+      "name": "Build Windows (Debug)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+      "details_url": "https://github.com/yuki-js/vagina/actions/runs/23403216283/job/68077813723",
+      "started_at": "2026-03-22T12:39:11Z",
+      "completed_at": "2026-03-22T12:42:30Z",
+      "id": 68077813723
+    },
+    {
+      "name": "Build Android (Debug)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+      "details_url": "https://github.com/yuki-js/vagina/actions/runs/23403216280/job/68077797889",
+      "started_at": "2026-03-22T12:38:49Z",
+      "completed_at": "2026-03-22T12:42:11Z",
+      "id": 68077797889
+    },
+    {
+      "name": "Build Android (Release)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+      "details_url": "https://github.com/yuki-js/vagina/actions/runs/23403216280/job/68077797879",
+      "started_at": "2026-03-22T12:38:49Z",
+      "completed_at": "2026-03-22T12:43:42Z",
+      "id": 68077797879
+    },
+    {
+      "name": "Analyze",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+      "details_url": "https://github.com/yuki-js/vagina/actions/runs/23403216282/job/68077748251",
+      "started_at": "2026-03-22T12:37:40Z",
+      "completed_at": "2026-03-22T12:39:24Z",
+      "id": 68077748251
+    },
+    {
+      "name": "Preprocess (Linux)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+      "details_url": "https://github.com/yuki-js/vagina/actions/runs/23403216283/job/68077748249",
+      "started_at": "2026-03-22T12:37:39Z",
+      "completed_at": "2026-03-22T12:39:09Z",
+      "id": 68077748249
+    },
+    {
+      "name": "Analyze",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+      "details_url": "https://github.com/yuki-js/vagina/actions/runs/23403216280/job/68077748246",
+      "started_at": "2026-03-22T12:37:39Z",
+      "completed_at": "2026-03-22T12:38:46Z",
+      "id": 68077748246
+    },
+    {
+      "name": "Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+      "details_url": "https://github.com/yuki-js/vagina/actions/runs/23403216280/job/68077748231",
+      "started_at": "2026-03-22T12:37:39Z",
+      "completed_at": "2026-03-22T12:38:40Z",
+      "id": 68077748231
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+      "details_url": "https://github.com/yuki-js/vagina/actions/runs/23403216278/job/68077748227",
+      "started_at": "2026-03-22T12:37:39Z",
+      "completed_at": "2026-03-22T12:39:19Z",
+      "id": 68077748227
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "13142a1ac64027fefae2bc726ef4be1443d75d65",
+      "details_url": "https://github.com/yuki-js/vagina/actions/runs/23403215360/job/68077745875",
+      "started_at": "2026-03-22T12:37:35Z",
+      "completed_at": "2026-03-22T12:39:28Z",
+      "id": 68077745875
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 18,
+  "deletions": 0
+}

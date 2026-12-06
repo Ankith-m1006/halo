@@ -1,0 +1,145 @@
+{
+  "url": "https://github.com/arkanwolfshade/MythosMUD/pull/471",
+  "repo": "arkanwolfshade/MythosMUD",
+  "author": "cursor[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-03-31T05:49:09Z",
+  "head_sha": "e5afd0669043c2c2e372704cef18c24ffef8de7c",
+  "description": "Contributor\n\n# Research Submission to Miskatonic Archives\n\n> \"Document your findings clearly, test thoroughly, and guard against both bugs and eldritch horrors.\"",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "server/services/npc_combat_integration_validation_mixin.py",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10,
+      "patch": "@@ -15,6 +15,7 @@\n from .npc_combat_data_provider import NPCCombatDataProvider\n from .npc_combat_lucidity import NPCCombatLucidity\n from .npc_combat_uuid_mapping import NPCCombatUUIDMapping\n+from .room_data_validator import RoomDataValidator\n \n logger: BoundLogger = cast(BoundLogger, get_logger(__name__))\n \n@@ -135,6 +136,15 @@ async def _validate_combat_location(\n         npc_instance: object,\n     ) -> bool:\n         \"\"\"Validate that player and NPC are in the same room.\"\"\"\n+        if not RoomDataValidator.is_valid_room_id(room_id):\n+            logger.warning(\n+                \"Combat room ID format invalid\",\n+                player_id=player_id,\n+                npc_id=npc_id,\n+                combat_room_id=room_id,\n+            )\n+            return False\n+\n         player_room_id = await self.get_data_provider().get_player_room_id(player_id)\n         npc_room_id = getattr(npc_instance, \"current_room\", None)\n "
+    },
+    {
+      "filename": "server/tests/unit/services/test_npc_combat_integration_service.py",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14,
+      "patch": "@@ -585,5 +585,19 @@ async def test_validate_combat_location_false_when_player_npc_different_rooms(\n     assert ok is False\n \n \n[email removed]\n+async def test_validate_combat_location_false_when_room_id_format_invalid_but_matching(\n+    integration_service: NPCCombatIntegrationService,\n+) -> None:\n+    \"\"\"Malformed room_id must be rejected even when all participants match it.\"\"\"\n+    malformed_room_id = \"room id with spaces\"\n+    integration_service._data_provider = MagicMock()\n+    integration_service._data_provider.get_player_room_id = AsyncMock(return_value=malformed_room_id)\n+    npc = MagicMock()\n+    npc.current_room = malformed_room_id\n+    ok = await integration_service._validate_combat_location(\"player-1\", \"npc-1\", malformed_room_id, npc)\n+    assert ok is False\n+\n+\n # Removed test_setup_npc_for_combat - the method setup_npc_for_combat doesn't exist on NPCCombatIntegrationService\n # If this functionality is needed, the method should be implemented first"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Codacy Coverage Variation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e5afd0669043c2c2e372704cef18c24ffef8de7c",
+      "details_url": "https://app.codacy.com/gh/arkanwolfshade/MythosMUD/pull-requests/471/coverage",
+      "started_at": "2026-03-31T15:37:46Z",
+      "completed_at": "2026-03-31T15:37:46Z",
+      "id": 69379335180
+    },
+    {
+      "name": "Codacy Diff Coverage",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e5afd0669043c2c2e372704cef18c24ffef8de7c",
+      "details_url": "https://app.codacy.com/gh/arkanwolfshade/MythosMUD/pull-requests/471/coverage",
+      "started_at": "2026-03-31T15:37:46Z",
+      "completed_at": "2026-03-31T15:37:46Z",
+      "id": 69379334607
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e5afd0669043c2c2e372704cef18c24ffef8de7c",
+      "details_url": "https://github.com/arkanwolfshade/MythosMUD/runs/69376900304",
+      "started_at": "2026-03-31T15:23:44Z",
+      "completed_at": "2026-03-31T15:23:46Z",
+      "id": 69376900304
+    },
+    {
+      "name": "Codacy Static Code Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e5afd0669043c2c2e372704cef18c24ffef8de7c",
+      "details_url": "https://app.codacy.com/gh/arkanwolfshade/MythosMUD/pull-requests/471",
+      "started_at": "2026-03-31T15:23:34Z",
+      "completed_at": "2026-03-31T15:23:34Z",
+      "id": 69376871757
+    },
+    {
+      "name": "Dependency Review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e5afd0669043c2c2e372704cef18c24ffef8de7c",
+      "details_url": "https://github.com/arkanwolfshade/MythosMUD/actions/runs/23805213653/job/69376663812",
+      "started_at": "2026-03-31T15:22:47Z",
+      "completed_at": "2026-03-31T15:23:06Z",
+      "id": 69376663812
+    },
+    {
+      "name": "Analyze (javascript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e5afd0669043c2c2e372704cef18c24ffef8de7c",
+      "details_url": "https://github.com/arkanwolfshade/MythosMUD/actions/runs/23805213695/job/69376589209",
+      "started_at": "2026-03-31T15:22:00Z",
+      "completed_at": "2026-03-31T15:23:56Z",
+      "id": 69376589209
+    },
+    {
+      "name": "React Client",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e5afd0669043c2c2e372704cef18c24ffef8de7c",
+      "details_url": "https://github.com/arkanwolfshade/MythosMUD/actions/runs/23805213670/job/69376589191",
+      "started_at": "2026-03-31T15:22:00Z",
+      "completed_at": "2026-03-31T15:25:09Z",
+      "id": 69376589191
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e5afd0669043c2c2e372704cef18c24ffef8de7c",
+      "details_url": "https://github.com/arkanwolfshade/MythosMUD/actions/runs/23805213695/job/69376589177",
+      "started_at": "2026-03-31T15:22:00Z",
+      "completed_at": "2026-03-31T15:24:34Z",
+      "id": 69376589177
+    },
+    {
+      "name": "Python Backend",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e5afd0669043c2c2e372704cef18c24ffef8de7c",
+      "details_url": "https://github.com/arkanwolfshade/MythosMUD/actions/runs/23805213670/job/69376589151",
+      "started_at": "2026-03-31T15:22:00Z",
+      "completed_at": "2026-03-31T15:37:49Z",
+      "id": 69376589151
+    },
+    {
+      "name": "StepSecurity Harden-Runner",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e5afd0669043c2c2e372704cef18c24ffef8de7c",
+      "details_url": "https://www.stepsecurity.io/",
+      "started_at": "2026-03-31T15:21:56Z",
+      "completed_at": "2026-03-31T15:37:57Z",
+      "id": 69376586847
+    },
+    {
+      "name": "Cursor Automation: Find vulnerabilities",
+      "status": "completed",
+      "conclusion": "neutral",
+      "head_sha": "e5afd0669043c2c2e372704cef18c24ffef8de7c",
+      "details_url": "https://cursor.com/agents/bc-336281eb-1450-4a4e-bf8c-127c5e764544",
+      "started_at": "2026-03-31T15:21:55Z",
+      "completed_at": "2026-03-31T15:21:56Z",
+      "id": 69376585075
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 24,
+  "deletions": 0
+}

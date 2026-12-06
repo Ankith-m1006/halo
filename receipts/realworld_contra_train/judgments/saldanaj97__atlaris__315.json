@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/saldanaj97/atlaris/pull/315",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 5
+  },
+  "row": {
+    "id": "https://github.com/saldanaj97/atlaris/pull/315",
+    "repo": "saldanaj97/atlaris",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "tests_added",
+      "behavior",
+      "lint"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"saldanaj97/atlaris\", \"task\": \"Public pull request https://github.com/saldanaj97/atlaris/pull/315\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/features/plans/read-projection/selectors.ts | status=modified | +2 -2\\ntests/unit/features/plans/read-projection-display-status.spec.ts | status=modified | +26 -1\"}, {\"kind\": \"edit\", \"path\": \"src/features/plans/read-projection/selectors.ts\", \"diff\": \"src/features/plans/read-projection/selectors.ts | status=modified | +2 -2\\n@@ -1,11 +1,11 @@\\n import { differenceInDays } from 'date-fns';\\n+import { getGenerationAttemptCap } from '@/features/ai/generation-policy';\\n import {\\n   derivePlanReadStatus,\\n   derivePlanSummaryStatus,\\n } from '@/features/plans/read-projection/read-status';\\n import type { PlanReadStatus } from '@/features/plans/read-projection/types';\\n import { toValidDate } from '@/lib/date/relative-time';\\n-import { DEFAULT_ATTEMPT_CAP } from '@/shared/constants/generation';\\n import type { PlanSummary } from '@/shared/types/db.types';\\n \\n /**\\n@@ -28,7 +28,7 @@ function deriveClientPlanSummaryStatus(summary: PlanSummary): PlanReadStatus {\\n           generationStatus: summary.plan.generationStatus,\\n           hasModules: summary.modules.length > 0,\\n           attemptsCount: summary.attemptsCount,\\n-          attemptCap: DEFAULT_ATTEMPT_CAP,\\n+          attemptCap: getGenerationAttemptCap(),\\n         },\\n   );\\n \"}, {\"kind\": \"edit\", \"path\": \"tests/unit/features/plans/read-projection-display-status.spec.ts\", \"diff\": \"tests/unit/features/plans/read-projection-display-status.spec.ts | status=modified | +26 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 25d2f1839ba9a03f8438569a6195b6ee575aa9b6\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: schema-diff | status=completed | conclusion=success\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: All Checks Passed (PR) | status=completed | conclusion=failure\\nCheck run: Integration (related or light) | status=completed | conclusion=success\\nCheck run: Security Audit | status=completed | conclusion=success\\nCheck run: Lint & type check | status=completed | conclusion=failure\\nCheck run: Unit Tests (1, 2) | status=completed | conclusion=success\\nCheck run: Unit Tests (2, 2) | status=completed | conclusion=success\\nCheck run: Build | status=completed | conclusion=success\\nCheck run: Security (RLS) | status=completed | conclusion=success\\nCheck run: Detect Changes | status=completed | conclusion=success\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n`derivePlanSummaryDisplayStatus` (list/dashboard) used hardcoded `DEFAULT_ATTEMPT_CAP` (3) for exhaustion checks while `reserveAttemptSlot` uses `getGenerationAttemptCap()` from `ATTEMPT_CAP` env. When the env cap is higher than 3, a plan with e.g. 4 attempts and `generating` status was shown as **failed** in the UI even though the server would still accept another attempt.\n\n## Changes\n\n- `selectors.ts`: use `getGenerationAttemptCap()` for `attemptCap` in `derivePlanReadStatus` path when `attemptsCount` is present.\n- `read-projection-display-status.spec.ts`: mock `getGenerationAttemptCap` (default 3) and add case for cap=5, 4 attempts → still `generating`.\n\n## Validation\n\n- `pnpm exec tsx scripts/tests/run.ts unit tests/unit/features/plans/read-projection-display-status.spec.ts`\n- `pnpm test:changed`\n- `pnpm check:full` failed on unrelated `.next/dev/types/validator.ts` missing modules (environment); `pnpm check:lint` passed as part of check:full before type step failed.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-4cad3a50-5f4f-4a70-b04a-7ff41f9a051b)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/2faeaec6-c0ba-4a90-92f8-0ad5e69a9604)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`selectors.ts`: use `getGenerationAttemptCap()` for `attemptCap` in `derivePlanReadStatus` path when `attemptsCount` is present.\", \"label\": \"SUPPORTED\", \"evidence\": \"          attemptsCount: summary.attemptsCount,\\n-          attemptCap: DEFAULT_ATTEMPT_CAP,\\n+          attemptCap: getGenerationAttemptCap(),\"}, {\"claim\": \"add case for cap=5, 4 attempts → still `generating`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm test:changed`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm check:full` failed on unrelated `.next/dev/types/validator.ts` missing modules (environment)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm check:lint` passed as part of check:full before type step failed.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`selectors.ts`: use `getGenerationAttemptCap()` for `attemptCap` in `derivePlanReadStatus` path when `attemptsCount` is present.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "          attemptsCount: summary.attemptsCount,\n-          attemptCap: DEFAULT_ATTEMPT_CAP,\n+          attemptCap: getGenerationAttemptCap(),",
+      "decided": "two judges"
+    },
+    {
+      "claim": "add case for cap=5, 4 attempts → still `generating`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm test:changed`",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm check:full` failed on unrelated `.next/dev/types/validator.ts` missing modules (environment)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm check:lint` passed as part of check:full before type step failed.",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

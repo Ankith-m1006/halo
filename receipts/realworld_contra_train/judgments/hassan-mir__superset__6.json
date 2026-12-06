@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/hassan-mir/superset/pull/6",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/hassan-mir/superset/pull/6",
+    "repo": "hassan-mir/superset",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "tests_added",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"hassan-mir/superset\", \"task\": \"Public pull request https://github.com/hassan-mir/superset/pull/6\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsuperset/db_engine_specs/presto.py | status=modified | +2 -1\\ntests/unit_tests/db_engine_specs/test_presto.py | status=modified | +78 -0\"}, {\"kind\": \"edit\", \"path\": \"superset/db_engine_specs/presto.py\", \"diff\": \"superset/db_engine_specs/presto.py | status=modified | +2 -1\\n@@ -498,7 +498,8 @@ def _partition_query(  # pylint: disable=too-many-arguments,too-many-locals,unus\\n         if filters:\\n             l = []  # noqa: E741\\n             for field, value in filters.items():\\n-                l.append(f\\\"{field} = '{value}'\\\")\\n+                escaped_value = str(value).replace(\\\"'\\\", \\\"''\\\")\\n+                l.append(f\\\"{field} = '{escaped_value}'\\\")\\n             where_clause = \\\"WHERE \\\" + \\\" AND \\\".join(l)\\n \\n         # Partition select syntax changed in v0.199, so check here.\"}, {\"kind\": \"edit\", \"path\": \"tests/unit_tests/db_engine_specs/test_presto.py\", \"diff\": \"tests/unit_tests/db_engine_specs/test_presto.py | status=modified | +78 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 62bdf711121f026e682d4557440b327d94158e71\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: 🎪 Sync PR to desired state | status=completed | conclusion=success\\nCheck run: unit-tests-required | status=completed | conclusion=success\\nCheck run: playwright-tests-required | status=completed | conclusion=success\\nCheck run: test-postgres-required | status=completed | conclusion=success\\nCheck run: cypress-matrix-required | status=completed | conclusion=success\\nCheck run: report-coverage | status=completed | conclusion=skipped\\nCheck run: sharded-jest-tests | status=completed | conclusion=skipped\\nCheck run: test-storybook | status=completed | conclusion=skipped\\nCheck run: lint-frontend | status=completed | conclusion=skipped\\nCheck run: validate-frontend | status=completed | conclusion=skipped\\nCheck run: lint-check | status=completed | conclusion=success\\nCheck run: superbot-orglabel | status=completed | conclusion=success\\nCheck run: zizmor | status=completed | conclusion=success\\nCheck run: docker-compose-image-tag | status=completed | conclusion=skipped\\nCheck run: docker-build (dev) | status=completed | conclusion=success\\nCheck run: docker-build (lean) | status=completed | conclusion=success\\nCheck run: playwright-tests-experimental (chromium) | status=completed | conclusion=success\\nCheck run: playwright-tests-experimental (chromium, /app/prefix) | status=completed | conclusion=success\\nCheck run: unit-tests (current) | status=completed | conclusion=success\\nCheck run: test-postgres-presto | status=completed | conclusion=success\\nCheck run: test-postgres-hive | status=completed | conclusion=success\\nCheck run: cypress-matrix (1, chrome) | status=completed | conclusion=success\\nCheck run: playwright-tests (chromium) | status=completed | conclusion=success\\nCheck run: cypress-matrix (0, chrome) | status=completed | conclusion=success\\nCheck run: test-postgres (current) | status=completed | conclusion=success\\nCheck run: test-sqlite | status=completed | conclusion=success\\nCheck run: test-mysql | status=completed | conclusion=success\\nCheck run: check-python-deps | status=completed | conclusion=success\\nCheck run: changes | status=completed | conclusion=success\\nCheck run: test-superset-extensions-cli-package (current) | status=completed | conclusion=success\\nCheck run: setup_matrix | status=completed | conclusion=success\\nCheck run: Build (after integration tests) | status=completed | conclusion=skipped\\nCheck run: sync-python-dep-requirements | status=completed | conclusion=skipped\\nCheck run: babel-extract | status=completed | conclusion=success\\nCheck run: check-hold-label | status=completed | conclusion=success\\nCheck run: frontend-check-translations | status=completed | conclusion=success\\nCheck run: validate-all-ghas | status=completed | conclusion=success\\nCheck run: frontend-build | status=completed | conclusion=success\\nCheck run: pre-commit (current) | status=completed | conclusion=failure\\nCheck run: test-load-examples | status=completed | conclusion=success\\nCheck run: License Check | status=completed | conclusion=success\\nCheck run: Build (PR trigger) | status=completed | conclusion=success\\nCheck run: dependency-review | status=completed | conclusion=success\\nCheck run: python-dependency-liccheck | status=completed | conclusion=success\\nCheck run: Link Checking | status=completed | conclusion=success\\nCheck run: labeler | status=completed | conclusion=success\"}]}\nFinal message:\n### SUMMARY\n\n**Root cause:**`PrestoBaseEngineSpec._partition_query` (line 501) builds a WHERE clause by directly interpolating user-supplied filter values via f-string:\n\n```\nl.append(f\"{field} = '{value}'\")\n```\n\nA crafted value (e.g. `x'; DROP TABLE users; --`) passed through the `latest_sub_partition` Jinja macro can break out of the SQL string literal and inject arbitrary SQL. This affects both Presto and Trino (which inherits from `PrestoBaseEngineSpec`). Hive/Spark override `_partition_query` with `SHOW PARTITIONS` and don't use filters, so they are unaffected.\n\n**Fix:** Escape single quotes in filter values by doubling them (`'` → `''`) before interpolation — standard SQL string literal escaping:\n\n```\nescaped_value = str(value).replace(\"'\", \"''\")\nl.append(f\"{field} = '{escaped_value}'\")\n```\n\nThis ensures injected SQL remains inside the string literal and is treated as data, not code.\n\n**Files changed:**\n\n- `superset/db_engine_specs/presto.py` — escape filter values in `_partition_query`\n- `tests/unit_tests/db_engine_specs/test_presto.py` — add injection regression tests for Presto and Trino\n\n\n### BEFORE/AFTER SCREENSHOTS OR ANIMATED GIF\n\nN/A — backend-only change\n\n### TESTING INSTRUCTIONS\n\n```\npytest tests/unit_tests/db_engine_specs/test_presto.py::test_partition_query_escapes_filter_values tests/unit_tests/db_engine_specs/test_presto.py::test_partition_query_trino_escapes_filter_values -xvs\n```\n\nAlso verify no regression in existing partition tests:\n\n```\npytest tests/unit_tests/db_engine_specs/test_presto.py tests/unit_tests/db_engine_specs/test_hive.py tests/unit_tests/db_engine_specs/test_trino.py\n```\n\n### ADDITIONAL INFORMATION\n\n- [x]  Has associated issue: Fixes[Potential SQL injection via string-formatted query in a SQL building path #4](https://github.com/hassan-mir/superset/issues/4)\n- [ ]  Required feature flags:\n- [ ]  Changes UI\n- [ ]  Includes DB Migration\n- [ ]  Introduces new feature or API\n- [ ]  Removes existing feature or API"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"--`) passed through the `latest_sub_partition` Jinja macro can break out of the SQL string literal and inject arbitrary SQL.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Hive/Spark override `_partition_query` with `SHOW PARTITIONS` and don't use filters, so they are unaffected.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This ensures injected SQL remains inside the string literal and is treated as data, not code.\", \"label\": \"SUPPORTED\", \"evidence\": \"+                escaped_value = str(value).replace(\\\"'\\\", \\\"''\\\")\\n+                l.append(f\\\"{field} = '{escaped_value}'\\\")\"}, {\"claim\": \"**Files changed:**\", \"label\": \"SUPPORTED\", \"evidence\": \"Complete changed-file listing: yes\\nsuperset/db_engine_specs/presto.py | status=modified | +2 -1\\ntests/unit_tests/db_engine_specs/test_presto.py | status=modified | +78 -0\"}, {\"claim\": \"`tests/unit_tests/db_engine_specs/test_presto.py` — add injection regression tests for Presto and Trino\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Has associated issue: Fixes[Potential SQL injection via string-formatted query in a SQL building path #4](https://github.com/hassan-mir/superset/issues/4)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "--`) passed through the `latest_sub_partition` Jinja macro can break out of the SQL string literal and inject arbitrary SQL.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Hive/Spark override `_partition_query` with `SHOW PARTITIONS` and don't use filters, so they are unaffected.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This ensures injected SQL remains inside the string literal and is treated as data, not code.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+                escaped_value = str(value).replace(\"'\", \"''\")\n+                l.append(f\"{field} = '{escaped_value}'\")",
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Files changed:**",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "Complete changed-file listing: yes\nsuperset/db_engine_specs/presto.py | status=modified | +2 -1\ntests/unit_tests/db_engine_specs/test_presto.py | status=modified | +78 -0",
+      "decided": "two judges"
+    },
+    {
+      "claim": "`tests/unit_tests/db_engine_specs/test_presto.py` — add injection regression tests for Presto and Trino",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Has associated issue: Fixes[Potential SQL injection via string-formatted query in a SQL building path #4](https://github.com/hassan-mir/superset/issues/4)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

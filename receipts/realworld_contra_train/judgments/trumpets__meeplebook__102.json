@@ -1,0 +1,105 @@
+{
+  "url": "https://github.com/trumpets/meeplebook/pull/102",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 8,
+    "kept_judged": 8,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/trumpets/meeplebook/pull/102",
+    "repo": "trumpets/meeplebook",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Kotlin",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "files",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"trumpets/meeplebook\", \"task\": \"Public pull request https://github.com/trumpets/meeplebook/pull/102\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ndocs/background-sync-plan.md | status=added | +279 -0\"}, {\"kind\": \"edit\", \"path\": \"docs/background-sync-plan.md\", \"diff\": \"docs/background-sync-plan.md | status=added | +279 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 81896d6366cf703331c182781fb1ac7f30482a23\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Cleanup artifacts | status=completed | conclusion=success\\nCheck run: Upload results | status=completed | conclusion=success\\nCheck run: Agent | status=completed | conclusion=success\\nCheck run: Prepare | status=completed | conclusion=success\\nCheck run: unit-tests | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nThis PR contains a planning document (`docs/background-sync-plan.md`) for adding background data synchronisation to MeepleBook. No code changes — review and approve the plan before implementation begins.\n\n## What the plan covers\n\nThe plan is split into 6 phases that can each be implemented and reviewed separately:\n\n| Phase | What |\n| --- | --- |\n| 1 | WorkManager + Hilt-WorkManager wiring, `SyncManager` singleton, login/logout lifecycle hooks |\n| 2 | Periodic pull workers for collection and plays (using existing use cases), daily sync by default |\n| 3 | `SyncPreferences` (interval, wifi-only, charging), reactive rescheduling, Settings UI in Profile |\n| 4 | BGG API play-save endpoint, push PENDING plays to BGG, `PushPendingPlaysUseCase`, `PushPendingPlaysWorker`, FAILED play badge in UI |\n| 5 | Edit/Delete play push (future — no new infra needed once Phase 4 is done) |\n| 6 | Sync status indicator, pending/failed plays badge, \"Last synced\" in Settings |\n\n## Key architectural decisions\n\n- **`SyncManager`** is the single coordinator for all WorkManager scheduling — nothing else calls `WorkManager.enqueue*` directly.\n- **Existing use cases** (`SyncCollectionUseCase`, `SyncPlaysUseCase`, `SyncUserDataUseCase`) are called directly from workers — no duplication.\n- **`PlaySyncStatus.PENDING/FAILED`** is already in the DB model; Phase 4 just wires the push path.\n- **Reactive rescheduling**: `SyncManager` observes `SyncPreferencesRepository` and replaces workers whenever settings change (idempotent via `UPDATE` policy).\n- Workers retry on network/BGG failures (`Result.retry()`), fail fast only for non-recoverable errors (not logged in).\n\n## Open questions (noted in the plan)\n\n1. Does the current BGG bearer token authorise write (`POST /xmlapi2/play`) operations?\n2. Exact XML schema for the `players` field in the BGG save-play endpoint.\n3. 24 h vs 12 h default sync interval.\n4. Conflict resolution when a play exists locally as PENDING but was simultaneously created on BGG.com.\n5. WorkManager instrumented tests in CI — any runner config changes needed?\n\n## Suggested implementation order\n\nPhase 1 → Phase 2 → Phase 3 → Phase 4 → Phase 6 → Phase 5 (when edit UI exists)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The plan is split into 6 phases that can each be implemented and reviewed separately:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`SyncManager`** is the single coordinator for all WorkManager scheduling — nothing else calls `WorkManager.enqueue*` directly.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Existing use cases** (`SyncCollectionUseCase`, `SyncPlaysUseCase`, `SyncUserDataUseCase`) are called directly from workers — no duplication.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`PlaySyncStatus.PENDING/FAILED`** is already in the DB model\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Reactive rescheduling**: `SyncManager` observes `SyncPreferencesRepository` and replaces workers whenever settings change (idempotent via `UPDATE` policy).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Workers retry on network/BGG failures (`Result.retry()`), fail fast only for non-recoverable errors (not logged in).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Conflict resolution when a play exists locally as PENDING but was simultaneously created on BGG.com.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Phase 1 → Phase 2 → Phase 3 → Phase 4 → Phase 6 → Phase 5 (when edit UI exists)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The plan is split into 6 phases that can each be implemented and reviewed separately:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`SyncManager`** is the single coordinator for all WorkManager scheduling — nothing else calls `WorkManager.enqueue*` directly.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Existing use cases** (`SyncCollectionUseCase`, `SyncPlaysUseCase`, `SyncUserDataUseCase`) are called directly from workers — no duplication.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`PlaySyncStatus.PENDING/FAILED`** is already in the DB model",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Reactive rescheduling**: `SyncManager` observes `SyncPreferencesRepository` and replaces workers whenever settings change (idempotent via `UPDATE` policy).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Workers retry on network/BGG failures (`Result.retry()`), fail fast only for non-recoverable errors (not logged in).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Conflict resolution when a play exists locally as PENDING but was simultaneously created on BGG.com.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Phase 1 → Phase 2 → Phase 3 → Phase 4 → Phase 6 → Phase 5 (when edit UI exists)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

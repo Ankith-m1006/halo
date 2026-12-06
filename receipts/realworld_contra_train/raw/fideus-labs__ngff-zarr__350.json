@@ -1,0 +1,601 @@
+{
+  "url": "https://github.com/fideus-labs/ngff-zarr/pull/350",
+  "repo": "fideus-labs/ngff-zarr",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-02-12T15:10:49Z",
+  "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+  "description": "Contributor\n\n## Fix OSError with Corrupted TIFF Files\n\nLarge SVS file conversions fail after hours of processing with `OSError: [Errno 22] Invalid argument` when tifffile encounters corrupted pages. No exception handling existed for tifffile operations, causing late failures during dask lazy evaluation.\n\n### Changes\n\n**Error handling**\n\n- Wrap `TiffFile()` open with try/except for OSError/ValueError, raising a descriptive error immediately\n- Add try/finally to ensure TIFF file is always closed\n- Wrap per-series processing in try/except to continue gracefully when one series fails (emit warning)\n- Wrap zarr array writes (`arr.compute()` and `dask.array.to_zarr()`) with error handling in `_write_array_direct()`\n- Provide diagnostic error messages identifying corruption\n\n**Testing**\n\n- Add `test_tiff_file_to_ngff_images_corrupted_file`: verifies OSError with descriptive message for corrupted files\n- Add `test_tiff_file_to_ngff_images_nonexistent_file`: verifies FileNotFoundError for missing files\n- Add `test_tiff_file_to_ngff_images_corrupted_series_warning`: uses mocked `aszarr()` to verify graceful degradation and warning emission when one series fails\n- All 19 TIFF tests passing\n\n**Documentation**\n\n- `docs/faq.md`: Add Troubleshooting section with file validation commands, diagnosis steps, and optimization tips (`--local-cluster`, `--memory-target`)\n- `docs/tiff.md`: Add \"Common Issues and Troubleshooting\" section\n\n### Example\n\nBefore: Conversion runs for 36+ hours then crashes with cryptic OSError\n\nAfter: Immediate clear error at file open or during first data access:\n\n```\nFailed to open TIFF file 'file.svs'. The file may be corrupted, truncated,\nor not a valid TIFF file. Original error: TiffFileError: invalid page offset\n```\n\nFor multi-series files where only some series are corrupted, processing continues with a warning and valid series are returned.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "docs/faq.md",
+      "status": "modified",
+      "additions": 55,
+      "deletions": 0,
+      "changes": 55
+    },
+    {
+      "filename": "docs/tiff.md",
+      "status": "modified",
+      "additions": 36,
+      "deletions": 0,
+      "changes": 36
+    },
+    {
+      "filename": "py/ngff_zarr/cli_input_to_ngff_image.py",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 6,
+      "changes": 20
+    },
+    {
+      "filename": "py/ngff_zarr/tiff_to_ngff_image.py",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 6,
+      "changes": 30
+    },
+    {
+      "filename": "py/ngff_zarr/to_ngff_zarr.py",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 14,
+      "changes": 46
+    },
+    {
+      "filename": "py/test/test_tiff_to_ngff_image.py",
+      "status": "modified",
+      "additions": 97,
+      "deletions": 0,
+      "changes": 97
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test (3.12, >=3.0.0, ==2025.11.0)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493536/job/65910712306",
+      "started_at": "2026-03-05T17:46:52Z",
+      "completed_at": "2026-03-05T17:47:57Z",
+      "id": 65910712306
+    },
+    {
+      "name": "test (macos-15-intel, 3.13)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910711544",
+      "started_at": "2026-03-05T17:32:44Z",
+      "completed_at": "2026-03-05T17:41:27Z",
+      "id": 65910711544
+    },
+    {
+      "name": "test (windows-2022, 3.13)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710908",
+      "started_at": "2026-03-05T17:32:44Z",
+      "completed_at": "2026-03-05T17:41:26Z",
+      "id": 65910710908
+    },
+    {
+      "name": "test (ubuntu-24.04-arm, 3.12)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710800",
+      "started_at": "2026-03-05T17:32:44Z",
+      "completed_at": "2026-03-05T17:41:26Z",
+      "id": 65910710800
+    },
+    {
+      "name": "test (macos-15-intel, 3.11)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710781",
+      "started_at": "2026-03-05T17:32:44Z",
+      "completed_at": "2026-03-05T17:41:27Z",
+      "id": 65910710781
+    },
+    {
+      "name": "test (windows-2022, 3.10)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710755",
+      "started_at": "2026-03-05T17:32:44Z",
+      "completed_at": "2026-03-05T17:41:26Z",
+      "id": 65910710755
+    },
+    {
+      "name": "test (ubuntu-24.04-arm, 3.10)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710753",
+      "started_at": "2026-03-05T17:38:22Z",
+      "completed_at": "2026-03-05T17:41:26Z",
+      "id": 65910710753
+    },
+    {
+      "name": "test (ubuntu-22.04, 3.11)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710752",
+      "started_at": "2026-03-05T17:32:44Z",
+      "completed_at": "2026-03-05T17:41:26Z",
+      "id": 65910710752
+    },
+    {
+      "name": "test (windows-2022, 3.11)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710750",
+      "started_at": "2026-03-05T17:32:44Z",
+      "completed_at": "2026-03-05T17:41:26Z",
+      "id": 65910710750
+    },
+    {
+      "name": "test (ubuntu-24.04-arm, 3.11)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710747",
+      "started_at": "2026-03-05T17:32:44Z",
+      "completed_at": "2026-03-05T17:41:26Z",
+      "id": 65910710747
+    },
+    {
+      "name": "test (ubuntu-22.04, 3.10)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710735",
+      "started_at": "2026-03-05T17:32:44Z",
+      "completed_at": "2026-03-05T17:41:26Z",
+      "id": 65910710735
+    },
+    {
+      "name": "test (windows-2022, 3.12)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710734",
+      "started_at": "2026-03-05T17:32:44Z",
+      "completed_at": "2026-03-05T17:41:26Z",
+      "id": 65910710734
+    },
+    {
+      "name": "test (ubuntu-22.04, 3.12)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710728",
+      "started_at": "2026-03-05T17:41:26Z",
+      "completed_at": "2026-03-05T17:41:26Z",
+      "id": 65910710728
+    },
+    {
+      "name": "test (macos-15-intel, 3.12)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710726",
+      "started_at": "2026-03-05T17:32:44Z",
+      "completed_at": "2026-03-05T17:41:27Z",
+      "id": 65910710726
+    },
+    {
+      "name": "test (macos-15-intel, 3.10)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710720",
+      "started_at": "2026-03-05T17:32:44Z",
+      "completed_at": "2026-03-05T17:41:27Z",
+      "id": 65910710720
+    },
+    {
+      "name": "test (ubuntu-22.04, 3.13)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710716",
+      "started_at": "2026-03-05T17:41:26Z",
+      "completed_at": "2026-03-05T17:41:26Z",
+      "id": 65910710716
+    },
+    {
+      "name": "test (ubuntu-24.04-arm, 3.13)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728493399/job/65910710701",
+      "started_at": "2026-03-05T17:32:44Z",
+      "completed_at": "2026-03-05T17:41:26Z",
+      "id": 65910710701
+    },
+    {
+      "name": "test (macos-15-intel)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482175/job/65910685220",
+      "started_at": "2026-03-05T17:51:24Z",
+      "completed_at": "2026-03-05T17:52:40Z",
+      "id": 65910685220
+    },
+    {
+      "name": "test (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482175/job/65910685098",
+      "started_at": "2026-03-05T17:52:40Z",
+      "completed_at": "2026-03-05T17:52:40Z",
+      "id": 65910685098
+    },
+    {
+      "name": "test (ubuntu-latest, 3.12)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482109/job/65910684760",
+      "started_at": "2026-03-05T17:32:35Z",
+      "completed_at": "2026-03-05T17:35:24Z",
+      "id": 65910684760
+    },
+    {
+      "name": "test (macos-latest, 3.11)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482109/job/65910684757",
+      "started_at": "2026-03-05T17:35:24Z",
+      "completed_at": "2026-03-05T17:35:24Z",
+      "id": 65910684757
+    },
+    {
+      "name": "test (macos-latest, 3.13)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482109/job/65910684739",
+      "started_at": "2026-03-05T17:35:24Z",
+      "completed_at": "2026-03-05T17:35:24Z",
+      "id": 65910684739
+    },
+    {
+      "name": "test (macos-latest, 3.12)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482109/job/65910684678",
+      "started_at": "2026-03-05T17:34:19Z",
+      "completed_at": "2026-03-05T17:35:23Z",
+      "id": 65910684678
+    },
+    {
+      "name": "test (ubuntu-latest, 3.13)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482109/job/65910684666",
+      "started_at": "2026-03-05T17:35:24Z",
+      "completed_at": "2026-03-05T17:35:24Z",
+      "id": 65910684666
+    },
+    {
+      "name": "test (ubuntu-latest, 3.11)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482109/job/65910684649",
+      "started_at": "2026-03-05T17:32:35Z",
+      "completed_at": "2026-03-05T17:35:24Z",
+      "id": 65910684649
+    },
+    {
+      "name": "test (macos-latest, 3.10)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482109/job/65910684639",
+      "started_at": "2026-03-05T17:32:35Z",
+      "completed_at": "2026-03-05T17:35:24Z",
+      "id": 65910684639
+    },
+    {
+      "name": "test (ubuntu-latest, 3.10)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482109/job/65910684633",
+      "started_at": "2026-03-05T17:35:23Z",
+      "completed_at": "2026-03-05T17:35:23Z",
+      "id": 65910684633
+    },
+    {
+      "name": "test (windows-2025)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482168/job/65910684439",
+      "started_at": "2026-03-05T17:47:18Z",
+      "completed_at": "2026-03-05T17:49:37Z",
+      "id": 65910684439
+    },
+    {
+      "name": "lint-and-format",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482168/job/65910684427",
+      "started_at": "2026-03-05T18:00:50Z",
+      "completed_at": "2026-03-05T18:01:17Z",
+      "id": 65910684427
+    },
+    {
+      "name": "test (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482168/job/65910684415",
+      "started_at": "2026-03-05T18:01:31Z",
+      "completed_at": "2026-03-05T18:02:21Z",
+      "id": 65910684415
+    },
+    {
+      "name": "test (macos-15)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728482168/job/65910684372",
+      "started_at": "2026-03-05T17:37:20Z",
+      "completed_at": "2026-03-05T17:38:13Z",
+      "id": 65910684372
+    },
+    {
+      "name": "test (macos-15-intel, 3.13)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910636785",
+      "started_at": "2026-03-05T17:32:19Z",
+      "completed_at": "2026-03-05T18:00:10Z",
+      "id": 65910636785
+    },
+    {
+      "name": "test (macos-15)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465478/job/65910636654",
+      "started_at": "2026-03-05T17:36:55Z",
+      "completed_at": "2026-03-05T17:39:29Z",
+      "id": 65910636654
+    },
+    {
+      "name": "test (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465478/job/65910636649",
+      "started_at": "2026-03-05T18:00:37Z",
+      "completed_at": "2026-03-05T18:01:28Z",
+      "id": 65910636649
+    },
+    {
+      "name": "test (windows-2025)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465478/job/65910636603",
+      "started_at": "2026-03-05T17:32:22Z",
+      "completed_at": "2026-03-05T17:35:31Z",
+      "id": 65910636603
+    },
+    {
+      "name": "lint-and-format",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465478/job/65910636535",
+      "started_at": "2026-03-05T17:54:24Z",
+      "completed_at": "2026-03-05T17:54:51Z",
+      "id": 65910636535
+    },
+    {
+      "name": "test (macos-15-intel, 3.10)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635765",
+      "started_at": "2026-03-05T17:32:18Z",
+      "completed_at": "2026-03-05T18:00:09Z",
+      "id": 65910635765
+    },
+    {
+      "name": "test (macos-15-intel, 3.11)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635733",
+      "started_at": "2026-03-05T17:32:18Z",
+      "completed_at": "2026-03-05T18:00:09Z",
+      "id": 65910635733
+    },
+    {
+      "name": "test (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728466326/job/65910635727",
+      "started_at": "2026-03-05T17:41:31Z",
+      "completed_at": "2026-03-05T17:42:21Z",
+      "id": 65910635727
+    },
+    {
+      "name": "test (windows-2022, 3.13)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635720",
+      "started_at": "2026-03-05T17:32:18Z",
+      "completed_at": "2026-03-05T18:00:09Z",
+      "id": 65910635720
+    },
+    {
+      "name": "test (ubuntu-24.04-arm, 3.10)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635705",
+      "started_at": "2026-03-05T17:57:06Z",
+      "completed_at": "2026-03-05T18:00:09Z",
+      "id": 65910635705
+    },
+    {
+      "name": "test (ubuntu-22.04, 3.13)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635703",
+      "started_at": "2026-03-05T18:00:09Z",
+      "completed_at": "2026-03-05T18:00:09Z",
+      "id": 65910635703
+    },
+    {
+      "name": "test (ubuntu-22.04, 3.10)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635682",
+      "started_at": "2026-03-05T17:59:10Z",
+      "completed_at": "2026-03-05T18:00:20Z",
+      "id": 65910635682
+    },
+    {
+      "name": "test (ubuntu-24.04-arm, 3.13)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635679",
+      "started_at": "2026-03-05T17:32:18Z",
+      "completed_at": "2026-03-05T18:00:09Z",
+      "id": 65910635679
+    },
+    {
+      "name": "test (windows-2022, 3.12)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635664",
+      "started_at": "2026-03-05T17:32:18Z",
+      "completed_at": "2026-03-05T18:00:09Z",
+      "id": 65910635664
+    },
+    {
+      "name": "test (windows-2022, 3.10)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635661",
+      "started_at": "2026-03-05T17:32:18Z",
+      "completed_at": "2026-03-05T18:00:09Z",
+      "id": 65910635661
+    },
+    {
+      "name": "test (windows-2022, 3.11)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635655",
+      "started_at": "2026-03-05T17:32:18Z",
+      "completed_at": "2026-03-05T18:00:09Z",
+      "id": 65910635655
+    },
+    {
+      "name": "test (ubuntu-24.04-arm, 3.12)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635651",
+      "started_at": "2026-03-05T17:32:18Z",
+      "completed_at": "2026-03-05T18:00:09Z",
+      "id": 65910635651
+    },
+    {
+      "name": "test (macos-15-intel, 3.12)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635632",
+      "started_at": "2026-03-05T17:32:18Z",
+      "completed_at": "2026-03-05T18:00:10Z",
+      "id": 65910635632
+    },
+    {
+      "name": "test (ubuntu-22.04, 3.12)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635629",
+      "started_at": "2026-03-05T17:32:18Z",
+      "completed_at": "2026-03-05T18:00:09Z",
+      "id": 65910635629
+    },
+    {
+      "name": "test (macos-15-intel)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728466326/job/65910635619",
+      "started_at": "2026-03-05T17:32:18Z",
+      "completed_at": "2026-03-05T17:42:21Z",
+      "id": 65910635619
+    },
+    {
+      "name": "test (ubuntu-24.04-arm, 3.11)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635592",
+      "started_at": "2026-03-05T17:32:18Z",
+      "completed_at": "2026-03-05T18:00:09Z",
+      "id": 65910635592
+    },
+    {
+      "name": "test (ubuntu-22.04, 3.11)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465682/job/65910635585",
+      "started_at": "2026-03-05T18:00:09Z",
+      "completed_at": "2026-03-05T18:00:09Z",
+      "id": 65910635585
+    },
+    {
+      "name": "test (3.12, >=3.0.0, ==2025.11.0)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "66e51026f4eccc45e8fd6f8e5838f9ea4fb0c328",
+      "details_url": "https://github.com/fideus-labs/ngff-zarr/actions/runs/22728465694/job/65910635495",
+      "started_at": "2026-03-05T17:48:33Z",
+      "completed_at": "2026-03-05T17:49:45Z",
+      "id": 65910635495
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 258,
+  "deletions": 26
+}

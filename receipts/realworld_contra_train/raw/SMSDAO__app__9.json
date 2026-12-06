@@ -1,0 +1,188 @@
+{
+  "url": "https://github.com/SMSDAO/app/pull/9",
+  "repo": "SMSDAO/app",
+  "author": "Copilot",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-02-10T00:47:16Z",
+  "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+  "description": "## Plan to Fix CI Test Failures\n\n- [x]  Analyze CI failures and identify root causes\n- [x]  Update package.json to sync with upstream version\n- [x]  Regenerate lockfile (bun.lockb) to fix dependency resolution\n- [x]  Add production environment configuration\n- [x]  Fix CI build failures with missing environment variables\n- [x]  Apply code review suggestions\n- [ ]  Verify CI passes with all fixes\n- [ ]  Confirm all workflows succeed\n\n## Root Causes Identified and Fixed\n\n1. ✅ **Package version mismatch**: The `ethereum-identity-kit` version was outdated (`^0.2.66` vs `^0.2.67` in upstream)\n2. ✅ **Lockfile out of sync**: The `bun.lockb` file was out of sync with package.json causing CI to fail with `lockfile had changes, but lockfile is frozen`\n3. ✅ **Missing environment variables**: CI build failed due to missing VAPID keys, Redis URL, and WalletConnect project ID\n\n## Changes Made\n\n- Updated `ethereum-identity-kit` from `^0.2.66` to `^0.2.67` in package.json\n- Updated `bun.lockb` lockfile to match the new dependency version\n- Added placeholder environment variables to test workflow for CI builds when secrets are not available\n- Created `.env.production.example` with documented placeholders for Vercel deployment\n- Updated `.env.example` with proper documentation for required variables:\n\n  - `NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID` \\- Required for WalletConnect integration\n  - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` \\- Required for web push notifications\n  - `REDIS_URL` \\- Required for caching and real-time features\n\n## Code Review Improvements Applied\n\n- Simplified GitHub Actions environment variable syntax (removed redundant `!= ''` checks)\n- Fixed VAPID placeholder typo (removed accidental 'B' prefix)\n- Standardized .env file formatting (consistent quote usage)\n- Separated build-time variables (`SENTRY_AUTH_TOKEN`) from runtime variables in production example\n\nThe production environment example file provides clear guidance for deploying to Vercel with all necessary configuration placeholders properly organized.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".env.example",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 0,
+      "changes": 12,
+      "patch": "@@ -11,8 +11,20 @@ NEXT_PUBLIC_ENS_SUBGRAPH_API_KEY=\"\"\n \n NEXT_TELEMETRY_DISABLED=1\n \n+# WalletConnect Project ID (Required for production)\n+# Get one at: https://cloud.walletconnect.com/\n NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID=\"\"\n \n+# Push Notification VAPID Keys (Required for web push notifications)\n+# Generate keys with: npx web-push generate-vapid-keys\n+NEXT_PUBLIC_VAPID_PUBLIC_KEY=\"\"\n+VAPID_PRIVATE_KEY=\"\"\n+\n+# Redis URL (Required for caching and real-time features)\n+# Local: redis://localhost:6379\n+# Production: Use Vercel KV or Upstash Redis URL\n+REDIS_URL=redis://localhost:6379\n+\n NEXT_PUBLIC_QUICKNODE_ID=\"\"\n \n NEXT_PUBLIC_MAINNET_ALCHEMY_ID=\"\""
+    },
+    {
+      "filename": ".env.production.example",
+      "status": "added",
+      "additions": 69,
+      "deletions": 0,
+      "changes": 69
+    },
+    {
+      "filename": ".github/workflows/test.yml",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 1,
+      "changes": 7,
+      "patch": "@@ -73,7 +73,12 @@ jobs:\n         run: bun run build\n         env:\n           NODE_ENV: production\n-          NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID }}\n+          # Use secrets if available, otherwise use placeholder for build\n+          NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID || 'placeholder-for-ci-build' }}\n+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY || 'placeholder-vapid-public-key-for-ci-build-only' }}\n+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY || 'placeholder-vapid-private-key-for-ci-build-only' }}\n+          # Redis URL - use a non-existent URL so the app doesn't try to connect during build\n+          REDIS_URL: 'redis://placeholder:6379'\n       \n       # Step 8: Success message\n       - name: ✅ Tests Passed"
+    },
+    {
+      "filename": "bun.lockb",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0,
+      "patch": ""
+    },
+    {
+      "filename": "package.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -37,7 +37,7 @@\n     \"@vercel/kv\": \"^3.0.0\",\n     \"caniuse-lite\": \"^1.0.30001687\",\n     \"clsx\": \"^2.1.0\",\n-    \"ethereum-identity-kit\": \"^0.2.66\",\n+    \"ethereum-identity-kit\": \"^0.2.67\",\n     \"i18next\": \"^23.11.5\",\n     \"i18next-browser-languagedetector\": \"^8.0.0\",\n     \"i18next-http-backend\": \"^2.5.2\","
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "ai-response",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+      "details_url": "https://github.com/SMSDAO/app/actions/runs/25156416869/job/73739326623",
+      "started_at": "2026-04-30T08:51:43Z",
+      "completed_at": "2026-04-30T08:51:43Z",
+      "id": 73739326623
+    },
+    {
+      "name": "auto-merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+      "details_url": "https://github.com/SMSDAO/app/actions/runs/25156416874/job/73739326440",
+      "started_at": "2026-04-30T08:51:43Z",
+      "completed_at": "2026-04-30T08:51:43Z",
+      "id": 73739326440
+    },
+    {
+      "name": "auto-merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+      "details_url": "https://github.com/SMSDAO/app/actions/runs/23308958725/job/67790843854",
+      "started_at": "2026-03-19T17:50:33Z",
+      "completed_at": "2026-03-19T17:50:24Z",
+      "id": 67790843854
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+      "details_url": "https://github.com/SMSDAO/app/actions/runs/23308961488/job/67790833829",
+      "started_at": "2026-03-19T17:50:33Z",
+      "completed_at": "2026-03-19T17:56:04Z",
+      "id": 67790833829
+    },
+    {
+      "name": "ai-response",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+      "details_url": "https://github.com/SMSDAO/app/actions/runs/23308958727/job/67790822226",
+      "started_at": "2026-03-19T17:50:24Z",
+      "completed_at": "2026-03-19T17:50:24Z",
+      "id": 67790822226
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+      "details_url": "https://github.com/SMSDAO/app/runs/67725251520",
+      "started_at": "2026-03-19T10:31:40Z",
+      "completed_at": "2026-03-19T10:31:42Z",
+      "id": 67725251520
+    },
+    {
+      "name": "ai-review",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+      "details_url": "https://github.com/SMSDAO/app/actions/runs/23282155001/job/67725025547",
+      "started_at": "2026-03-19T10:29:55Z",
+      "completed_at": "2026-03-19T10:30:05Z",
+      "id": 67725025547
+    },
+    {
+      "name": "auto-merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+      "details_url": "https://github.com/SMSDAO/app/actions/runs/23282154989/job/67725025208",
+      "started_at": "2026-03-19T10:29:53Z",
+      "completed_at": "2026-03-19T10:29:53Z",
+      "id": 67725025208
+    },
+    {
+      "name": "security",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+      "details_url": "https://github.com/SMSDAO/app/actions/runs/23282155346/job/67725024832",
+      "started_at": "2026-03-19T10:29:55Z",
+      "completed_at": "2026-03-19T10:31:50Z",
+      "id": 67725024832
+    },
+    {
+      "name": "checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+      "details_url": "https://github.com/SMSDAO/app/actions/runs/23282154951/job/67725024724",
+      "started_at": "2026-03-19T10:29:55Z",
+      "completed_at": "2026-03-19T10:32:43Z",
+      "id": 67725024724
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+      "details_url": "https://github.com/SMSDAO/app/actions/runs/23282154974/job/67725024624",
+      "started_at": "2026-03-19T10:29:55Z",
+      "completed_at": "2026-03-19T10:33:39Z",
+      "id": 67725024624
+    },
+    {
+      "name": "Socket Security: Pull Request Alerts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+      "details_url": "https://socket.dev",
+      "started_at": "2026-03-19T06:04:56Z",
+      "completed_at": "2026-03-19T06:06:16Z",
+      "id": 67697759639
+    },
+    {
+      "name": "Socket Security: Project Report",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b2f97acb1944158f488ee8a4635434ca705ba4d",
+      "details_url": "https://socket.dev/dashboard/org/SMSDAO/sbom/77a4a764-bd30-4d5b-992e-7c42470356ba",
+      "started_at": "2026-03-19T06:04:53Z",
+      "completed_at": "2026-03-19T06:04:59Z",
+      "id": 67697756615
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 88,
+  "deletions": 2
+}

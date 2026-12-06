@@ -1,0 +1,94 @@
+{
+  "url": "https://github.com/hondoentertainment/SiskelBot/pull/15",
+  "repo": "hondoentertainment/SiskelBot",
+  "author": "Copilot",
+  "language": "JavaScript",
+  "state": "merged",
+  "created_at": "2026-04-15T15:11:29Z",
+  "head_sha": "0d6c2b1f0d0c7270b66679bb3f3e5bc631728422",
+  "description": "Contributor\n\n## Summary\n\nFound and fixed two bugs in `routes/realtime-ws.js` and three issues in its test file `tests/realtime-ws.test.js` that caused **all 6 WebSocket integration tests to fail** (either timeout or unhandled error).\n\n## Root Causes & Fixes\n\n### Bug 1 — Auth bypass in `routes/realtime-ws.js`\n\n`resolveAuth` was checking `if (got && got.userId)` when an injected `resolveWsAuth` resolver returned a value, but on a falsy/null return it **fell through** to the anonymous-user fallback instead of rejecting. So a resolver explicitly returning `null` (meaning \"deny this connection\") was silently allowing the connection through as `anonymous`.\n\n**Fix:** when `resolveWsAuth` is provided, its decision is final — return `null` immediately if it doesn't yield a valid user.\n\n### Bug 2 — Unhandled rejection in test 1\n\n`closeP = once(ws, \"close\")` rejects (not resolves) when the `error` event fires before `close`. Since only `errP` had a `.catch`, the `closeP` rejection was unhandled and bubbled up as a test failure.\n\n**Fix:** add `.catch(() => {})` to `closeP`.\n\n### Bug 3 — Race condition in tests 2–6 (hello ack missed)\n\nEvery test used:\n\n```\nconst ws = new WS(url);\nawait once(ws, \"open\");           // ← yields the event loop\nawait waitForMessage(ws, hello);  // listener added too late\n```\n\nOn loopback, the `__hello__` message from the server arrives in the **same TCP read** as the HTTP upgrade response. Both fire in the same I/O callback, so `__hello__` is delivered _before_ the `await once(ws, \"open\")` continuation ever runs to add the message listener.\n\n**Fix:** remove `await once(ws, \"open\")` before each `__hello__` wait. `waitForMessage` registers its `ws.on(\"message\", …)` listener **synchronously** (no yield before the call), so it catches the message even when it arrives in the same I/O batch as `open`.\n\n## Test Results\n\nAll 6 previously-failing `realtime-ws` integration tests now pass. No other tests affected.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "routes/realtime-ws.js",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 2,
+      "changes": 7,
+      "patch": "@@ -58,11 +58,14 @@ const WS_PATH = \"/ws/realtime\";\n  */\n async function resolveAuth(request, deps) {\n   if (deps && typeof deps.resolveWsAuth === \"function\") {\n+    // When an explicit resolver is provided, its decision is final.\n+    // Returning null/falsy means \"reject\" — do not fall through to\n+    // the anonymous fallback, as that would silently bypass auth.\n     try {\n       const got = await deps.resolveWsAuth(request);\n-      if (got && got.userId) return got;\n+      return (got && got.userId) ? got : null;\n     } catch {\n-      // fall through to token / anonymous fallback\n+      return null;\n     }\n   }\n "
+    },
+    {
+      "filename": "tests/realtime-ws.test.js",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 8,
+      "changes": 9
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "e2e",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0d6c2b1f0d0c7270b66679bb3f3e5bc631728422",
+      "details_url": "https://github.com/hondoentertainment/SiskelBot/actions/runs/24462389487/job/71560772156",
+      "started_at": "2026-04-16T00:47:18Z",
+      "completed_at": "2026-04-16T00:47:18Z",
+      "id": 71560772156
+    },
+    {
+      "name": "load-test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0d6c2b1f0d0c7270b66679bb3f3e5bc631728422",
+      "details_url": "https://github.com/hondoentertainment/SiskelBot/actions/runs/24462389487/job/71560772052",
+      "started_at": "2026-04-16T00:47:18Z",
+      "completed_at": "2026-04-16T00:47:18Z",
+      "id": 71560772052
+    },
+    {
+      "name": "eval",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0d6c2b1f0d0c7270b66679bb3f3e5bc631728422",
+      "details_url": "https://github.com/hondoentertainment/SiskelBot/actions/runs/24462389487/job/71560772012",
+      "started_at": "2026-04-16T00:47:18Z",
+      "completed_at": "2026-04-16T00:47:18Z",
+      "id": 71560772012
+    },
+    {
+      "name": "smoke",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0d6c2b1f0d0c7270b66679bb3f3e5bc631728422",
+      "details_url": "https://github.com/hondoentertainment/SiskelBot/actions/runs/24462389487/job/71560771932",
+      "started_at": "2026-04-16T00:47:18Z",
+      "completed_at": "2026-04-16T00:47:18Z",
+      "id": 71560771932
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0d6c2b1f0d0c7270b66679bb3f3e5bc631728422",
+      "details_url": "https://github.com/hondoentertainment/SiskelBot/actions/runs/24462389487/job/71560614198",
+      "started_at": "2026-04-16T00:45:31Z",
+      "completed_at": "2026-04-16T00:47:18Z",
+      "id": 71560614198
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0d6c2b1f0d0c7270b66679bb3f3e5bc631728422",
+      "details_url": "https://github.com/hondoentertainment/SiskelBot/actions/runs/24462389487/job/71560614194",
+      "started_at": "2026-04-16T00:45:30Z",
+      "completed_at": "2026-04-16T00:46:12Z",
+      "id": 71560614194
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 6,
+  "deletions": 10
+}

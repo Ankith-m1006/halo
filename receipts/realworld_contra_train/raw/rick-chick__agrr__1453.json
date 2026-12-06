@@ -1,0 +1,276 @@
+{
+  "url": "https://github.com/rick-chick/agrr/pull/1453",
+  "repo": "rick-chick/agrr",
+  "author": "cursor[bot]",
+  "language": "Rust",
+  "state": "merged",
+  "created_at": "2026-12-06T10:06:30Z",
+  "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+  "description": "Contributor\n\n## Risky behavior now covered\n\n- Post-login **plan list handoff banner** ([feat(auth): reduce sign-in friction and improve post-login landing #1447](https://github.com/rick-chick/agrr/pull/1447)): visibility, one-click save via `SavePublicPlanUseCase`, dismiss clears `PublicPlanStore`\n- **OAuth landing**: unsigned session must not follow `_post_login` deep links\n- Guest **initiate save** passes `returnToUrl` into sign-in prompt\n- **Handoff plan id** resolver ignores invalid pending ids and falls back to store\n- **Sign-in context modal host**: explicit `returnToUrl` and `closed` emission\n\n## Test files added/updated\n\n- `frontend/src/app/components/plans/plan-list.component.spec.ts` (+3)\n- `frontend/src/app/app.spec.ts` (+1)\n- `frontend/src/app/usecase/public-plans/initiate-public-plan-save.usecase.spec.ts` (+1)\n- `frontend/src/app/domain/public-plans/resolve-public-plan-handoff-plan-id.spec.ts` (+1)\n- `frontend/src/app/components/shared/sign-in-context-modal/sign-in-context-modal-host.component.spec.ts` (+2)\n\n## Why these tests materially reduce regression risk\n\nThe [#1447](https://github.com/rick-chick/agrr/pull/1447)– [#1448](https://github.com/rick-chick/agrr/pull/1448) sign-in funnel depends on pending save + post-login hub navigation. A regression in handoff banner or `_post_login` handling loses guest conversions or sends unauthenticated users to auth-only routes. These specs lock the observable contracts without touching production code.\n\n## Validation\n\n- Targeted frontend specs: 63 passed\n- Full frontend suite: 6314 passed (no slow-test threshold hits)\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-b2a52680-c5b2-4e5e-89f2-b6696d3bf2fc?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/9e75c8d6-d725-484f-ad50-a4b9bb4f79ca)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "frontend/src/app/app.spec.ts",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14,
+      "patch": "@@ -300,5 +300,19 @@ describe('App', () => {\n       const tree = vi.mocked(router.navigateByUrl).mock.calls.at(-1)![0] as UrlTree;\n       expect(tree.queryParams['_agrr_oauth']).toBeUndefined();\n     });\n+\n+    it('does not follow _post_login when the session is not signed in', async () => {\n+      const { router } = await setupAppTestBed({\n+        routerUrl: `/?${POST_LOGIN_QUERY_PARAM}=${encodeURIComponent('/plans')}`,\n+        authUser: null\n+      });\n+\n+      const fixture = TestBed.createComponent(App);\n+      fixture.detectChanges();\n+      flushDaemonWakeup();\n+      await new Promise((resolve) => setTimeout(resolve, 0));\n+\n+      expect(router.navigateByUrl).not.toHaveBeenCalled();\n+    });\n   });\n });\n\\ No newline at end of file"
+    },
+    {
+      "filename": "frontend/src/app/components/plans/plan-list.component.spec.ts",
+      "status": "modified",
+      "additions": 53,
+      "deletions": 0,
+      "changes": 53
+    },
+    {
+      "filename": "frontend/src/app/components/shared/sign-in-context-modal/sign-in-context-modal-host.component.spec.ts",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 1,
+      "changes": 21
+    },
+    {
+      "filename": "frontend/src/app/domain/public-plans/resolve-public-plan-handoff-plan-id.spec.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -16,4 +16,9 @@ describe('resolvePublicPlanHandoffPlanId', () => {\n     expect(resolvePublicPlanHandoffPlanId(null, null)).toBeNull();\n     expect(resolvePublicPlanHandoffPlanId(null, 0)).toBeNull();\n   });\n+\n+  it('ignores non-positive pending plan id and falls back to store', () => {\n+    expect(resolvePublicPlanHandoffPlanId({ planId: 0, at: '2026-01-01' }, 88)).toBe(88);\n+    expect(resolvePublicPlanHandoffPlanId({ planId: -3, at: '2026-01-01' }, 5)).toBe(5);\n+  });\n });\n\\ No newline at end of file"
+    },
+    {
+      "filename": "frontend/src/app/usecase/public-plans/initiate-public-plan-save.usecase.spec.ts",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 0,
+      "changes": 15,
+      "patch": "@@ -44,6 +44,21 @@ describe('InitiatePublicPlanSaveUseCase', () => {\n     expect(saveUseCase.execute).not.toHaveBeenCalled();\n   });\n \n+  it('forwards returnToUrl to sign-in prompt for guests', () => {\n+    const saveUseCase = { execute: vi.fn() } as unknown as SavePublicPlanUseCase;\n+    const presentSignInRequired = vi.fn();\n+    const useCase = new InitiatePublicPlanSaveUseCase(\n+      { presentSignInRequired, presentError: vi.fn() },\n+      saveUseCase,\n+      mockTranslate\n+    );\n+\n+    const returnToUrl = 'https://agrr.net/public-plans/results?planId=9';\n+    useCase.execute({ planId: 9, isLoggedIn: false, returnToUrl });\n+\n+    expect(presentSignInRequired).toHaveBeenCalledWith({ returnToUrl });\n+  });\n+\n   it('reports restart error when plan id is missing', () => {\n     const saveUseCase = { execute: vi.fn() } as unknown as SavePublicPlanUseCase;\n     const output: InitiatePublicPlanSaveOutputPort = {"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "prep",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47637788380/job/146044883933",
+      "started_at": "2026-12-06T10:19:06Z",
+      "completed_at": "2026-12-06T10:19:14Z",
+      "id": 146044883933
+    },
+    {
+      "name": "verify-seo-routing",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653459/job/146042338146",
+      "started_at": "2026-12-06T10:10:12Z",
+      "completed_at": "2026-12-06T10:10:11Z",
+      "id": 146042338146
+    },
+    {
+      "name": "build-and-deploy",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653459/job/146042197457",
+      "started_at": "2026-12-06T10:09:45Z",
+      "completed_at": "2026-12-06T10:10:11Z",
+      "id": 146042197457
+    },
+    {
+      "name": "prep",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636696649/job/146041428889",
+      "started_at": "2026-12-06T10:07:04Z",
+      "completed_at": "2026-12-06T10:07:11Z",
+      "id": 146041428889
+    },
+    {
+      "name": "dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636696648/job/146041428820",
+      "started_at": "2026-12-06T10:07:04Z",
+      "completed_at": "2026-12-06T10:07:13Z",
+      "id": 146041428820
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-12-06T10:06:46Z",
+      "completed_at": "2026-12-06T10:06:46Z",
+      "id": 146041351594
+    },
+    {
+      "name": "Cursor Automation: Assign PR reviewers",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://cursor.com/agents/bc-60bcce74-bd71-44c3-91ca-65a75d7a365f",
+      "started_at": "2026-12-06T10:06:33Z",
+      "completed_at": "2026-12-06T10:06:59Z",
+      "id": 146041292778
+    },
+    {
+      "name": "lint / frontend-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653459/job/146041291653",
+      "started_at": "2026-12-06T10:06:35Z",
+      "completed_at": "2026-12-06T10:08:06Z",
+      "id": 146041291653
+    },
+    {
+      "name": "lint / run-architecture-guard",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653459/job/146041291568",
+      "started_at": "2026-12-06T10:06:35Z",
+      "completed_at": "2026-12-06T10:06:48Z",
+      "id": 146041291568
+    },
+    {
+      "name": "frontend-test / frontend-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653459/job/146041291563",
+      "started_at": "2026-12-06T10:06:36Z",
+      "completed_at": "2026-12-06T10:09:42Z",
+      "id": 146041291563
+    },
+    {
+      "name": "check-deploy-secrets",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653459/job/146041291426",
+      "started_at": "2026-12-06T10:06:35Z",
+      "completed_at": "2026-12-06T10:06:39Z",
+      "id": 146041291426
+    },
+    {
+      "name": "frontend-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653502/job/146041291420",
+      "started_at": "2026-12-06T10:06:35Z",
+      "completed_at": "2026-12-06T10:08:15Z",
+      "id": 146041291420
+    },
+    {
+      "name": "doc-freshness",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653483/job/146041291236",
+      "started_at": "2026-12-06T10:06:35Z",
+      "completed_at": "2026-12-06T10:06:48Z",
+      "id": 146041291236
+    },
+    {
+      "name": "run-architecture-guard",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653502/job/146041291214",
+      "started_at": "2026-12-06T10:06:35Z",
+      "completed_at": "2026-12-06T10:06:47Z",
+      "id": 146041291214
+    },
+    {
+      "name": "frontend-e2e-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653457/job/146041291200",
+      "started_at": "2026-12-06T10:06:35Z",
+      "completed_at": "2026-12-06T10:17:10Z",
+      "id": 146041291200
+    },
+    {
+      "name": "frontend-lighthouse",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653541/job/146041291184",
+      "started_at": "2026-12-06T10:06:35Z",
+      "completed_at": "2026-12-06T10:15:28Z",
+      "id": 146041291184
+    },
+    {
+      "name": "rails-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653447/job/146041291167",
+      "started_at": "2026-12-06T10:06:35Z",
+      "completed_at": "2026-12-06T10:18:45Z",
+      "id": 146041291167
+    },
+    {
+      "name": "dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653453/job/146041291135",
+      "started_at": "2026-12-06T10:06:35Z",
+      "completed_at": "2026-12-06T10:06:43Z",
+      "id": 146041291135
+    },
+    {
+      "name": "prep",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653472/job/146041291073",
+      "started_at": "2026-12-06T10:06:35Z",
+      "completed_at": "2026-12-06T10:06:41Z",
+      "id": 146041291073
+    },
+    {
+      "name": "frontend-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://github.com/rick-chick/agrr/actions/runs/47636653448/job/146041290905",
+      "started_at": "2026-12-06T10:06:35Z",
+      "completed_at": "2026-12-06T10:09:31Z",
+      "id": 146041290905
+    },
+    {
+      "name": "Cursor Automation: Find vulnerabilities",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3443aca6b61f6174fb4bc8cb1f9910dce2405640",
+      "details_url": "https://cursor.com/agents/bc-a5e751e6-1ed5-492d-8d73-99ec1df4e0b4",
+      "started_at": "2026-12-06T10:06:32Z",
+      "completed_at": "2026-12-06T10:07:00Z",
+      "id": 146041287221
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 107,
+  "deletions": 1,
+  "failure_log_excerpts": [
+    {
+      "check": "build-and-deploy",
+      "url": "https://github.com/rick-chick/agrr/actions/runs/47636653459/job/146042197457",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

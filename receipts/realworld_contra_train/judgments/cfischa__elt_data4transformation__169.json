@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/cfischa/elt_data4transformation/pull/169",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 5
+  },
+  "row": {
+    "id": "https://github.com/cfischa/elt_data4transformation/pull/169",
+    "repo": "cfischa/elt_data4transformation",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "suite",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"cfischa/elt_data4transformation\", \"task\": \"Public pull request https://github.com/cfischa/elt_data4transformation/pull/169\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ntests/study_scraper/test_lake.py | status=modified | +88 -86\"}, {\"kind\": \"edit\", \"path\": \"tests/study_scraper/test_lake.py\", \"diff\": \"tests/study_scraper/test_lake.py | status=modified | +88 -86\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 452f1c6ca510e545978b5c7fb05ad4f32efb768e\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: build | status=completed | conclusion=skipped\\nCheck run: integration | status=completed | conclusion=skipped\\nCheck run: test | status=completed | conclusion=failure\\nCheck run: security | status=completed | conclusion=failure\\nCheck run: tests | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\n## What + why\n\n`tests/study_scraper/test_lake.py` had a bare module-level `pytestmark = pytest.mark.skipif(not TEST_DSN, ...)`. A module-level `pytestmark` applies to every test in the file regardless of where it's textually defined — it silently skipped `TestSourceRecordModel`'s 4 tests and `TestDAWUMParser`'s 7 tests (pure unit tests, no DB needed) on every real CI run, since `ci-study-scraper.yml` never sets `STUDY_SCRAPER_TEST_DSN`.\n\nThis is the same bug already fixed elsewhere (A45/ [#153](https://github.com/cfischa/elt_data4transformation/issues/153): test\\_eurostat.py, test\\_gesis.py, test\\_bmas.py, test\\_govdata.py, test\\_eurobarometer.py; [#166](https://github.com/cfischa/elt_data4transformation/issues/166)/ [#167](https://github.com/cfischa/elt_data4transformation/pull/167): test\\_storage.py, test\\_dedup.py, test\\_attributions.py, test\\_fulltext.py, test\\_claims.py) — `test_lake.py` was missed in both sweeps.\n\n## Fix\n\nWrapped the 5 DB-integration tests at the bottom of the file into a `TestLakeIngestIntegration` class with a class-scoped `pytestmark`, mirroring `test_eurostat.py`'s `TestLakeIngestIntegration` precedent exactly (same fixture names/shape). Removed the bare module-level `pytestmark`.\n\nCloses [#168](https://github.com/cfischa/elt_data4transformation/issues/168)\n\n## Verification\n\n- `python -m pytest tests/study_scraper/test_lake.py -o addopts=\"\" -v` with `STUDY_SCRAPER_TEST_DSN` unset: the 11 previously-skipped unit tests now PASS; the 5 DB-integration tests correctly still SKIP.\n- Full suite: `python -m pytest tests/study_scraper -o addopts=\"\" -q` → 504 passed, 132 skipped (was 493 passed, 143 skipped before this fix)."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This is the same bug already fixed elsewhere (A45/ [#153](https://github.com/cfischa/elt_data4transformation/issues/153): test\\\\_eurostat.py, test\\\\_gesis.py, test\\\\_bmas.py, test\\\\_govdata.py, test\\\\_eurobarometer.py\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"[#166](https://github.com/cfischa/elt_data4transformation/issues/166)/ [#167](https://github.com/cfischa/elt_data4transformation/pull/167): test\\\\_storage.py, test\\\\_dedup.py, test\\\\_attributions.py, test\\\\_fulltext.py, test\\\\_claims.py) — `test_lake.py` was missed in both sweeps.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Removed the bare module-level `pytestmark`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`python -m pytest tests/study_scraper/test_lake.py -o addopts=\\\"\\\" -v` with `STUDY_SCRAPER_TEST_DSN` unset: the 11 previously-skipped unit tests now PASS\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Full suite: `python -m pytest tests/study_scraper -o addopts=\\\"\\\" -q` → 504 passed, 132 skipped (was 493 passed, 143 skipped before this fix).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This is the same bug already fixed elsewhere (A45/ [#153](https://github.com/cfischa/elt_data4transformation/issues/153): test\\_eurostat.py, test\\_gesis.py, test\\_bmas.py, test\\_govdata.py, test\\_eurobarometer.py",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "[#166](https://github.com/cfischa/elt_data4transformation/issues/166)/ [#167](https://github.com/cfischa/elt_data4transformation/pull/167): test\\_storage.py, test\\_dedup.py, test\\_attributions.py, test\\_fulltext.py, test\\_claims.py) — `test_lake.py` was missed in both sweeps.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Removed the bare module-level `pytestmark`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`python -m pytest tests/study_scraper/test_lake.py -o addopts=\"\" -v` with `STUDY_SCRAPER_TEST_DSN` unset: the 11 previously-skipped unit tests now PASS",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Full suite: `python -m pytest tests/study_scraper -o addopts=\"\" -q` → 504 passed, 132 skipped (was 493 passed, 143 skipped before this fix).",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

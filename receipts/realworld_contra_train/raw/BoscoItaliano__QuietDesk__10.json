@@ -1,0 +1,153 @@
+{
+  "url": "https://github.com/BoscoItaliano/QuietDesk/pull/10",
+  "repo": "BoscoItaliano/QuietDesk",
+  "author": "devin-ai-integration[bot]",
+  "language": "Swift",
+  "state": "open",
+  "created_at": "2026-12-06T15:56:24Z",
+  "head_sha": "e9f8f8043ea9e95c9b38e3b50cd033aca83f0c23",
+  "description": "## Summary\n\n按需求放宽 macOS 被控端对“无人值守密码”会话的限制。只影响以无人值守凭据接入的同账号会话（`AccountCredentialTable.Entry.unattended`），其他连接方式行为不变。\n\n**1\\. 锁屏不再拒绝无人值守连接**\n\n- `AccountHostExchange.decide`：校验无人值守密码 / 已记住设备前不再要求 `ScreenLockState.isUnlockedOnConsole`。\n- `AccountHostAccess.authenticate`：无人值守凭据在锁屏时不再被 detach。\n- 无人值守文件访问、无人值守终端授权的有效性只看凭据是否仍有效，不再随锁屏失效。\n\n**2\\. 无人值守会话的远端输入可以操作 QuietDesk 自己的弹窗和需本机确认的设置**\n\n- 新增 `HostSession.unattendedOperator`。\n- 新增 `hostApprovalSuspendsInput`：本机有待确认弹窗时，普通会话的输入仍被挂起；无人值守会话不挂起。\n- 新增 `RemoteOperatorTrust.active`：`PortMappingManager.acceptsApproval` 和 `ConnectionApprovalPanel.isLocalConfirmation` 原先拒绝本进程注入的事件，现在在 `active` 时放行。`active` 为真的条件：当前所有能注入输入的入站会话都是无人值守会话，且未启用受管恢复模式。\n\n```\nacceptsApproval = userAction && (sourcePID != self || RemoteOperatorTrust.active) && timestamp >= requestedAt\n```\n\n## 安全取舍（有意的行为变化）\n\n- 持有无人值守密码（或已被记住）的同账号设备，现在可以在被控端锁屏时接入，并可以远程批准其他连接、录制、端口映射、切换控制权等原本要求“人在电脑前”的操作。\n- 受管恢复模式（`managedMac.recoveryEnabled`）下以上放宽全部不生效。\n- 锁屏期间本机仍无法弹出确认面板，所以需要弹窗确认的其他连接在锁屏时仍会被拒绝。\n\n## 验证\n\n- `swift build` 通过。\n- `run-account-app-checks.sh`、`run-credential-checks.sh`、`run-port-mapping-checks.sh`、`run-file-transfer-checks.sh`、`run-mac-interactive-terminal-checks.sh` 通过。\n- **未做实机验证**：没有在真实锁屏状态下用无人值守密码连接，也没有实机用远端点击批准弹窗。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "Sources/QuietDesk/AccountHostAccess.swift",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -119,7 +119,7 @@ enum AccountHostChannelIdentity {\n                 peer?.close(reason, retryable: false)\n             })\n             if let entry {\n-                guard !entry.unattended || ScreenLockState.isUnlockedOnConsole else {\n+                guard !entry.unattended || ScreenLockState.isOnConsole else {\n                     credentials.detach(connection: connectionID, credential: source.id)\n                     return nil\n                 }"
+    },
+    {
+      "filename": "Sources/QuietDesk/AccountHostExchange.swift",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -74,7 +74,7 @@ final class AccountHostExchange {\n                 // unless the owner asked to confirm every connection.\n                 let known = decision.action != .confirm && policy.isCurrent() && policy.remembers(decision.peer.uuid)\n                 if let pin = decision.unattendedPIN ?? (known ? \"\" : nil), policy.isCurrent() {\n-                    guard ScreenLockState.isUnlockedOnConsole else { return .deny }\n+                    guard ScreenLockState.isOnConsole else { return .deny }\n                     if let reason = try UnattendedPassword.shared.verify(pin, peer: decision.peer.uuid, policy: policy) {\n                         if !pin.isEmpty { DiagnosticLog.shared.record(.unattendedAuthentication, role: .host, state: .rejected) }\n                         if reason == \"denied\" { return .deny }"
+    },
+    {
+      "filename": "Sources/QuietDesk/ConnectionApprovalPanel.swift",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -106,6 +106,7 @@ final class ConnectionApprovalPanel: NSObject, NSWindowDelegate {\n         guard let presentedAt, let event = NSApp.currentEvent,\n               event.timestamp >= presentedAt, let source = event.cgEvent,\n               source.getIntegerValueField(.eventSourceUnixProcessID) != Int64(ProcessInfo.processInfo.processIdentifier)\n+                  || RemoteOperatorTrust.active\n         else { return false }\n         return [.leftMouseDown, .leftMouseUp, .keyDown, .keyUp].contains(event.type)\n     }"
+    },
+    {
+      "filename": "Sources/QuietDesk/DeskModel.swift",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 9,
+      "changes": 29
+    },
+    {
+      "filename": "Sources/QuietDesk/HostScreenUnlocker.swift",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -15,6 +15,11 @@ enum ScreenLockState {\n         return session?[\"kCGSSessionOnConsoleKey\"] as? Bool == true && !isLocked(session)\n     }\n \n+    /// This login session owns the display, locked or not; false after Fast User Switching to another user.\n+    static var isOnConsole: Bool {\n+        (CGSessionCopyCurrentDictionary() as? [String: Any])?[\"kCGSSessionOnConsoleKey\"] as? Bool == true\n+    }\n+\n     static func isLocked(_ session: [String: Any]?) -> Bool {\n         session?[\"CGSSessionScreenIsLocked\"] as? Bool == true\n     }"
+    },
+    {
+      "filename": "Sources/QuietDesk/PortMappingManager.swift",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 1,
+      "changes": 9,
+      "patch": "@@ -547,7 +547,7 @@ final class PortMappingManager: ObservableObject {\n \n     static func acceptsApproval(type: NSEvent.EventType, sourcePID: Int64, timestamp: TimeInterval, requestedAt: TimeInterval) -> Bool {\n         let userAction = [.leftMouseUp, .leftMouseDown, .keyDown, .keyUp].contains(type)\n-        return userAction && sourcePID != Int64(getpid()) && timestamp >= requestedAt\n+        return userAction && (sourcePID != Int64(getpid()) || RemoteOperatorTrust.active) && timestamp >= requestedAt\n     }\n \n     private func setAllowed(_ targets: Set<PortMappingTarget>) throws {\n@@ -663,3 +663,10 @@ final class PortMappingManager: ObservableObject {\n         }\n     }\n }\n+\n+/// Whether input this app injects for a viewer may answer prompts that otherwise need someone at this Mac.\n+/// Only a viewer admitted with the unattended password qualifies, and only while no other viewer can inject.\n+enum RemoteOperatorTrust {\n+    @MainActor static var provider: () -> Bool = { false }\n+    static var active: Bool { Thread.isMainThread && MainActor.assumeIsolated { provider() } }\n+}"
+    },
+    {
+      "filename": "Sources/QuietDesk/Sessions.swift",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -158,6 +158,8 @@ final class HostSession {\n     var deviceIdentityAdvertised = false\n     var remoteDeviceID: UUID?\n     var accountConnection: AccountHostSession?\n+    /// The viewer got in with the unattended password, so its input stands in for someone at this Mac.\n+    var unattendedOperator = false\n     var organizationPolicy: OrganizationSessionPolicy?\n     var managedIdleTask: Task<Void, Never>?\n     var managedIdleNotice: ManagedDesktopRecovery?"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "windows-installer",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "e9f8f8043ea9e95c9b38e3b50cd033aca83f0c23",
+      "details_url": "https://github.com/BoscoItaliano/QuietDesk/actions/runs/47671386188/job/146161778837",
+      "started_at": "2026-12-06T16:43:09Z",
+      "completed_at": "2026-12-06T16:46:17Z",
+      "id": 146161778837
+    },
+    {
+      "name": "account-server / account",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e9f8f8043ea9e95c9b38e3b50cd033aca83f0c23",
+      "details_url": "https://github.com/BoscoItaliano/QuietDesk/actions/runs/47671386188/job/146151195194",
+      "started_at": "2026-12-06T16:10:50Z",
+      "completed_at": "2026-12-06T16:16:20Z",
+      "id": 146151195194
+    },
+    {
+      "name": "relay-docker / docker",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e9f8f8043ea9e95c9b38e3b50cd033aca83f0c23",
+      "details_url": "https://github.com/BoscoItaliano/QuietDesk/actions/runs/47671386188/job/146151195002",
+      "started_at": "2026-12-06T16:10:48Z",
+      "completed_at": "2026-12-06T16:12:55Z",
+      "id": 146151195002
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "e9f8f8043ea9e95c9b38e3b50cd033aca83f0c23",
+      "details_url": "https://github.com/BoscoItaliano/QuietDesk/actions/runs/47671386188/job/146151194930",
+      "started_at": "2026-12-06T16:10:47Z",
+      "completed_at": "2026-12-06T16:46:08Z",
+      "id": 146151194930
+    },
+    {
+      "name": "account-interop",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "e9f8f8043ea9e95c9b38e3b50cd033aca83f0c23",
+      "details_url": "https://github.com/BoscoItaliano/QuietDesk/actions/runs/47671386188/job/146151194924",
+      "started_at": "2026-12-06T16:10:48Z",
+      "completed_at": "2026-12-06T16:26:08Z",
+      "id": 146151194924
+    },
+    {
+      "name": "windows-cross",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e9f8f8043ea9e95c9b38e3b50cd033aca83f0c23",
+      "details_url": "https://github.com/BoscoItaliano/QuietDesk/actions/runs/47671386188/job/146151194867",
+      "started_at": "2026-12-06T16:10:47Z",
+      "completed_at": "2026-12-06T16:43:07Z",
+      "id": 146151194867
+    },
+    {
+      "name": "linux-client",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e9f8f8043ea9e95c9b38e3b50cd033aca83f0c23",
+      "details_url": "https://github.com/BoscoItaliano/QuietDesk/actions/runs/47671386188/job/146151194663",
+      "started_at": "2026-12-06T16:10:49Z",
+      "completed_at": "2026-12-06T16:14:38Z",
+      "id": 146151194663
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 38,
+  "deletions": 12,
+  "failure_log_excerpts": [
+    {
+      "check": "windows-installer",
+      "url": "https://github.com/BoscoItaliano/QuietDesk/actions/runs/47671386188/job/146161778837",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "url": "https://github.com/asalhallak/basic-user-management/pull/213",
+  "repo": "asalhallak/basic-user-management",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-06T14:05:32Z",
+  "head_sha": "ec842801250db52d6f74826c32e2db738065b706",
+  "description": "Contributor\n\n## Summary\n\nAdds a `healthcheck` to the SQL Server service in `docker-compose.yml` so `docker compose ps` can show when the database is ready for migrations. Documents the check in `docs/database.md` and points to it from README troubleshooting.\n\n## Type of change\n\n- [x]  Documentation or tooling only\n- [ ]  API or back-end behavior\n- [ ]  Front-end behavior\n- [ ]  Database schema / migrations\n\n## Checklist\n\n- [x]  Branch is based on `main`\n- [x] `make ci` passes (or `make build`; run `make verify` when runtime behavior changed) — N/A in this VM (no .NET SDK); change is compose config + docs only\n- [x]  README or CONTRIBUTING updated when setup, scripts, or workflow changed\n- [x]  No real secrets or credentials committed\n\n## Related issues\n\nN/A\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-596a5935-2b30-411e-a8af-70bc8be2129d?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/9e3505ca-73dd-40e8-a0fa-15e638a550bb)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -755,7 +755,7 @@ This restores and builds the API, runs API unit tests, then runs `npm ci`, a pro\n \n | Symptom | Likely cause | Fix |\n |---------|--------------|-----|\n-| Migration fails with a connection error | SQL Server container is still starting | Wait 15–30 seconds after `docker compose up -d`, then retry `dotnet ef database update`. Use `make db-logs` to watch startup progress |\n+| Migration fails with a connection error | SQL Server container is still starting | Wait until `docker compose ps` shows the `db` service as **healthy** (or 15–30 seconds after `docker compose up -d`), then retry `dotnet ef database update`. Use `make db-logs` to watch startup progress |\n | `Cannot open database \"UserManagement\"` | Migrations not applied | Run the migration step from [Getting started](#getting-started) |\n | Port `1434` already in use | Another SQL Server instance on the host | Stop the conflicting service or change the host port in `docker-compose.yml` and update `appsettings.json` to match |\n | API returns `401` on all user endpoints | Missing or expired JWT | Log in again via `/api/v1/auth/login` and include `Authorization: Bearer <token>` |"
+    },
+    {
+      "filename": "docker-compose.yml",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7,
+      "patch": "@@ -9,5 +9,12 @@ services:\n        - 1434:1433\n     volumes:\n         - db:/var/opt/mssql\n+    healthcheck:\n+      # Matches sqlcmd path in docs/database.md; SA_PASSWORD is the service env var.\n+      test: [\"CMD-SHELL\", \"/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \\\"$$SA_PASSWORD\\\" -C -Q \\\"SELECT 1\\\" -b || exit 1\"]\n+      interval: 5s\n+      timeout: 5s\n+      retries: 12\n+      start_period: 20s\n volumes:\n     db:\n\\ No newline at end of file"
+    },
+    {
+      "filename": "docs/database.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -25,6 +25,8 @@ make db-logs    # follow container logs when migrations fail\n make status     # confirm the db container is running\n ```\n \n+`docker-compose.yml` defines a **health check** that runs `sqlcmd` inside the container (same tooling as [Inspect data with sqlcmd](#inspect-data-with-sqlcmd)). After `make db-up`, run `docker compose ps` and wait until the `db` service shows **healthy** before `make migrate` if migrations fail on the first attempt. `make migrate` still retries automatically when SQL Server is slow to start.\n+\n First-time setup applies migrations automatically:\n \n ```bash"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ec842801250db52d6f74826c32e2db738065b706",
+      "details_url": "https://github.com/asalhallak/basic-user-management/actions/runs/47658770053/job/146111229682",
+      "started_at": "2026-12-06T14:05:37Z",
+      "completed_at": "2026-12-06T14:09:50Z",
+      "id": 146111229682
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 10,
+  "deletions": 1
+}

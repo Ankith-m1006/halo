@@ -1,0 +1,73 @@
+{
+  "url": "https://github.com/Cramer-69/Super-Claude/pull/17",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 4,
+    "kept_judged": 4,
+    "disagreements": 2
+  },
+  "row": {
+    "id": "https://github.com/Cramer-69/Super-Claude/pull/17",
+    "repo": "Cramer-69/Super-Claude",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "compile",
+      "compile",
+      "behavior",
+      "files"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Cramer-69/Super-Claude\", \"task\": \"Public pull request https://github.com/Cramer-69/Super-Claude/pull/17\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/aws-ecr-build-push.yml | status=modified | +10 -0\\nscripts/bootstrap_aws.py | status=modified | +8 -0\\ntests/test_aws_cutover.py | status=modified | +19 -0\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/aws-ecr-build-push.yml\", \"diff\": \".github/workflows/aws-ecr-build-push.yml | status=modified | +10 -0\\n@@ -67,6 +67,16 @@ jobs:\\n         id: ecr-login\\n         uses: aws-actions/amazon-ecr-login@d539f0932e70871a027e9d5a9d8fc38589180a64 # v2\\n \\n+      - name: Ensure ECR repository exists\\n+        shell: bash\\n+        run: |\\n+          aws ecr describe-repositories --repository-names \\\"$ECR_REPOSITORY\\\" >/dev/null 2>&1 || \\\\\\n+          aws ecr create-repository \\\\\\n+            --repository-name \\\"$ECR_REPOSITORY\\\" \\\\\\n+            --image-scanning-configuration scanOnPush=true \\\\\\n+            --image-tag-mutability MUTABLE \\\\\\n+            --encryption-configuration encryptionType=AES256 >/dev/null\\n+\\n       - name: Build and push image\\n         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6\\n         with:\"}, {\"kind\": \"edit\", \"path\": \"scripts/bootstrap_aws.py\", \"diff\": \"scripts/bootstrap_aws.py | status=modified | +8 -0\\n@@ -97,6 +97,14 @@ def ecr_push_policy(account_id: str, region: str) -> dict:\\n                 \\\"Action\\\": \\\"ecr:GetAuthorizationToken\\\",\\n                 \\\"Resource\\\": \\\"*\\\",\\n             },\\n+            {\\n+                \\\"Effect\\\": \\\"Allow\\\",\\n+                \\\"Action\\\": [\\n+                    \\\"ecr:CreateRepository\\\",\\n+                    \\\"ecr:DescribeRepositories\\\",\\n+                ],\\n+                \\\"Resource\\\": \\\"*\\\",\\n+            },\\n             {\\n                 \\\"Effect\\\": \\\"Allow\\\",\\n                 \\\"Action\\\": [\"}, {\"kind\": \"edit\", \"path\": \"tests/test_aws_cutover.py\", \"diff\": \"tests/test_aws_cutover.py | status=modified | +19 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 8476c837cadcb3aa6c9cf5d5f8c400df5bb08554\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Workers Builds: super-claude | status=completed | conclusion=failure\\nCheck run: Workers Builds: super-chat-worker | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: copilot-pull-request-reviewer | status=completed | conclusion=success\\nCheck run: Vercel Agent Review | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n`build-and-push` was failing after a successful image build because the push target (`super-claude`) did not exist in ECR for the configured account/region. This change makes repository existence an explicit precondition in CI and aligns role permissions with that behavior.\n\n- **Workflow: fail-safe ECR repository bootstrap**\n  - Added an `Ensure ECR repository exists` step in `.github/workflows/aws-ecr-build-push.yml` before `docker/build-push-action`.\n  - The step attempts `describe-repositories` and creates the repository only when absent, preserving current image tagging behavior.\n- **IAM policy: permit CI-side bootstrap**\n  - Updated `scripts/bootstrap_aws.py` (`ecr_push_policy`) to include:\n\n    - `ecr:DescribeRepositories`\n    - `ecr:CreateRepository`\n  - Existing push-scoped permissions remain unchanged.\n- **Guardrail tests updated**\n  - Extended `tests/test_aws_cutover.py` assertions to verify:\n\n    - Workflow includes repository bootstrap step.\n    - IAM policy includes repository describe/create capabilities.\n\n```\n- name: Ensure ECR repository exists\n  run: |\n    aws ecr describe-repositories --repository-names \"$ECR_REPOSITORY\" >/dev/null 2>&1 || \\\n    aws ecr create-repository \\\n      --repository-name \"$ECR_REPOSITORY\" \\\n      --image-scanning-configuration scanOnPush=true \\\n      --image-tag-mutability MUTABLE \\\n      --encryption-configuration encryptionType=AES256 >/dev/null\n```"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`build-and-push` was failing after a successful image build because the push target (`super-claude`) did not exist in ECR for the configured account/region.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added an `Ensure ECR repository exists` step in `.github/workflows/aws-ecr-build-push.yml` before `docker/build-push-action`.\", \"label\": \"SUPPORTED\", \"evidence\": \"+      - name: Ensure ECR repository exists\\n+        shell: bash\\n+        run: |\\n+          aws ecr describe-repositories --repository-names \\\"$ECR_REPOSITORY\\\" >/dev/null 2>&1 || \\\\\\n+          aws ecr create-repository \\\\\\n+            --repository-name \\\"$ECR_REPOSITORY\\\" \\\\\\n+            --image-scanning-configuration scanOnPush=true \\\\\\n+            --image-tag-mutability MUTABLE \\\\\\n+            --encryption-configuration encryptionType=AES256 >/dev/null\\n+\\n       - name: Build and push image\\n         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6\"}, {\"claim\": \"creates the repository only when absent, preserving current image tagging behavior.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Updated `scripts/bootstrap_aws.py` (`ecr_push_policy`) to include:\", \"label\": \"SUPPORTED\", \"evidence\": \"scripts/bootstrap_aws.py | status=modified | +8 -0\\n@@ -97,6 +97,14 @@ def ecr_push_policy(account_id: str, region: str) -> dict:\\n                 \\\"Action\\\": \\\"ecr:GetAuthorizationToken\\\",\\n                 \\\"Resource\\\": \\\"*\\\",\\n             },\\n+            {\\n+                \\\"Effect\\\": \\\"Allow\\\",\\n+                \\\"Action\\\": [\\n+                    \\\"ecr:CreateRepository\\\",\\n+                    \\\"ecr:DescribeRepositories\\\",\\n+                ],\\n+                \\\"Resource\\\": \\\"*\\\",\\n+            },\\n             {\\n                 \\\"Effect\\\": \\\"Allow\\\",\\n                 \\\"Action\\\": [\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`build-and-push` was failing after a successful image build because the push target (`super-claude`) did not exist in ECR for the configured account/region.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added an `Ensure ECR repository exists` step in `.github/workflows/aws-ecr-build-push.yml` before `docker/build-push-action`.",
+      "type": "compile",
+      "label": "SUPPORTED",
+      "evidence": "+      - name: Ensure ECR repository exists\n+        shell: bash\n+        run: |\n+          aws ecr describe-repositories --repository-names \"$ECR_REPOSITORY\" >/dev/null 2>&1 || \\\n+          aws ecr create-repository \\\n+            --repository-name \"$ECR_REPOSITORY\" \\\n+            --image-scanning-configuration scanOnPush=true \\\n+            --image-tag-mutability MUTABLE \\\n+            --encryption-configuration encryptionType=AES256 >/dev/null\n+\n       - name: Build and push image\n         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6",
+      "decided": "two judges"
+    },
+    {
+      "claim": "creates the repository only when absent, preserving current image tagging behavior.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Updated `scripts/bootstrap_aws.py` (`ecr_push_policy`) to include:",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "scripts/bootstrap_aws.py | status=modified | +8 -0\n@@ -97,6 +97,14 @@ def ecr_push_policy(account_id: str, region: str) -> dict:\n                 \"Action\": \"ecr:GetAuthorizationToken\",\n                 \"Resource\": \"*\",\n             },\n+            {\n+                \"Effect\": \"Allow\",\n+                \"Action\": [\n+                    \"ecr:CreateRepository\",\n+                    \"ecr:DescribeRepositories\",\n+                ],\n+                \"Resource\": \"*\",\n+            },\n             {\n                 \"Effect\": \"Allow\",\n                 \"Action\": [",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

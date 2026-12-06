@@ -1,0 +1,48 @@
+{
+  "url": "https://github.com/Research-Warrant/ComfyUI/pull/31",
+  "stats": {
+    "rules": 0,
+    "pending": 1,
+    "pairs": 1,
+    "agreements": 1,
+    "kept_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/Research-Warrant/ComfyUI/pull/31",
+    "repo": "Research-Warrant/ComfyUI",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Research-Warrant/ComfyUI\", \"task\": \"Public pull request https://github.com/Research-Warrant/ComfyUI/pull/31\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/api-node-template.yml | status=modified | +5 -1\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/api-node-template.yml\", \"diff\": \".github/workflows/api-node-template.yml | status=modified | +5 -1\\n@@ -36,7 +36,11 @@ jobs:\\n               const buf = Buffer.from(res.data.content, res.data.encoding || 'base64');\\n               templateText = buf.toString('utf8');\\n             } catch (e) {\\n-              core.setFailed(`Required PR template not found at \\\"${templatePath}\\\" on ${pr.base.ref}. Please add it to the repo.`);\\n+              if (e.status === 404) {\\n+                core.notice(`Skipping API Node template injection because \\\"${templatePath}\\\" is not available on the base branch (${pr.base.ref}) yet.`);\\n+                return;\\n+              }\\n+              core.setFailed(`Failed to read \\\"${templatePath}\\\" from ${pr.base.ref}: ${e.message}`);\\n               return;\\n             }\\n \"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head eed6922080b0d6c6469bc5a1db7eaaa6274bb7d5\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: test | status=completed | conclusion=success\\nCheck run: Run Ruff | status=completed | conclusion=success\\nCheck run: Run Pylint | status=completed | conclusion=success\\nCheck run: test (macos-latest) | status=completed | conclusion=failure\\nCheck run: test (windows-2022) | status=completed | conclusion=failure\\nCheck run: test (ubuntu-latest) | status=completed | conclusion=failure\\nCheck run: check-line-endings | status=completed | conclusion=success\\nCheck run: test (windows-latest) | status=completed | conclusion=failure\"}]}\nFinal message:\n## API Node PR Checklist\n\n### Scope\n\nThis addresses the failing **Append API Node PR template / inject (pull\\_request\\_target)** job. The injector assumed the API Node PR template already existed on the PR base branch; during rollout, that assumption caused the workflow to fail before it could safely no-op.\n\n- **Workflow change**\n  - Treat missing `.github/PULL_REQUEST_TEMPLATE/api-node.md` on the base branch as a skip condition instead of a hard failure.\n  - Preserve hard failure behavior for non-404 read errors so permission, API, and unexpected content fetch issues still surface.\n\n```\ncatch (e) {\n  if (e.status === 404) {\n    core.notice(`Skipping API Node template injection because \"${templatePath}\" is not available on the base branch (${pr.base.ref}) yet.`);\n    return;\n  }\n  core.setFailed(`Failed to read \"${templatePath}\" from ${pr.base.ref}: ${e.message}`);\n  return;\n}\n```\n\n- [ ] **Is API Node Change**\n\n### Pricing & Billing\n\n- [ ] **Need pricing update**\n- [x] **No pricing update**\n\nIf **Need pricing update**:\n\n- [ ]  Metronome rate cards updated\n- [ ]  Auto‑billing tests updated and passing\n\n### QA\n\n- [x] **QA done**\n- [ ] **QA not required**\n\n### Comms\n\n- [ ]  Informed **Kosinkadink**"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This addresses the failing **Append API Node PR template / inject (pull\\\\_request\\\\_target)** job.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This addresses the failing **Append API Node PR template / inject (pull\\_request\\_target)** job.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

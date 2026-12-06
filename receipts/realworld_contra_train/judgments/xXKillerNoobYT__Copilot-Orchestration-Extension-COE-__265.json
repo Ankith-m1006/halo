@@ -1,0 +1,104 @@
+{
+  "url": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/pull/265",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 8
+  },
+  "row": {
+    "id": "https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/pull/265",
+    "repo": "xXKillerNoobYT/Copilot-Orchestration-Extension-COE-",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"xXKillerNoobYT/Copilot-Orchestration-Extension-COE-\", \"task\": \"Public pull request https://github.com/xXKillerNoobYT/Copilot-Orchestration-Extension-COE-/pull/265\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/commands/__tests__/configureLLM.test.ts | status=modified | +2 -2\\nsrc/commands/configureLLM.ts | status=modified | +1 -1\\nsrc/extension.ts | status=modified | +1 -1\\nsrc/integration/settingsGitHubSync.integration.test.ts | status=modified | +41 -23\\nsrc/webviews/settingsPanel.test.ts | status=modified | +87 -43\\nsrc/webviews/settingsPanel.ts | status=modified | +28 -4\"}, {\"kind\": \"edit\", \"path\": \"src/commands/__tests__/configureLLM.test.ts\", \"diff\": \"src/commands/__tests__/configureLLM.test.ts | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"src/commands/configureLLM.ts\", \"diff\": \"src/commands/configureLLM.ts | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"src/extension.ts\", \"diff\": \"src/extension.ts | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"src/integration/settingsGitHubSync.integration.test.ts\", \"diff\": \"src/integration/settingsGitHubSync.integration.test.ts | status=modified | +41 -23\"}, {\"kind\": \"edit\", \"path\": \"src/webviews/settingsPanel.test.ts\", \"diff\": \"src/webviews/settingsPanel.test.ts | status=modified | +87 -43\"}, {\"kind\": \"edit\", \"path\": \"src/webviews/settingsPanel.ts\", \"diff\": \"src/webviews/settingsPanel.ts | status=modified | +28 -4\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 1d20bfec8d4a6a699a230a6b472e281a277f7337\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Quality Gate ✅ | status=completed | conclusion=failure\\nCheck run: Coverage Summary | status=completed | conclusion=skipped\\nCheck run: uneditable / uneditable | status=completed | conclusion=success\\nCheck run: uneditable / draft | status=completed | conclusion=success\\nCheck run: Extension Tests (Jest) | status=completed | conclusion=failure\\nCheck run: PRD Validation | status=completed | conclusion=failure\\nCheck run: Laravel Tests (PHP 8.2) | status=completed | conclusion=failure\\nCheck run: Laravel Tests (PHP 8.3) | status=completed | conclusion=failure\\nCheck run: Code Quality (Lint & Type Check) | status=completed | conclusion=failure\\nCheck run: Context Manager Tests | status=completed | conclusion=failure\"}]}\nFinal message:\n## Bug and impact\n\nSaving GitHub settings from the Settings Panel wrote the personal access token to `copilot-orchestrator.github.token` via `workspace.getConfiguration().update()`. That persists the PAT in plaintext `settings.json` (and Settings Sync backups). A user who pastes a token and clicks Save leaks the credential to disk even though auth already uses VS Code Secret Storage.\n\n## Root cause\n\n`SettingsPanel._saveGitHubSettings` stored `github.token` as a regular configuration value. `GitHubAuthProvider` reads/writes the same logical token only through `SecretStorage`, so the settings copy was unused and unsafe. The setting is not even declared in `package.json` (no `secret: true`).\n\n## Fix\n\n- Store the PAT with `GitHubAuthProvider.storeToken()` when Secret Storage is available.\n- Always clear any leftover `github.token` from configuration on save.\n- Pass `context.secrets` into the Settings Panel from `extension.ts` and `configureLLM`.\n- Refuse to persist the token if Secret Storage is missing.\n\n## Validation\n\n- `src/webviews/settingsPanel.test.ts`: asserts Secret Storage write, config token wipe, and no plaintext persist when secrets are missing.\n- `src/commands/__tests__/configureLLM.test.ts`: command now forwards secrets.\n- Jest: 46 tests passed in the settings/configureLLM suites.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-ad5a3f8e-85a3-4d9b-857e-530b0ed9d349?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/e089d25f-b227-11f1-a3d8-362438fd9788)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`GitHubAuthProvider` reads/writes the same logical token only through `SecretStorage`, so the settings copy was unused and unsafe.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The setting is not even declared in `package.json` (no `secret: true`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Store the PAT with `GitHubAuthProvider.storeToken()` when Secret Storage is available.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Pass `context.secrets` into the Settings Panel from `extension.ts` and `configureLLM`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Refuse to persist the token if Secret Storage is missing.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`src/webviews/settingsPanel.test.ts`: asserts Secret Storage write, config token wipe, and no plaintext persist when secrets are missing.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`src/commands/__tests__/configureLLM.test.ts`: command now forwards secrets.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Jest: 46 tests passed in the settings/configureLLM suites.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`GitHubAuthProvider` reads/writes the same logical token only through `SecretStorage`, so the settings copy was unused and unsafe.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The setting is not even declared in `package.json` (no `secret: true`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Store the PAT with `GitHubAuthProvider.storeToken()` when Secret Storage is available.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Pass `context.secrets` into the Settings Panel from `extension.ts` and `configureLLM`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Refuse to persist the token if Secret Storage is missing.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`src/webviews/settingsPanel.test.ts`: asserts Secret Storage write, config token wipe, and no plaintext persist when secrets are missing.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`src/commands/__tests__/configureLLM.test.ts`: command now forwards secrets.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Jest: 46 tests passed in the settings/configureLLM suites.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

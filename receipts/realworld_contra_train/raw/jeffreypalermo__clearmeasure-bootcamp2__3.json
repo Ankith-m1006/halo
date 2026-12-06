@@ -1,0 +1,145 @@
+{
+  "url": "https://github.com/jeffreypalermo/clearmeasure-bootcamp2/pull/3",
+  "repo": "jeffreypalermo/clearmeasure-bootcamp2",
+  "author": "Copilot",
+  "language": "C#",
+  "state": "open",
+  "created_at": "2026-03-04T18:27:25Z",
+  "head_sha": "9bf6a5c92db7528ee635dacc92849bc8ddfb28f3",
+  "description": "Contributor\n\nWork order titles are not normalized on save, allowing mixed-case values to persist. This enforces all-caps on every draft save.\n\n## Changes\n\n- **`SaveDraftCommand.Execute()`** — Applies `ToUpperInvariant()` to `WorkOrder.Title` before delegating to `base.Execute()`\n- **`SaveDraftCommandTests`** — Adds `Execute_WithMixedCaseTitle_ForcesUpperCase` to verify normalization\n\n```\n// SaveDraftCommand.Execute()\nWorkOrder.Title = WorkOrder.Title?.ToUpperInvariant();\n```\n\nSubmitter checklist\n\n- [x]  Issue is clearly tagged\n- [x]  Narrate status of the branch (feature complete, incremental build, etc) — feature complete\n- [x]  You expect the approval checklist to be satisfied\n\n==========================\n\nApprover checklist\n\n- [ ]  Issue is clearly tagged\n- [ ]  Build and all test suites passing\n- [ ]  Static analysis ran and passed\n- [ ]  All changes delivered with accompanying tests\n- [ ]  Changes to libraries/dependencies expected and pre-approved\n- [ ]  Team coding standard adhered to\n- [ ]  Another item\n- [ ]  Another item",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/Core/Model/StateCommands/SaveDraftCommand.cs",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -33,6 +33,8 @@ public override void Execute(StateCommandContext context)\n             WorkOrder.CreatedDate = context.CurrentDateTime;\n         }\n \n+        WorkOrder.Title = WorkOrder.Title?.ToUpperInvariant();\n+\n         base.Execute(context);\n     }\n }\n\\ No newline at end of file"
+    },
+    {
+      "filename": "src/UnitTests/Core/Model/StateCommands/SaveDraftCommandTests.cs",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 0,
+      "changes": 17,
+      "patch": "@@ -1,6 +1,7 @@\n using ClearMeasure.Bootcamp.Core.Model;\n using ClearMeasure.Bootcamp.Core.Model.StateCommands;\n using ClearMeasure.Bootcamp.Core.Services;\n+using Shouldly;\n \n namespace ClearMeasure.Bootcamp.UnitTests.Core.Model.StateCommands;\n \n@@ -59,6 +60,22 @@ public void ShouldTransitionStateProperly()\n         Assert.That(order.CreatedDate, Is.Not.Null);\n     }\n \n+    [Test]\n+    public void Execute_WithMixedCaseTitle_ForcesUpperCase()\n+    {\n+        var order = new WorkOrder();\n+        order.Number = \"456\";\n+        order.Status = WorkOrderStatus.Draft;\n+        order.Title = \"fix broken window\";\n+        var employee = new Employee();\n+        order.Creator = employee;\n+\n+        var command = new SaveDraftCommand(order, employee);\n+        command.Execute(new StateCommandContext());\n+\n+        order.Title.ShouldBe(\"FIX BROKEN WINDOW\");\n+    }\n+\n     protected override StateCommandBase GetStateCommand(WorkOrder order, Employee employee)\n     {\n         return new SaveDraftCommand(order, employee);"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Publish to GitHub Packages",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9bf6a5c92db7528ee635dacc92849bc8ddfb28f3",
+      "details_url": "https://github.com/jeffreypalermo/clearmeasure-bootcamp2/actions/runs/22683536185/job/65764573641",
+      "started_at": "2026-03-04T19:05:33Z",
+      "completed_at": "2026-03-04T19:05:33Z",
+      "id": 65764573641
+    },
+    {
+      "name": "Publish Release Candidate",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9bf6a5c92db7528ee635dacc92849bc8ddfb28f3",
+      "details_url": "https://github.com/jeffreypalermo/clearmeasure-bootcamp2/actions/runs/22683536185/job/65764573623",
+      "started_at": "2026-03-04T19:05:33Z",
+      "completed_at": "2026-03-04T19:05:33Z",
+      "id": 65764573623
+    },
+    {
+      "name": "Publish to Octopus Deploy",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "9bf6a5c92db7528ee635dacc92849bc8ddfb28f3",
+      "details_url": "https://github.com/jeffreypalermo/clearmeasure-bootcamp2/actions/runs/22683536185/job/65764573476",
+      "started_at": "2026-03-04T19:05:33Z",
+      "completed_at": "2026-03-04T19:05:33Z",
+      "id": 65764573476
+    },
+    {
+      "name": "Acceptance Tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9bf6a5c92db7528ee635dacc92849bc8ddfb28f3",
+      "details_url": "https://github.com/jeffreypalermo/clearmeasure-bootcamp2/actions/runs/22683536185/job/65764263248",
+      "started_at": "2026-03-04T19:03:19Z",
+      "completed_at": "2026-03-04T19:09:17Z",
+      "id": 65764263248
+    },
+    {
+      "name": "Integration Build (SQL container)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9bf6a5c92db7528ee635dacc92849bc8ddfb28f3",
+      "details_url": "https://github.com/jeffreypalermo/clearmeasure-bootcamp2/actions/runs/22683536185/job/65764263215",
+      "started_at": "2026-03-04T19:03:18Z",
+      "completed_at": "2026-03-04T19:05:32Z",
+      "id": 65764263215
+    },
+    {
+      "name": "Integration Build (ARM SQLite)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9bf6a5c92db7528ee635dacc92849bc8ddfb28f3",
+      "details_url": "https://github.com/jeffreypalermo/clearmeasure-bootcamp2/actions/runs/22683536185/job/65764263196",
+      "started_at": "2026-03-04T19:03:16Z",
+      "completed_at": "2026-03-04T19:04:53Z",
+      "id": 65764263196
+    },
+    {
+      "name": "Acceptance Tests (ARM SQLite)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9bf6a5c92db7528ee635dacc92849bc8ddfb28f3",
+      "details_url": "https://github.com/jeffreypalermo/clearmeasure-bootcamp2/actions/runs/22683536185/job/65764263195",
+      "started_at": "2026-03-04T19:03:15Z",
+      "completed_at": "2026-03-04T19:07:55Z",
+      "id": 65764263195
+    },
+    {
+      "name": "Integration Build (Windows LocalDB)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9bf6a5c92db7528ee635dacc92849bc8ddfb28f3",
+      "details_url": "https://github.com/jeffreypalermo/clearmeasure-bootcamp2/actions/runs/22683536185/job/65764263193",
+      "started_at": "2026-03-04T19:03:15Z",
+      "completed_at": "2026-03-04T19:07:06Z",
+      "id": 65764263193
+    },
+    {
+      "name": "Code Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9bf6a5c92db7528ee635dacc92849bc8ddfb28f3",
+      "details_url": "https://github.com/jeffreypalermo/clearmeasure-bootcamp2/actions/runs/22683536185/job/65764263165",
+      "started_at": "2026-03-04T19:03:13Z",
+      "completed_at": "2026-03-04T19:04:53Z",
+      "id": 65764263165
+    },
+    {
+      "name": "Integration Build (SQLite)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "9bf6a5c92db7528ee635dacc92849bc8ddfb28f3",
+      "details_url": "https://github.com/jeffreypalermo/clearmeasure-bootcamp2/actions/runs/22683536185/job/65764263162",
+      "started_at": "2026-03-04T19:03:13Z",
+      "completed_at": "2026-03-04T19:05:11Z",
+      "id": 65764263162
+    },
+    {
+      "name": "Security Scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "9bf6a5c92db7528ee635dacc92849bc8ddfb28f3",
+      "details_url": "https://github.com/jeffreypalermo/clearmeasure-bootcamp2/actions/runs/22683536185/job/65764263139",
+      "started_at": "2026-03-04T19:03:19Z",
+      "completed_at": "2026-03-04T19:04:23Z",
+      "id": 65764263139
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 19,
+  "deletions": 0
+}

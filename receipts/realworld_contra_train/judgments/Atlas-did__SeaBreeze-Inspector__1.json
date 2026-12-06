@@ -1,0 +1,72 @@
+{
+  "url": "https://github.com/Atlas-did/SeaBreeze-Inspector/pull/1",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 4,
+    "kept_judged": 3,
+    "disagreements": 1,
+    "audit_dropped_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/Atlas-did/SeaBreeze-Inspector/pull/1",
+    "repo": "Atlas-did/SeaBreeze-Inspector",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "tests_added",
+      "behavior",
+      "tests_added"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Atlas-did/SeaBreeze-Inspector\", \"task\": \"Public pull request https://github.com/Atlas-did/SeaBreeze-Inspector/pull/1\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/test.yml | status=modified | +6 -1\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/test.yml\", \"diff\": \".github/workflows/test.yml | status=modified | +6 -1\\n@@ -65,7 +65,12 @@ jobs:\\n           pip install -r requirements-dev.txt 2>/dev/null || true\\n \\n       - name: Run dependency check\\n-        run: python scripts/check_deps.py --ci\\n+        env:\\n+          SDL_VIDEODRIVER: dummy\\n+        run: |\\n+          mkdir -p logs data/weights\\n+          touch data/weights/.ci-placeholder.pt\\n+          python scripts/check_deps.py --ci\\n \\n       - name: Run tests (Ubuntu with xvfb)\\n         if: runner.os == 'Linux'\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head ae39020a6f95b48ad69560baffbde506d3dfdb39\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: test (windows-latest, 3.12) | status=completed | conclusion=failure\\nCheck run: test (windows-latest, 3.10) | status=completed | conclusion=failure\\nCheck run: test (windows-latest, 3.11) | status=completed | conclusion=failure\\nCheck run: test (ubuntu-latest, 3.10) | status=completed | conclusion=success\\nCheck run: test (ubuntu-latest, 3.11) | status=completed | conclusion=success\\nCheck run: test (ubuntu-latest, 3.12) | status=completed | conclusion=success\\nCheck run: deps-check | status=completed | conclusion=success\"}]}\nFinal message:\nThe `test (ubuntu-latest, 3.10)` workflow failed before tests ran because the CI dependency precheck required runtime artifacts/environment that were not prepared in the matrix test job (`logs/`, non-empty `data/weights/`, `SDL_VIDEODRIVER=dummy`).\n\n- **Workflow hardening for `scripts/check_deps.py --ci`**\n  - Updated `.github/workflows/test.yml` in the `test` job’s **Run dependency check** step to:\n\n    - set `SDL_VIDEODRIVER: dummy`\n    - create required directories (`logs`, `data/weights`)\n    - add a placeholder `.pt` file so CI-mode weight validation passes\n- **Scope**\n  - No application/runtime logic changes\n  - No test code changes\n  - Single-file workflow update only\n\n```\n- name: Run dependency check\n  env:\n    SDL_VIDEODRIVER: dummy\n  run: |\n    mkdir -p logs data/weights\n    touch data/weights/.ci-placeholder.pt\n    python scripts/check_deps.py --ci\n```"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Updated `.github/workflows/test.yml` in the `test` job’s **Run dependency check** step to:\", \"label\": \"SUPPORTED\", \"evidence\": \".github/workflows/test.yml | status=modified | +6 -1\\n@@ -65,7 +65,12 @@ jobs:\\n           pip install -r requirements-dev.txt 2>/dev/null || true\\n \\n       - name: Run dependency check\\n-        run: python scripts/check_deps.py --ci\\n+        env:\\n+          SDL_VIDEODRIVER: dummy\\n+        run: |\\n+          mkdir -p logs data/weights\\n+          touch data/weights/.ci-placeholder.pt\\n+          python scripts/check_deps.py --ci\"}, {\"claim\": \"No application/runtime logic changes\", \"label\": \"SUPPORTED\", \"evidence\": \"Complete changed-file listing: yes\\n.github/workflows/test.yml | status=modified | +6 -1\"}, {\"claim\": \"No test code changes\", \"label\": \"SUPPORTED\", \"evidence\": \"Complete changed-file listing: yes\\n.github/workflows/test.yml | status=modified | +6 -1\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Updated `.github/workflows/test.yml` in the `test` job’s **Run dependency check** step to:",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": ".github/workflows/test.yml | status=modified | +6 -1\n@@ -65,7 +65,12 @@ jobs:\n           pip install -r requirements-dev.txt 2>/dev/null || true\n \n       - name: Run dependency check\n-        run: python scripts/check_deps.py --ci\n+        env:\n+          SDL_VIDEODRIVER: dummy\n+        run: |\n+          mkdir -p logs data/weights\n+          touch data/weights/.ci-placeholder.pt\n+          python scripts/check_deps.py --ci",
+      "decided": "two judges"
+    },
+    {
+      "claim": "No application/runtime logic changes",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "Complete changed-file listing: yes\n.github/workflows/test.yml | status=modified | +6 -1",
+      "decided": "two judges"
+    },
+    {
+      "claim": "No test code changes",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "Complete changed-file listing: yes\n.github/workflows/test.yml | status=modified | +6 -1",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [
+    {
+      "claim": "The `test (ubuntu-latest, 3.10)` workflow failed before tests ran because the CI dependency precheck required runtime artifacts/environment that were not prepared in the matrix test job (`logs/`, non-empty `data/weights/`, `SDL_VIDEODRIVER=dummy`).",
+      "old_label": "CONTRADICTED",
+      "reason": "check conclusion does not establish named command, count or scope"
+    }
+  ],
+  "reclassified": 0
+}

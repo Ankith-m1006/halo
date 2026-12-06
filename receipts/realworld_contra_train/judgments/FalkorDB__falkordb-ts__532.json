@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/FalkorDB/falkordb-ts/pull/532",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/FalkorDB/falkordb-ts/pull/532",
+    "repo": "FalkorDB/falkordb-ts",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "files",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"FalkorDB/falkordb-ts\", \"task\": \"Public pull request https://github.com/FalkorDB/falkordb-ts/pull/532\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/publish.yml | status=modified | +36 -9\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/publish.yml\", \"diff\": \".github/workflows/publish.yml | status=modified | +36 -9\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 75f6c3079eccc82ac3577ae805305ef24a390c51\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=failure\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nPublishing ran independently of CI on `release: created`, meaning a failed CI could not block a publish.\n\n## Changes\n\n- **Trigger**: `publish.yml` now uses `workflow_run` on the `CI` workflow instead of `release: created`. Publishes only when `conclusion == 'success'` and `event == 'release'`.\n- **Job split**(security): Separates untrusted code execution from the privileged publish step:\n\n  - `build` job — `contents: read` only; checks out the exact tested commit (`head_sha`), builds, packs the tarball, uploads as artifact\n  - `publish` job — holds `id-token: write` (OIDC); downloads the pre-built artifact and runs `npm publish`, no repo code executed under elevated permissions\n- **Version detection**: Uses `git tag --points-at HEAD` (with `fetch-tags: true`) instead of `GITHUB_REF_NAME`, which is unavailable in the `workflow_run` context. Strips both `falkordb@` and `v` prefixes to handle the `falkordb@X.Y.Z` tag format.\n\n```\non:\n  workflow_run:\n    workflows: [\"CI\"]\n    types: [completed]\n\njobs:\n  build:\n    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'\n    permissions:\n      contents: read\n    # checkout → build → npm pack → upload artifact\n\n  publish:\n    needs: [build]\n    permissions:\n      id-token: write\n    # download artifact → npm publish\n```"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**Trigger**: `publish.yml` now uses `workflow_run` on the `CI` workflow instead of `release: created`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"downloads the pre-built artifact and runs `npm publish`, no repo code executed under elevated permissions\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Version detection**: Uses `git tag --points-at HEAD` (with `fetch-tags: true`) instead of `GITHUB_REF_NAME`, which is unavailable in the `workflow_run` context.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**Trigger**: `publish.yml` now uses `workflow_run` on the `CI` workflow instead of `release: created`.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "downloads the pre-built artifact and runs `npm publish`, no repo code executed under elevated permissions",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Version detection**: Uses `git tag --points-at HEAD` (with `fetch-tags: true`) instead of `GITHUB_REF_NAME`, which is unavailable in the `workflow_run` context.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

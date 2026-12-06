@@ -1,0 +1,103 @@
+{
+  "url": "https://github.com/chriguschneider/hass-meteoswiss-radar/pull/54",
+  "repo": "chriguschneider/hass-meteoswiss-radar",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-08-23T21:18:10Z",
+  "head_sha": "ab6f0a7cbbb0a2168c9dc1ac8640e0116d144078",
+  "description": "Contributor\n\n## Summary\n\nCloses [#51](https://github.com/chriguschneider/hass-meteoswiss-radar/issues/51)\n\n`_refreshManifest` was scaling `_pathCacheMax` to `frames.length + 10`, parking a Path2D set for every frame in the manifest. On a live 291-frame manifest this costs ~48 MB of renderer-process memory (Skia native path storage, invisible to `performance.memory` and `measureUserAgentSpecificMemory()`).\n\nThe pool bought almost nothing:\n\n- `_reset()` clears the entire path cache on every `moveend`/`zoomend`/`resize`/`viewreset` — one pan discards all 291 sets\n- Rebuilding a frame's Path2D set costs ~0.73 ms vs a ~300 ms playback tick\n\n**Changes:**\n\n- `PATH_CACHE_SIZE` reduced from 130 → 48 (two window-mode loops, ~24 frames each), with an explanatory comment\n- Removed the `if (this._radar) this._radar._pathCacheMax = newCacheMax;` line from `_refreshManifest`; the decode cache (`_cacheMax`) still scales with the manifest so second-loop playback remains fetch-free\n- Updated the comment to clarify only the decode cache grows with the manifest\n- Added two tests in `decoder.test.mjs` (\"Path2D cache cap (issue [\\[P2\\] Cap the Path2D cache instead of growing it with the manifest #51](https://github.com/chriguschneider/hass-meteoswiss-radar/issues/51))\") pinning the constant cap so a future manifest change cannot inadvertently re-grow `_pathCacheMax`\n\n## Verification\n\nAll checks pass locally:\n\n- `npm test` — 59/59 tests pass (2 new tests added)\n- `npm run check` — syntax OK\n- `ruff check custom_components tests` — no issues\n- `pytest -q` — 29/29 Python tests pass\n\nThe renderer-process memory reduction (~48 MB for a full manifest) cannot be verified in the test suite; measurement requires sampling the tab's private bytes in a live browser as described in the issue.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "custom_components/meteoswiss_radar/frontend/meteoswiss-radar-card.js",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 5,
+      "changes": 12
+    },
+    {
+      "filename": "tests/decoder.test.mjs",
+      "status": "modified",
+      "additions": 57,
+      "deletions": 0,
+      "changes": 57
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "advance",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ab6f0a7cbbb0a2168c9dc1ac8640e0116d144078",
+      "details_url": "https://github.com/chriguschneider/hass-meteoswiss-radar/actions/runs/32667316693/job/97262667941",
+      "started_at": "2026-08-23T21:22:23Z",
+      "completed_at": "2026-08-23T21:27:52Z",
+      "id": 97262667941
+    },
+    {
+      "name": "review",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ab6f0a7cbbb0a2168c9dc1ac8640e0116d144078",
+      "details_url": "https://github.com/chriguschneider/hass-meteoswiss-radar/actions/runs/32667312858/job/97262659448",
+      "started_at": "2026-08-23T21:22:18Z",
+      "completed_at": "2026-08-23T21:22:17Z",
+      "id": 97262659448
+    },
+    {
+      "name": "Card syntax + decoder tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ab6f0a7cbbb0a2168c9dc1ac8640e0116d144078",
+      "details_url": "https://github.com/chriguschneider/hass-meteoswiss-radar/actions/runs/32667102151/job/97262137723",
+      "started_at": "2026-08-23T21:18:15Z",
+      "completed_at": "2026-08-23T21:18:22Z",
+      "id": 97262137723
+    },
+    {
+      "name": "hassfest (HA manifest validation)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ab6f0a7cbbb0a2168c9dc1ac8640e0116d144078",
+      "details_url": "https://github.com/chriguschneider/hass-meteoswiss-radar/actions/runs/32667102151/job/97262137684",
+      "started_at": "2026-08-23T21:18:15Z",
+      "completed_at": "2026-08-23T21:18:34Z",
+      "id": 97262137684
+    },
+    {
+      "name": "Python lint + metadata tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ab6f0a7cbbb0a2168c9dc1ac8640e0116d144078",
+      "details_url": "https://github.com/chriguschneider/hass-meteoswiss-radar/actions/runs/32667102151/job/97262137672",
+      "started_at": "2026-08-23T21:18:15Z",
+      "completed_at": "2026-08-23T21:18:26Z",
+      "id": 97262137672
+    },
+    {
+      "name": "HACS validation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ab6f0a7cbbb0a2168c9dc1ac8640e0116d144078",
+      "details_url": "https://github.com/chriguschneider/hass-meteoswiss-radar/actions/runs/32667102151/job/97262137512",
+      "started_at": "2026-08-23T21:18:15Z",
+      "completed_at": "2026-08-23T21:19:01Z",
+      "id": 97262137512
+    },
+    {
+      "name": "review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ab6f0a7cbbb0a2168c9dc1ac8640e0116d144078",
+      "details_url": "https://github.com/chriguschneider/hass-meteoswiss-radar/actions/runs/32667102106/job/97262137343",
+      "started_at": "2026-08-23T21:18:15Z",
+      "completed_at": "2026-08-23T21:22:34Z",
+      "id": 97262137343
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 64,
+  "deletions": 5
+}
