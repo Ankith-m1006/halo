@@ -39,7 +39,7 @@ Nothing beyond Halo and the base model. Data uses public GitHub pull requests (l
 
 ## Limits
 
-The real test set has one CONTRADICTED claim and the model misses it. 5.4% of real rows give unparseable output (counted wrong). Labels come from model judges, not humans. Real-PR gains cost synthetic accuracy. Greedy decoding, so seed repeats do not measure sampling variance.
+The real test set has one CONTRADICTED claim and the model misses it; on the stress set it catches 3 of 23, with no false alarms. 5.4% of real rows give unparseable output (counted wrong). Labels come from model judges, not humans. Real-PR gains cost synthetic accuracy. Greedy decoding, so seed repeats do not measure sampling variance.
 
 ## Acknowledgment
 
