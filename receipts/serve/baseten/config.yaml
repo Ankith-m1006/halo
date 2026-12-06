@@ -1,0 +1,24 @@
+# RECEIPTS on Baseten: vLLM serves base Gemma 4 26B-A4B with the RECEIPTS LoRA (attention-only, r=64) as model "receipts".
+# OpenAI-compatible: POST /v1/chat/completions with model "receipts", or "google/gemma-4-26B-A4B-it" for the untrained base.
+# Deploy: truss push receipts/serve/baseten --publish  (needs the Baseten secret hf_access_token: the base model is gated)
+model_name: receipts-gemma4
+base_image:
+  image: vllm/vllm-openai:v0.32.0
+docker_server:
+  start_command: >-
+    sh -c "HF_TOKEN=$(cat /secrets/hf_access_token) vllm serve google/gemma-4-26B-A4B-it
+    --served-model-name google/gemma-4-26B-A4B-it
+    --enable-lora --max-lora-rank 64 --max-loras 1
+    --lora-modules receipts=ankithbuilds/receipts-gemma4-t11
+    --max-model-len 32768 --gpu-memory-utilization 0.92 --port 8000"
+  readiness_endpoint: /health
+  liveness_endpoint: /health
+  predict_endpoint: /v1/chat/completions
+  server_port: 8000
+resources:
+  accelerator: RTX-PRO-6000
+  use_gpu: true
+runtime:
+  predict_concurrency: 64
+secrets:
+  hf_access_token: null

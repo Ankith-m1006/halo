@@ -1,0 +1,22 @@
+T12 pre-registration (written 6 Dec 2026, before the T12 data exists, before any T12 training or scoring)
+
+Why: T11 (submitted adapter, b-3415) catches 3 of 23 CONTRADICTED claims on the stress set of real agent PRs whose
+CI failed (precision 1.00, recall 0.13). Real training data had almost no CONTRADICTED examples. T12 adds real ones.
+
+Data (built by the same T9/T11A collection and two-judge labelling pipeline, rules unchanged):
+- receipts/realworld_contra_train/: new real agent PRs, weighted to failing CI where the agent claims success.
+  Split by repo: ~85% train, ~15% dev ("devcontra"). Repos and owners disjoint from every other set.
+- receipts/realworld_test2/: a sealed fresh test set, disjoint from everything, never used for training or selection.
+
+Training: same recipe as T11 arm b (Halo SFT, scripts/training/sft.py, Gemma 4 26B-A4B LoRA, same hyperparameters,
+2 epochs, checkpoint at the end of each epoch). Mix = train-t11-b rows + contra-train rows repeated R times.
+Arms: c (R = 3) and d (R = 6). Candidates: c-ep1, c-ep2, d-ep1, d-ep2, and T11 b-3415 itself.
+
+Selection rule (fixed now): the candidate with the highest mean macro-F1 over three dev sets:
+synthetic dev (dev-t3), real dev (dev-real-t11) and devcontra. Ties go to the earlier / smaller candidate.
+If T11 b-3415 wins, T11 stays the submitted adapter and T12 is reported as a negative result.
+
+Reporting (fixed now): the selected model and T11 are each scored ONCE on realworld_test2, plus base Gemma 4, same
+command, seed 42, greedy. The original 130-PR test set and the 133-PR stress set were already used to report T11;
+T12 numbers on them are reported as secondary and labelled as a second look. No decision is taken on any test set.
+Optional GRPO (White Circle reward) starts from the selected model and is selected by the same rule on the same dev sets.
