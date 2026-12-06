@@ -23,7 +23,13 @@ SPLITS = {
     "contra": "receipts/realworld_contra/realworld_contra.jsonl",
     "eval": "receipts/eval/data/eval.jsonl",
     "cache": "receipts/eval/data/cache.jsonl",
+    "devcontra": "receipts/train/data-t12/devcontra-t12.jsonl",
+    "test2": "receipts/realworld_test2/realworld_test2.jsonl",
 }
+DATA12 = HERE / "data-t12"
+OUT12 = ROOT / "receipts/eval/results-t12"
+ARMS12 = ("c", "d")
+CAP12 = 35.0
 REVISION = "4d7ae4984b7db7de8f8457170b3f1a419ee76d52"
 CAP = 20.0
 PRICE = 6.25
@@ -140,16 +146,89 @@ def repeats_remote(adapter, messages, seeds):
         return {"error": f"{type(exc).__name__}: {str(exc)[:300]}", "wall_seconds": time.monotonic() - start}
 
 
-def reserve(action, timeout, price=PRICE):
+@app.function(image=with_source(t2.hopper), volumes=t2.VOLUMES, timeout=1800, cpu=8, memory=32768, retries=0)
+def prepare12_remote(build):
+    """Token lengths of the T12 contra-train rows; with build=True also save the arm datasets."""
+    from datasets import load_dataset
+    from transformers import AutoTokenizer
+
+    start = time.monotonic()
+    try:
+        if build:
+            for arm in ARMS12:
+                result = load_dataset("json", data_files={"train": f"/receipts-data/train-t12-{arm}.jsonl",
+                                                          "test": "/receipts-data/dev-t3.jsonl"})
+                result.save_to_disk(f"/receipts-data/dataset-t12-{arm}")
+            t2.data.commit()
+        tokenizer = AutoTokenizer.from_pretrained(t2.MODELS["gemma"], revision=REVISION, local_files_only=True)
+        rows = [json.loads(x) for x in Path("/receipts-data/contra-train-t12.jsonl").read_text(encoding="utf-8").splitlines()]
+        over = []
+        for i, row in enumerate(rows):
+            ids = tokenizer.apply_chat_template(row["messages"], tokenize=True, add_generation_prompt=False)
+            if len(ids["input_ids"] if hasattr(ids, "keys") else ids) > 4096:
+                over.append(i)
+        return {"ok": True, "rows": len(rows), "over_indices": over, "wall_seconds": time.monotonic() - start}
+    except Exception as exc:
+        return {"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:300]}", "wall_seconds": time.monotonic() - start}
+
+
+def t12(action, arm, step, timeout, seed):
+    """T12 actions; rules fixed in receipts/train/T12-PREREGISTRATION.txt."""
+    if action == "t12prepare":
+        names = ["contra-train-t12.jsonl"] + ([f"train-t12-{a}.jsonl" for a in ARMS12] if step else [])
+        with t2.data.batch_upload(force=True) as batch:
+            for name in names:
+                batch.put_file(DATA12 / name, name)
+        ledger, call = reserve(action, timeout, price=1.0, task="T12", cap=CAP12)
+        start = time.monotonic()
+        try:
+            result = prepare12_remote.with_options(timeout=timeout).remote(bool(step))
+            call["status"] = "completed" if result["ok"] else "failed"
+        finally:
+            finish(ledger, call, start, price=1.0)
+        ids = json.loads((DATA12 / "contra-train-ids.json").read_text(encoding="utf-8"))
+        result["over_ids"] = [ids[i] for i in result.get("over_indices", [])]
+        (DATA12 / ("preflight.json" if step else "lengths.json")).write_text(json.dumps(result, indent=2), encoding="utf-8")
+        print(json.dumps({k: v for k, v in result.items() if k != "over_indices"}))
+        return
+    if arm not in ARMS12:
+        raise ValueError("T12 arm must be c or d")
+    rows = sum(1 for _ in (DATA12 / f"train-t12-{arm}.jsonl").open(encoding="utf-8"))
+    if action == "t12train":
+        if (OUT12 / "selected.json").exists():
+            raise ValueError("No training after T12 selection")
+        ledger, call = reserve(f"train-{arm}", timeout, task="T12", cap=CAP12)
+        start = time.monotonic()
+        try:
+            result = train_remote.with_options(timeout=timeout).remote(f"receipts/train/configs/gemma4-t12-{arm}.yaml", 2 * rows)
+            call["remote_wall_seconds"] = result.get("wall_seconds")
+            call["status"] = "completed" if result["returncode"] == 0 and result["global_step"] == 2 * rows else "failed"
+            directory = HERE / "runs" / f"t12-{arm}"
+            directory.mkdir(parents=True, exist_ok=True)
+            (directory / "metrics.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+            print(json.dumps({k: v for k, v in result.items() if k not in ("log_history", "efficiency_logs")}))
+        finally:
+            finish(ledger, call, start)
+        return
+    if action == "t12dev":
+        if step not in (rows, 2 * rows):
+            raise ValueError(f"step must be an epoch boundary: {rows} or {2 * rows}")
+        score(arm, step, ["dev", "devreal", "devcontra"], seed, timeout,
+              adapter=f"/receipts-ckpt/gemma4-t12-{arm}/checkpoint-{step}", task="T12", out=OUT12)
+        return
+    raise ValueError("Unknown T12 action")
+
+
+def reserve(action, timeout, price=PRICE, task="T11", cap=CAP):
     if not 1 <= timeout <= 3600:
-        raise ValueError("T11 timeout outside 1..3600 s")
+        raise ValueError(f"{task} timeout outside 1..3600 s")
     ledger = json.loads(t2.SPEND_PATH.read_text(encoding="utf-8"))
-    ledger["cap_t11_usd"] = CAP
-    spent = sum(c.get("estimated_usd", c["reserved_usd"]) for c in ledger["calls"] if c.get("task") == "T11")
+    ledger[f"cap_{task.lower()}_usd"] = cap
+    spent = sum(c.get("estimated_usd", c["reserved_usd"]) for c in ledger["calls"] if c.get("task") == task)
     reserved = timeout * price / 3600
-    if spent + reserved > CAP:
-        raise ValueError(f"T11 reservation exceeds cap: {spent:.3f} + {reserved:.3f}")
-    call = {"task": "T11", "run": action, "price_usd_per_hour": price, "timeout_seconds": timeout,
+    if spent + reserved > cap:
+        raise ValueError(f"{task} reservation exceeds cap: {spent:.3f} + {reserved:.3f}")
+    call = {"task": task, "run": action, "price_usd_per_hour": price, "timeout_seconds": timeout,
             "reserved_usd": reserved, "status": "running", "started_at_unix": time.time()}
     ledger["calls"].append(call)
     t2.save_spend(ledger)
@@ -167,13 +246,13 @@ def finish(ledger, call, start, price=PRICE):
     t2.save_spend(current)
 
 
-def score(arm, step, splits, seed, timeout, adapter=None):
+def score(arm, step, splits, seed, timeout, adapter=None, task="T11", out=OUT):
     from receipts.eval.dataset import load_rows, write_rows
     from receipts.eval.run_eval import prompt, score_texts
 
     rows = {s: load_rows(ROOT / SPLITS[s]) for s in splits}
     adapter = adapter or f"/receipts-ckpt/gemma4-t11-{arm}/checkpoint-{step}"
-    ledger, call = reserve(f"score-{arm}-{step}-{'+'.join(splits)}", timeout)
+    ledger, call = reserve(f"score-{arm}-{step}-{'+'.join(splits)}", timeout, task=task, cap=CAP12 if task == "T12" else CAP)
     start = time.monotonic()
     try:
         result = generate_remote.with_options(timeout=timeout).remote(
@@ -190,7 +269,7 @@ def score(arm, step, splits, seed, timeout, adapter=None):
         texts = result[s]["texts"]
         metrics, predictions = score_texts(rows[s], texts)
         metrics.update(seed=seed, adapter=adapter, generation=result[s]["generation"])
-        directory = OUT / s / f"{arm}-{step}"
+        directory = out / s / f"{arm}-{step}"
         directory.mkdir(parents=True, exist_ok=True)
         write_rows(directory / "predictions.jsonl", predictions)
         write_rows(directory / "texts.jsonl", [{"id": r["id"], "text": t} for r, t in zip(rows[s], texts, strict=True)])
@@ -223,6 +302,14 @@ def main(action: str = "prepare", arm: str = "a", step: int = 0, timeout: int = 
     if action == "t3ref":
         # Reference only, not a selection candidate: the shipped T3 adapter on the real dev split.
         score("t3", 4142, ["devreal"], seed, timeout, adapter="/receipts-ckpt/gemma4-t3-c/checkpoint-4142")
+        return
+    if action.startswith("t12"):
+        t12(action, arm, step, timeout, seed)
+        return
+    if action == "t11devcontra":
+        # T12 candidate "T11 b-3415" on the new devcontra split (selection input, not a test set).
+        score("b", 3415, ["devcontra"], seed, timeout, adapter="/receipts-ckpt/gemma4-t11-b/checkpoint-3415",
+              task="T12", out=OUT12)
         return
     if arm not in ARMS:
         raise ValueError("arm must be a or b")
