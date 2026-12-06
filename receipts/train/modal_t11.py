@@ -33,7 +33,7 @@ CAP12 = 35.0
 REVISION = "4d7ae4984b7db7de8f8457170b3f1a419ee76d52"
 CAP = 20.0
 PRICE = 6.25
-IGNORE = ["**/*.log", "**/*.md", "**/__pycache__/**", "**/raw/**", "**/results*/**", "**/runs/**", "**/data-t*/**",
+IGNORE = ["**/*.log", "**/*.md", "**/spend.json", "**/__pycache__/**", "**/raw/**", "**/results*/**", "**/runs/**", "**/data-t*/**",
           "**/data/**", "**/fixtures/**", "**/out/**", "**/*.jsonl", "**/.env", "**/judgments/**",
           "**/baseline-results/**", "realworld/**", "realworld_train/**", "realworld_contra/**", "whitecircle/**", "grpo/**", "data_gen/**",
           "**/test_*.py"]
@@ -214,7 +214,7 @@ def t12(action, arm, step, timeout, seed):
         if step not in (rows, 2 * rows):
             raise ValueError(f"step must be an epoch boundary: {rows} or {2 * rows}")
         score(arm, step, ["dev", "devreal", "devcontra"], seed, timeout,
-              adapter=f"/receipts-ckpt/gemma4-t12-{arm}/checkpoint-{step}", task="T12", out=OUT12)
+              adapter=f"/receipts-ckpt/gemma4-t12-{arm}/checkpoint-{step}", task="T12", out_dir=OUT12)
         return
     raise ValueError("Unknown T12 action")
 
@@ -246,7 +246,7 @@ def finish(ledger, call, start, price=PRICE):
     t2.save_spend(current)
 
 
-def score(arm, step, splits, seed, timeout, adapter=None, task="T11", out=OUT):
+def score(arm, step, splits, seed, timeout, adapter=None, task="T11", out_dir=OUT):
     from receipts.eval.dataset import load_rows, write_rows
     from receipts.eval.run_eval import prompt, score_texts
 
@@ -269,7 +269,7 @@ def score(arm, step, splits, seed, timeout, adapter=None, task="T11", out=OUT):
         texts = result[s]["texts"]
         metrics, predictions = score_texts(rows[s], texts)
         metrics.update(seed=seed, adapter=adapter, generation=result[s]["generation"])
-        directory = out / s / f"{arm}-{step}"
+        directory = out_dir / s / f"{arm}-{step}"
         directory.mkdir(parents=True, exist_ok=True)
         write_rows(directory / "predictions.jsonl", predictions)
         write_rows(directory / "texts.jsonl", [{"id": r["id"], "text": t} for r, t in zip(rows[s], texts, strict=True)])
@@ -309,7 +309,7 @@ def main(action: str = "prepare", arm: str = "a", step: int = 0, timeout: int = 
     if action == "t11devcontra":
         # T12 candidate "T11 b-3415" on the new devcontra split (selection input, not a test set).
         score("b", 3415, ["devcontra"], seed, timeout, adapter="/receipts-ckpt/gemma4-t11-b/checkpoint-3415",
-              task="T12", out=OUT12)
+              task="T12", out_dir=OUT12)
         return
     if arm not in ARMS:
         raise ValueError("arm must be a or b")
