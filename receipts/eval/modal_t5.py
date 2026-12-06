@@ -84,7 +84,7 @@ def run_remote(messages, extracted, regression, seed, adapter=ADAPTER):
         results["wall_seconds"] = time.monotonic() - start
         return results
     except Exception as exc:
-        return {"error": type(exc).__name__, "wall_seconds": time.monotonic() - start}
+        return {"error": f"{type(exc).__name__}: {str(exc)[:400]}", "wall_seconds": time.monotonic() - start}
 
 
 @app.function(image=image, cpu=8, memory=32768, timeout=1200, volumes={"/hf-cache": cache}, retries=0)
