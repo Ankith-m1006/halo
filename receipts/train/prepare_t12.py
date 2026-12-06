@@ -1,10 +1,9 @@
-"""T12: T11 arm-b rows plus real failing-CI agent PRs (realworld_contra_train), split by owner into train and devcontra.
+"""T12: T11 arm-b rows plus real failing-CI agent PRs (realworld_contra_train, split by repo into train and devcontra).
 
 Rules fixed in receipts/train/T12-PREREGISTRATION.txt: arms c (contra-train x3) and d (x6), same recipe as T11 arm b.
 """
 
 import argparse
-import hashlib
 import json
 import random
 from pathlib import Path
@@ -18,7 +17,6 @@ CONTRA = ROOT / "receipts/realworld_contra_train"
 OTHER_SETS = ("receipts/realworld/realworld.jsonl", "receipts/realworld_contra/realworld_contra.jsonl",
               "receipts/realworld_train/train-real.jsonl", "receipts/realworld_train/dev-real.jsonl")
 ARMS = {"c": 3, "d": 6}
-DEV_SHARE = 15  # percent of owners held out as devcontra
 
 
 def read(path):
@@ -29,12 +27,9 @@ def owner(row):
     return row["repo"].split("/")[0].lower()
 
 
-def is_dev(row):
-    return int(hashlib.sha256(owner(row).encode()).hexdigest(), 16) % 100 < DEV_SHARE
-
-
-def build(source, output, too_long):
-    rows = read(source)
+def build(output, too_long):
+    train_rows, dev = read(CONTRA / "train-real.jsonl"), read(CONTRA / "dev-real.jsonl")
+    rows = train_rows + dev
     taken = {owner(r) for name in OTHER_SETS for r in read(ROOT / name)}
     test2 = ROOT / "receipts/realworld_test2/realworld_test2.jsonl"
     if test2.exists():
@@ -42,8 +37,7 @@ def build(source, output, too_long):
     shared = sorted({owner(r) for r in rows} & taken)
     if shared:
         raise ValueError(f"contra-train shares {len(shared)} owners with other sets, e.g. {shared[:3]}")
-    dev = [r for r in rows if is_dev(r)]
-    train = [r for r in rows if not is_dev(r) and r["id"] not in too_long]
+    train = [r for r in train_rows if r["id"] not in too_long]
     contra_train = [convert(r) for r in train]
     base = read(T11 / "train-t11-b.jsonl")
     datasets = {"devcontra-t12.jsonl": dev, "contra-train-t12.jsonl": contra_train}
@@ -69,9 +63,8 @@ def build(source, output, too_long):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=lambda p: ROOT / p, required=True)
     parser.add_argument("--output", default=HERE / "data-t12")
     parser.add_argument("--too-long", default="", help="lengths.json from modal_t11 --action t12prepare")
     args = parser.parse_args()
     long_ids = set(json.loads(Path(args.too_long).read_text(encoding="utf-8"))["over_ids"]) if args.too_long else set()
-    print(json.dumps(build(args.source, args.output, long_ids), indent=2))  # noqa: T201
+    print(json.dumps(build(args.output, long_ids), indent=2))  # noqa: T201
