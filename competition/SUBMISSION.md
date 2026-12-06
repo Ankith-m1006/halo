@@ -31,7 +31,15 @@ Macro-F1 (0-1) of claim labels on 130 real agent pull requests (553 claims) from
 python -m receipts.eval.run_eval --model google/gemma-4-26B-A4B-it --adapter ankithbuilds/receipts-gemma4-t11 --data receipts/realworld/realworld.jsonl --seed 42 --out /tmp/receipts-eval
 ```
 
-1 GPU, measured on B200, about 5 (generation 3.3 min base, 1.8 min ours, plus model load) minutes per side once the model is downloaded. Drop `--adapter` for the base model.
+Training (the run judges retrain), 1x B200, about 21 minutes; the data loads from the Hub:
+
+```bash
+python scripts/training/sft.py receipts/train/configs/gemma4-t11-b-hub.yaml
+```
+
+It trains 2 epochs (6,830 steps) and saves checkpoint-3415 (end of epoch 1) and checkpoint-6830; the submitted adapter is checkpoint-3415, chosen on the dev sets by the rule fixed before training. `gemma4-t11-b-hub.yaml` is `gemma4-t11-b.yaml` (the config we ran on Modal) with only the dataset and output paths changed.
+
+Eval: 1 GPU, measured on B200, about 5 (generation 3.3 min base, 1.8 min ours, plus model load) minutes per side once the model is downloaded. Drop `--adapter` for the base model.
 
 ## What it builds on
 

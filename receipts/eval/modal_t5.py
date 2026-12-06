@@ -43,7 +43,7 @@ ckpt = modal.Volume.from_name("receipts-ckpt", create_if_missing=False)
     volumes={"/hf-cache": cache, "/receipts-ckpt": ckpt},
     retries=0,
 )
-def run_remote(messages, extracted, regression, seed):
+def run_remote(messages, extracted, regression, seed, adapter=ADAPTER):
     from receipts.eval.regression import compare, make_suite, score_suite
     from receipts.eval.run_eval import MODEL, generate, load_model
 
@@ -69,7 +69,7 @@ def run_remote(messages, extracted, regression, seed):
                 results["regression_error"] = type(exc).__name__
                 suite = None
         adapter_start = time.monotonic()
-        m = PeftModel.from_pretrained(m, ADAPTER, token=False).eval()
+        m = PeftModel.from_pretrained(m, adapter, token=False).eval()
         results["adapter_load_seconds"] = time.monotonic() - adapter_start
         if messages:
             results["adapter"] = dict(zip(("texts", "generation"), generate(t, m, messages, seed), strict=True))
@@ -132,7 +132,7 @@ def reserve(action, timeout):
 
 
 @app.local_entrypoint()
-def main(action: str = "dev", timeout: int = 2000, seed: int = 42):
+def main(action: str = "dev", timeout: int = 2000, seed: int = 42, adapter: str = ADAPTER, tag: str = ""):
     from receipts.eval.dataset import load_rows, write_rows
     from receipts.eval.run_eval import prompt, score_texts
 
@@ -171,14 +171,14 @@ def main(action: str = "dev", timeout: int = 2000, seed: int = 42):
     start = time.monotonic()
     try:
         result = run_remote.with_options(timeout=timeout).remote(
-            messages, extracted, action in ("regression", "both", "all"), seed
+            messages, extracted, action in ("regression", "both", "all"), seed, adapter
         )
         call["remote_wall_seconds"] = result["wall_seconds"]
         if "error" in result:
             call["status"] = "failed"
             print("T5 remote error:", result["error"])
             return
-        directory = HERE / "results-t5" / action
+        directory = HERE / "results-t5" / (action + (f"-{tag}" if tag else ""))
         directory.mkdir(parents=True, exist_ok=True)
         if action in ("dev", "all"):
             for name in ("base", "adapter"):

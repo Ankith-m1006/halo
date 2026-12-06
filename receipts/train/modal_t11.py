@@ -73,6 +73,24 @@ def train_remote(config, steps):
     return t2.sft(config, 1, "B200", steps)
 
 
+@app.function(image=with_source(t2.blackwell), gpu="B200", volumes=t2.VOLUMES, timeout=1500, cpu=8, memory=98304,
+              retries=0)
+def hubcheck_remote():
+    """Rerun check: the public recipe as written (Hub dataset), 3 steps, nothing saved."""
+    import os
+    import subprocess
+
+    start = time.monotonic()
+    os.chdir("/receipts-repo")
+    command = ["python", "scripts/training/sft.py", "receipts/train/configs/gemma4-t11-b-hub.yaml", "--max_steps=3",
+               "--save_strategy=no", "--eval_strategy=no", "--eval_on_start=false", "--output_dir=/tmp/hubcheck"]
+    p = subprocess.run(command, capture_output=True, text=True, errors="replace", check=False)
+    lines = (p.stdout + p.stderr).splitlines()
+    keep = [x for x in lines if any(k in x for k in ("Loading dataset", "num_rows", "train_loss", "'loss'", "Error",
+                                                      "error", "Traceback", "train_runtime"))]
+    return {"returncode": p.returncode, "lines": keep[-40:], "tail": lines[-15:], "wall_seconds": time.monotonic() - start}
+
+
 @app.function(image=with_source(t5.image), gpu="B200", cpu=8, memory=98304, timeout=2400, volumes=t2.VOLUMES,
               retries=0)
 def generate_remote(adapter, batches, seed):
@@ -299,6 +317,16 @@ def main(action: str = "prepare", arm: str = "a", step: int = 0, timeout: int = 
             full = metrics["full"]
             print(side, "macro", round(full["macro_f1"], 4), {k: round(v["f1"], 3) for k, v in full["labels"].items()},
                   "invalid", metrics["invalid_rate"])
+        return
+    if action == "hubcheck":
+        ledger, call = reserve("hubcheck", timeout)
+        start = time.monotonic()
+        try:
+            result = hubcheck_remote.with_options(timeout=timeout, secrets=t2.secret_for_model("gemma")).remote()
+            call["status"] = "completed" if result["returncode"] == 0 else "failed"
+        finally:
+            finish(ledger, call, start)
+        print(json.dumps(result, indent=1))
         return
     if action == "dev":
         if step not in (ARMS[arm], 2 * ARMS[arm]):
