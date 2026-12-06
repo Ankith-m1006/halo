@@ -1,0 +1,45 @@
+{
+  "url": "https://github.com/Alexandre8192/D-Engine/pull/29",
+  "repo": "Alexandre8192/D-Engine",
+  "author": "Copilot",
+  "language": "C++",
+  "state": "open",
+  "created_at": "2026-03-22T00:10:13Z",
+  "head_sha": "7c20e997c44efc1b6bcd06c1144ab8d01b0469b0",
+  "description": "Contributor\n\n`thread_local g_AudioWavLoadScratch` (~135 KB) was being allocated in TLS for every thread touching the WAV load path, silently bloating per-thread memory when worker threads call `LoadWavPcm16Clip`.\n\n## Changes\n\n- **`AudioSystem.hpp`**: Added `dng::u8 wavLoadScratch[kAudioSystemWavLoadScratchBytes]` field to `AudioSystemState`; updated file-level comment.\n- **`AudioSystem.cpp`**: Removed `thread_local` global; `LoadWavPcm16Clip` now reads/parses into `state.wavLoadScratch`.\n\nThe scratch is now allocated once with the system state. No API changes — load functions already take `AudioSystemState&`.\n\n## Checklist\n\n- [ ]  policy\\_lint (strict) passes\n- [ ]  Build Debug/Release succeeds\n- [ ]  Smokes (AllSmokes) pass\n- [ ]  Memory stress smokes pass\n- [ ]  Leak gates pass (no `MEMORY LEAKS DETECTED` markers)\n- [ ]  Bench gates pass for touched perf surfaces (core and/or memory)\n- [ ]  If Contracts touched: self-contain TU added/updated\n- [ ]  If determinism/time/threading touched: docs updated\n- [ ]  Change is submitted through PR (no direct push to `main`)\n- [ ]  Commits are signed and show as verified in GitHub",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "Source/Core/Audio/AudioSystem.cpp",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 3,
+      "changes": 5,
+      "patch": "@@ -336,7 +336,6 @@ namespace dng::audio\n             return true;\n         }\n \n-        inline thread_local dng::u8 g_AudioWavLoadScratch[kAudioSystemWavLoadScratchBytes]{};\n     } // namespace\n \n     dng::u64 GetUnderrunCount(const AudioSystemState& state) noexcept\n@@ -420,7 +419,7 @@ namespace dng::audio\n \n         dng::u64 bytesRead = 0;\n         const fs::FsStatus readStatus =\n-            fs::ReadFile(fileSystem, path, g_AudioWavLoadScratch, fileSize, bytesRead);\n+            fs::ReadFile(fileSystem, path, state.wavLoadScratch, fileSize, bytesRead);\n         if (readStatus != fs::FsStatus::Ok)\n         {\n             return MapFsStatus(readStatus);\n@@ -431,7 +430,7 @@ namespace dng::audio\n             return AudioStatus::UnknownError;\n         }\n \n-        return backend->LoadWavPcm16Clip(g_AudioWavLoadScratch,\n+        return backend->LoadWavPcm16Clip(state.wavLoadScratch,\n                                          static_cast<dng::u32>(bytesRead),\n                                          outClip);\n     }"
+    },
+    {
+      "filename": "Source/Core/Audio/AudioSystem.hpp",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 3,
+      "changes": 7,
+      "patch": "@@ -12,9 +12,9 @@\n //           generic audio-platform config with optional fallback to NullAudio\n //           when initialization fails. Voice control is command-queued through\n //           a fixed-capacity pool to avoid allocations in Mix(). WAV loading\n-//           uses thread-local scratch storage and supports in-memory clips and\n-//           streamed clips via FileSystem. Copying an initialized\n-//           AudioSystemState is unsupported.\n+//           uses per-state scratch storage (AudioSystemState::wavLoadScratch)\n+//           and supports in-memory clips and streamed clips via FileSystem.\n+//           Copying an initialized AudioSystemState is unsupported.\n // ============================================================================\n \n #pragma once\n@@ -116,6 +116,7 @@ namespace dng::audio\n         bool                    hasStreamFileSystem = false;\n         bool                    isInitialized = false;\n         dng::u8                 reserved[6]{};\n+        dng::u8                 wavLoadScratch[kAudioSystemWavLoadScratchBytes]{};\n     };\n \n     [[nodiscard]] inline bool IsVoiceHandleInRange(AudioVoiceId voice) noexcept"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build-and-smoke",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "7c20e997c44efc1b6bcd06c1144ab8d01b0469b0",
+      "details_url": "https://github.com/Alexandre8192/D-Engine/actions/runs/23391884883/job/68066195116",
+      "started_at": "2026-03-22T07:57:10Z",
+      "completed_at": "2026-03-22T08:01:41Z",
+      "id": 68066195116
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 6,
+  "deletions": 6
+}

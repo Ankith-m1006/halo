@@ -1,0 +1,71 @@
+{
+  "url": "https://github.com/polancojoseph1/bridgebot/pull/183",
+  "repo": "polancojoseph1/bridgebot",
+  "author": "google-labs-jules[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-06-13T16:00:15Z",
+  "head_sha": "1337243ee713f9f1daa5e4f9b0861c5da4034211",
+  "description": "Contributor\n\n💡 What: Replaced O(N) `len(instances.list_all(for_owner_id=...))` calls with O(1) `instances.count_for_owner(owner_id)` using the `_owner_to_ids` index.\n\n🎯 Why: Calculating the length of a filtered list iteration takes O(N) time and memory overhead. Checking the length of the pre-maintained set directly is O(1).\n\n📊 Impact: O(1) instance counting time complexity.\n\n🔬 Measurement: Observe tests passing and performance.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".jules/bolt.md",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6
+    },
+    {
+      "filename": "instance_manager.py",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 2,
+      "changes": 7,
+      "patch": "@@ -199,8 +199,7 @@ def remove(self, instance_id: int, owner_id: int = 0) -> Instance | None:\n         # Check ownership\n         if self._instance_owner.get(instance_id, 0) != owner_id:\n             return None\n-        owner_instances = self.list_all(for_owner_id=owner_id)\n-        if len(owner_instances) <= 1:\n+        if self.count_for_owner(owner_id) <= 1:\n             return None  # Can't remove the last instance for this owner\n         removed = self._instances.pop(instance_id)\n         self._remove_owner(instance_id)\n@@ -316,6 +315,10 @@ def get_by_display_num(self, num: int, owner_id: int) -> Instance | None:\n         if 1 <= num <= len(owner_instances):\n             return owner_instances[num - 1]\n         return None\n+    def count_for_owner(self, owner_id: int) -> int:\n+        \"\"\"Return the count of instances owned by the given owner_id.\"\"\"\n+        return len(self._owner_to_ids.get(owner_id, set()))\n+\n \n     def list_all(self, for_owner_id: int | None = None, exclude_user_ids: set[int] | None = None) -> list[Instance]:\n         \"\"\"Return instances filtered by owner."
+    },
+    {
+      "filename": "server.py",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 7,
+      "changes": 14
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test (3.11)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "1337243ee713f9f1daa5e4f9b0861c5da4034211",
+      "details_url": "https://github.com/polancojoseph1/bridgebot/actions/runs/27471728575/job/81203752543",
+      "started_at": "2026-06-13T16:00:21Z",
+      "completed_at": "2026-06-13T16:00:34Z",
+      "id": 81203752543
+    },
+    {
+      "name": "test (3.12)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "1337243ee713f9f1daa5e4f9b0861c5da4034211",
+      "details_url": "https://github.com/polancojoseph1/bridgebot/actions/runs/27471728575/job/81203752541",
+      "started_at": "2026-06-13T16:00:21Z",
+      "completed_at": "2026-06-13T16:00:32Z",
+      "id": 81203752541
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "1337243ee713f9f1daa5e4f9b0861c5da4034211",
+      "details_url": "https://github.com/polancojoseph1/bridgebot/actions/runs/27471728575/job/81203752540",
+      "started_at": "2026-06-13T16:00:21Z",
+      "completed_at": "2026-06-13T16:00:27Z",
+      "id": 81203752540
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 17,
+  "deletions": 10
+}

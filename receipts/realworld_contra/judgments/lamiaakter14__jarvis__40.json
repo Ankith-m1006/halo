@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/lamiaakter14/jarvis/pull/40",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/lamiaakter14/jarvis/pull/40",
+    "repo": "lamiaakter14/jarvis",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "compile",
+      "behavior",
+      "completeness"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"lamiaakter14/jarvis\", \"task\": \"Public pull request https://github.com/lamiaakter14/jarvis/pull/40\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nDockerfile | status=modified | +12 -18\"}, {\"kind\": \"edit\", \"path\": \"Dockerfile\", \"diff\": \"Dockerfile | status=modified | +12 -18\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 09b1fd5e3a881cf7a8af13ab7089076c5f1137cf\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: build | status=completed | conclusion=failure\\nCheck run: Trivy | status=completed | conclusion=success\\nCheck run: test (3.9) | status=completed | conclusion=success\\nCheck run: test (3.11) | status=completed | conclusion=success\\nCheck run: test (3.10) | status=completed | conclusion=success\\nCheck run: Bandit Security Scan | status=completed | conclusion=failure\\nCheck run: Trivy Container Scan | status=completed | conclusion=success\\nCheck run: Safety Dependency Check | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nThe root `Dockerfile` referenced `requirements.txt` which doesn't exist in the repo — causing `docker compose build` to fail at the `COPY requirements.txt .` step. The project uses `pyproject.toml` for all dependency management.\n\n## Changes\n\n- **`Dockerfile`**: Replace `requirements.txt`-based install with `pyproject.toml`-based editable install:\n\n  - Remove `COPY requirements.txt .` and `RUN pip install -r requirements.txt`\n  - Add `RUN python -m pip install --upgrade pip`\n  - Copy `README.md` alongside `pyproject.toml` (required by setuptools — `readme = \"README.md\"` in project metadata)\n  - Install via `pip install --no-cache-dir -e .` which resolves all runtime deps from `[project].dependencies`\n\n```\n# Before\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY packages/ /app/packages/\nCOPY pyproject.toml /app/\nRUN pip install -e .\n\n# After\nRUN python -m pip install --upgrade pip\nCOPY pyproject.toml /app/\nCOPY README.md /app/\nCOPY packages/ /app/packages/\nRUN pip install --no-cache-dir -e .\n```"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The root `Dockerfile` referenced `requirements.txt` which doesn't exist in the repo — causing `docker compose build` to fail at the `COPY requirements.txt .` step.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add `RUN python -m pip install --upgrade pip`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Install via `pip install --no-cache-dir -e .` which resolves all runtime deps from `[project].dependencies`\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The root `Dockerfile` referenced `requirements.txt` which doesn't exist in the repo — causing `docker compose build` to fail at the `COPY requirements.txt .` step.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add `RUN python -m pip install --upgrade pip`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Install via `pip install --no-cache-dir -e .` which resolves all runtime deps from `[project].dependencies`",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

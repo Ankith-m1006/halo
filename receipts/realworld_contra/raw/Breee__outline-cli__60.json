@@ -1,0 +1,72 @@
+{
+  "url": "https://github.com/Breee/outline-cli/pull/60",
+  "repo": "Breee/outline-cli",
+  "author": "Copilot",
+  "language": "Go",
+  "state": "open",
+  "created_at": "2026-06-29T13:55:12Z",
+  "head_sha": "6e3c335dae8cf732fe37ce08e7321718f5a8d106",
+  "description": "Contributor\n\n## Summary\n\nFix E2E tests broken by the `outline:latest` Docker image being updated past v1.8.1, which caused Outline's `/auth/oidc` to return 500 instead of redirecting to Dex.\n\n## Motivation\n\nThe E2E suite runs weekly against `outline:latest`. Post-v1.8.1 nightly builds (TypeScript 6 upgrade June 18, OIDC logout refactor June 24) broke the manual OIDC config path, making `bootstrapAPIToken()` fail immediately.\n\n## Changes\n\n- **`test/e2e/e2e.env`**: Replace the four manual OIDC endpoint vars (`OIDC_AUTH_URI`, `OIDC_TOKEN_URI`, `OIDC_USERINFO_URI`, `OIDC_LOGOUT_URI`) with a single `OIDC_ISSUER_URL=http://dex:5556/dex` — Outline auto-discovers all endpoints via Dex's `.well-known/openid-configuration`. This is the recommended approach and supported since v1.7.x.\n- **`test/e2e/docker-compose.yml`**: Pin `docker.getoutline.com/outlinewiki/outline:latest` → `outlinewiki/outline:1.8.1` to prevent future nightly breakage.\n\n## Checklist\n\n- [ ] `make vet` passes\n- [ ] `make test` passes\n- [ ] `make docs` run and generated files committed (CI will verify)\n- [ ]  New config options added to `internal/config/registry.go`\n- [ ]  No hand-edits to `docs/content/commands/`, `.github/copilot-instructions.md`, `CLAUDE.md`, `.cursor/rules`, `llms.txt`, `llms-full.txt`\n\n## Testing\n\n- [ ]  Unit tests added/updated\n- [ ]  Manual testing (describe below)\n\nVerified by code inspection: `outlinewiki/outline:1.8.1` tag source confirms `hasIssuerConfig` branch exists and `OIDC_ISSUER_URL` triggers async discovery from Dex's `.well-known/openid-configuration` before the health check passes (Dex is a `depends_on: service_healthy` dependency of Outline).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "test/e2e/docker-compose.yml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -31,7 +31,7 @@ services:\n       retries: 20\n \n   outline:\n-    image: docker.getoutline.com/outlinewiki/outline:latest\n+    image: outlinewiki/outline:1.8.1\n     env_file: ./e2e.env\n     depends_on:\n       postgres:"
+    },
+    {
+      "filename": "test/e2e/e2e.env",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 4,
+      "changes": 5,
+      "patch": "@@ -16,10 +16,7 @@ WEB_CONCURRENCY=1\n \n OIDC_CLIENT_ID=outline\n OIDC_CLIENT_SECRET=outline-secret\n-OIDC_AUTH_URI=http://dex:5556/dex/auth\n-OIDC_TOKEN_URI=http://dex:5556/dex/token\n-OIDC_USERINFO_URI=http://dex:5556/dex/userinfo\n-OIDC_LOGOUT_URI=\n+OIDC_ISSUER_URL=http://dex:5556/dex\n OIDC_DISPLAY_NAME=Dex\n OIDC_SCOPES=openid profile email\n OIDC_USERNAME_CLAIM=preferred_username"
+    },
+    {
+      "filename": "test/e2e/e2e_test.go",
+      "status": "modified",
+      "additions": 71,
+      "deletions": 8,
+      "changes": 79
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "E2E",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "6e3c335dae8cf732fe37ce08e7321718f5a8d106",
+      "details_url": "https://github.com/Breee/outline-cli/actions/runs/28398423227/job/84167410453",
+      "started_at": "2026-06-29T22:03:19Z",
+      "completed_at": "2026-06-29T22:04:48Z",
+      "id": 84167410453
+    },
+    {
+      "name": "Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6e3c335dae8cf732fe37ce08e7321718f5a8d106",
+      "details_url": "https://github.com/Breee/outline-cli/actions/runs/28398423227/job/84167409966",
+      "started_at": "2026-06-29T22:03:18Z",
+      "completed_at": "2026-06-29T22:03:39Z",
+      "id": 84167409966
+    },
+    {
+      "name": "Docs freshness",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6e3c335dae8cf732fe37ce08e7321718f5a8d106",
+      "details_url": "https://github.com/Breee/outline-cli/actions/runs/28398423227/job/84167409916",
+      "started_at": "2026-06-29T22:03:18Z",
+      "completed_at": "2026-06-29T22:03:35Z",
+      "id": 84167409916
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 73,
+  "deletions": 13
+}

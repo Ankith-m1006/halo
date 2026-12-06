@@ -1,0 +1,917 @@
+{
+  "url": "https://github.com/mlflow/mlflow/pull/26752",
+  "repo": "mlflow/mlflow",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-10-15T11:08:59Z",
+  "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+  "description": "Contributor\n\n### Related Issues/PRs\n\n### What changes are proposed in this pull request?\n\nTransformers 5.19.0 breaks `BertModel` imports on CPU with PyTorch 2.5/2.6, failing the serving-and-scoring test in [PyTorch 2.5.0](https://github.com/mlflow/dev/actions/runs/38570167699/job/116048589861), [2.5.1](https://github.com/mlflow/dev/actions/runs/38570167699/job/116048589624), and [2.6.0](https://github.com/mlflow/dev/actions/runs/38570167699/job/116048589510). Temporarily cap Transformers for that model-test range while preserving PyTorch coverage and unconstrained Transformers testing on PyTorch 2.7+; see the upstream [issue](https://github.com/huggingface/transformers/issues/49380) and [fix](https://github.com/huggingface/transformers/pull/49395).\n\n- **Constraint:** retain the existing `!=5.10.*` exclusion and add `<5.19` for PyTorch 2.5/2.6.\n- **Coverage:** leave the serving test and PyTorch 2.7+ requirements unchanged.\n- **Configuration:**\n\n\n```\n\">= 2.5, < 2.7\": [\"transformers<5.19,!=5.10.*\"]\n```\n\n\n### How is this PR tested?\n\n- [x]  Existing unit/integration tests\n- [x]  Manual tests\n\nCompleted: the flavors matrix confirmed the constraint for 2.5.0, 2.5.1, and 2.6.0, with no upper bound for 2.7.1. The failing test passed in isolated Linux CPU environments for all three affected versions, each resolving Transformers 5.18.0.\n\nProposed maintainer verification: confirm cross-version CI passes for the three affected jobs and retains the unconstrained 2.7.1 job.\n\n### Does this PR require documentation update?\n\n- [x]  No.\n\n### Does this PR require updating the [MLflow Skills](https://github.com/mlflow/skills) repository?\n\n- [x]  No.\n\n### Release Notes\n\n#### Is this a user-facing change?\n\n- [x]  No.\n\n#### What component(s), interfaces, languages, and integrations does this PR affect?\n\nComponents\n\n- [x] `area/build`: Build and test infrastructure for MLflow\n\n#### How should the PR be classified in the release notes? Choose one:\n\n- [x] `rn/none` \\- No description will be included. The PR will be mentioned only by the PR number in the \"Small Bugfixes and Documentation Updates\" section\n\n#### Is this PR a critical bugfix or security fix that should go into the next patch release?\n\n- [ ]  This PR is critical and needs to be in the next patch release\n- [x]  This PR can wait for the next minor release",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "mlflow/ml-package-versions.yml",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 3,
+      "changes": 7,
+      "patch": "@@ -39,9 +39,10 @@ pytorch:\n       \">= 1.8\": [\"transformers\"]\n       # transformers 5.10.x references torch.float8_e8m0fnu at import time, which\n       # only exists in torch >= 2.7, so importing any model fails on older torch.\n-      # Fixed (guarded) in transformers 5.11.0, so exclude only the broken 5.10\n-      # line and keep testing newer transformers on torch 2.5/2.6.\n-      \">= 2.5, < 2.7\": [\"transformers!=5.10.*\"]\n+      # Fixed (guarded) in transformers 5.11.0. Transformers 5.19.0 also breaks\n+      # imports on torch 2.5/2.6 CPU:\n+      # https://github.com/huggingface/transformers/issues/49380\n+      \">= 2.5, < 2.7\": [\"transformers<5.19,!=5.10.*\"]\n     run: |\n       pytest tests/pytorch/test_pytorch_model_export.py tests/pytorch/test_pytorch_metric_value_conversion_utils.py\n "
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "delete-caches",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726973773/job/116395200336",
+      "started_at": "2026-10-15T11:23:33Z",
+      "completed_at": "2026-10-15T11:23:37Z",
+      "id": 116395200336
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726973652/job/116395194705",
+      "started_at": "2026-10-15T11:23:30Z",
+      "completed_at": "2026-10-15T11:23:21Z",
+      "id": 116395194705
+    },
+    {
+      "name": "finalize",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726973652/job/116395141074",
+      "started_at": "2026-10-15T11:23:21Z",
+      "completed_at": "2026-10-15T11:23:21Z",
+      "id": 116395141074
+    },
+    {
+      "name": "deploy",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726973652/job/116395140696",
+      "started_at": "2026-10-15T11:23:21Z",
+      "completed_at": "2026-10-15T11:23:21Z",
+      "id": 116395140696
+    },
+    {
+      "name": "notify",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726973652/job/116395140077",
+      "started_at": "2026-10-15T11:23:21Z",
+      "completed_at": "2026-10-15T11:23:21Z",
+      "id": 116395140077
+    },
+    {
+      "name": "validate-labeled",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726973721/job/116395139862",
+      "started_at": "2026-10-15T11:23:21Z",
+      "completed_at": "2026-10-15T11:23:21Z",
+      "id": 116395139862
+    },
+    {
+      "name": "cleanup",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726973652/job/116395139399",
+      "started_at": "2026-10-15T11:23:21Z",
+      "completed_at": "2026-10-15T11:23:21Z",
+      "id": 116395139399
+    },
+    {
+      "name": "post-merge",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726973721/job/116395138340",
+      "started_at": "2026-10-15T11:23:24Z",
+      "completed_at": "2026-10-15T11:23:33Z",
+      "id": 116395138340
+    },
+    {
+      "name": "cancel",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726973773/job/116395138233",
+      "started_at": "2026-10-15T11:23:24Z",
+      "completed_at": "2026-10-15T11:23:30Z",
+      "id": 116395138233
+    },
+    {
+      "name": "label-pr-size",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726973648/job/116395137963",
+      "started_at": "2026-10-15T11:23:24Z",
+      "completed_at": "2026-10-15T11:23:30Z",
+      "id": 116395137963
+    },
+    {
+      "name": "post-merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726114290/job/116392428517",
+      "started_at": "2026-10-15T11:16:30Z",
+      "completed_at": "2026-10-15T11:16:29Z",
+      "id": 116392428517
+    },
+    {
+      "name": "validate-labeled",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726114290/job/116392427269",
+      "started_at": "2026-10-15T11:16:33Z",
+      "completed_at": "2026-10-15T11:16:41Z",
+      "id": 116392427269
+    },
+    {
+      "name": "copilot-pull-request-reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726146581/job/116392384716",
+      "started_at": "2026-10-15T11:16:25Z",
+      "completed_at": "2026-10-15T11:17:48Z",
+      "id": 116392384716
+    },
+    {
+      "name": "comment-on-linked-issues",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726087842/job/116392277963",
+      "started_at": "2026-10-15T11:16:09Z",
+      "completed_at": "2026-10-15T11:16:13Z",
+      "id": 116392277963
+    },
+    {
+      "name": "route-ready-issue-pr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726114853/job/116392274836",
+      "started_at": "2026-10-15T11:16:06Z",
+      "completed_at": "2026-10-15T11:16:05Z",
+      "id": 116392274836
+    },
+    {
+      "name": "labeling",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726114694/job/116392272341",
+      "started_at": "2026-10-15T11:16:08Z",
+      "completed_at": "2026-10-15T11:16:15Z",
+      "id": 116392272341
+    },
+    {
+      "name": "label-pr-size",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726114646/job/116392272169",
+      "started_at": "2026-10-15T11:16:08Z",
+      "completed_at": "2026-10-15T11:16:16Z",
+      "id": 116392272169
+    },
+    {
+      "name": "request-review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726114569/job/116392271595",
+      "started_at": "2026-10-15T11:16:08Z",
+      "completed_at": "2026-10-15T11:16:14Z",
+      "id": 116392271595
+    },
+    {
+      "name": "protect",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937779/job/116392263293",
+      "started_at": "2026-10-15T11:16:06Z",
+      "completed_at": "2026-10-15T11:23:38Z",
+      "id": 116392263293
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725935611/job/116392261331",
+      "started_at": "2026-10-15T11:16:07Z",
+      "completed_at": "2026-10-15T11:16:15Z",
+      "id": 116392261331
+    },
+    {
+      "name": "post-merge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937768/job/116392260557",
+      "started_at": "2026-10-15T11:16:04Z",
+      "completed_at": "2026-10-15T11:14:37Z",
+      "id": 116392260557
+    },
+    {
+      "name": "validate-labeled",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937768/job/116392258052",
+      "started_at": "2026-10-15T11:16:19Z",
+      "completed_at": "2026-10-15T11:16:29Z",
+      "id": 116392258052
+    },
+    {
+      "name": "label-pr-size",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726087878/job/116392184341",
+      "started_at": "2026-10-15T11:15:52Z",
+      "completed_at": "2026-10-15T11:15:52Z",
+      "id": 116392184341
+    },
+    {
+      "name": "publish-draft",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726087842/job/116392181000",
+      "started_at": "2026-10-15T11:15:55Z",
+      "completed_at": "2026-10-15T11:16:06Z",
+      "id": 116392181000
+    },
+    {
+      "name": "approved",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726073933/job/116392134666",
+      "started_at": "2026-10-15T11:15:48Z",
+      "completed_at": "2026-10-15T11:15:52Z",
+      "id": 116392134666
+    },
+    {
+      "name": "route-ready-issue-pr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726062837/job/116392100777",
+      "started_at": "2026-10-15T11:15:40Z",
+      "completed_at": "2026-10-15T11:15:39Z",
+      "id": 116392100777
+    },
+    {
+      "name": "nudge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726062405/job/116392098046",
+      "started_at": "2026-10-15T11:15:40Z",
+      "completed_at": "2026-10-15T11:15:39Z",
+      "id": 116392098046
+    },
+    {
+      "name": "labeling",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726062617/job/116392097824",
+      "started_at": "2026-10-15T11:15:45Z",
+      "completed_at": "2026-10-15T11:15:55Z",
+      "id": 116392097824
+    },
+    {
+      "name": "patch",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726062479/job/116392096884",
+      "started_at": "2026-10-15T11:15:47Z",
+      "completed_at": "2026-10-15T11:15:54Z",
+      "id": 116392096884
+    },
+    {
+      "name": "closing-pr",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726062424/job/116392096691",
+      "started_at": "2026-10-15T11:15:43Z",
+      "completed_at": "2026-10-15T11:15:54Z",
+      "id": 116392096691
+    },
+    {
+      "name": "nudge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726007238/job/116391917134",
+      "started_at": "2026-10-15T11:15:12Z",
+      "completed_at": "2026-10-15T11:15:11Z",
+      "id": 116391917134
+    },
+    {
+      "name": "route-ready-issue-pr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726007286/job/116391916173",
+      "started_at": "2026-10-15T11:15:12Z",
+      "completed_at": "2026-10-15T11:15:11Z",
+      "id": 116391916173
+    },
+    {
+      "name": "patch",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726007402/job/116391915021",
+      "started_at": "2026-10-15T11:15:15Z",
+      "completed_at": "2026-10-15T11:15:22Z",
+      "id": 116391915021
+    },
+    {
+      "name": "closing-pr",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726007256/job/116391914616",
+      "started_at": "2026-10-15T11:15:18Z",
+      "completed_at": "2026-10-15T11:15:27Z",
+      "id": 116391914616
+    },
+    {
+      "name": "labeling",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38726007299/job/116391914142",
+      "started_at": "2026-10-15T11:15:14Z",
+      "completed_at": "2026-10-15T11:15:20Z",
+      "id": 116391914142
+    },
+    {
+      "name": "test2",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937753/job/116391866622",
+      "started_at": "2026-10-15T11:15:04Z",
+      "completed_at": "2026-10-15T11:15:04Z",
+      "id": 116391866622
+    },
+    {
+      "name": "test1 (pytorch / models / 2.6.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937753/job/116391864679",
+      "started_at": "2026-10-15T11:15:06Z",
+      "completed_at": "2026-10-15T11:21:49Z",
+      "id": 116391864679
+    },
+    {
+      "name": "test1 (pytorch / models / 2.5.0)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937753/job/116391864515",
+      "started_at": "2026-10-15T11:15:06Z",
+      "completed_at": "2026-10-15T11:21:55Z",
+      "id": 116391864515
+    },
+    {
+      "name": "test1 (pytorch / models / 2.5.1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937753/job/116391864479",
+      "started_at": "2026-10-15T11:15:06Z",
+      "completed_at": "2026-10-15T11:23:06Z",
+      "id": 116391864479
+    },
+    {
+      "name": "patch",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725939580/job/116391825965",
+      "started_at": "2026-10-15T11:15:01Z",
+      "completed_at": "2026-10-15T11:15:08Z",
+      "id": 116391825965
+    },
+    {
+      "name": "e2e-tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937729/job/116391739702",
+      "started_at": "2026-10-15T11:14:46Z",
+      "completed_at": "2026-10-15T11:14:36Z",
+      "id": 116391739702
+    },
+    {
+      "name": "deploy",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725935621/job/116391733182",
+      "started_at": "2026-10-15T11:14:45Z",
+      "completed_at": "2026-10-15T11:14:35Z",
+      "id": 116391733182
+    },
+    {
+      "name": "cleanup",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725935621/job/116391710848",
+      "started_at": "2026-10-15T11:14:41Z",
+      "completed_at": "2026-10-15T11:14:35Z",
+      "id": 116391710848
+    },
+    {
+      "name": "nudge",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725939572/job/116391687994",
+      "started_at": "2026-10-15T11:14:38Z",
+      "completed_at": "2026-10-15T11:14:37Z",
+      "id": 116391687994
+    },
+    {
+      "name": "route-ready-issue-pr",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725939460/job/116391687873",
+      "started_at": "2026-10-15T11:14:38Z",
+      "completed_at": "2026-10-15T11:14:37Z",
+      "id": 116391687873
+    },
+    {
+      "name": "closing-pr",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725939540/job/116391686058",
+      "started_at": "2026-10-15T11:14:44Z",
+      "completed_at": "2026-10-15T11:14:56Z",
+      "id": 116391686058
+    },
+    {
+      "name": "labeling",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725939520/job/116391685837",
+      "started_at": "2026-10-15T11:14:40Z",
+      "completed_at": "2026-10-15T11:14:47Z",
+      "id": 116391685837
+    },
+    {
+      "name": "unit-tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937729/job/116391681463",
+      "started_at": "2026-10-15T11:14:37Z",
+      "completed_at": "2026-10-15T11:14:36Z",
+      "id": 116391681463
+    },
+    {
+      "name": "build (tracing)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937836/job/116391681028",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:15:44Z",
+      "id": 116391681028
+    },
+    {
+      "name": "pyfunc (1)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391681017",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:57Z",
+      "id": 116391681017
+    },
+    {
+      "name": "build (dev)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937836/job/116391681005",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:19:17Z",
+      "id": 116391681005
+    },
+    {
+      "name": "pyfunc (3)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680938",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:56Z",
+      "id": 116391680938
+    },
+    {
+      "name": "python (3)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680893",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:57Z",
+      "id": 116391680893
+    },
+    {
+      "name": "models (2)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680860",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:54Z",
+      "id": 116391680860
+    },
+    {
+      "name": "python (2)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680824",
+      "started_at": "2026-10-15T11:14:40Z",
+      "completed_at": "2026-10-15T11:24:58Z",
+      "id": 116391680824
+    },
+    {
+      "name": "pyfunc (4)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680804",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:55Z",
+      "id": 116391680804
+    },
+    {
+      "name": "python (4)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680798",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:57Z",
+      "id": 116391680798
+    },
+    {
+      "name": "java",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680756",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:21:31Z",
+      "id": 116391680756
+    },
+    {
+      "name": "evaluate (1)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680754",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:56Z",
+      "id": 116391680754
+    },
+    {
+      "name": "pyfunc (2)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680753",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:58Z",
+      "id": 116391680753
+    },
+    {
+      "name": "python (1)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680726",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:56Z",
+      "id": 116391680726
+    },
+    {
+      "name": "flavors",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680709",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:19:01Z",
+      "id": 116391680709
+    },
+    {
+      "name": "genai",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680693",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:56Z",
+      "id": 116391680693
+    },
+    {
+      "name": "models (1)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680685",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:54Z",
+      "id": 116391680685
+    },
+    {
+      "name": "python-skinny",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680682",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:20:32Z",
+      "id": 116391680682
+    },
+    {
+      "name": "build (skinny)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937836/job/116391680605",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:15:49Z",
+      "id": 116391680605
+    },
+    {
+      "name": "examples (1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937851/job/116391680594",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:15:42Z",
+      "id": 116391680594
+    },
+    {
+      "name": "models (3)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680590",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:54Z",
+      "id": 116391680590
+    },
+    {
+      "name": "typescript-sdk (24)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937812/job/116391680580",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:19:59Z",
+      "id": 116391680580
+    },
+    {
+      "name": "typescript-sdk (22)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937812/job/116391680550",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:19:37Z",
+      "id": 116391680550
+    },
+    {
+      "name": "docker",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937851/job/116391680500",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:14:51Z",
+      "id": 116391680500
+    },
+    {
+      "name": "database",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937778/job/116391680320",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:54Z",
+      "id": 116391680320
+    },
+    {
+      "name": "lint-macos",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937685/job/116391680255",
+      "started_at": "2026-10-15T11:14:44Z",
+      "completed_at": "2026-10-15T11:16:22Z",
+      "id": 116391680255
+    },
+    {
+      "name": "examples (2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937851/job/116391680176",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:15:54Z",
+      "id": 116391680176
+    },
+    {
+      "name": "set-matrix",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937753/job/116391680128",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:15:04Z",
+      "id": 116391680128
+    },
+    {
+      "name": "min-version-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937812/job/116391680123",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:16:59Z",
+      "id": 116391680123
+    },
+    {
+      "name": "r",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937713/job/116391680080",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:17:57Z",
+      "id": 116391680080
+    },
+    {
+      "name": "core",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937826/job/116391679947",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:23:30Z",
+      "id": 116391679947
+    },
+    {
+      "name": "protos",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937702/job/116391679796",
+      "started_at": "2026-10-15T11:14:38Z",
+      "completed_at": "2026-10-15T11:15:46Z",
+      "id": 116391679796
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937713/job/116391679793",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:16:52Z",
+      "id": 116391679793
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937685/job/116391679772",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:16:07Z",
+      "id": 116391679772
+    },
+    {
+      "name": "test-examples",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937713/job/116391679734",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:18:59Z",
+      "id": 116391679734
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937713/job/116391679671",
+      "started_at": "2026-10-15T11:14:39Z",
+      "completed_at": "2026-10-15T11:24:56Z",
+      "id": 116391679671
+    },
+    {
+      "name": "r",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725937677/job/116391679528",
+      "started_at": "2026-10-15T11:14:38Z",
+      "completed_at": "2026-10-15T11:24:54Z",
+      "id": 116391679528
+    },
+    {
+      "name": "finalize",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725935621/job/116391676558",
+      "started_at": "2026-10-15T11:14:36Z",
+      "completed_at": "2026-10-15T11:14:36Z",
+      "id": 116391676558
+    },
+    {
+      "name": "notify",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725935621/job/116391675214",
+      "started_at": "2026-10-15T11:14:36Z",
+      "completed_at": "2026-10-15T11:14:35Z",
+      "id": 116391675214
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725935621/job/116391674912",
+      "started_at": "2026-10-15T11:14:36Z",
+      "completed_at": "2026-10-15T11:14:35Z",
+      "id": 116391674912
+    },
+    {
+      "name": "patch",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://github.com/mlflow/mlflow/actions/runs/38725935647/job/116391672657",
+      "started_at": "2026-10-15T11:14:43Z",
+      "completed_at": "2026-10-15T11:14:58Z",
+      "id": 116391672657
+    },
+    {
+      "name": "DCO",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ad9e56765b9e952fa2aad0f3041660247fe369aa",
+      "details_url": "https://probot.github.io/apps/dco/",
+      "started_at": "2026-10-15T11:14:33Z",
+      "completed_at": "2026-10-15T11:14:34Z",
+      "id": 116391663229
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 4,
+  "deletions": 3
+}

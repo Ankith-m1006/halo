@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/tomjwright/health-compass/pull/43",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/tomjwright/health-compass/pull/43",
+    "repo": "tomjwright/health-compass",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "compile",
+      "suite",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"tomjwright/health-compass\", \"task\": \"Public pull request https://github.com/tomjwright/health-compass/pull/43\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.dockerignore | status=added | +13 -0\\n.github/workflows/image.yml | status=added | +71 -0\\nAGENTS.md | status=modified | +7 -0\\nDockerfile | status=added | +22 -0\\nscripts/image_smoke.sh | status=added | +27 -0\"}, {\"kind\": \"edit\", \"path\": \".dockerignore\", \"diff\": \".dockerignore | status=added | +13 -0\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/image.yml\", \"diff\": \".github/workflows/image.yml | status=added | +71 -0\"}, {\"kind\": \"edit\", \"path\": \"AGENTS.md\", \"diff\": \"AGENTS.md | status=modified | +7 -0\"}, {\"kind\": \"edit\", \"path\": \"Dockerfile\", \"diff\": \"Dockerfile | status=added | +22 -0\"}, {\"kind\": \"edit\", \"path\": \"scripts/image_smoke.sh\", \"diff\": \"scripts/image_smoke.sh | status=added | +27 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 45598f864ed069b95f4ac6f6e48c6d68e865fa2a\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: evals | status=completed | conclusion=failure\\nCheck run: build | status=completed | conclusion=success\\nCheck run: test-other-os (macos-latest) | status=completed | conclusion=success\\nCheck run: secrets-scan | status=completed | conclusion=success\\nCheck run: test-other-os (windows-latest) | status=completed | conclusion=success\\nCheck run: test | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nThis is the first CD step for health-compass. Until now the API only ran from a dev checkout, so nothing proved the real build starts. This PR gives the API a container image, checks on every PR that the image starts, and after CI passes on `main` publishes the tested image to GHCR. No host is chosen yet, so nothing deploys it. Any host that pulls `ghcr.io/tomjwright/health-compass-api:<sha>` runs exactly what was tested.\n\n- **`Dockerfile`:**\n  - Base image is `python:3.12-slim`, plus uv 0.11.21. Both are pinned by digest.\n  - `uv sync --frozen --no-dev` installs the dependencies in their own layer, then the code and `transform/`. `dbt deps` runs at build time.\n  - Runs as uid 10001, not root, and has a `HEALTHCHECK` on `/health`.\n  - The same image runs ingestion and the transform: `docker run IMAGE python -m health_compass.transform`.\n- **`.dockerignore`:** keeps `.env`, `data/`, `.venv`, `web/` and the tests out of the image.\n- **`scripts/image_smoke.sh`:** starts the image against Postgres. It fails unless `/health` answers within 60 seconds, and prints the container logs when it doesn't.\n- **`.github/workflows/image.yml`:**\n  - On a PR, it builds the image and smoke-tests it.\n  - When `CI` finishes `success` for a push to this repo's `main` (`workflow_run`, with the same guard as agentic-system's `deploy.yml`), it checks out that commit, then builds and smoke-tests it again. It then pushes that exact image as `…-api:<sha>`.\n  - It signs build provenance only when the repository variable `ATTESTATIONS_ENABLED` is `true`. Private repos need GitHub Enterprise Cloud for attestations; elsewhere the step skips.\n- **`AGENTS.md`:** the image build and smoke go in `## Checks`, and a new `## Delivery` section explains the flow.\n\n## Evidence\n\nRun locally: `docker build` succeeds. `scripts/image_smoke.sh` against a real Postgres prints `{\"status\":\"ok\"} The image started and /health answered.`. With a wrong password, it fails after 60 seconds and prints DBOS's `password authentication failed`. `actionlint` passes, and `zizmor` reports no findings (its one ignore is the guarded `workflow_run`).\n\nI couldn't test the GHCR push and the attestation, because they only run after a merge to `main`.\n\n## Merge Danger\n\n**Door:** two-way\n\n**Blast Radius:** CI plus a new GHCR package. Nothing is deployed."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This is the first CD step for health-compass.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Until now the API only ran from a dev checkout, so nothing proved the real build starts.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This PR gives the API a container image, checks on every PR that the image starts, and after CI passes on `main` publishes the tested image to GHCR.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"No host is chosen yet, so nothing deploys it.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Any host that pulls `ghcr.io/tomjwright/health-compass-api:<sha>` runs exactly what was tested.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Base image is `python:3.12-slim`, plus uv 0.11.21.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Both are pinned by digest.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Runs as uid 10001, not root, and has a `HEALTHCHECK` on `/health`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It fails unless `/health` answers within 60 seconds, and prints the container logs when it doesn't.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It signs build provenance only when the repository variable `ATTESTATIONS_ENABLED` is `true`.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This is the first CD step for health-compass.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Until now the API only ran from a dev checkout, so nothing proved the real build starts.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This PR gives the API a container image, checks on every PR that the image starts, and after CI passes on `main` publishes the tested image to GHCR.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "No host is chosen yet, so nothing deploys it.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Any host that pulls `ghcr.io/tomjwright/health-compass-api:<sha>` runs exactly what was tested.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Base image is `python:3.12-slim`, plus uv 0.11.21.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Both are pinned by digest.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Runs as uid 10001, not root, and has a `HEALTHCHECK` on `/health`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It fails unless `/health` answers within 60 seconds, and prints the container logs when it doesn't.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It signs build provenance only when the repository variable `ATTESTATIONS_ENABLED` is `true`.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

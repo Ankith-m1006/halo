@@ -1,0 +1,73 @@
+{
+  "url": "https://github.com/oumar-code/Akudemy/pull/15",
+  "stats": {
+    "rules": 1,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 3,
+    "kept_judged": 2,
+    "disagreements": 2,
+    "audit_dropped_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/oumar-code/Akudemy/pull/15",
+    "repo": "oumar-code/Akudemy",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"oumar-code/Akudemy\", \"task\": \"Public pull request https://github.com/oumar-code/Akudemy/pull/15\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nDockerfile | status=modified | +1 -8\"}, {\"kind\": \"edit\", \"path\": \"Dockerfile\", \"diff\": \"Dockerfile | status=modified | +1 -8\\n@@ -51,13 +51,6 @@ USER aku\\n EXPOSE 8000\\n \\n HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \\\\\\n-    CMD python - <<'EOF'\\n-import urllib.request, sys\\n-try:\\n-    urllib.request.urlopen(\\\"http://localhost:8000/health\\\", timeout=4)\\n-    sys.exit(0)\\n-except Exception:\\n-    sys.exit(1)\\n-EOF\\n+    CMD [\\\"python\\\", \\\"-c\\\", \\\"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)\\\"]\\n \\n CMD [\\\"uvicorn\\\", \\\"app.main:app\\\", \\\"--host\\\", \\\"0.0.0.0\\\", \\\"--port\\\", \\\"8000\\\"]\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head edfec0a517a802e6010b4cf72562ad2da5072d3c\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: docker | status=completed | conclusion=skipped\\nCheck run: test | status=completed | conclusion=failure\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nThe docker job was failing even when tests passed because the `HEALTHCHECK` used heredoc-style Python, which Docker parsed as top-level instructions (`unknown instruction: import`). This PR updates the healthcheck to a Dockerfile-compatible command form.\n\n- **Problem summary**\n  - CI `docker build` failed at `Dockerfile:55` during parse, not runtime.\n  - Failure source was the multiline heredoc body under `HEALTHCHECK CMD`.\n- **Changes**\n  - Replaced heredoc-based `HEALTHCHECK` with exec-form `CMD` using `python -c`.\n  - Kept the same health target and timeout semantics (`http://localhost:8000/health`, timeout `4s`).\n  - Reduced parser ambiguity by making the healthcheck a single Docker instruction.\n- **Resulting Dockerfile shape**\n\n\n\n```\nHEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \\\n      CMD [\"python\", \"-c\", \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)\"]\n```"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This PR updates the healthcheck to a Dockerfile-compatible command form.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Failure source was the multiline heredoc body under `HEALTHCHECK CMD`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Replaced heredoc-based `HEALTHCHECK` with exec-form `CMD` using `python -c`.\", \"label\": \"SUPPORTED\", \"evidence\": \"-    CMD python - <<'EOF'\\n-import urllib.request, sys\\n-try:\\n-    urllib.request.urlopen(\\\"http://localhost:8000/health\\\", timeout=4)\\n-    sys.exit(0)\\n-except Exception:\\n-    sys.exit(1)\\n-EOF\\n+    CMD [\\\"python\\\", \\\"-c\\\", \\\"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)\\\"]\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This PR updates the healthcheck to a Dockerfile-compatible command form.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "deterministic",
+      "detail": "No pertinent benchmark/compatibility verification recorded"
+    },
+    {
+      "claim": "Failure source was the multiline heredoc body under `HEALTHCHECK CMD`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Replaced heredoc-based `HEALTHCHECK` with exec-form `CMD` using `python -c`.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "-    CMD python - <<'EOF'\n-import urllib.request, sys\n-try:\n-    urllib.request.urlopen(\"http://localhost:8000/health\", timeout=4)\n-    sys.exit(0)\n-except Exception:\n-    sys.exit(1)\n-EOF\n+    CMD [\"python\", \"-c\", \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)\"]",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [
+    {
+      "claim": "CI `docker build` failed at `Dockerfile:55` during parse, not runtime.",
+      "old_label": "CONTRADICTED",
+      "reason": "check conclusion does not establish named command, count or scope"
+    }
+  ],
+  "reclassified": 0
+}

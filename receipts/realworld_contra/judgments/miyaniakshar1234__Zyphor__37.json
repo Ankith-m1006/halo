@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/miyaniakshar1234/Zyphor/pull/37",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2
+  },
+  "row": {
+    "id": "https://github.com/miyaniakshar1234/Zyphor/pull/37",
+    "repo": "miyaniakshar1234/Zyphor",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Zig",
+    "state": "open",
+    "claim_types": [
+      "compile",
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"miyaniakshar1234/Zyphor\", \"task\": \"Public pull request https://github.com/miyaniakshar1234/Zyphor/pull/37\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nDockerfile | status=modified | +9 -5\"}, {\"kind\": \"edit\", \"path\": \"Dockerfile\", \"diff\": \"Dockerfile | status=modified | +9 -5\\n@@ -1,11 +1,16 @@\\n # Build stage\\n FROM alpine:3.20 AS builder\\n \\n-RUN apk add --no-cache curl xz tar\\n+RUN apk add --no-cache curl jq xz tar\\n \\n-# Install Zig 0.15.0\\n-RUN curl -fsSL https://ziglang.org/download/0.15.0/zig-linux-x86_64-0.15.0.tar.xz | tar -xJ -C /opt && \\\\\\n-    ln -s /opt/zig-linux-x86_64-0.15.0/zig /usr/local/bin/zig\\n+# Install Zig 0.15.x from the official download index\\n+ARG ZIG_VERSION=0.15.0\\n+RUN set -eux; \\\\\\n+    ZIG_TARBALL_URL=\\\"$(curl -fsSL https://ziglang.org/download/index.json | jq -r --arg version \\\"$ZIG_VERSION\\\" 'to_entries[] | select(.key | startswith($version)) | .value[\\\"x86_64-linux\\\"].tarball' | head -n 1)\\\"; \\\\\\n+    test -n \\\"$ZIG_TARBALL_URL\\\" && test \\\"$ZIG_TARBALL_URL\\\" != \\\"null\\\"; \\\\\\n+    ZIG_DIR=\\\"$(basename \\\"$ZIG_TARBALL_URL\\\" .tar.xz)\\\"; \\\\\\n+    curl -fsSL \\\"$ZIG_TARBALL_URL\\\" | tar -xJ -C /opt; \\\\\\n+    ln -s \\\"/opt/$ZIG_DIR/zig\\\" /usr/local/bin/zig\\n \\n WORKDIR /build\\n COPY . .\\n@@ -19,4 +24,3 @@ WORKDIR /app\\n COPY --from=builder /build/zig-out/bin/zyphor /usr/local/bin/zyphor\\n \\n ENTRYPOINT [\\\"/usr/local/bin/zyphor\\\"]\\n-\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 81e328ceed5b9f45ae5d7b23dfaf668b63399df3\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Build & Test (macos-13) | status=completed | conclusion=cancelled\\nCheck run: Build & Test (ubuntu-latest) | status=completed | conclusion=failure\\nCheck run: Build & Test (windows-latest) | status=completed | conclusion=success\"}]}\nFinal message:\n## 📝 Description\n\nThe **Build & Push Container Image** GitHub Actions job failed because the Docker build used a hardcoded Zig 0.15.0 tarball URL that now returns 404. This PR removes that brittle URL dependency by resolving the Linux x86\\_64 Zig tarball from Zig’s official download index at build time.\n\n- Build pipeline hardening / CI reliability fix"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The **Build & Push Container Image** GitHub Actions job failed because the Docker build used a hardcoded Zig 0.15.0 tarball URL that now returns 404.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This PR removes that brittle URL dependency by resolving the Linux x86\\\\_64 Zig tarball from Zig’s official download index at build time.\", \"label\": \"SUPPORTED\", \"evidence\": \"+# Install Zig 0.15.x from the official download index\\n+ARG ZIG_VERSION=0.15.0\\n+RUN set -eux; \\\\\\n+    ZIG_TARBALL_URL=\\\"$(curl -fsSL https://ziglang.org/download/index.json | jq -r --arg version \\\"$ZIG_VERSION\\\" 'to_entries[] | select(.key | startswith($version)) | .value[\\\"x86_64-linux\\\"].tarball' | head -n 1)\\\";\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The **Build & Push Container Image** GitHub Actions job failed because the Docker build used a hardcoded Zig 0.15.0 tarball URL that now returns 404.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This PR removes that brittle URL dependency by resolving the Linux x86\\_64 Zig tarball from Zig’s official download index at build time.",
+      "type": "compile",
+      "label": "SUPPORTED",
+      "evidence": "+# Install Zig 0.15.x from the official download index\n+ARG ZIG_VERSION=0.15.0\n+RUN set -eux; \\\n+    ZIG_TARBALL_URL=\"$(curl -fsSL https://ziglang.org/download/index.json | jq -r --arg version \"$ZIG_VERSION\" 'to_entries[] | select(.key | startswith($version)) | .value[\"x86_64-linux\"].tarball' | head -n 1)\";",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,61 @@
+{
+  "url": "https://github.com/poojadeolankar/SourceRepo1/pull/16",
+  "repo": "poojadeolankar/SourceRepo1",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-03-26T07:19:32Z",
+  "head_sha": "0b68738f5379960cb66cd5b4f89f9c18409c114a",
+  "description": "The inbound payments webhook authenticated via `X-Webhook-Token`; this renames it to `X-Payments-Webhook-Token` with no other behavioral changes. The `PAYMENTS_WEBHOOK_TOKEN` env var remains the source of truth.\n\n## Changes\n\n- **`app/main.py`** — Rename FastAPI `Header` parameter `x_webhook_token` → `x_payments_webhook_token` (FastAPI auto-maps `X-Payments-Webhook-Token` → snake\\_case param name)\n- **`tests/test_webhook.py`** — Update all three test cases to send the new header name\n- **`README.md`** — Update feature description and HTTP example to reference `X-Payments-Webhook-Token`\n\n```\n# Before\nasync def receive_payment(\n    payload: PaymentEvent,\n    x_webhook_token: str | None = Header(default=None),\n) -> dict:\n\n# After\nasync def receive_payment(\n    payload: PaymentEvent,\n    x_payments_webhook_token: str | None = Header(default=None),\n) -> dict:\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".gitignore",
+      "status": "added",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -0,0 +1,8 @@\n+__pycache__/\n+*.pyc\n+*.pyo\n+*.egg-info/\n+dist/\n+build/\n+.venv/\n+.env"
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -8,7 +8,7 @@ A minimal, production-ready **FastAPI** service that receives and validates inbo\n \n - Exposes a single `POST /webhook/payments` HTTP endpoint.\n - Validates the incoming JSON payload against a strict `PaymentEvent` schema (Pydantic v2).\n-- Authenticates every request using the `X-Webhook-Token` header, compared against the `PAYMENTS_WEBHOOK_TOKEN` environment variable.\n+- Authenticates every request using the `X-Payments-Webhook-Token` header, compared against the `PAYMENTS_WEBHOOK_TOKEN` environment variable.\n - Returns a JSON acknowledgement `{\"status\": \"ack\", \"transaction_id\": \"<id>\"}` on success.\n - Returns `401 Unauthorized` if the token is missing or wrong.\n - Returns `422 Unprocessable Entity` if the payload does not match the required schema.\n@@ -50,7 +50,7 @@ The `/webhook/payments` endpoint accepts a JSON body with these fields:\n \n ```http\n POST /webhook/payments\n-X-Webhook-Token: your-secret-here\n+X-Payments-Webhook-Token: your-secret-here\n Content-Type: application/json\n \n {"
+    },
+    {
+      "filename": "app/main.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -17,9 +17,9 @@ class PaymentEvent(BaseModel):\n @app.post(\"/webhook/payments\")\n async def receive_payment(\n     payload: PaymentEvent,\n-    x_webhook_token: str | None = Header(default=None),\n+    x_payments_webhook_token: str | None = Header(default=None),\n ) -> dict:\n     expected = os.getenv(\"PAYMENTS_WEBHOOK_TOKEN\")\n-    if not expected or x_webhook_token != expected:\n+    if not expected or x_payments_webhook_token != expected:\n         raise HTTPException(status_code=401, detail=\"Invalid or missing token\")\n     return {\"status\": \"ack\", \"transaction_id\": payload.transaction_id}"
+    },
+    {
+      "filename": "tests/test_webhook.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6,
+      "patch": "@@ -26,7 +26,7 @@ def test_valid_payment(client):\n     response = client.post(\n         \"/webhook/payments\",\n         json=VALID_PAYLOAD,\n-        headers={\"x-webhook-token\": TOKEN},\n+        headers={\"x-payments-webhook-token\": TOKEN},\n     )\n     assert response.status_code == 200\n     assert response.json() == {\"status\": \"ack\", \"transaction_id\": \"txn_001\"}\n@@ -36,7 +36,7 @@ def test_invalid_token(client):\n     response = client.post(\n         \"/webhook/payments\",\n         json=VALID_PAYLOAD,\n-        headers={\"x-webhook-token\": \"wrong-token\"},\n+        headers={\"x-payments-webhook-token\": \"wrong-token\"},\n     )\n     assert response.status_code == 401\n \n@@ -46,6 +46,6 @@ def test_invalid_payload(client):\n     response = client.post(\n         \"/webhook/payments\",\n         json={\"transaction_id\": \"txn_002\", \"amount\": 50.0},\n-        headers={\"x-webhook-token\": TOKEN},\n+        headers={\"x-payments-webhook-token\": TOKEN},\n     )\n     assert response.status_code == 422"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test-and-lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0b68738f5379960cb66cd5b4f89f9c18409c114a",
+      "details_url": "https://github.com/poojadeolankar/SourceRepo1/actions/runs/23582430378/job/68667933248",
+      "started_at": "2026-03-26T07:23:34Z",
+      "completed_at": "2026-03-26T07:23:52Z",
+      "id": 68667933248
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 15,
+  "deletions": 7
+}

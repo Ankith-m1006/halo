@@ -1,0 +1,71 @@
+{
+  "url": "https://github.com/oumar-code/Aku-EdgeHub/pull/26",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 3,
+    "audit_dropped_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/oumar-code/Aku-EdgeHub/pull/26",
+    "repo": "oumar-code/Aku-EdgeHub",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"oumar-code/Aku-EdgeHub\", \"task\": \"Public pull request https://github.com/oumar-code/Aku-EdgeHub/pull/26\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nDockerfile | status=modified | +1 -8\"}, {\"kind\": \"edit\", \"path\": \"Dockerfile\", \"diff\": \"Dockerfile | status=modified | +1 -8\\n@@ -53,13 +53,6 @@ USER aku\\n EXPOSE 8000\\n \\n HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \\\\\\n-    CMD python - <<'EOF'\\n-import urllib.request, sys\\n-try:\\n-    urllib.request.urlopen(\\\"http://localhost:8000/health\\\", timeout=4)\\n-    sys.exit(0)\\n-except Exception:\\n-    sys.exit(1)\\n-EOF\\n+    CMD [\\\"python\\\", \\\"-c\\\", \\\"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)\\\"]\\n \\n CMD [\\\"uvicorn\\\", \\\"app.main:app\\\", \\\"--host\\\", \\\"0.0.0.0\\\", \\\"--port\\\", \\\"8000\\\"]\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 65ad78f2224ea9064d61ae09e8d62ba7d98b4a92\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: docker | status=completed | conclusion=skipped\\nCheck run: test | status=completed | conclusion=failure\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nCI passed tests but failed in the Docker stage because the `HEALTHCHECK` used a heredoc form that Docker parsed as top-level instructions (`unknown instruction: import`). This blocked image builds in the workflow despite application code being healthy.\n\n- **Root cause**\n  - `HEALTHCHECK CMD python - <<'EOF' ... EOF` is not parsed as intended in this Dockerfile context.\n  - The embedded Python lines were interpreted as Dockerfile instructions.\n- **Change**\n  - Replaced the heredoc-based healthcheck with a valid exec-form `CMD` one-liner that preserves the same `/health` probe semantics.\n  - Kept interval/timeout/start-period/retry settings unchanged.\n- **Resulting Dockerfile shape**\n\n\n\n```\nHEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \\\n      CMD [\"python\", \"-c\", \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)\"]\n```"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"EOF` is not parsed as intended in this Dockerfile context.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The embedded Python lines were interpreted as Dockerfile instructions.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Replaced the heredoc-based healthcheck with a valid exec-form `CMD` one-liner that preserves the same `/health` probe semantics.\", \"label\": \"SUPPORTED\", \"evidence\": \"+    CMD [\\\"python\\\", \\\"-c\\\", \\\"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)\\\"]\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "EOF` is not parsed as intended in this Dockerfile context.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The embedded Python lines were interpreted as Dockerfile instructions.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Replaced the heredoc-based healthcheck with a valid exec-form `CMD` one-liner that preserves the same `/health` probe semantics.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+    CMD [\"python\", \"-c\", \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)\"]",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [
+    {
+      "claim": "CI passed tests but failed in the Docker stage because the `HEALTHCHECK` used a heredoc form that Docker parsed as top-level instructions (`unknown instruction: import`).",
+      "old_label": "CONTRADICTED",
+      "reason": "check conclusion does not establish named command, count or scope"
+    }
+  ],
+  "reclassified": 0
+}

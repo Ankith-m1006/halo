@@ -274,8 +274,16 @@ def batch_scrape(urls):
 
 
 def excluded_owners(root):
-    repos = {json.loads(p.read_text(encoding='utf-8'))['repo'] for p in (root/'raw').glob('*.json')}
-    repos.update(json.loads(line)['repo'] for line in (root/'realworld.jsonl').read_text(encoding='utf-8').splitlines() if line.strip())
+    # One or more earlier collections; each contributes its raw records and every row file.
+    roots = root if isinstance(root, (list, tuple)) else [root]
+    repos = set()
+    for root in roots:
+        repos.update(json.loads(p.read_text(encoding='utf-8'))['repo'] for p in (root/'raw').glob('*.json'))
+        rows = sorted(root.glob('*.jsonl')) if not (root/'realworld.jsonl').exists() else [root/'realworld.jsonl']
+        if not rows:
+            raise FileNotFoundError(f'No row file in {root}')
+        for path in rows:
+            repos.update(json.loads(line)['repo'] for line in path.read_text(encoding='utf-8').splitlines() if line.strip())
     return frozenset(repo.split('/')[0].casefold() for repo in repos)
 
 
@@ -329,7 +337,7 @@ def main():
     parser.add_argument('--start', default=DATE_START)
     parser.add_argument('--end', default=DATE_END)
     parser.add_argument('--monthly', action='store_true')
-    parser.add_argument('--exclude-from', type=Path)
+    parser.add_argument('--exclude-from', type=Path, nargs='+')
     parser.add_argument('--gh-cap', type=int, default=2000)
     parser.add_argument('--firecrawl-cap', type=int, default=2000)
     parser.add_argument('--target', type=int, default=175)

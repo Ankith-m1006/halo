@@ -1,0 +1,57 @@
+{
+  "url": "https://github.com/oumar-code/Akudemy/pull/15",
+  "repo": "oumar-code/Akudemy",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-04-17T21:09:28Z",
+  "head_sha": "edfec0a517a802e6010b4cf72562ad2da5072d3c",
+  "description": "Contributor\n\nThe docker job was failing even when tests passed because the `HEALTHCHECK` used heredoc-style Python, which Docker parsed as top-level instructions (`unknown instruction: import`). This PR updates the healthcheck to a Dockerfile-compatible command form.\n\n- **Problem summary**\n  - CI `docker build` failed at `Dockerfile:55` during parse, not runtime.\n  - Failure source was the multiline heredoc body under `HEALTHCHECK CMD`.\n- **Changes**\n  - Replaced heredoc-based `HEALTHCHECK` with exec-form `CMD` using `python -c`.\n  - Kept the same health target and timeout semantics (`http://localhost:8000/health`, timeout `4s`).\n  - Reduced parser ambiguity by making the healthcheck a single Docker instruction.\n- **Resulting Dockerfile shape**\n\n\n\n```\nHEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \\\n      CMD [\"python\", \"-c\", \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)\"]\n```",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "Dockerfile",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 8,
+      "changes": 9,
+      "patch": "@@ -51,13 +51,6 @@ USER aku\n EXPOSE 8000\n \n HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \\\n-    CMD python - <<'EOF'\n-import urllib.request, sys\n-try:\n-    urllib.request.urlopen(\"http://localhost:8000/health\", timeout=4)\n-    sys.exit(0)\n-except Exception:\n-    sys.exit(1)\n-EOF\n+    CMD [\"python\", \"-c\", \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)\"]\n \n CMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"]"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "docker",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "edfec0a517a802e6010b4cf72562ad2da5072d3c",
+      "details_url": "https://github.com/oumar-code/Akudemy/actions/runs/24586817011/job/71898496606",
+      "started_at": "2026-04-17T21:10:34Z",
+      "completed_at": "2026-04-17T21:10:34Z",
+      "id": 71898496606
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "edfec0a517a802e6010b4cf72562ad2da5072d3c",
+      "details_url": "https://github.com/oumar-code/Akudemy/actions/runs/24586817011/job/71898419020",
+      "started_at": "2026-04-17T21:09:59Z",
+      "completed_at": "2026-04-17T21:10:34Z",
+      "id": 71898419020
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "edfec0a517a802e6010b4cf72562ad2da5072d3c",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-04-17T21:09:31Z",
+      "completed_at": "2026-04-17T21:09:32Z",
+      "id": 71898367784
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 1,
+  "deletions": 8
+}

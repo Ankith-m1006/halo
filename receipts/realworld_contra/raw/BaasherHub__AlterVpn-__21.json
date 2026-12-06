@@ -1,0 +1,150 @@
+{
+  "url": "https://github.com/BaasherHub/AlterVpn-/pull/21",
+  "repo": "BaasherHub/AlterVpn-",
+  "author": "Copilot",
+  "language": "Dart",
+  "state": "open",
+  "created_at": "2026-03-21T17:21:56Z",
+  "head_sha": "f9a5c4d2e70efc75bca63394e7fcf47d8642a456",
+  "description": "Contributor\n\nAlterVPN backend/app lacked TCP fallback for blocked networks, had an old exposed autologin profile in the repo, validated too few OVPN directives, and had no deploy-time health checks.\n\n## Security\n\n- **Removed**`configs/profile-autologin.ovpn` (old profile with private key material pasted in chat)\n- **Added** rotation date + `SECURITY NOTICE` header to `us_northbergen.ovpn` warning against exposing `<key>` blocks\n\n## Fallback profiles\n\n- **Added**`configs/us_northbergen_tcp.ovpn` — same credentials, `proto tcp` on port 443\n- **nginx**: `/api/iphone/` now returns `ovpn_url_tcp` alongside `ovpn_url`\n- **`ServerModel`**: new `ovpnUrlTcp` field, parsed from `ovpn_url_tcp` / `ovpnUrlTcp`\n- **`ConnectionController`**: on UDP 30 s timeout, auto-retries once with the TCP profile before surfacing an error — guarded by `_tcpFallbackAttempted` to prevent loops\n\n```\n// On UDP timeout in _startConnectTimeout:\nif (!_tcpFallbackAttempted && server.ovpnUrlTcp.isNotEmpty) {\n  _tcpFallbackAttempted = true;\n  await _doConnectFallbackTcp(server);\n  return;\n}\n```\n\n## Validation hardening\n\n- **`OvpnValidator`**: required directives expanded from `[remote, proto, dev]` → `[client, dev, proto, remote, remote-cert-tls]`\n- **`OvpnValidator` \\+ `VpnGateApi.fetchRawConfig`**: strip UTF-8 BOM (`\\uFEFF`) before parsing — fixes silent failures on profiles served with a BOM\n\n## Smoke tests\n\n- **`scripts/smoke_test.sh`**: verifies `/api/iphone/` returns valid JSON with required keys, each `ovpn_url` / `ovpn_url_tcp` returns HTTP 200, and each downloaded profile contains all required directives\n- **`.github/workflows/smoke-test.yml`**: runs on `workflow_dispatch` and automatically after CI passes on `main`\n\n## Tests\n\n- `ovpn_validator_test`: updated valid fixtures to include `remote-cert-tls server`; added cases for `client`/`remote-cert-tls` validation and BOM prefix\n- `vpngate_api_test`: added cases for `ovpn_url_tcp` parsing (snake + camelCase, absent field)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/smoke-test.yml",
+      "status": "added",
+      "additions": 48,
+      "deletions": 0,
+      "changes": 48
+    },
+    {
+      "filename": "configs/profile-autologin.ovpn",
+      "status": "removed",
+      "additions": 0,
+      "deletions": 135,
+      "changes": 135
+    },
+    {
+      "filename": "configs/us_northbergen.ovpn",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 4,
+      "changes": 13
+    },
+    {
+      "filename": "configs/us_northbergen_tcp.ovpn",
+      "status": "added",
+      "additions": 85,
+      "deletions": 0,
+      "changes": 85
+    },
+    {
+      "filename": "lib/core/utils/ovpn_validator.dart",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 3,
+      "changes": 16
+    },
+    {
+      "filename": "lib/features/connection/domain/connection_controller.dart",
+      "status": "modified",
+      "additions": 90,
+      "deletions": 3,
+      "changes": 93
+    },
+    {
+      "filename": "lib/features/servers/data/server_model.dart",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13
+    },
+    {
+      "filename": "lib/features/servers/data/server_repository.dart",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9
+    },
+    {
+      "filename": "lib/features/servers/data/vpngate_api.dart",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4
+    },
+    {
+      "filename": "nginx.conf",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "scripts/smoke_test.sh",
+      "status": "added",
+      "additions": 141,
+      "deletions": 0,
+      "changes": 141
+    },
+    {
+      "filename": "test/ovpn_validator_test.dart",
+      "status": "modified",
+      "additions": 25,
+      "deletions": 0,
+      "changes": 25
+    },
+    {
+      "filename": "test/vpngate_api_test.dart",
+      "status": "modified",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Static Analysis",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f9a5c4d2e70efc75bca63394e7fcf47d8642a456",
+      "details_url": "https://github.com/BaasherHub/AlterVpn-/actions/runs/23384942274/job/68057153246",
+      "started_at": "2026-03-22T04:04:07Z",
+      "completed_at": "2026-03-22T04:04:47Z",
+      "id": 68057153246
+    },
+    {
+      "name": "Android Release APK",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f9a5c4d2e70efc75bca63394e7fcf47d8642a456",
+      "details_url": "https://github.com/BaasherHub/AlterVpn-/actions/runs/23384942274/job/68057153237",
+      "started_at": "2026-03-22T04:04:08Z",
+      "completed_at": "2026-03-22T04:08:04Z",
+      "id": 68057153237
+    },
+    {
+      "name": "Unit & Widget Tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f9a5c4d2e70efc75bca63394e7fcf47d8642a456",
+      "details_url": "https://github.com/BaasherHub/AlterVpn-/actions/runs/23384942274/job/68057153230",
+      "started_at": "2026-03-22T04:04:07Z",
+      "completed_at": "2026-03-22T04:04:38Z",
+      "id": 68057153230
+    },
+    {
+      "name": "Web Release Build",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f9a5c4d2e70efc75bca63394e7fcf47d8642a456",
+      "details_url": "https://github.com/BaasherHub/AlterVpn-/actions/runs/23384942274/job/68057153225",
+      "started_at": "2026-03-22T04:04:08Z",
+      "completed_at": "2026-03-22T04:05:29Z",
+      "id": 68057153225
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 470,
+  "deletions": 147
+}

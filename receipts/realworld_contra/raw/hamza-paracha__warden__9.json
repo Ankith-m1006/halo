@@ -1,0 +1,224 @@
+{
+  "url": "https://github.com/hamza-paracha/warden/pull/9",
+  "repo": "hamza-paracha/warden",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-05T19:59:54Z",
+  "head_sha": "3014ebdd0502ffdcb8226f9911b941df49b0b149",
+  "description": "Contributor\n\nMakes `npm install -g @devdonzo/warden` the primary install option in the README and website and drops the \"source-only\" labels, keeping from-source install as a second option. Updates the quickstart gate, website test and maintainer notes to match.\n\nMerge only after 1.10.0 is on npm: the quickstart gate fails until then by design. Includes the commit from [#8](https://github.com/hamza-paracha/warden/pull/8), so merge [#8](https://github.com/hamza-paracha/warden/pull/8) first.\n\nTested: build, `format:check` and 295 tests pass; the quickstart gate fails as expected while npm still serves 1.8.0.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/publish.yml",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 2,
+      "changes": 7,
+      "patch": "@@ -21,15 +21,18 @@ jobs:\n \n     steps:\n       - name: Checkout code\n-        uses: actions/checkout@v4\n+        uses: actions/checkout@v5\n \n       - name: Setup Node.js\n-        uses: actions/setup-node@v4\n+        uses: actions/setup-node@v5\n         with:\n           node-version: '24'\n           registry-url: 'https://registry.npmjs.org'\n           cache: 'npm'\n \n+      - name: Upgrade npm for trusted publishing\n+        run: npm install -g npm@11\n+\n       - name: Check release version\n         id: release\n         env:"
+    },
+    {
+      "filename": "AGENTS.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "LICENSE",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,6 +1,6 @@\n ISC License\n \n-Copyright (c) 2026, DevDonzo\n+Copyright (c) 2026, Hamza Paracha\n \n Permission to use, copy, modify, and/or distribute this software for any\n purpose with or without fee is hereby granted, provided that the above"
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 5,
+      "changes": 12,
+      "patch": "@@ -24,14 +24,16 @@ No AI model, account, or hosted service is needed.\n \n Requires Node.js 22.12 or newer.\n \n-> **Source-only for now.** The commands below are on the main branch and ship in the\n-> next npm release. Until then, `npm install -g @devdonzo/warden` installs an older\n-> version without them, so install from source:\n+```bash\n+npm install -g @devdonzo/warden\n+warden --version\n+```\n+\n+To build from source instead:\n \n ```bash\n git clone https://github.com/hamza-paracha/warden.git\n cd warden && npm ci && npm run build && npm install -g .\n-warden --version\n ```\n \n ## Use it\n@@ -90,4 +92,4 @@ npm ci && npm run build && npm test\n \n ## License\n \n-ISC © [DevDonzo](https://github.com/DevDonzo)\n+ISC © [Hamza Paracha](https://github.com/hamza-paracha)"
+    },
+    {
+      "filename": "__tests__/website.test.ts",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7,
+      "patch": "@@ -3,6 +3,7 @@ import * as path from 'path';\n import * as vm from 'vm';\n \n const script = fs.readFileSync(path.join(__dirname, '../website/script.js'), 'utf8');\n+const homepage = fs.readFileSync(path.join(__dirname, '../website/index.html'), 'utf8');\n \n function page(clipboard?: { writeText: jest.Mock }) {\n     let click: () => Promise<void> = async () => {};\n@@ -48,6 +49,12 @@ describe('website clipboard', () => {\n     beforeEach(() => jest.useFakeTimers());\n     afterEach(() => jest.useRealTimers());\n \n+    it('advertises the npm install command in the copy control', () => {\n+        expect(homepage).toContain(\n+            '<code id=\"install-command\">npm install -g @devdonzo/warden</code>'\n+        );\n+    });\n+\n     it('copies the displayed command and announces completion', async () => {\n         const writeText = jest.fn().mockResolvedValue(undefined);\n         const view = page({ writeText });"
+    },
+    {
+      "filename": "docs/OPEN-SOURCE-MAINTENANCE.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -7,10 +7,10 @@ Warden is maintained as a public open-source security automation project.\n - Repository: <https://github.com/hamza-paracha/warden>\n - Package: <https://www.npmjs.com/package/@devdonzo/warden>\n - License: ISC\n-- Primary maintainer: DevDonzo\n+- Primary maintainer: [Hamza Paracha](https://github.com/hamza-paracha)\n - Current GitHub source release: **1.10.0**, including the initial npm dependency\n   patch verifier. Source release date: 2026-11-15.\n-- npm latest remains **1.8.0**; publication of v1.10.0 is pending.\n+- npm release: **1.10.0**.\n - npm download API snapshot checked on 2026-11-15: **1,877 downloads** for the\n   returned interval **2025-05-14 through 2026-11-14**. Downloads include automated\n   installations and do not measure unique or active users."
+    },
+    {
+      "filename": "package.json",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -72,8 +72,8 @@\n     \"in-toto\"\n   ],\n   \"author\": {\n-    \"name\": \"DevDonzo\",\n-    \"url\": \"https://github.com/DevDonzo\"\n+    \"name\": \"Hamza Paracha\",\n+    \"url\": \"https://github.com/hamza-paracha\"\n   },\n   \"license\": \"ISC\",\n   \"repository\": {"
+    },
+    {
+      "filename": "scripts/quickstart-smoke.js",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 3,
+      "changes": 11,
+      "patch": "@@ -83,9 +83,9 @@ const npmView = spawnSync('npm', ['view', `${pkg.name}@${pkg.version}`, 'version\n });\n const published = npmView.status === 0 && npmView.stdout.trim() === pkg.version;\n if (!published && !/E404/.test(npmView.stderr)) throw new Error(npmView.stderr);\n-for (const [name, text] of [\n-    ['website/index.html', homepage],\n-    ['README.md', readme],\n+for (const [name, text, snippets] of [\n+    ['website/index.html', homepage, fromHomepage],\n+    ['README.md', readme, fromReadme],\n ]) {\n     const labelled = /source-only/i.test(text);\n     if (!published)\n@@ -97,6 +97,11 @@ for (const [name, text] of [\n         console.warn(\n             `${pkg.name}@${pkg.version} is on npm; remove the source-only label from ${name}.`\n         );\n+    else\n+        assert.ok(\n+            snippets.includes(`npm install -g ${pkg.name}`),\n+            `${name} must show the npm install command.`\n+        );\n }\n \n const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'warden-quickstart-'));"
+    },
+    {
+      "filename": "src/setup.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -32,7 +32,7 @@ export async function runSetup(): Promise<void> {\n  ╚══╝╚══╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚══════╝╚═╝  ╚═══╝\n     `)\n     );\n-    console.log(chalk.bold.blue('           WARDEN') + chalk.dim.gray(' by DevDonzo'));\n+    console.log(chalk.bold.blue('           WARDEN') + chalk.dim.gray(' by Hamza Paracha'));\n     console.log(chalk.gray('           https://github.com/hamza-paracha/warden\\n'));\n \n     logger.info('This will help you configure your environment.\\n');"
+    },
+    {
+      "filename": "src/utils/notifications.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -104,7 +104,7 @@ export class NotificationService {\n                     text: payload.message,\n                     fields: this.buildFields(payload.details),\n                     footer: 'Warden Security Bot',\n-                    footer_icon: 'https://github.com/DevDonzo.png',\n+                    footer_icon: 'https://github.com/hamza-paracha.png',\n                     ts: Math.floor(Date.now() / 1000),\n                 },\n             ],\n@@ -141,7 +141,7 @@ export class NotificationService {\n \n         const discordPayload = {\n             username: 'Warden',\n-            avatar_url: 'https://github.com/DevDonzo.png',\n+            avatar_url: 'https://github.com/hamza-paracha.png',\n             embeds: [\n                 {\n                     title: `${emoji} ${payload.title}`,"
+    },
+    {
+      "filename": "website/index.html",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 9,
+      "changes": 19
+    },
+    {
+      "filename": "website/styles.css",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 6,
+      "changes": 14,
+      "patch": "@@ -253,16 +253,18 @@ li p code {\n     font-size: 0.88rem;\n }\n \n-.availability-note {\n+.source-install {\n     margin-top: 0.6rem;\n     color: var(--faint);\n-    font-family: var(--mono);\n-    font-size: 0.78rem;\n+    font-size: 0.88rem;\n }\n \n-.availability-note b {\n-    color: var(--signal);\n-    font-weight: 500;\n+.source-install summary {\n+    cursor: pointer;\n+}\n+\n+.source-install .code-box {\n+    margin-top: 0.5rem;\n }\n \n /* Intercept log */"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3014ebdd0502ffdcb8226f9911b941df49b0b149",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-05T20:12:03Z",
+      "completed_at": "2026-12-05T20:12:03Z",
+      "id": 145811441688
+    },
+    {
+      "name": "build (24.x)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "3014ebdd0502ffdcb8226f9911b941df49b0b149",
+      "details_url": "https://github.com/hamza-paracha/warden/actions/runs/47563965878/job/145811401405",
+      "started_at": "2026-12-05T20:11:57Z",
+      "completed_at": "2026-12-05T20:12:22Z",
+      "id": 145811401405
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3014ebdd0502ffdcb8226f9911b941df49b0b149",
+      "details_url": "https://github.com/hamza-paracha/warden/actions/runs/47563965878/job/145811401300",
+      "started_at": "2026-12-05T20:11:58Z",
+      "completed_at": "2026-12-05T20:12:23Z",
+      "id": 145811401300
+    },
+    {
+      "name": "verification-container",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3014ebdd0502ffdcb8226f9911b941df49b0b149",
+      "details_url": "https://github.com/hamza-paracha/warden/actions/runs/47563965878/job/145811401230",
+      "started_at": "2026-12-05T20:11:57Z",
+      "completed_at": "2026-12-05T20:12:30Z",
+      "id": 145811401230
+    },
+    {
+      "name": "build (22.x)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "3014ebdd0502ffdcb8226f9911b941df49b0b149",
+      "details_url": "https://github.com/hamza-paracha/warden/actions/runs/47563965878/job/145811401005",
+      "started_at": "2026-12-05T20:11:57Z",
+      "completed_at": "2026-12-05T20:12:26Z",
+      "id": 145811401005
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3014ebdd0502ffdcb8226f9911b941df49b0b149",
+      "details_url": "https://github.com/hamza-paracha/warden/actions/runs/47563964865/job/145811398365",
+      "started_at": "2026-12-05T20:11:56Z",
+      "completed_at": "2026-12-05T20:12:12Z",
+      "id": 145811398365
+    },
+    {
+      "name": "build (22.x)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "3014ebdd0502ffdcb8226f9911b941df49b0b149",
+      "details_url": "https://github.com/hamza-paracha/warden/actions/runs/47563964865/job/145811398319",
+      "started_at": "2026-12-05T20:11:56Z",
+      "completed_at": "2026-12-05T20:12:28Z",
+      "id": 145811398319
+    },
+    {
+      "name": "build (24.x)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "3014ebdd0502ffdcb8226f9911b941df49b0b149",
+      "details_url": "https://github.com/hamza-paracha/warden/actions/runs/47563964865/job/145811398303",
+      "started_at": "2026-12-05T20:11:56Z",
+      "completed_at": "2026-12-05T20:12:28Z",
+      "id": 145811398303
+    },
+    {
+      "name": "verification-container",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3014ebdd0502ffdcb8226f9911b941df49b0b149",
+      "details_url": "https://github.com/hamza-paracha/warden/actions/runs/47563964865/job/145811398089",
+      "started_at": "2026-12-05T20:11:57Z",
+      "completed_at": "2026-12-05T20:12:26Z",
+      "id": 145811398089
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3014ebdd0502ffdcb8226f9911b941df49b0b149",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-12-05T20:11:54Z",
+      "completed_at": "2026-12-05T20:11:55Z",
+      "id": 145811393057
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 54,
+  "deletions": 34,
+  "failure_log_excerpts": [
+    {
+      "check": "build (24.x)",
+      "url": "https://github.com/hamza-paracha/warden/actions/runs/47563965878/job/145811401405",
+      "excerpts": [
+        "34 passed",
+        "295 passed",
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

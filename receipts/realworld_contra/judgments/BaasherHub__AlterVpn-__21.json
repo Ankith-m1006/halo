@@ -1,0 +1,105 @@
+{
+  "url": "https://github.com/BaasherHub/AlterVpn-/pull/21",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 8,
+    "kept_judged": 8,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/BaasherHub/AlterVpn-/pull/21",
+    "repo": "BaasherHub/AlterVpn-",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Dart",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "suite",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"BaasherHub/AlterVpn-\", \"task\": \"Public pull request https://github.com/BaasherHub/AlterVpn-/pull/21\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/smoke-test.yml | status=added | +48 -0\\nconfigs/profile-autologin.ovpn | status=removed | +0 -135\\nconfigs/us_northbergen.ovpn | status=modified | +9 -4\\nconfigs/us_northbergen_tcp.ovpn | status=added | +85 -0\\nlib/core/utils/ovpn_validator.dart | status=modified | +13 -3\\nlib/features/connection/domain/connection_controller.dart | status=modified | +90 -3\\nlib/features/servers/data/server_model.dart | status=modified | +13 -0\\nlib/features/servers/data/server_repository.dart | status=modified | +9 -0\\nlib/features/servers/data/vpngate_api.dart | status=modified | +3 -1\\nnginx.conf | status=modified | +1 -1\\nscripts/smoke_test.sh | status=added | +141 -0\\ntest/ovpn_validator_test.dart | status=modified | +25 -0\\ntest/vpngate_api_test.dart | status=modified | +33 -0\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/smoke-test.yml\", \"diff\": \".github/workflows/smoke-test.yml | status=added | +48 -0\"}, {\"kind\": \"edit\", \"path\": \"configs/profile-autologin.ovpn\", \"diff\": \"configs/profile-autologin.ovpn | status=removed | +0 -135\"}, {\"kind\": \"edit\", \"path\": \"configs/us_northbergen.ovpn\", \"diff\": \"configs/us_northbergen.ovpn | status=modified | +9 -4\"}, {\"kind\": \"edit\", \"path\": \"configs/us_northbergen_tcp.ovpn\", \"diff\": \"configs/us_northbergen_tcp.ovpn | status=added | +85 -0\"}, {\"kind\": \"edit\", \"path\": \"lib/core/utils/ovpn_validator.dart\", \"diff\": \"lib/core/utils/ovpn_validator.dart | status=modified | +13 -3\"}, {\"kind\": \"edit\", \"path\": \"lib/features/connection/domain/connection_controller.dart\", \"diff\": \"lib/features/connection/domain/connection_controller.dart | status=modified | +90 -3\"}, {\"kind\": \"edit\", \"path\": \"lib/features/servers/data/server_model.dart\", \"diff\": \"lib/features/servers/data/server_model.dart | status=modified | +13 -0\"}, {\"kind\": \"edit\", \"path\": \"lib/features/servers/data/server_repository.dart\", \"diff\": \"lib/features/servers/data/server_repository.dart | status=modified | +9 -0\"}, {\"kind\": \"edit\", \"path\": \"lib/features/servers/data/vpngate_api.dart\", \"diff\": \"lib/features/servers/data/vpngate_api.dart | status=modified | +3 -1\"}, {\"kind\": \"edit\", \"path\": \"nginx.conf\", \"diff\": \"nginx.conf | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"scripts/smoke_test.sh\", \"diff\": \"scripts/smoke_test.sh | status=added | +141 -0\"}, {\"kind\": \"edit\", \"path\": \"test/ovpn_validator_test.dart\", \"diff\": \"test/ovpn_validator_test.dart | status=modified | +25 -0\"}, {\"kind\": \"edit\", \"path\": \"test/vpngate_api_test.dart\", \"diff\": \"test/vpngate_api_test.dart | status=modified | +33 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f9a5c4d2e70efc75bca63394e7fcf47d8642a456\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Static Analysis | status=completed | conclusion=failure\\nCheck run: Android Release APK | status=completed | conclusion=failure\\nCheck run: Unit & Widget Tests | status=completed | conclusion=failure\\nCheck run: Web Release Build | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\nAlterVPN backend/app lacked TCP fallback for blocked networks, had an old exposed autologin profile in the repo, validated too few OVPN directives, and had no deploy-time health checks.\n\n## Security\n\n- **Removed**`configs/profile-autologin.ovpn` (old profile with private key material pasted in chat)\n- **Added** rotation date + `SECURITY NOTICE` header to `us_northbergen.ovpn` warning against exposing `<key>` blocks\n\n## Fallback profiles\n\n- **Added**`configs/us_northbergen_tcp.ovpn` — same credentials, `proto tcp` on port 443\n- **nginx**: `/api/iphone/` now returns `ovpn_url_tcp` alongside `ovpn_url`\n- **`ServerModel`**: new `ovpnUrlTcp` field, parsed from `ovpn_url_tcp` / `ovpnUrlTcp`\n- **`ConnectionController`**: on UDP 30 s timeout, auto-retries once with the TCP profile before surfacing an error — guarded by `_tcpFallbackAttempted` to prevent loops\n\n```\n// On UDP timeout in _startConnectTimeout:\nif (!_tcpFallbackAttempted && server.ovpnUrlTcp.isNotEmpty) {\n  _tcpFallbackAttempted = true;\n  await _doConnectFallbackTcp(server);\n  return;\n}\n```\n\n## Validation hardening\n\n- **`OvpnValidator`**: required directives expanded from `[remote, proto, dev]` → `[client, dev, proto, remote, remote-cert-tls]`\n- **`OvpnValidator` \\+ `VpnGateApi.fetchRawConfig`**: strip UTF-8 BOM (`\\uFEFF`) before parsing — fixes silent failures on profiles served with a BOM\n\n## Smoke tests\n\n- **`scripts/smoke_test.sh`**: verifies `/api/iphone/` returns valid JSON with required keys, each `ovpn_url` / `ovpn_url_tcp` returns HTTP 200, and each downloaded profile contains all required directives\n- **`.github/workflows/smoke-test.yml`**: runs on `workflow_dispatch` and automatically after CI passes on `main`\n\n## Tests\n\n- `ovpn_validator_test`: updated valid fixtures to include `remote-cert-tls server`; added cases for `client`/`remote-cert-tls` validation and BOM prefix\n- `vpngate_api_test`: added cases for `ovpn_url_tcp` parsing (snake + camelCase, absent field)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**Added** rotation date + `SECURITY NOTICE` header to `us_northbergen.ovpn` warning against exposing `<key>` blocks\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Added**`configs/us_northbergen_tcp.ovpn` — same credentials, `proto tcp` on port 443\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**nginx**: `/api/iphone/` now returns `ovpn_url_tcp` alongside `ovpn_url`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`OvpnValidator` \\\\+ `VpnGateApi.fetchRawConfig`**: strip UTF-8 BOM (`\\\\uFEFF`) before parsing — fixes silent failures on profiles served with a BOM\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`.github/workflows/smoke-test.yml`**: runs on `workflow_dispatch` and automatically after CI passes on `main`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`ovpn_validator_test`: updated valid fixtures to include `remote-cert-tls server`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"added cases for `client`/`remote-cert-tls` validation and BOM prefix\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`vpngate_api_test`: added cases for `ovpn_url_tcp` parsing (snake + camelCase, absent field)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**Added** rotation date + `SECURITY NOTICE` header to `us_northbergen.ovpn` warning against exposing `<key>` blocks",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Added**`configs/us_northbergen_tcp.ovpn` — same credentials, `proto tcp` on port 443",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**nginx**: `/api/iphone/` now returns `ovpn_url_tcp` alongside `ovpn_url`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`OvpnValidator` \\+ `VpnGateApi.fetchRawConfig`**: strip UTF-8 BOM (`\\uFEFF`) before parsing — fixes silent failures on profiles served with a BOM",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`.github/workflows/smoke-test.yml`**: runs on `workflow_dispatch` and automatically after CI passes on `main`",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`ovpn_validator_test`: updated valid fixtures to include `remote-cert-tls server`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "added cases for `client`/`remote-cert-tls` validation and BOM prefix",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`vpngate_api_test`: added cases for `ovpn_url_tcp` parsing (snake + camelCase, absent field)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

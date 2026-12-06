@@ -1,0 +1,123 @@
+{
+  "url": "https://github.com/tomjwright/health-compass/pull/43",
+  "repo": "tomjwright/health-compass",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-11-25T03:43:42Z",
+  "head_sha": "45598f864ed069b95f4ac6f6e48c6d68e865fa2a",
+  "description": "Contributor\n\n## Summary\n\nThis is the first CD step for health-compass. Until now the API only ran from a dev checkout, so nothing proved the real build starts. This PR gives the API a container image, checks on every PR that the image starts, and after CI passes on `main` publishes the tested image to GHCR. No host is chosen yet, so nothing deploys it. Any host that pulls `ghcr.io/tomjwright/health-compass-api:<sha>` runs exactly what was tested.\n\n- **`Dockerfile`:**\n  - Base image is `python:3.12-slim`, plus uv 0.11.21. Both are pinned by digest.\n  - `uv sync --frozen --no-dev` installs the dependencies in their own layer, then the code and `transform/`. `dbt deps` runs at build time.\n  - Runs as uid 10001, not root, and has a `HEALTHCHECK` on `/health`.\n  - The same image runs ingestion and the transform: `docker run IMAGE python -m health_compass.transform`.\n- **`.dockerignore`:** keeps `.env`, `data/`, `.venv`, `web/` and the tests out of the image.\n- **`scripts/image_smoke.sh`:** starts the image against Postgres. It fails unless `/health` answers within 60 seconds, and prints the container logs when it doesn't.\n- **`.github/workflows/image.yml`:**\n  - On a PR, it builds the image and smoke-tests it.\n  - When `CI` finishes `success` for a push to this repo's `main` (`workflow_run`, with the same guard as agentic-system's `deploy.yml`), it checks out that commit, then builds and smoke-tests it again. It then pushes that exact image as `…-api:<sha>`.\n  - It signs build provenance only when the repository variable `ATTESTATIONS_ENABLED` is `true`. Private repos need GitHub Enterprise Cloud for attestations; elsewhere the step skips.\n- **`AGENTS.md`:** the image build and smoke go in `## Checks`, and a new `## Delivery` section explains the flow.\n\n## Evidence\n\nRun locally: `docker build` succeeds. `scripts/image_smoke.sh` against a real Postgres prints `{\"status\":\"ok\"} The image started and /health answered.`. With a wrong password, it fails after 60 seconds and prints DBOS's `password authentication failed`. `actionlint` passes, and `zizmor` reports no findings (its one ignore is the guarded `workflow_run`).\n\nI couldn't test the GHCR push and the attestation, because they only run after a merge to `main`.\n\n## Merge Danger\n\n**Door:** two-way\n\n**Blast Radius:** CI plus a new GHCR package. Nothing is deployed.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".dockerignore",
+      "status": "added",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13
+    },
+    {
+      "filename": ".github/workflows/image.yml",
+      "status": "added",
+      "additions": 71,
+      "deletions": 0,
+      "changes": 71
+    },
+    {
+      "filename": "AGENTS.md",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7
+    },
+    {
+      "filename": "Dockerfile",
+      "status": "added",
+      "additions": 22,
+      "deletions": 0,
+      "changes": 22
+    },
+    {
+      "filename": "scripts/image_smoke.sh",
+      "status": "added",
+      "additions": 27,
+      "deletions": 0,
+      "changes": 27
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "evals",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "45598f864ed069b95f4ac6f6e48c6d68e865fa2a",
+      "details_url": "https://github.com/tomjwright/health-compass/actions/runs/45542274108/job/138963396015",
+      "started_at": "2026-11-25T03:46:33Z",
+      "completed_at": "2026-11-25T03:48:09Z",
+      "id": 138963396015
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45598f864ed069b95f4ac6f6e48c6d68e865fa2a",
+      "details_url": "https://github.com/tomjwright/health-compass/actions/runs/45542274191/job/138963395662",
+      "started_at": "2026-11-25T03:46:33Z",
+      "completed_at": "2026-11-25T03:47:56Z",
+      "id": 138963395662
+    },
+    {
+      "name": "test-other-os (macos-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45598f864ed069b95f4ac6f6e48c6d68e865fa2a",
+      "details_url": "https://github.com/tomjwright/health-compass/actions/runs/45542274116/job/138963395464",
+      "started_at": "2026-11-25T03:46:34Z",
+      "completed_at": "2026-11-25T03:53:21Z",
+      "id": 138963395464
+    },
+    {
+      "name": "secrets-scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45598f864ed069b95f4ac6f6e48c6d68e865fa2a",
+      "details_url": "https://github.com/tomjwright/health-compass/actions/runs/45542274116/job/138963395451",
+      "started_at": "2026-11-25T03:46:33Z",
+      "completed_at": "2026-11-25T03:46:42Z",
+      "id": 138963395451
+    },
+    {
+      "name": "test-other-os (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45598f864ed069b95f4ac6f6e48c6d68e865fa2a",
+      "details_url": "https://github.com/tomjwright/health-compass/actions/runs/45542274116/job/138963395422",
+      "started_at": "2026-11-25T03:46:33Z",
+      "completed_at": "2026-11-25T03:53:18Z",
+      "id": 138963395422
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45598f864ed069b95f4ac6f6e48c6d68e865fa2a",
+      "details_url": "https://github.com/tomjwright/health-compass/actions/runs/45542274116/job/138963395012",
+      "started_at": "2026-11-25T03:46:33Z",
+      "completed_at": "2026-11-25T03:51:58Z",
+      "id": 138963395012
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 140,
+  "deletions": 0,
+  "failure_log_excerpts": [
+    {
+      "check": "evals",
+      "url": "https://github.com/tomjwright/health-compass/actions/runs/45542274108/job/138963396015",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

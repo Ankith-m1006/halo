@@ -1,0 +1,135 @@
+{
+  "url": "https://github.com/sorolens/sorolens/pull/302",
+  "repo": "sorolens/sorolens",
+  "author": "Copilot",
+  "language": "Go",
+  "state": "merged",
+  "created_at": "2026-09-24T08:46:33Z",
+  "head_sha": "72b9199ce830312d363bb20bb10734cf1075f879",
+  "description": "Contributor\n\n## Summary\n\n\n## Related issue\n\nHandled by linked issue automation.\n\n## Changes made\n\n- **Warmup failure semantics** — `/apps/web/playwright.global-setup.ts`\n  - Added per-route warmup state tracking (`warmed`, `lastFailure`).\n  - Preserved existing retry behavior (3 attempts), but now throws after retries are exhausted.\n- **Diagnostic quality** — `/apps/web/playwright.global-setup.ts`\n  - Captures HTTP status or thrown fetch error as the terminal failure reason.\n  - Emits a deterministic error message including route and last failure, improving triage speed.\n- **Behavioral impact**\n  - E2E now fails early when a prewarmed route stays unhealthy (e.g., repeated 500 from Next compile/runtime errors), instead of continuing into unrelated Playwright element-timeout noise.\n\n```\nif (!warmed) {\n  throw new Error(\n    `[e2e warmup] failed for ${path} after 3 attempts: ${lastFailure}`\n  );\n}\n```\n\n## How to test\n\n1. Introduce a compile/runtime error in a prewarmed route and run Playwright E2E.\n2. Confirm `playwright.global-setup` fails with `[e2e warmup] failed for <route> after 3 attempts: ...`.\n3. Remove the injected error and confirm warmup and E2E proceed normally.\n\n## Screenshots (UI changes only)\n\n| Before | After |\n| --- | --- |\n| N/A (non-UI change) | N/A (non-UI change) |\n\n## Checklist\n\n- [ ]  Tests added or updated for every new or changed behavior.\n- [ ] `go test -race ./...` passes locally for any Go changes.\n- [ ] `pnpm vitest run` passes locally for any TypeScript changes.\n- [ ] `golangci-lint run ./...` passes with no new warnings.\n- [ ] `pnpm build` passes in `apps/web` for any dashboard changes.\n- [x]  No secrets, API keys, or private keys are present in the diff (`git diff main...HEAD | grep -i key`).\n- [ ] `.env.example` updated if new environment variables were added.\n- [ ] `ARCHITECTURE.md` updated if the REST API surface changed.\n- [ ]  Migration file added to `services/indexer/migrations/` if the schema changed.\n- [ ]  CI is passing on this branch.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/web/next-env.d.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -1,5 +1,6 @@\n /// <reference types=\"next\" />\n /// <reference types=\"next/image-types/global\" />\n+/// <reference types=\"next/navigation-types/compat/navigation\" />\n /// <reference path=\"./.next/types/routes.d.ts\" />\n \n // NOTE: This file should not be edited"
+    },
+    {
+      "filename": "apps/web/playwright.global-setup.ts",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 1,
+      "changes": 14,
+      "patch": "@@ -12,17 +12,29 @@ export default async function globalSetup(): Promise<void> {\n   ];\n \n   for (const path of paths) {\n+    let warmed = false;\n+    let lastFailure = \"unknown error\";\n+\n     for (let attempt = 0; attempt < 3; attempt++) {\n       try {\n         const res = await fetch(base + path, {\n           signal: AbortSignal.timeout(90_000),\n         });\n-        if (res.ok) break;\n+        if (res.ok) {\n+          warmed = true;\n+          break;\n+        }\n+        lastFailure = `HTTP ${res.status}`;\n         console.warn(`[e2e warmup] ${path} -> ${res.status}, retrying`);\n       } catch (err) {\n+        lastFailure = String(err);\n         console.warn(`[e2e warmup] ${path} failed: ${String(err)}, retrying`);\n         await new Promise((r) => setTimeout(r, 2000));\n       }\n     }\n+\n+    if (!warmed) {\n+      throw new Error(`[e2e warmup] failed for ${path} after 3 attempts: ${lastFailure}`);\n+    }\n   }\n }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "72b9199ce830312d363bb20bb10734cf1075f879",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-09-24T08:52:09Z",
+      "completed_at": "2026-09-24T08:52:09Z",
+      "id": 107562211571
+    },
+    {
+      "name": "Next.js build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "72b9199ce830312d363bb20bb10734cf1075f879",
+      "details_url": "https://github.com/sorolens/sorolens/actions/runs/35977698779/job/107562030417",
+      "started_at": "2026-09-24T08:51:34Z",
+      "completed_at": "2026-09-24T08:51:34Z",
+      "id": 107562030417
+    },
+    {
+      "name": "Go (cli) - 1.26",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "72b9199ce830312d363bb20bb10734cf1075f879",
+      "details_url": "https://github.com/sorolens/sorolens/actions/runs/35977698779/job/107562029733",
+      "started_at": "2026-09-24T08:51:36Z",
+      "completed_at": "2026-09-24T08:52:26Z",
+      "id": 107562029733
+    },
+    {
+      "name": "Node (packages)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "72b9199ce830312d363bb20bb10734cf1075f879",
+      "details_url": "https://github.com/sorolens/sorolens/actions/runs/35977698779/job/107562029662",
+      "started_at": "2026-09-24T08:51:36Z",
+      "completed_at": "2026-09-24T08:51:55Z",
+      "id": 107562029662
+    },
+    {
+      "name": "Go (apps/api) - 1.26",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "72b9199ce830312d363bb20bb10734cf1075f879",
+      "details_url": "https://github.com/sorolens/sorolens/actions/runs/35977698779/job/107562029650",
+      "started_at": "2026-09-24T08:51:36Z",
+      "completed_at": "2026-09-24T08:52:05Z",
+      "id": 107562029650
+    },
+    {
+      "name": "Go (packages/go-client) - 1.26",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "72b9199ce830312d363bb20bb10734cf1075f879",
+      "details_url": "https://github.com/sorolens/sorolens/actions/runs/35977698779/job/107562029597",
+      "started_at": "2026-09-24T08:51:37Z",
+      "completed_at": "2026-09-24T08:51:59Z",
+      "id": 107562029597
+    },
+    {
+      "name": "Rust (contracts/counter)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "72b9199ce830312d363bb20bb10734cf1075f879",
+      "details_url": "https://github.com/sorolens/sorolens/actions/runs/35977698779/job/107562029539",
+      "started_at": "2026-09-24T08:51:36Z",
+      "completed_at": "2026-09-24T08:52:15Z",
+      "id": 107562029539
+    },
+    {
+      "name": "Go (services/indexer) - 1.26",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "72b9199ce830312d363bb20bb10734cf1075f879",
+      "details_url": "https://github.com/sorolens/sorolens/actions/runs/35977698779/job/107562029499",
+      "started_at": "2026-09-24T08:51:36Z",
+      "completed_at": "2026-09-24T08:52:08Z",
+      "id": 107562029499
+    },
+    {
+      "name": "Go client up-to-date",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "72b9199ce830312d363bb20bb10734cf1075f879",
+      "details_url": "https://github.com/sorolens/sorolens/actions/runs/35977698779/job/107562029163",
+      "started_at": "2026-09-24T08:51:36Z",
+      "completed_at": "2026-09-24T08:51:55Z",
+      "id": 107562029163
+    },
+    {
+      "name": "Playwright E2E (headless Chromium)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "72b9199ce830312d363bb20bb10734cf1075f879",
+      "details_url": "https://github.com/sorolens/sorolens/actions/runs/35977698656/job/107562026576",
+      "started_at": "2026-09-24T08:51:35Z",
+      "completed_at": "2026-09-24T08:52:39Z",
+      "id": 107562026576
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 14,
+  "deletions": 1
+}

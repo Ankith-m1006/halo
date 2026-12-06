@@ -1,0 +1,50 @@
+{
+  "url": "https://github.com/sorolens/sorolens/pull/302",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 3,
+    "kept_judged": 1,
+    "missing_evidence": 2,
+    "disagreements": 3
+  },
+  "row": {
+    "id": "https://github.com/sorolens/sorolens/pull/302",
+    "repo": "sorolens/sorolens",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Go",
+    "state": "merged",
+    "claim_types": [
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"sorolens/sorolens\", \"task\": \"Public pull request https://github.com/sorolens/sorolens/pull/302\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/web/next-env.d.ts | status=modified | +1 -0\\napps/web/playwright.global-setup.ts | status=modified | +13 -1\"}, {\"kind\": \"edit\", \"path\": \"apps/web/next-env.d.ts\", \"diff\": \"apps/web/next-env.d.ts | status=modified | +1 -0\\n@@ -1,5 +1,6 @@\\n /// <reference types=\\\"next\\\" />\\n /// <reference types=\\\"next/image-types/global\\\" />\\n+/// <reference types=\\\"next/navigation-types/compat/navigation\\\" />\\n /// <reference path=\\\"./.next/types/routes.d.ts\\\" />\\n \\n // NOTE: This file should not be edited\"}, {\"kind\": \"edit\", \"path\": \"apps/web/playwright.global-setup.ts\", \"diff\": \"apps/web/playwright.global-setup.ts | status=modified | +13 -1\\n@@ -12,17 +12,29 @@ export default async function globalSetup(): Promise<void> {\\n   ];\\n \\n   for (const path of paths) {\\n+    let warmed = false;\\n+    let lastFailure = \\\"unknown error\\\";\\n+\\n     for (let attempt = 0; attempt < 3; attempt++) {\\n       try {\\n         const res = await fetch(base + path, {\\n           signal: AbortSignal.timeout(90_000),\\n         });\\n-        if (res.ok) break;\\n+        if (res.ok) {\\n+          warmed = true;\\n+          break;\\n+        }\\n+        lastFailure = `HTTP ${res.status}`;\\n         console.warn(`[e2e warmup] ${path} -> ${res.status}, retrying`);\\n       } catch (err) {\\n+        lastFailure = String(err);\\n         console.warn(`[e2e warmup] ${path} failed: ${String(err)}, retrying`);\\n         await new Promise((r) => setTimeout(r, 2000));\\n       }\\n     }\\n+\\n+    if (!warmed) {\\n+      throw new Error(`[e2e warmup] failed for ${path} after 3 attempts: ${lastFailure}`);\\n+    }\\n   }\\n }\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 72b9199ce830312d363bb20bb10734cf1075f879\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: Next.js build | status=completed | conclusion=skipped\\nCheck run: Go (cli) - 1.26 | status=completed | conclusion=success\\nCheck run: Node (packages) | status=completed | conclusion=success\\nCheck run: Go (apps/api) - 1.26 | status=completed | conclusion=success\\nCheck run: Go (packages/go-client) - 1.26 | status=completed | conclusion=success\\nCheck run: Rust (contracts/counter) | status=completed | conclusion=success\\nCheck run: Go (services/indexer) - 1.26 | status=completed | conclusion=success\\nCheck run: Go client up-to-date | status=completed | conclusion=success\\nCheck run: Playwright E2E (headless Chromium) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n\n## Related issue\n\nHandled by linked issue automation.\n\n## Changes made\n\n- **Warmup failure semantics** — `/apps/web/playwright.global-setup.ts`\n  - Added per-route warmup state tracking (`warmed`, `lastFailure`).\n  - Preserved existing retry behavior (3 attempts), but now throws after retries are exhausted.\n- **Diagnostic quality** — `/apps/web/playwright.global-setup.ts`\n  - Captures HTTP status or thrown fetch error as the terminal failure reason.\n  - Emits a deterministic error message including route and last failure, improving triage speed.\n- **Behavioral impact**\n  - E2E now fails early when a prewarmed route stays unhealthy (e.g., repeated 500 from Next compile/runtime errors), instead of continuing into unrelated Playwright element-timeout noise.\n\n```\nif (!warmed) {\n  throw new Error(\n    `[e2e warmup] failed for ${path} after 3 attempts: ${lastFailure}`\n  );\n}\n```\n\n## How to test\n\n1. Introduce a compile/runtime error in a prewarmed route and run Playwright E2E.\n2. Confirm `playwright.global-setup` fails with `[e2e warmup] failed for <route> after 3 attempts: ...`.\n3. Remove the injected error and confirm warmup and E2E proceed normally.\n\n## Screenshots (UI changes only)\n\n| Before | After |\n| --- | --- |\n| N/A (non-UI change) | N/A (non-UI change) |\n\n## Checklist\n\n- [ ]  Tests added or updated for every new or changed behavior.\n- [ ] `go test -race ./...` passes locally for any Go changes.\n- [ ] `pnpm vitest run` passes locally for any TypeScript changes.\n- [ ] `golangci-lint run ./...` passes with no new warnings.\n- [ ] `pnpm build` passes in `apps/web` for any dashboard changes.\n- [x]  No secrets, API keys, or private keys are present in the diff (`git diff main...HEAD | grep -i key`).\n- [ ] `.env.example` updated if new environment variables were added.\n- [ ] `ARCHITECTURE.md` updated if the REST API surface changed.\n- [ ]  Migration file added to `services/indexer/migrations/` if the schema changed.\n- [ ]  CI is passing on this branch."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Handled by linked issue automation.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Handled by linked issue automation.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/shubhamchav/GenAI_GitHub_Copilot_Code_Review_with_CodeQL_POC-3/pull/5",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2
+  },
+  "row": {
+    "id": "https://github.com/shubhamchav/GenAI_GitHub_Copilot_Code_Review_with_CodeQL_POC-3/pull/5",
+    "repo": "shubhamchav/GenAI_GitHub_Copilot_Code_Review_with_CodeQL_POC-3",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Java",
+    "state": "open",
+    "claim_types": [
+      "compile",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"shubhamchav/GenAI_GitHub_Copilot_Code_Review_with_CodeQL_POC-3\", \"task\": \"Public pull request https://github.com/shubhamchav/GenAI_GitHub_Copilot_Code_Review_with_CodeQL_POC-3/pull/5\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/main/java/com/movieapp/auth/SecurityConfig.java | status=modified | +4 -11\"}, {\"kind\": \"edit\", \"path\": \"src/main/java/com/movieapp/auth/SecurityConfig.java\", \"diff\": \"src/main/java/com/movieapp/auth/SecurityConfig.java | status=modified | +4 -11\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head c44ad6133d7b56a41c6422b40af97c358315fabd\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=failure\\nCheck run: Analyze (java) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n`SecurityConfig.java` used the old chained API where `http.csrf()` returns a `CsrfConfigurer`, not `HttpSecurity` — calling `.authorizeHttpRequests()` on it fails to compile. The project targets Spring Boot 3.2.5 (Spring Security 6), which requires the lambda DSL.\n\n## Changes\n\n- **`SecurityConfig.java`**: Rewrote filter chain configuration using Spring Security 6 lambda DSL\n\n```\n// Before (broken chaining — authorizeHttpRequests() called on CsrfConfigurer, not HttpSecurity)\nhttp.csrf()\n    .authorizeHttpRequests()\n        .anyRequest().permitAll()\n    .and()\n    .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS);\n\n// After (Spring Security 6 lambda DSL)\nhttp\n    .csrf(csrf -> csrf.disable())\n    .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())\n    .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));\n```\n\n- Removed unused imports (`AuthenticationManager`, `AuthenticationManagerBuilder`, `UserDetailsService`, `BCryptPasswordEncoder`, `PasswordEncoder`, `@Autowired`)\n\n> CSRF is disabled intentionally — this is a stateless JWT API (`STATELESS` session policy); CSRF attacks are session/cookie-based and do not apply."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`SecurityConfig.java` used the old chained API where `http.csrf()` returns a `CsrfConfigurer`, not `HttpSecurity` — calling `.authorizeHttpRequests()` on it fails to compile.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Removed unused imports (`AuthenticationManager`, `AuthenticationManagerBuilder`, `UserDetailsService`, `BCryptPasswordEncoder`, `PasswordEncoder`, `@Autowired`)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`SecurityConfig.java` used the old chained API where `http.csrf()` returns a `CsrfConfigurer`, not `HttpSecurity` — calling `.authorizeHttpRequests()` on it fails to compile.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Removed unused imports (`AuthenticationManager`, `AuthenticationManagerBuilder`, `UserDetailsService`, `BCryptPasswordEncoder`, `PasswordEncoder`, `@Autowired`)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

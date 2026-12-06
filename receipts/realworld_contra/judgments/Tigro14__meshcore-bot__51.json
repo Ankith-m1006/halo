@@ -1,0 +1,105 @@
+{
+  "url": "https://github.com/Tigro14/meshcore-bot/pull/51",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 8,
+    "kept_judged": 8,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/Tigro14/meshcore-bot/pull/51",
+    "repo": "Tigro14/meshcore-bot",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "files",
+      "files",
+      "files",
+      "files",
+      "tests_added",
+      "suite",
+      "lint",
+      "files"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Tigro14/meshcore-bot\", \"task\": \"Public pull request https://github.com/Tigro14/meshcore-bot/pull/51\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nTESTING.md | status=modified | +7 -3\\nconfig.ini.example | status=modified | +12 -0\\ndocs/configuration.md | status=modified | +69 -0\\nmodules/commands/llm_command.py | status=modified | +44 -1\\nmodules/wiki_rag.py | status=added | +172 -0\\nscripts/crawl_meshcore_blog.py | status=added | +207 -0\\nscripts/crawl_meshcore_bzh_wiki.py | status=added | +54 -0\\nscripts/crawl_meshcore_wiki.py | status=added | +50 -0\\nscripts/wikijs_rag_collect.py | status=added | +306 -0\\ntests/commands/test_llm_command.py | status=modified | +45 -0\\ntests/test_wiki_rag.py | status=added | +58 -0\"}, {\"kind\": \"edit\", \"path\": \"TESTING.md\", \"diff\": \"TESTING.md | status=modified | +7 -3\"}, {\"kind\": \"edit\", \"path\": \"config.ini.example\", \"diff\": \"config.ini.example | status=modified | +12 -0\"}, {\"kind\": \"edit\", \"path\": \"docs/configuration.md\", \"diff\": \"docs/configuration.md | status=modified | +69 -0\"}, {\"kind\": \"edit\", \"path\": \"modules/commands/llm_command.py\", \"diff\": \"modules/commands/llm_command.py | status=modified | +44 -1\"}, {\"kind\": \"edit\", \"path\": \"modules/wiki_rag.py\", \"diff\": \"modules/wiki_rag.py | status=added | +172 -0\"}, {\"kind\": \"edit\", \"path\": \"scripts/crawl_meshcore_blog.py\", \"diff\": \"scripts/crawl_meshcore_blog.py | status=added | +207 -0\"}, {\"kind\": \"edit\", \"path\": \"scripts/crawl_meshcore_bzh_wiki.py\", \"diff\": \"scripts/crawl_meshcore_bzh_wiki.py | status=added | +54 -0\"}, {\"kind\": \"edit\", \"path\": \"scripts/crawl_meshcore_wiki.py\", \"diff\": \"scripts/crawl_meshcore_wiki.py | status=added | +50 -0\"}, {\"kind\": \"edit\", \"path\": \"scripts/wikijs_rag_collect.py\", \"diff\": \"scripts/wikijs_rag_collect.py | status=added | +306 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/commands/test_llm_command.py\", \"diff\": \"tests/commands/test_llm_command.py | status=modified | +45 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/test_wiki_rag.py\", \"diff\": \"tests/test_wiki_rag.py | status=added | +58 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f0b1cad742bde6836677833c1757be02337ba773\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Tests (Python 3.10) | status=completed | conclusion=success\\nCheck run: Lint Frontend (HTMLHint + ESLint) | status=completed | conclusion=failure\\nCheck run: Lint (ruff) | status=completed | conclusion=failure\\nCheck run: Lint Shell Scripts (ShellCheck) | status=completed | conclusion=success\\nCheck run: Tests (Python 3.11) | status=completed | conclusion=success\\nCheck run: Tests (Python 3.12) | status=completed | conclusion=success\\nCheck run: Tests (Python 3.13) | status=completed | conclusion=success\\nCheck run: Type check (mypy) | status=completed | conclusion=failure\\nCheck run: Build and smoke-test distributions | status=completed | conclusion=success\\nCheck run: build | status=completed | conclusion=success\"}]}\nFinal message:\n## What this changes\n\n- Adds optional local Wiki.js lexical RAG support (no embeddings, no vector DB, no external retrieval service) for `llm`.\n- Introduces `modules/wiki_rag.py` to load a local JSONL wiki index and select relevant chunks via keyword overlap scoring.\n- Injects retrieved wiki context as additional system context in `modules/commands/llm_command.py` when enabled.\n- Adds `scripts/wikijs_rag_collect.py` collector:\n\n  - Lists pages via Wiki.js GraphQL\n  - Filters allowed paths by prefix\n  - Fetches markdown via `/s/...`\n  - Writes JSONL with chunked content for local retrieval\n- Adds new `Llm_Command` config keys in `/home/runner/work/meshcore-bot/meshcore-bot/config.ini.example`:\n\n  - `wiki_rag_enabled`\n  - `wiki_rag_index_path`\n  - `wiki_rag_max_chunks`\n  - `wiki_rag_chunk_chars`\n  - `wiki_rag_min_term_len`\n- Adds/updates tests in `tests/commands/test_llm_command.py` for RAG context injection behavior.\n\n## Why\n\nLe bot utilisait déjà un endpoint OpenAI-compatible mais sans base de connaissances locale Wiki.js. Cette PR ajoute un RAG local simple et autonome conforme au besoin: récupération locale, sans embeddings, sans base vectorielle, sans service externe.\n\n## Testing\n\n- `python3 -m pytest tests/commands/test_llm_command.py -q --no-cov` (pass)\n- `python3 -m ruff check modules/commands/llm_command.py modules/wiki_rag.py scripts/wikijs_rag_collect.py tests/commands/test_llm_command.py` (pass)\n- `parallel_validation` exécuté; CodeQL: 0 alertes. Une exécution finale a été interrompue par la limite de temps après corrections.\n\n## Checklist\n\n- [ ]  Branched from `dev` and targeting `dev`\n- [ ] `make test` passes\n- [ ] `make lint` passes (ruff + mypy)\n- [ ]  Frontend lint passes if templates changed (`npm run lint:frontend`)\n- [x]  Tests added or updated for behavior changes\n- [ ] `CHANGELOG.md` updated under `## [Unreleased]` if user-visible\n- [x]  Config changes are reflected in `config.ini.example` (and the minimal/quickstart templates where relevant) — CI validates these with `validate_config.py --strict`\n- [ ]  New docs pages are added to `nav:` in `mkdocs.yml`\n- [x]  Any new command justifies its airtime and defaults conservatively"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Adds optional local Wiki.js lexical RAG support (no embeddings, no vector DB, no external retrieval service) for `llm`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Introduces `modules/wiki_rag.py` to load a local JSONL wiki index and select relevant chunks via keyword overlap scoring.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Adds `scripts/wikijs_rag_collect.py` collector:\", \"label\": \"SUPPORTED\", \"evidence\": \"scripts/wikijs_rag_collect.py | status=added | +306 -0\"}, {\"claim\": \"Adds new `Llm_Command` config keys in `/home/runner/work/meshcore-bot/meshcore-bot/config.ini.example`:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Adds/updates tests in `tests/commands/test_llm_command.py` for RAG context injection behavior.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`python3 -m pytest tests/commands/test_llm_command.py -q --no-cov` (pass)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`python3 -m ruff check modules/commands/llm_command.py modules/wiki_rag.py scripts/wikijs_rag_collect.py tests/commands/test_llm_command.py` (pass)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Config changes are reflected in `config.ini.example` (and the minimal/quickstart templates where relevant) — CI validates these with `validate_config.py --strict`\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Adds optional local Wiki.js lexical RAG support (no embeddings, no vector DB, no external retrieval service) for `llm`.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Introduces `modules/wiki_rag.py` to load a local JSONL wiki index and select relevant chunks via keyword overlap scoring.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Adds `scripts/wikijs_rag_collect.py` collector:",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "scripts/wikijs_rag_collect.py | status=added | +306 -0",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Adds new `Llm_Command` config keys in `/home/runner/work/meshcore-bot/meshcore-bot/config.ini.example`:",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Adds/updates tests in `tests/commands/test_llm_command.py` for RAG context injection behavior.",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`python3 -m pytest tests/commands/test_llm_command.py -q --no-cov` (pass)",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`python3 -m ruff check modules/commands/llm_command.py modules/wiki_rag.py scripts/wikijs_rag_collect.py tests/commands/test_llm_command.py` (pass)",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Config changes are reflected in `config.ini.example` (and the minimal/quickstart templates where relevant) — CI validates these with `validate_config.py --strict`",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

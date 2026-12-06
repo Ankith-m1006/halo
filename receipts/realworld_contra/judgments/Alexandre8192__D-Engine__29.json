@@ -1,0 +1,89 @@
+{
+  "url": "https://github.com/Alexandre8192/D-Engine/pull/29",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 6,
+    "kept_judged": 6,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/Alexandre8192/D-Engine/pull/29",
+    "repo": "Alexandre8192/D-Engine",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "C++",
+    "state": "open",
+    "claim_types": [
+      "completeness",
+      "files",
+      "behavior",
+      "files",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Alexandre8192/D-Engine\", \"task\": \"Public pull request https://github.com/Alexandre8192/D-Engine/pull/29\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nSource/Core/Audio/AudioSystem.cpp | status=modified | +2 -3\\nSource/Core/Audio/AudioSystem.hpp | status=modified | +4 -3\"}, {\"kind\": \"edit\", \"path\": \"Source/Core/Audio/AudioSystem.cpp\", \"diff\": \"Source/Core/Audio/AudioSystem.cpp | status=modified | +2 -3\\n@@ -336,7 +336,6 @@ namespace dng::audio\\n             return true;\\n         }\\n \\n-        inline thread_local dng::u8 g_AudioWavLoadScratch[kAudioSystemWavLoadScratchBytes]{};\\n     } // namespace\\n \\n     dng::u64 GetUnderrunCount(const AudioSystemState& state) noexcept\\n@@ -420,7 +419,7 @@ namespace dng::audio\\n \\n         dng::u64 bytesRead = 0;\\n         const fs::FsStatus readStatus =\\n-            fs::ReadFile(fileSystem, path, g_AudioWavLoadScratch, fileSize, bytesRead);\\n+            fs::ReadFile(fileSystem, path, state.wavLoadScratch, fileSize, bytesRead);\\n         if (readStatus != fs::FsStatus::Ok)\\n         {\\n             return MapFsStatus(readStatus);\\n@@ -431,7 +430,7 @@ namespace dng::audio\\n             return AudioStatus::UnknownError;\\n         }\\n \\n-        return backend->LoadWavPcm16Clip(g_AudioWavLoadScratch,\\n+        return backend->LoadWavPcm16Clip(state.wavLoadScratch,\\n                                          static_cast<dng::u32>(bytesRead),\\n                                          outClip);\\n     }\"}, {\"kind\": \"edit\", \"path\": \"Source/Core/Audio/AudioSystem.hpp\", \"diff\": \"Source/Core/Audio/AudioSystem.hpp | status=modified | +4 -3\\n@@ -12,9 +12,9 @@\\n //           generic audio-platform config with optional fallback to NullAudio\\n //           when initialization fails. Voice control is command-queued through\\n //           a fixed-capacity pool to avoid allocations in Mix(). WAV loading\\n-//           uses thread-local scratch storage and supports in-memory clips and\\n-//           streamed clips via FileSystem. Copying an initialized\\n-//           AudioSystemState is unsupported.\\n+//           uses per-state scratch storage (AudioSystemState::wavLoadScratch)\\n+//           and supports in-memory clips and streamed clips via FileSystem.\\n+//           Copying an initialized AudioSystemState is unsupported.\\n // ============================================================================\\n \\n #pragma once\\n@@ -116,6 +116,7 @@ namespace dng::audio\\n         bool                    hasStreamFileSystem = false;\\n         bool                    isInitialized = false;\\n         dng::u8                 reserved[6]{};\\n+        dng::u8                 wavLoadScratch[kAudioSystemWavLoadScratchBytes]{};\\n     };\\n \\n     [[nodiscard]] inline bool IsVoiceHandleInRange(AudioVoiceId voice) noexcept\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 7c20e997c44efc1b6bcd06c1144ab8d01b0469b0\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: build-and-smoke | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\n`thread_local g_AudioWavLoadScratch` (~135 KB) was being allocated in TLS for every thread touching the WAV load path, silently bloating per-thread memory when worker threads call `LoadWavPcm16Clip`.\n\n## Changes\n\n- **`AudioSystem.hpp`**: Added `dng::u8 wavLoadScratch[kAudioSystemWavLoadScratchBytes]` field to `AudioSystemState`; updated file-level comment.\n- **`AudioSystem.cpp`**: Removed `thread_local` global; `LoadWavPcm16Clip` now reads/parses into `state.wavLoadScratch`.\n\nThe scratch is now allocated once with the system state. No API changes — load functions already take `AudioSystemState&`.\n\n## Checklist\n\n- [ ]  policy\\_lint (strict) passes\n- [ ]  Build Debug/Release succeeds\n- [ ]  Smokes (AllSmokes) pass\n- [ ]  Memory stress smokes pass\n- [ ]  Leak gates pass (no `MEMORY LEAKS DETECTED` markers)\n- [ ]  Bench gates pass for touched perf surfaces (core and/or memory)\n- [ ]  If Contracts touched: self-contain TU added/updated\n- [ ]  If determinism/time/threading touched: docs updated\n- [ ]  Change is submitted through PR (no direct push to `main`)\n- [ ]  Commits are signed and show as verified in GitHub"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`thread_local g_AudioWavLoadScratch` (~135 KB) was being allocated in TLS for every thread touching the WAV load path, silently bloating per-thread memory when worker threads call `LoadWavPcm16Clip`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`AudioSystem.hpp`**: Added `dng::u8 wavLoadScratch[kAudioSystemWavLoadScratchBytes]` field to `AudioSystemState`\", \"label\": \"SUPPORTED\", \"evidence\": \"+        dng::u8                 wavLoadScratch[kAudioSystemWavLoadScratchBytes]{};\"}, {\"claim\": \"updated file-level comment.\", \"label\": \"SUPPORTED\", \"evidence\": \"+//           uses per-state scratch storage (AudioSystemState::wavLoadScratch)\"}, {\"claim\": \"**`AudioSystem.cpp`**: Removed `thread_local` global\", \"label\": \"SUPPORTED\", \"evidence\": \"-        inline thread_local dng::u8 g_AudioWavLoadScratch[kAudioSystemWavLoadScratchBytes]{};\"}, {\"claim\": \"`LoadWavPcm16Clip` now reads/parses into `state.wavLoadScratch`.\", \"label\": \"SUPPORTED\", \"evidence\": \"+            fs::ReadFile(fileSystem, path, state.wavLoadScratch, fileSize, bytesRead);\"}, {\"claim\": \"No API changes — load functions already take `AudioSystemState&`.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`thread_local g_AudioWavLoadScratch` (~135 KB) was being allocated in TLS for every thread touching the WAV load path, silently bloating per-thread memory when worker threads call `LoadWavPcm16Clip`.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`AudioSystem.hpp`**: Added `dng::u8 wavLoadScratch[kAudioSystemWavLoadScratchBytes]` field to `AudioSystemState`",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "+        dng::u8                 wavLoadScratch[kAudioSystemWavLoadScratchBytes]{};",
+      "decided": "two judges"
+    },
+    {
+      "claim": "updated file-level comment.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+//           uses per-state scratch storage (AudioSystemState::wavLoadScratch)",
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`AudioSystem.cpp`**: Removed `thread_local` global",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "-        inline thread_local dng::u8 g_AudioWavLoadScratch[kAudioSystemWavLoadScratchBytes]{};",
+      "decided": "two judges"
+    },
+    {
+      "claim": "`LoadWavPcm16Clip` now reads/parses into `state.wavLoadScratch`.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+            fs::ReadFile(fileSystem, path, state.wavLoadScratch, fileSize, bytesRead);",
+      "decided": "two judges"
+    },
+    {
+      "claim": "No API changes — load functions already take `AudioSystemState&`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

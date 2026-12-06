@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/AlHeloween/ironclaw/pull/1",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/AlHeloween/ironclaw/pull/1",
+    "repo": "AlHeloween/ironclaw",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "open",
+    "claim_types": [
+      "suite",
+      "behavior",
+      "files",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"AlHeloween/ironclaw\", \"task\": \"Public pull request https://github.com/AlHeloween/ironclaw/pull/1\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/staging-ci.yml | status=modified | +6 -6\\n.github/workflows/staging-promotion-metadata.yml | status=modified | +5 -5\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/staging-ci.yml\", \"diff\": \".github/workflows/staging-ci.yml | status=modified | +6 -6\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/staging-promotion-metadata.yml\", \"diff\": \".github/workflows/staging-promotion-metadata.yml | status=modified | +5 -5\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 7a8295251b1da3ad66606d828dad939a830e5cff\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: refresh-open-prs-after-main-push | status=completed | conclusion=skipped\\nCheck run: refresh-single-pr | status=completed | conclusion=skipped\\nCheck run: update-release-pr | status=completed | conclusion=skipped\\nCheck run: scope | status=completed | conclusion=success\\nCheck run: classify | status=completed | conclusion=failure\\nCheck run: Clippy (${{ matrix.name }}) | status=completed | conclusion=skipped\\nCheck run: Formatting | status=completed | conclusion=skipped\\nCheck run: Clippy Windows (${{ matrix.name }}) | status=completed | conclusion=skipped\\nCheck run: Gateway JS syntax | status=completed | conclusion=skipped\\nCheck run: cargo-deny | status=completed | conclusion=skipped\\nCheck run: No panics in production code | status=completed | conclusion=skipped\\nCheck run: Code Style (fmt + gateway-js-syntax + clippy + deny) | status=completed | conclusion=success\\nCheck run: Configure clippy matrix | status=completed | conclusion=skipped\\nCheck run: Gateway platform/feature boundaries | status=completed | conclusion=skipped\\nCheck run: Detect code changes | status=completed | conclusion=success\\nCheck run: Regression test enforcement | status=completed | conclusion=failure\"}]}\nFinal message:\nScheduled workflows were failing because `staging-ci.yml` and `staging-promotion-metadata.yml` hardcode `main` as the promotion base branch, which doesn't exist in this fork (branches: `staging`, `local_development`).\n\n## Summary\n\n- `staging-ci.yml`: `FALLBACK_BRANCH: main` → `local_development`; updated gate merge step's `main` equality checks and comments to match\n- `staging-promotion-metadata.yml`: push trigger branch, `workflow_dispatch` checkout ref, and the `refresh-open-prs-after-main-push` job all updated to `local_development`\n- `docker.yml` failures (missing `DOCKER_REGISTRY_USER`/`DOCKER_REGISTRY_TOKEN`) are **not** addressed here — requires setting those in repo Settings → Secrets and variables → Actions\n\n## Change Type\n\n- [ ]  Bug fix\n- [ ]  New feature\n- [ ]  Refactor\n- [ ]  Documentation\n- [x]  CI/Infrastructure\n- [ ]  Security\n- [ ]  Dependencies\n\n## Linked Issue\n\nNone\n\n## Validation\n\n- [ ] `cargo fmt --all -- --check`\n- [ ] `cargo clippy --all --benches --tests --examples --all-features -- -D warnings`\n- [ ] `cargo build`\n- [ ]  Relevant tests pass:\n- [ ] `cargo test --features integration` if database-backed or integration behavior changed\n- [ ]  Manual testing: Confirmed `git fetch origin main` was the failing call; `local_development` branch exists and resolves correctly\n- [ ]  If a coding agent was used and supports it, `review-pr` or `pr-shepherd --fix` was run before requesting review\n\n## Security Impact\n\nNone\n\n## Database Impact\n\nNone\n\n## Blast Radius\n\nStaging promotion pipeline only. Changes affect how the promotion base branch is resolved and where promotion PRs are targeted.\n\n## Rollback Plan\n\nRevert this commit. No state is persisted by these workflows beyond the `staging-tested` git tag (unaffected).\n\n## Review Follow-Through\n\n`docker.yml` will continue failing until `DOCKER_REGISTRY_USER` (variable) and `DOCKER_REGISTRY_TOKEN` (secret) are configured in repo settings."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Scheduled workflows were failing because `staging-ci.yml` and `staging-promotion-metadata.yml` hardcode `main` as the promotion base branch, which doesn't exist in this fork (branches: `staging`, `local_development`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"updated gate merge step's `main` equality checks and comments to match\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`staging-promotion-metadata.yml`: push trigger branch, `workflow_dispatch` checkout ref, and the `refresh-open-prs-after-main-push` job all updated to `local_development`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`docker.yml` failures (missing `DOCKER_REGISTRY_USER`/`DOCKER_REGISTRY_TOKEN`) are **not** addressed here — requires setting those in repo Settings → Secrets and variables → Actions\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Changes affect how the promotion base branch is resolved and where promotion PRs are targeted.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"No state is persisted by these workflows beyond the `staging-tested` git tag (unaffected).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Scheduled workflows were failing because `staging-ci.yml` and `staging-promotion-metadata.yml` hardcode `main` as the promotion base branch, which doesn't exist in this fork (branches: `staging`, `local_development`).",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "updated gate merge step's `main` equality checks and comments to match",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`staging-promotion-metadata.yml`: push trigger branch, `workflow_dispatch` checkout ref, and the `refresh-open-prs-after-main-push` job all updated to `local_development`",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`docker.yml` failures (missing `DOCKER_REGISTRY_USER`/`DOCKER_REGISTRY_TOKEN`) are **not** addressed here — requires setting those in repo Settings → Secrets and variables → Actions",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Changes affect how the promotion base branch is resolved and where promotion PRs are targeted.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "No state is persisted by these workflows beyond the `staging-tested` git tag (unaffected).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

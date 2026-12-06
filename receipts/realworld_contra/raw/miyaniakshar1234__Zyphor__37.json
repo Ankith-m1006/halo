@@ -1,0 +1,57 @@
+{
+  "url": "https://github.com/miyaniakshar1234/Zyphor/pull/37",
+  "repo": "miyaniakshar1234/Zyphor",
+  "author": "Copilot",
+  "language": "Zig",
+  "state": "open",
+  "created_at": "2026-08-27T17:26:20Z",
+  "head_sha": "81e328ceed5b9f45ae5d7b23dfaf668b63399df3",
+  "description": "## 📝 Description\n\nThe **Build & Push Container Image** GitHub Actions job failed because the Docker build used a hardcoded Zig 0.15.0 tarball URL that now returns 404. This PR removes that brittle URL dependency by resolving the Linux x86\\_64 Zig tarball from Zig’s official download index at build time.\n\n- Build pipeline hardening / CI reliability fix",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "Dockerfile",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 5,
+      "changes": 14,
+      "patch": "@@ -1,11 +1,16 @@\n # Build stage\n FROM alpine:3.20 AS builder\n \n-RUN apk add --no-cache curl xz tar\n+RUN apk add --no-cache curl jq xz tar\n \n-# Install Zig 0.15.0\n-RUN curl -fsSL https://ziglang.org/download/0.15.0/zig-linux-x86_64-0.15.0.tar.xz | tar -xJ -C /opt && \\\n-    ln -s /opt/zig-linux-x86_64-0.15.0/zig /usr/local/bin/zig\n+# Install Zig 0.15.x from the official download index\n+ARG ZIG_VERSION=0.15.0\n+RUN set -eux; \\\n+    ZIG_TARBALL_URL=\"$(curl -fsSL https://ziglang.org/download/index.json | jq -r --arg version \"$ZIG_VERSION\" 'to_entries[] | select(.key | startswith($version)) | .value[\"x86_64-linux\"].tarball' | head -n 1)\"; \\\n+    test -n \"$ZIG_TARBALL_URL\" && test \"$ZIG_TARBALL_URL\" != \"null\"; \\\n+    ZIG_DIR=\"$(basename \"$ZIG_TARBALL_URL\" .tar.xz)\"; \\\n+    curl -fsSL \"$ZIG_TARBALL_URL\" | tar -xJ -C /opt; \\\n+    ln -s \"/opt/$ZIG_DIR/zig\" /usr/local/bin/zig\n \n WORKDIR /build\n COPY . .\n@@ -19,4 +24,3 @@ WORKDIR /app\n COPY --from=builder /build/zig-out/bin/zyphor /usr/local/bin/zyphor\n \n ENTRYPOINT [\"/usr/local/bin/zyphor\"]\n-"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Build & Test (macos-13)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "81e328ceed5b9f45ae5d7b23dfaf668b63399df3",
+      "details_url": "https://github.com/miyaniakshar1234/Zyphor/actions/runs/33098797990/job/98611136761",
+      "started_at": "2026-08-27T17:32:34Z",
+      "completed_at": "2026-08-28T17:32:34Z",
+      "id": 98611136761
+    },
+    {
+      "name": "Build & Test (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "81e328ceed5b9f45ae5d7b23dfaf668b63399df3",
+      "details_url": "https://github.com/miyaniakshar1234/Zyphor/actions/runs/33098797990/job/98611136734",
+      "started_at": "2026-08-27T17:32:36Z",
+      "completed_at": "2026-08-27T17:33:04Z",
+      "id": 98611136734
+    },
+    {
+      "name": "Build & Test (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "81e328ceed5b9f45ae5d7b23dfaf668b63399df3",
+      "details_url": "https://github.com/miyaniakshar1234/Zyphor/actions/runs/33098797990/job/98611136562",
+      "started_at": "2026-08-27T17:32:36Z",
+      "completed_at": "2026-08-27T17:33:49Z",
+      "id": 98611136562
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 9,
+  "deletions": 5
+}

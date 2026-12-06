@@ -1,0 +1,105 @@
+{
+  "url": "https://github.com/ChardXBT/Runway/pull/244",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 8,
+    "missing_evidence": 2
+  },
+  "row": {
+    "id": "https://github.com/ChardXBT/Runway/pull/244",
+    "repo": "ChardXBT/Runway",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "count",
+      "count",
+      "behavior",
+      "count",
+      "count",
+      "lint",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ChardXBT/Runway\", \"task\": \"Public pull request https://github.com/ChardXBT/Runway/pull/244\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/runway/api/platform_routes.py | status=modified | +2 -7\\nsrc/runway/platforms/account_metadata.py | status=added | +13 -0\\nsrc/runway/platforms/sync.py | status=modified | +2 -1\\ntests/unit/test_platform_sync.py | status=modified | +42 -0\"}, {\"kind\": \"edit\", \"path\": \"src/runway/api/platform_routes.py\", \"diff\": \"src/runway/api/platform_routes.py | status=modified | +2 -7\\n@@ -23,6 +23,7 @@\\n     SyncRun,\\n     utcnow,\\n )\\n+from runway.platforms.account_metadata import metadata_dict\\n from runway.platforms.base import (\\n     ProviderError,\\n     TokenSet,\\n@@ -73,13 +74,7 @@\\n \\n \\n def _metadata_dict(raw: str | None) -> dict[str, object]:\\n-    try:\\n-        value = json.loads(raw or \\\"{}\\\")\\n-    except (TypeError, json.JSONDecodeError):\\n-        return {}\\n-    if not isinstance(value, dict):\\n-        return {}\\n-    return {str(key): item for key, item in value.items()}\\n+    return metadata_dict(raw)\\n \\n \\n def _recorded_disconnect_outcome(metadata: dict[str, object]) -> tuple[str, bool] | None:\"}, {\"kind\": \"edit\", \"path\": \"src/runway/platforms/account_metadata.py\", \"diff\": \"src/runway/platforms/account_metadata.py | status=added | +13 -0\\n@@ -0,0 +1,13 @@\\n+from __future__ import annotations\\n+\\n+import json\\n+\\n+\\n+def metadata_dict(raw: str | None) -> dict[str, object]:\\n+    try:\\n+        value = json.loads(raw or \\\"{}\\\")\\n+    except (TypeError, json.JSONDecodeError):\\n+        return {}\\n+    if not isinstance(value, dict):\\n+        return {}\\n+    return {str(key): item for key, item in value.items()}\"}, {\"kind\": \"edit\", \"path\": \"src/runway/platforms/sync.py\", \"diff\": \"src/runway/platforms/sync.py | status=modified | +2 -1\\n@@ -34,6 +34,7 @@\\n     SyncRun,\\n     utcnow,\\n )\\n+from runway.platforms.account_metadata import metadata_dict\\n from runway.platforms.base import (\\n     AuthorizationExpired,\\n     CapabilityUnsupported,\\n@@ -500,7 +501,7 @@ def _step_identity(\\n             account.profile_url = identity.profile_url\\n             account.account_type = identity.account_type\\n             account.last_verified_at = now\\n-            metadata = json.loads(account.metadata_json or \\\"{}\\\")\\n+            metadata = metadata_dict(account.metadata_json)\\n             metadata[\\\"raw\\\"] = identity.raw\\n             if totals:\\n                 metadata[\\\"total_value_metrics\\\"] = totals\"}, {\"kind\": \"edit\", \"path\": \"tests/unit/test_platform_sync.py\", \"diff\": \"tests/unit/test_platform_sync.py | status=modified | +42 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 267a629eadae3adc0affb2e2abdd8b95ff801674\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: windows-launcher | status=completed | conclusion=success\\nCheck run: backend | status=completed | conclusion=success\\nCheck run: frontend | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\nCloses [#192](https://github.com/ChardXBT/Runway/issues/192)\n\n## Summary\n\n- Shared the defensive connected-account metadata parsing used by disconnect/account reads as `metadata_dict`.\n- Platform sync identity updates now treat corrupt or non-object `metadata_json` as `{}` instead of failing every sync at the identity step.\n- Valid existing metadata keys are preserved while the current identity `raw` payload is refreshed.\n\n## Exact validation\n\n- Baseline `origin/main``926383b7bb8df9ec583f0068e61a2c701a81b1dd`: full backend pytest **927 passed, 4 skipped** in 993.85s.\n- PR head `267a629eadae3adc0affb2e2abdd8b95ff801674`: full backend pytest **930 passed, 4 skipped** in 1080.50s.\n- Failing-first regression evidence: invalid JSON and array-valued metadata both failed before the fix; after the fix the focused metadata tests pass ( **3 passed**).\n- Frontend `npm run check`: lint, typecheck, production build, **32 test files / 185 tests passed**.\n- Ruff passed; mypy passed for **133 source files**.\n- Offline smoke passed: changed-module imports plus CLI `--help` and `init` exited 0 with disposable data, mock runtime/provider, and publishing disabled.\n- GitHub backend, Windows launcher, and Devin Review checks passed. Frontend lint/typecheck/tests/build and npm audits passed, but the final `node scripts/audit_web_dependencies.mjs` step failed on the five baseline advisories already owned by [PR #241](https://github.com/ChardXBT/Runway/pull/241); this PR does not change dependencies or CI.\n\n## Edge coverage\n\nInvalid JSON metadata, array-valued non-object metadata, valid nested metadata preservation, and no token material in rewritten metadata. Offline fixtures only. No live platform, account, credential, secret, money movement, browser publishing, or production-data use."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Baseline `origin/main``926383b7bb8df9ec583f0068e61a2c701a81b1dd`: full backend pytest **927 passed, 4 skipped** in 993.85s.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"PR head `267a629eadae3adc0affb2e2abdd8b95ff801674`: full backend pytest **930 passed, 4 skipped** in 1080.50s.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Failing-first regression evidence: invalid JSON and array-valued metadata both failed before the fix\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"after the fix the focused metadata tests pass ( **3 passed**).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Frontend `npm run check`: lint, typecheck, production build, **32 test files / 185 tests passed**.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Ruff passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"mypy passed for **133 source files**.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Offline smoke passed: changed-module imports plus CLI `--help` and `init` exited 0 with disposable data, mock runtime/provider, and publishing disabled.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Baseline `origin/main``926383b7bb8df9ec583f0068e61a2c701a81b1dd`: full backend pytest **927 passed, 4 skipped** in 993.85s.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "PR head `267a629eadae3adc0affb2e2abdd8b95ff801674`: full backend pytest **930 passed, 4 skipped** in 1080.50s.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Failing-first regression evidence: invalid JSON and array-valued metadata both failed before the fix",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "after the fix the focused metadata tests pass ( **3 passed**).",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Frontend `npm run check`: lint, typecheck, production build, **32 test files / 185 tests passed**.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Ruff passed",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "mypy passed for **133 source files**.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Offline smoke passed: changed-module imports plus CLI `--help` and `init` exited 0 with disposable data, mock runtime/provider, and publishing disabled.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

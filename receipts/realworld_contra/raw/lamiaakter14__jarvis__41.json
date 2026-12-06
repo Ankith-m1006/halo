@@ -1,0 +1,138 @@
+{
+  "url": "https://github.com/lamiaakter14/jarvis/pull/41",
+  "repo": "lamiaakter14/jarvis",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-03-28T19:30:01Z",
+  "head_sha": "4a5d404d87dfb1b8651615c31685468b111725b3",
+  "description": "Contributor\n\nCI was failing on two fronts: `docker compose build` crashed because the root `Dockerfile` referenced a non-existent `requirements.txt`, and the Bandit security scan flagged silent `except Exception: pass/continue` blocks (B110/B112).\n\n## Dockerfile\n\n- Removed `COPY requirements.txt` \\+ `pip install -r` lines\n- Now upgrades pip/setuptools/wheel, copies `pyproject.toml` \\+ `README.md` \\+ `LICENSE`, then installs via `pip install -e .`\n\n## Bandit B110/B112 fixes\n\nReplaced all bare `except Exception: pass/continue` patterns with proper logging:\n\n**`create_innovations.py` / `execute_cognitive_loop.py`** — added `import logging`, swapped `pass` for `logging.getLogger(__name__).exception(...)` with contextual fields (innovation ID, loop key).\n\n**`openai_service.py`** — two fixes:\n\n- B112 (`add_task` loop): narrowed to `except (ValueError, TypeError)` with `logger.info()`; fallback `except Exception` logs via `logger.exception()`\n- B110 (`_generate_mock_plan`): `pass` → `logger.exception(\"Failed to add mock tasks to plan\")`\n\n```\n# Before\nexcept Exception:\n    continue  # B112 — silently skips\n\n# After\nexcept (ValueError, TypeError) as e:\n    logging.getLogger(__name__).info(\"Skipping task that doesn't fit plan constraints: %s\", e)\n    continue\nexcept Exception:\n    logging.getLogger(__name__).exception(\"Unexpected error adding task to plan; skipping\")\n    continue\n```\n\n## Security scan workflow\n\nKept `bandit -f screen || true` non-blocking — 3 unrelated B104 (`hardcoded_bind_all_interfaces` / `host=\"0.0.0.0\"`) findings remain in API server configs. Updated TODO to note B110/B112 are resolved; only B104 is outstanding.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/security-scan.yml",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 1,
+      "changes": 5,
+      "patch": "@@ -27,7 +27,10 @@ jobs:\n       - name: Run Bandit scan\n         run: |\n           bandit -r packages/ apps/ -f json -o bandit-report.json || true\n-          # TODO: re-enable strict mode after fixing pre-existing findings\n+          # TODO: re-enable strict mode after resolving remaining B104 (hardcoded_bind_all_interfaces)\n+          # findings in apps/api/jarvis_api/main.py, apps/api/jarvis_api/src/config/settings.py,\n+          # and packages/jarvis_core/infrastructure/config/settings.py (host=\"0.0.0.0\").\n+          # B110/B112 findings have been resolved.\n           bandit -r packages/ apps/ -f screen || true\n \n   safety:"
+    },
+    {
+      "filename": "Dockerfile",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 8,
+      "changes": 17,
+      "patch": "@@ -7,17 +7,18 @@ RUN apt-get update && apt-get install -y \\\n     gcc \\\n     && rm -rf /var/lib/apt/lists/*\n \n-# Copy requirements and install Python dependencies\n-COPY requirements.txt .\n-RUN pip install --no-cache-dir -r requirements.txt\n+# Upgrade pip and build tools\n+RUN python -m pip install --upgrade pip setuptools wheel\n \n-# Copy packages (core logic)\n-COPY packages/ /app/packages/\n-\n-# Copy pyproject.toml for package installation\n+# Copy project metadata first (for better layer caching)\n COPY pyproject.toml /app/\n+COPY README.md /app/\n+COPY LICENSE /app/\n+\n+# Copy source code\n+COPY packages/ /app/packages/\n \n-# Install jarvis package\n+# Install jarvis package (runtime dependencies via pyproject.toml)\n RUN pip install -e .\n \n # Copy apps"
+    },
+    {
+      "filename": "packages/jarvis_core/application/use_cases/create_innovations.py",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 2,
+      "changes": 8,
+      "patch": "@@ -1,5 +1,6 @@\n \"\"\"Create Innovations use case.\"\"\"\n \n+import logging\n \n from jarvis_core.application.interfaces.i_ai_service import IAIService\n from jarvis_core.application.interfaces.i_notification_service import INotificationService\n@@ -251,5 +252,8 @@ async def _notify_innovations(self, innovations: list[Innovation]) -> None:\n                     # In a real implementation, this would publish to an event bus\n \n                 except Exception:\n-                    # Log error but don't fail\n-                    pass\n+                    logging.getLogger(__name__).exception(\n+                        \"Failed to send innovation notification (innovation_id=%s, title=%s)\",\n+                        getattr(innovation, \"innovation_id\", None),\n+                        getattr(innovation, \"title\", None),\n+                    )"
+    },
+    {
+      "filename": "packages/jarvis_core/application/use_cases/execute_cognitive_loop.py",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 2,
+      "changes": 7,
+      "patch": "@@ -1,5 +1,6 @@\n \"\"\"Execute Cognitive Loop use case.\"\"\"\n \n+import logging\n from typing import Any\n \n from jarvis_core.application.interfaces.i_ai_service import IAIService\n@@ -350,5 +351,7 @@ async def _store_loop_summary(self, summary: dict[str, Any]) -> None:\n             )\n             await self.memory_repository.save(loop_memory)\n         except Exception:\n-            # Log but don't fail\n-            pass\n+            logging.getLogger(__name__).exception(\n+                \"Failed to save cognitive loop summary memory (key=%s)\",\n+                f\"loop_{summary['date']}\",\n+            )"
+    },
+    {
+      "filename": "packages/jarvis_core/infrastructure/ai/openai_service.py",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 2,
+      "changes": 12
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "4a5d404d87dfb1b8651615c31685468b111725b3",
+      "details_url": "https://github.com/lamiaakter14/jarvis/actions/runs/23692738821/job/69022984304",
+      "started_at": "2026-03-28T19:36:30Z",
+      "completed_at": "2026-03-28T19:38:02Z",
+      "id": 69022984304
+    },
+    {
+      "name": "Trivy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4a5d404d87dfb1b8651615c31685468b111725b3",
+      "details_url": "https://github.com/lamiaakter14/jarvis/runs/69022951258",
+      "started_at": "2026-03-28T19:35:44Z",
+      "completed_at": "2026-03-28T19:35:46Z",
+      "id": 69022951258
+    },
+    {
+      "name": "test (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4a5d404d87dfb1b8651615c31685468b111725b3",
+      "details_url": "https://github.com/lamiaakter14/jarvis/actions/runs/23692738821/job/69022938844",
+      "started_at": "2026-03-28T19:35:29Z",
+      "completed_at": "2026-03-28T19:36:24Z",
+      "id": 69022938844
+    },
+    {
+      "name": "test (3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4a5d404d87dfb1b8651615c31685468b111725b3",
+      "details_url": "https://github.com/lamiaakter14/jarvis/actions/runs/23692738821/job/69022938832",
+      "started_at": "2026-03-28T19:35:29Z",
+      "completed_at": "2026-03-28T19:36:23Z",
+      "id": 69022938832
+    },
+    {
+      "name": "test (3.9)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4a5d404d87dfb1b8651615c31685468b111725b3",
+      "details_url": "https://github.com/lamiaakter14/jarvis/actions/runs/23692738821/job/69022938831",
+      "started_at": "2026-03-28T19:35:29Z",
+      "completed_at": "2026-03-28T19:36:28Z",
+      "id": 69022938831
+    },
+    {
+      "name": "Bandit Security Scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4a5d404d87dfb1b8651615c31685468b111725b3",
+      "details_url": "https://github.com/lamiaakter14/jarvis/actions/runs/23692738810/job/69022938722",
+      "started_at": "2026-03-28T19:35:30Z",
+      "completed_at": "2026-03-28T19:35:41Z",
+      "id": 69022938722
+    },
+    {
+      "name": "Trivy Container Scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4a5d404d87dfb1b8651615c31685468b111725b3",
+      "details_url": "https://github.com/lamiaakter14/jarvis/actions/runs/23692738810/job/69022938720",
+      "started_at": "2026-03-28T19:35:29Z",
+      "completed_at": "2026-03-28T19:35:56Z",
+      "id": 69022938720
+    },
+    {
+      "name": "Safety Dependency Check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4a5d404d87dfb1b8651615c31685468b111725b3",
+      "details_url": "https://github.com/lamiaakter14/jarvis/actions/runs/23692738810/job/69022938717",
+      "started_at": "2026-03-28T19:35:29Z",
+      "completed_at": "2026-03-28T19:36:07Z",
+      "id": 69022938717
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 34,
+  "deletions": 15
+}

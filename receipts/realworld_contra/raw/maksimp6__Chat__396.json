@@ -1,0 +1,184 @@
+{
+  "url": "https://github.com/maksimp6/Chat/pull/396",
+  "repo": "maksimp6/Chat",
+  "author": "Copilot",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-09-27T12:52:09Z",
+  "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+  "description": "Contributor\n\n## Change\n\nIssue context: this flow allowed high-privilege host command execution while hiding command/output in stored traces, which weakens post-incident auditability.\n\nThis change removes the local-only trace blinding so approved `local_runtime_exec` calls remain inspectable in trace records (with existing global trace sanitization still applied).\n\n- **Runtime tool metadata**\n  - Removed per-tool trace redaction config from `local_runtime_exec` in `runtime_tools.py`.\n- **Regression coverage**\n  - Updated `tests/test_local_runtime_exec.py` to assert trace visibility for:\n\n    - `arguments.command`\n    - `result.data.stdout`\n    - `result.data.stderr`\n\n```\n# local_runtime_exec tool metadata no longer overrides trace visibility\n\"local_runtime_exec\": {\n    ...\n    \"executor\": {\"type\": \"local\"},\n    \"func\": local_runtime_exec,\n}\n\n# regression expectation\nassert tool_call[\"arguments\"][\"command\"] == \"printf secret\"\nassert tool_call[\"result\"][\"data\"][\"stdout\"] == \"secret\"\nassert tool_call[\"result\"][\"data\"][\"stderr\"] == \"warn\"\n```\n\n## Related issue\n\nHandled by system issue-link automation.\n\n## Validation\n\n- [x]  Relevant unit/regression tests added or existing coverage is sufficient.\n- [ ]  Backend checks pass.\n- [x]  Android checks pass when Android code is affected.\n- [x]  Frontend checks pass when frontend code is affected.\n- [ ]  Documentation updated when behavior or operations changed.\n\n## Safety and operations\n\n- [x]  No secrets or credentials were added.\n- [x]  ExecutionTrace and logging remain free of secret material.\n- [x]  Database changes use committed migrations.\n- [x]  Policy/approval boundaries remain intact.\n- [x]  Billing/treasury behavior was checked when affected.\n\n## Review notes\n\n- This intentionally increases local runtime trace observability by removing local per-tool redaction.\n- Approval gating (`requires_approval=True`) is unchanged.\n- No schema, API contract, or runtime-dispatch boundary changes.\n\n- Fixes[wow it yurself  #391](https://github.com/maksimp6/Chat/issues/391)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "runtime_tools.py",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 4,
+      "changes": 4,
+      "patch": "@@ -364,10 +364,6 @@ def _schema(extra: dict) -> dict:\n         \"requires_approval\": True,\n         \"supported_transports\": [\"responses_api\", \"local_agent\", \"mcp\"],\n         \"executor\": {\"type\": \"local\"},\n-        \"metadata\": {\n-            \"trace_redact_arguments\": [\"command\"],\n-            \"trace_redact_result_fields\": [\"stdout\", \"stderr\"],\n-        },\n         \"func\": local_runtime_exec,\n     },\n     \"ssh_runtime_exec\": {"
+    },
+    {
+      "filename": "tests/test_local_runtime_exec.py",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 3,
+      "changes": 7,
+      "patch": "@@ -98,7 +98,7 @@ def test_local_runtime_exec_uses_existing_approval_and_trace_pipeline(tmp_path):\n         args=[\"/bin/bash\", \"-lc\", \"printf secret\"],\n         returncode=0,\n         stdout=\"secret\",\n-        stderr=\"\",\n+        stderr=\"warn\",\n     )\n     approved_call = UniversalToolCall(\n         tool_name=\"local_runtime_exec\",\n@@ -113,8 +113,9 @@ def test_local_runtime_exec_uses_existing_approval_and_trace_pipeline(tmp_path):\n \n     assert result[\"success\"] is True\n     tool_call = trace.trace[\"tool_calls\"][0]\n-    assert tool_call[\"arguments\"][\"command\"] == \"<redacted>\"\n-    assert tool_call[\"result\"][\"data\"][\"stdout\"] == \"<redacted>\"\n+    assert tool_call[\"arguments\"][\"command\"] == \"printf secret\"\n+    assert tool_call[\"result\"][\"data\"][\"stdout\"] == \"secret\"\n+    assert tool_call[\"result\"][\"data\"][\"stderr\"] == \"warn\"\n \n     runtime_events = [\n         event for event in trace.trace[\"events\"] if event[\"type\"].startswith(\"runtime_\")"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/runs/108627650049",
+      "started_at": "2026-09-27T13:20:28Z",
+      "completed_at": "2026-09-27T13:20:31Z",
+      "id": 108627650049
+    },
+    {
+      "name": "Trivy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/runs/108627530996",
+      "started_at": "2026-09-27T13:19:44Z",
+      "completed_at": "2026-09-27T13:19:47Z",
+      "id": 108627530996
+    },
+    {
+      "name": "Validate exact commit in Alice Pro host",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/actions/runs/36320575559/job/108627525792",
+      "started_at": "2026-09-27T13:19:42Z",
+      "completed_at": "2026-09-27T13:19:34Z",
+      "id": 108627525792
+    },
+    {
+      "name": "Validate exact commit in Alice Pro host",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/actions/runs/36320577962/job/108627506036",
+      "started_at": "2026-09-27T13:19:34Z",
+      "completed_at": "2026-09-27T13:19:34Z",
+      "id": 108627506036
+    },
+    {
+      "name": "CodeQL (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/actions/runs/36320578035/job/108627505394",
+      "started_at": "2026-09-27T13:19:36Z",
+      "completed_at": "2026-09-27T13:20:37Z",
+      "id": 108627505394
+    },
+    {
+      "name": "CodeQL (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/actions/runs/36320578035/job/108627505282",
+      "started_at": "2026-09-27T13:19:36Z",
+      "completed_at": "2026-09-27T13:20:42Z",
+      "id": 108627505282
+    },
+    {
+      "name": "Backend tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/actions/runs/36320577919/job/108627504262",
+      "started_at": "2026-09-27T13:19:36Z",
+      "completed_at": "2026-09-27T13:19:59Z",
+      "id": 108627504262
+    },
+    {
+      "name": "PostgreSQL integration",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/actions/runs/36320577919/job/108627504253",
+      "started_at": "2026-09-27T13:19:36Z",
+      "completed_at": "2026-09-27T13:20:05Z",
+      "id": 108627504253
+    },
+    {
+      "name": "Android debug APK",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/actions/runs/36320577919/job/108627504126",
+      "started_at": "2026-09-27T13:19:36Z",
+      "completed_at": "2026-09-27T13:20:19Z",
+      "id": 108627504126
+    },
+    {
+      "name": "Trivy repository scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/actions/runs/36320577840/job/108627504050",
+      "started_at": "2026-09-27T13:19:36Z",
+      "completed_at": "2026-09-27T13:19:52Z",
+      "id": 108627504050
+    },
+    {
+      "name": "Auto-format repository",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/actions/runs/36320577842/job/108627504023",
+      "started_at": "2026-09-27T13:19:36Z",
+      "completed_at": "2026-09-27T13:19:52Z",
+      "id": 108627504023
+    },
+    {
+      "name": "Zizmor GitHub Actions audit",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/actions/runs/36320577840/job/108627503967",
+      "started_at": "2026-09-27T13:19:36Z",
+      "completed_at": "2026-09-27T13:19:49Z",
+      "id": 108627503967
+    },
+    {
+      "name": "github-advanced-security",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/actions/runs/36321041707/job/108624789911",
+      "started_at": "2026-09-27T13:02:56Z",
+      "completed_at": "2026-09-27T13:03:21Z",
+      "id": 108624789911
+    },
+    {
+      "name": "github-advanced-security",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "764781838cdfbc8689470931e85b73fde479c7e9",
+      "details_url": "https://github.com/maksimp6/Chat/actions/runs/36320580818/job/108623514225",
+      "started_at": "2026-09-27T12:54:57Z",
+      "completed_at": "2026-09-27T12:55:24Z",
+      "id": 108623514225
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 4,
+  "deletions": 7,
+  "failure_log_excerpts": [
+    {
+      "check": "Backend tests",
+      "url": "https://github.com/maksimp6/Chat/actions/runs/36320577919/job/108627504262",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

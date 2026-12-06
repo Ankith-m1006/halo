@@ -1,0 +1,213 @@
+{
+  "url": "https://github.com/larsdecker/fints/pull/42",
+  "repo": "larsdecker/fints",
+  "author": "Copilot",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-04-16T23:02:20Z",
+  "head_sha": "d347c65271d8732fad050bb9c35e0bc23a2e7369",
+  "description": "## Summary\n\nImplements the previously missing FinTS 3.0 business transactions, extends the mock bank server to cover all operations, and adds comprehensive integration tests.\n\n## Changes\n\n### New FinTS 3 Segments\n\n- **HKPAE** (`hkpae.ts`) – PIN change request (Persönliche Kennung ändern, FinTS 3.0 §C.4.1). Sends new PIN twice for confirmation; old PIN is authenticated via the standard HNSHA mechanism.\n- **HKCSE** (`hkcse.ts`) – Scheduled SEPA credit transfer (Terminüberweisung). Same pain.001 structure as HKCCS but with `ReqdExctnDt` set to a future date inside the XML.\n- **HICSE** (`hicse.ts`) – Bank acknowledgement for HKCSE, carrying the assigned task ID.\n- **HICSES** (`hicses.ts`) – Parameter segment advertised by the bank during sync to indicate scheduled credit transfer support.\n\n### Client Methods\n\n- `changePin(newPin)` – Sends HKPAE and handles the dialog lifecycle.\n- `scheduledCreditTransfer(account, request)` – Sends HKCSE with a future execution date embedded in the pain.001 XML.\n- `completeScheduledCreditTransfer(...)` – Completes a TAN-challenged scheduled transfer.\n\n### Capability Detection\n\n- `supportsScheduledCreditTransfer` added to `BankCapabilities`, `Dialog`, and `FinTS4Client`.\n\n### Mock Bank Server (`mock-bank-server.ts`)\n\nNow handles all major FinTS 3 business transactions:\n\n- HKSPA, HKSAL, HKKAZ (existing) ✓\n- HKCCS → HICCS (SEPA credit transfer) ✓\n- HKDSE → HIDSE (SEPA direct debit) ✓\n- HKCSE → HICSE (scheduled credit transfer) ✓ (new)\n- HKCDB → HICDB (standing orders) ✓\n- HKWPD → HIWPD (securities portfolio / MT535) ✓\n- HKPAE (PIN change) ✓ (new)\n\nSync response now advertises: HICCSS, HIDSES, **HICSES**, HICDBS, HIWPDS.\n\nAlso fixed the HISAL response format: correct account DEG order and added the 7th available-balance field required by the spec.\n\n### Tests\n\n- **39 integration tests** (`test-mock-bank-v3-integration.ts`) covering the full dialog lifecycle, all business transactions, and the high-level PinTanClient API.\n- **5 unit tests** for HKPAE serialization.\n- **14 unit tests** for HKCSE / HICSE / HICSES parsing and serialization.\n\n**Total: 584 tests passing** (541 originally + 43 new).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "packages/fints/src/client.ts",
+      "status": "modified",
+      "additions": 140,
+      "deletions": 0,
+      "changes": 140
+    },
+    {
+      "filename": "packages/fints/src/dialog.ts",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14
+    },
+    {
+      "filename": "packages/fints/src/segments/__tests__/test-hkcse.ts",
+      "status": "added",
+      "additions": 113,
+      "deletions": 0,
+      "changes": 113
+    },
+    {
+      "filename": "packages/fints/src/segments/__tests__/test-hkpae.ts",
+      "status": "added",
+      "additions": 36,
+      "deletions": 0,
+      "changes": 36
+    },
+    {
+      "filename": "packages/fints/src/segments/hicse.ts",
+      "status": "added",
+      "additions": 29,
+      "deletions": 0,
+      "changes": 29
+    },
+    {
+      "filename": "packages/fints/src/segments/hicses.ts",
+      "status": "added",
+      "additions": 29,
+      "deletions": 0,
+      "changes": 29
+    },
+    {
+      "filename": "packages/fints/src/segments/hkcse.ts",
+      "status": "added",
+      "additions": 37,
+      "deletions": 0,
+      "changes": 37
+    },
+    {
+      "filename": "packages/fints/src/segments/hkpae.ts",
+      "status": "added",
+      "additions": 32,
+      "deletions": 0,
+      "changes": 32
+    },
+    {
+      "filename": "packages/fints/src/segments/index.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4
+    },
+    {
+      "filename": "packages/fints/src/test-server/__tests__/test-mock-bank-v3-integration.ts",
+      "status": "modified",
+      "additions": 613,
+      "deletions": 27,
+      "changes": 640
+    },
+    {
+      "filename": "packages/fints/src/test-server/mock-bank-server.ts",
+      "status": "modified",
+      "additions": 249,
+      "deletions": 10,
+      "changes": 259
+    },
+    {
+      "filename": "packages/fints/src/test-server/test-data.ts",
+      "status": "modified",
+      "additions": 80,
+      "deletions": 0,
+      "changes": 80
+    },
+    {
+      "filename": "packages/fints/src/types.ts",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 0,
+      "changes": 21
+    },
+    {
+      "filename": "packages/fints/src/v4/dialog.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "yarn.lock",
+      "status": "modified",
+      "additions": 460,
+      "deletions": 473,
+      "changes": 933
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d347c65271d8732fad050bb9c35e0bc23a2e7369",
+      "details_url": "https://github.com/larsdecker/fints/actions/runs/40606310134/job/122546572661",
+      "started_at": "2026-10-28T00:03:56Z",
+      "completed_at": "2026-10-28T00:04:30Z",
+      "id": 122546572661
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d347c65271d8732fad050bb9c35e0bc23a2e7369",
+      "details_url": "https://github.com/larsdecker/fints/actions/runs/40606310134/job/122546572151",
+      "started_at": "2026-10-28T00:03:56Z",
+      "completed_at": "2026-10-28T00:04:57Z",
+      "id": 122546572151
+    },
+    {
+      "name": "copilot",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d347c65271d8732fad050bb9c35e0bc23a2e7369",
+      "details_url": "https://github.com/larsdecker/fints/actions/runs/40171039605/job/121101741352",
+      "started_at": "2026-10-25T06:58:45Z",
+      "completed_at": "2026-10-25T06:59:00Z",
+      "id": 121101741352
+    },
+    {
+      "name": "test (22)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "d347c65271d8732fad050bb9c35e0bc23a2e7369",
+      "details_url": "https://github.com/larsdecker/fints/actions/runs/24748465004/job/72406296066",
+      "started_at": "2026-04-21T21:59:19Z",
+      "completed_at": "2026-04-21T22:00:05Z",
+      "id": 72406296066
+    },
+    {
+      "name": "test (20)",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d347c65271d8732fad050bb9c35e0bc23a2e7369",
+      "details_url": "https://github.com/larsdecker/fints/actions/runs/24748465004/job/72406296060",
+      "started_at": "2026-04-21T21:59:19Z",
+      "completed_at": "2026-04-21T22:00:01Z",
+      "id": 72406296060
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d347c65271d8732fad050bb9c35e0bc23a2e7369",
+      "details_url": "https://github.com/larsdecker/fints/runs/72405965675",
+      "started_at": "2026-04-21T21:56:36Z",
+      "completed_at": "2026-04-21T21:56:38Z",
+      "id": 72405965675
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d347c65271d8732fad050bb9c35e0bc23a2e7369",
+      "details_url": "https://github.com/larsdecker/fints/actions/runs/24748463369/job/72405888814",
+      "started_at": "2026-04-21T21:56:01Z",
+      "completed_at": "2026-04-21T21:56:45Z",
+      "id": 72405888814
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d347c65271d8732fad050bb9c35e0bc23a2e7369",
+      "details_url": "https://github.com/larsdecker/fints/actions/runs/24748463369/job/72405888792",
+      "started_at": "2026-04-21T21:56:01Z",
+      "completed_at": "2026-04-21T21:57:04Z",
+      "id": 72405888792
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 1858,
+  "deletions": 510,
+  "failure_log_excerpts": [
+    {
+      "check": "copilot",
+      "url": "https://github.com/larsdecker/fints/actions/runs/40171039605/job/121101741352",
+      "excerpts": [
+        "Process completed with exit code 1."
+      ]
+    }
+  ]
+}

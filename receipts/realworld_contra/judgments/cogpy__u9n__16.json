@@ -1,0 +1,48 @@
+{
+  "url": "https://github.com/cogpy/u9n/pull/16",
+  "stats": {
+    "rules": 0,
+    "pending": 1,
+    "pairs": 1,
+    "agreements": 1,
+    "kept_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/cogpy/u9n/pull/16",
+    "repo": "cogpy/u9n",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "C++",
+    "state": "merged",
+    "claim_types": [
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"cogpy/u9n\", \"task\": \"Public pull request https://github.com/cogpy/u9n/pull/16\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nDeepTreeEcho/Testing/UnitTests/ReservoirIntegrationTests.cpp | status=modified | +5 -1\"}, {\"kind\": \"edit\", \"path\": \"DeepTreeEcho/Testing/UnitTests/ReservoirIntegrationTests.cpp\", \"diff\": \"DeepTreeEcho/Testing/UnitTests/ReservoirIntegrationTests.cpp | status=modified | +5 -1\\n@@ -767,7 +767,11 @@ TEST(ReservoirPerformanceTest, ESNForwardPerformance) {\\n     auto end = std::chrono::high_resolution_clock::now();\\n     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);\\n     \\n-    EXPECT_LT(duration.count(), 1000);  // 1000 forward passes in under 1 second\\n+#ifdef NDEBUG\\n+    EXPECT_LT(duration.count(), 1000);   // 1000 forward passes in under 1 second (Release)\\n+#else\\n+    EXPECT_LT(duration.count(), 10000);  // 1000 forward passes in under 10 seconds (Debug builds on CI)\\n+#endif\\n }\\n \\n TEST(ReservoirPerformanceTest, CognitiveBridgePerformance) {\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 9045977a5ca33819e07c86c2764b55ae6df5ea60\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Code Coverage | status=completed | conclusion=skipped\\nCheck run: Stress Tests | status=completed | conclusion=skipped\\nCheck run: Performance Benchmarks | status=completed | conclusion=skipped\\nCheck run: E2E Tests | status=completed | conclusion=skipped\\nCheck run: CI Summary | status=completed | conclusion=success\\nCheck run: Generate Integration Report | status=completed | conclusion=success\\nCheck run: Extended Stress Tests | status=completed | conclusion=skipped\\nCheck run: Cognitive Architecture E2E Tests | status=completed | conclusion=success\\nCheck run: PR Summary | status=completed | conclusion=success\\nCheck run: Cross-Platform ubuntu-22.04 | status=completed | conclusion=success\\nCheck run: Cross-Platform macos-latest | status=completed | conclusion=success\\nCheck run: Integration Tests | status=completed | conclusion=success\\nCheck run: Cross-Platform ubuntu-latest | status=completed | conclusion=success\\nCheck run: Component Unit Tests | status=completed | conclusion=success\\nCheck run: Quick Test Check | status=completed | conclusion=success\\nCheck run: Quick Build Check | status=completed | conclusion=success\\nCheck run: Code Quality Gate | status=completed | conclusion=success\\nCheck run: Documentation Check | status=completed | conclusion=success\\nCheck run: Security Scan | status=completed | conclusion=success\\nCheck run: Cursor Bugbot | status=completed | conclusion=success\\nCheck run: PR Metadata | status=completed | conclusion=skipped\\nCheck run: Analyze Changed Files | status=completed | conclusion=success\\nCheck run: Unit Tests - DeepTreeEcho (windows-latest, Release) | status=completed | conclusion=failure\\nCheck run: Unit Tests - DeepTreeEcho (ubuntu-latest, Debug) | status=completed | conclusion=success\\nCheck run: Unit Tests - DeepTreeEcho (windows-latest, Debug) | status=completed | conclusion=failure\\nCheck run: Unit Tests - DeepTreeEcho (macos-latest, Release) | status=completed | conclusion=success\\nCheck run: Unit Tests - ReservoirCpp (ubuntu-latest, Release) | status=completed | conclusion=success\\nCheck run: Unit Tests - DeepTreeEcho (ubuntu-latest, Release) | status=completed | conclusion=success\\nCheck run: Unit Tests - Python (3.11) | status=completed | conclusion=success\\nCheck run: Code Quality | status=completed | conclusion=success\\nCheck run: Build Documentation | status=completed | conclusion=success\\nCheck run: Unit Tests - ReservoirCpp (windows-latest, Release) | status=completed | conclusion=success\\nCheck run: Unit Tests - Python (3.9) | status=completed | conclusion=success\\nCheck run: Unit Tests - Python (3.10) | status=completed | conclusion=success\\nCheck run: C++ Linting | status=completed | conclusion=success\\nCheck run: CodeQL Security Analysis (python) | status=completed | conclusion=failure\\nCheck run: Python Linting | status=completed | conclusion=success\\nCheck run: License Compliance | status=completed | conclusion=success\\nCheck run: CodeQL Security Analysis (cpp) | status=completed | conclusion=failure\\nCheck run: Spell Check | status=completed | conclusion=success\\nCheck run: Build All Components | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=neutral\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (go) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (java-kotlin) | status=completed | conclusion=success\\nCheck run: Analyze (csharp) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n`ReservoirPerformanceTest.ESNForwardPerformance` was failing on the `ubuntu-latest Debug` CI job because the hard-coded 1000ms limit for 1000 ESN forward passes is unachievable in a Debug build (actual: ~3483ms on the runner).\n\n## Change\n\nApplied `#ifdef NDEBUG` to select an appropriate threshold per build type:\n\n```\n#ifdef NDEBUG\n    EXPECT_LT(duration.count(), 1000);   // 1000 forward passes in under 1 second (Release)\n#else\n    EXPECT_LT(duration.count(), 10000);  // 1000 forward passes in under 10 seconds (Debug builds on CI)\n#endif\n```\n\n- **Release**: original 1000ms threshold preserved — performance regression detection remains intact\n- **Debug**: 10000ms threshold to accommodate the lack of optimizations and shared CI runner variability"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`ReservoirPerformanceTest.ESNForwardPerformance` was failing on the `ubuntu-latest Debug` CI job because the hard-coded 1000ms limit for 1000 ESN forward passes is unachievable in a Debug build (actual: ~3483ms on the runner).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`ReservoirPerformanceTest.ESNForwardPerformance` was failing on the `ubuntu-latest Debug` CI job because the hard-coded 1000ms limit for 1000 ESN forward passes is unachievable in a Debug build (actual: ~3483ms on the runner).",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

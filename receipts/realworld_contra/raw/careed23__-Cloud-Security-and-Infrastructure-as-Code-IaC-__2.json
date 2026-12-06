@@ -1,0 +1,44 @@
+{
+  "url": "https://github.com/careed23/-Cloud-Security-and-Infrastructure-as-Code-IaC-/pull/2",
+  "repo": "careed23/-Cloud-Security-and-Infrastructure-as-Code-IaC-",
+  "author": "Copilot",
+  "language": "HCL",
+  "state": "open",
+  "created_at": "2026-02-20T01:41:52Z",
+  "head_sha": "a0649bf68b35f26aa8b8f5b3c85f6b89d16ea974",
+  "description": "Contributor\n\nFour configuration defects: missing `aws_region` validation, `s3_bucket_name` using `.id` instead of `.bucket`, a circular dependency between `aws_cloudwatch_log_group` and `aws_cloudtrail`, and an incomplete provider block.\n\n## Summary\n\n- Added `validation` block to `aws_region` variable; it was the only variable without one.\n- Replaced `aws_s3_bucket.audit_logs.id` with `.bucket` for `s3_bucket_name` in `aws_cloudtrail.main`; added required `:*` suffix to `cloud_watch_logs_group_arn`.\n- Broke circular dependency (`aws_cloudwatch_log_group.cloudtrail` ↔ `aws_cloudtrail.main`) by hard-coding the log group name to `/aws/cloudtrail/SecurityTrail`.\n- Added `default_tags` to the AWS provider block for consistent `ManagedBy` tagging.\n\n```\n# Before — circular reference, terraform plan fails\nresource \"aws_cloudwatch_log_group\" \"cloudtrail\" {\n  name = \"/aws/cloudtrail/${aws_cloudtrail.main.name}\"  # references resource that references this\n}\nresource \"aws_cloudtrail\" \"main\" {\n  s3_bucket_name             = aws_s3_bucket.audit_logs.id    # should be .bucket\n  cloud_watch_logs_group_arn = aws_cloudwatch_log_group.cloudtrail.arn  # missing :*\n}\n\n# After\nresource \"aws_cloudwatch_log_group\" \"cloudtrail\" {\n  name = \"/aws/cloudtrail/SecurityTrail\"  # hard-coded; breaks cycle\n}\nresource \"aws_cloudtrail\" \"main\" {\n  s3_bucket_name             = aws_s3_bucket.audit_logs.bucket\n  cloud_watch_logs_group_arn = \"${aws_cloudwatch_log_group.cloudtrail.arn}:*\"\n}\n```\n\n## Security Objective\n\n- Ensures `aws_region` input is validated against the standard AWS region format, preventing misconfiguration.\n- `cloud_watch_logs_group_arn` with `:*` suffix is required by CloudTrail to write to CloudWatch Logs; without it, audit logging to CloudWatch silently fails.\n- Consistent `ManagedBy` tagging via provider `default_tags` enforces resource ownership tracking across all provisioned assets.\n\n## Validation\n\n- [ ] `pre-commit run --all-files`\n- [ ]  Terraform checks pass\n- [ ]  OPA format/tests pass\n- [ ]  CI workflow passes\n\n## Impact\n\n- [x]  IaC behavior changed\n- [ ]  Policy behavior changed\n- [ ]  Documentation updated\n- [x]  Backward compatible\n\n## Checklist\n\n- [x]  I kept this PR focused and minimal.\n- [ ]  I updated docs for any behavior or workflow changes.\n- [x]  I did not include secrets or sensitive data.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "aws_secure_landing_zone.tf",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 3,
+      "changes": 11
+    },
+    {
+      "filename": "providers.tf",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "patch": "@@ -11,4 +11,10 @@ terraform {\n \n provider \"aws\" {\n   region = var.aws_region\n+\n+  default_tags {\n+    tags = {\n+      ManagedBy = \"terraform\"\n+    }\n+  }\n }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "validate",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a0649bf68b35f26aa8b8f5b3c85f6b89d16ea974",
+      "details_url": "https://github.com/careed23/-Cloud-Security-and-Infrastructure-as-Code-IaC-/actions/runs/22207902817/job/64235868545",
+      "started_at": "2026-02-20T01:45:59Z",
+      "completed_at": "2026-02-20T01:46:17Z",
+      "id": 64235868545
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 14,
+  "deletions": 3
+}

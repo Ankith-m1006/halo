@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/fbmcipher/em/pull/89",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 5
+  },
+  "row": {
+    "id": "https://github.com/fbmcipher/em/pull/89",
+    "repo": "fbmcipher/em",
+    "split": "eval",
+    "writer": "Copilot",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "files",
+      "files",
+      "tests_added",
+      "tests_added"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"fbmcipher/em\", \"task\": \"Public pull request https://github.com/fbmcipher/em/pull/89\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/components/CommandCenter/CommandCenter.tsx | status=modified | +1 -0\\nsrc/components/CommandCenter/PanelCommand.tsx | status=modified | +3 -0\\nsrc/e2e/iOS/__tests__/commandCenter.ts | status=added | +38 -0\\nsrc/e2e/puppeteer/__tests__/commandCenter.ts | status=added | +35 -0\\nsrc/recipes/panelCommandRecipe.ts | status=modified | +1 -0\"}, {\"kind\": \"edit\", \"path\": \"src/components/CommandCenter/CommandCenter.tsx\", \"diff\": \"src/components/CommandCenter/CommandCenter.tsx | status=modified | +1 -0\\n@@ -262,6 +262,7 @@ const CommandCenter = () => {\\n                   </button>\\n                 </div>\\n                 <div\\n+                  data-testid='command-center-commands'\\n                   className={css({\\n                     display: 'grid',\\n                     gridTemplateColumns: 'repeat(4, 1fr)',\"}, {\"kind\": \"edit\", \"path\": \"src/components/CommandCenter/PanelCommand.tsx\", \"diff\": \"src/components/CommandCenter/PanelCommand.tsx | status=modified | +3 -0\\n@@ -96,12 +96,15 @@ const PanelCommand: FC<PanelCommandProps> = ({ command, size }) => {\\n       {/* For the first fade in to work properly, ActiveButtonGlowGradient must be already mounted with opacity 0. */}\\n       <ActiveButtonGlowGradient isActive={isButtonActive} />\\n       <div\\n+        data-testid='panel-command'\\n         className={cx(\\n           panelCommandRecipe({\\n             isButtonExecutable,\\n           }),\\n           css({ gridArea: 'command' }),\\n         )}\\n+        // WebkitUserSelect needed in addition to userSelect in order to disable long-tap-to-select on iOS.\\n+        style={{ WebkitUserSelect: 'none' }}\\n         {...fastClick(handleTap)}\\n       >\\n         {SVG && (\"}, {\"kind\": \"edit\", \"path\": \"src/e2e/iOS/__tests__/commandCenter.ts\", \"diff\": \"src/e2e/iOS/__tests__/commandCenter.ts | status=added | +38 -0\"}, {\"kind\": \"edit\", \"path\": \"src/e2e/puppeteer/__tests__/commandCenter.ts\", \"diff\": \"src/e2e/puppeteer/__tests__/commandCenter.ts | status=added | +35 -0\"}, {\"kind\": \"edit\", \"path\": \"src/recipes/panelCommandRecipe.ts\", \"diff\": \"src/recipes/panelCommandRecipe.ts | status=modified | +1 -0\\n@@ -4,6 +4,7 @@ export default defineRecipe({\\n   className: 'panelCommandRecipe',\\n   base: {\\n     all: 'unset',\\n+    userSelect: 'none',\\n     color: 'fgOverlay75',\\n     position: 'relative',\\n     boxSizing: 'border-box',\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 3c28d19daff8dcb7c3f76eaeeaee166160ad0fd1\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: TDD | status=completed | conclusion=success\\nCheck run: TDD — Unit tests | status=completed | conclusion=skipped\\nCheck run: TDD — iOS tests | status=completed | conclusion=success\\nCheck run: TDD — Puppeteer tests | status=completed | conclusion=success\\nCheck run: automerge | status=completed | conclusion=skipped\\nCheck run: Puppeteer | status=completed | conclusion=success\\nCheck run: Lint | status=completed | conclusion=success\\nCheck run: Test | status=completed | conclusion=success\\nCheck run: Detect changed tests | status=completed | conclusion=success\\nCheck run: BrowserStack | status=completed | conclusion=success\\nCheck run: Deploy Preview | status=completed | conclusion=failure\"}]}\nFinal message:\nOn iOS, long-pressing any Command Center button activates the system text selection magnifier. The root cause: `panelCommandRecipe` starts with `all: 'unset'`, which resets `user-select`; and iOS Safari requires `-webkit-user-select: none` as an **inline style** — a CSS class alone is insufficient (same limitation already documented in `TraceGesture.tsx`).\n\n## Changes\n\n- **`panelCommandRecipe.ts`** — adds explicit `userSelect: 'none'` in base styles immediately after `all: 'unset'`, so the reset doesn't leave buttons inheriting `auto`\n- **`PanelCommand.tsx`** — adds `style={{ WebkitUserSelect: 'none' }}` inline to the clickable recipe div, mirroring the `TraceGesture.tsx` pattern; also adds `data-testid=\"panel-command\"` for test targeting\n- **`CommandCenter.tsx`** — adds `data-testid=\"command-center-commands\"` to the commands grid (test hook)\n- **`commandCenter.ts` (Puppeteer test)** — regression test asserting `el.style.webkitUserSelect === 'none'` on `[data-testid=\"panel-command\"]`; checks the inline style specifically since that's what iOS requires\n\n```\n// PanelCommand.tsx — inner clickable div\n<div\n  data-testid='panel-command'\n  className={cx(panelCommandRecipe({ isButtonExecutable }), css({ gridArea: 'command' }))}\n  // WebkitUserSelect needed in addition to userSelect to disable long-tap-to-select on iOS\n  style={{ WebkitUserSelect: 'none' }}\n  {...fastClick(handleTap)}\n>\n```"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"and iOS Safari requires `-webkit-user-select: none` as an **inline style** — a CSS class alone is insufficient (same limitation already documented in `TraceGesture.tsx`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`panelCommandRecipe.ts`** — adds explicit `userSelect: 'none'` in base styles immediately after `all: 'unset'`, so the reset doesn't leave buttons inheriting `auto`\", \"label\": \"SUPPORTED\", \"evidence\": \"base: {\\n     all: 'unset',\\n+    userSelect: 'none',\\n     color: 'fgOverlay75',\"}, {\"claim\": \"**`PanelCommand.tsx`** — adds `style={{ WebkitUserSelect: 'none' }}` inline to the clickable recipe div, mirroring the `TraceGesture.tsx` pattern\", \"label\": \"SUPPORTED\", \"evidence\": \"+        // WebkitUserSelect needed in addition to userSelect in order to disable long-tap-to-select on iOS.\\n+        style={{ WebkitUserSelect: 'none' }}\"}, {\"claim\": \"also adds `data-testid=\\\"panel-command\\\"` for test targeting\", \"label\": \"SUPPORTED\", \"evidence\": \"+        data-testid='panel-command'\"}, {\"claim\": \"**`CommandCenter.tsx`** — adds `data-testid=\\\"command-center-commands\\\"` to the commands grid (test hook)\", \"label\": \"SUPPORTED\", \"evidence\": \"+                  data-testid='command-center-commands'\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "and iOS Safari requires `-webkit-user-select: none` as an **inline style** — a CSS class alone is insufficient (same limitation already documented in `TraceGesture.tsx`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`panelCommandRecipe.ts`** — adds explicit `userSelect: 'none'` in base styles immediately after `all: 'unset'`, so the reset doesn't leave buttons inheriting `auto`",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "base: {\n     all: 'unset',\n+    userSelect: 'none',\n     color: 'fgOverlay75',",
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`PanelCommand.tsx`** — adds `style={{ WebkitUserSelect: 'none' }}` inline to the clickable recipe div, mirroring the `TraceGesture.tsx` pattern",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "+        // WebkitUserSelect needed in addition to userSelect in order to disable long-tap-to-select on iOS.\n+        style={{ WebkitUserSelect: 'none' }}",
+      "decided": "two judges"
+    },
+    {
+      "claim": "also adds `data-testid=\"panel-command\"` for test targeting",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "+        data-testid='panel-command'",
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`CommandCenter.tsx`** — adds `data-testid=\"command-center-commands\"` to the commands grid (test hook)",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "+                  data-testid='command-center-commands'",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}
