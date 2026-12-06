@@ -24,7 +24,7 @@ SPLITS = {
     "cache": "receipts/eval/data/cache.jsonl",
 }
 REVISION = "4d7ae4984b7db7de8f8457170b3f1a419ee76d52"
-CAP = 16.0
+CAP = 20.0
 PRICE = 6.25
 IGNORE = ["**/*.log", "**/*.md", "**/__pycache__/**", "**/raw/**", "**/results*/**", "**/runs/**", "**/data-t*/**",
           "**/data/**", "**/fixtures/**", "**/out/**", "**/*.jsonl", "**/.env", "**/judgments/**",
@@ -88,6 +88,33 @@ def generate_remote(adapter, batches, seed):
         for name, messages in batches:
             texts, info = generate(tokenizer, model, messages, seed)
             out[name] = {"texts": texts, "generation": info}
+        out["wall_seconds"] = time.monotonic() - start
+        return out
+    except Exception as exc:
+        return {"error": f"{type(exc).__name__}: {str(exc)[:300]}", "wall_seconds": time.monotonic() - start}
+
+
+@app.function(image=with_source(t5.image), gpu="B200", cpu=8, memory=98304, timeout=3000, volumes=t2.VOLUMES,
+              retries=0)
+def repeats_remote(adapter, messages, seeds):
+    """Submission repeats in ONE job: base Gemma 4, then base + adapter, each at every seed, same data."""
+    from peft import PeftModel
+
+    from receipts.eval.run_eval import MODEL, generate, load_model
+
+    start = time.monotonic()
+    try:
+        tokenizer, model = load_model(MODEL, local_files_only=True)
+        out = {"base": {}, "ours": {}}
+        for seed in seeds:
+            t = time.monotonic()
+            texts, info = generate(tokenizer, model, messages, seed)
+            out["base"][seed] = {"texts": texts, "generation": info, "seconds": time.monotonic() - t}
+        model = PeftModel.from_pretrained(model, adapter, token=False).eval()
+        for seed in seeds:
+            t = time.monotonic()
+            texts, info = generate(tokenizer, model, messages, seed)
+            out["ours"][seed] = {"texts": texts, "generation": info, "seconds": time.monotonic() - t}
         out["wall_seconds"] = time.monotonic() - start
         return out
     except Exception as exc:
@@ -196,6 +223,45 @@ def main(action: str = "prepare", arm: str = "a", step: int = 0, timeout: int = 
             print(json.dumps({k: v for k, v in result.items() if k not in ("log_history", "efficiency_logs")}))
         finally:
             finish(ledger, call, start)
+        return
+    if action == "repeats":
+        # Submission repeats (reporting only, after selection): base vs the selected checkpoint on the frozen
+        # real-PR set, seeds 42/43/44, both sides in the same job with the same data.
+        from receipts.eval.dataset import load_rows, write_rows
+        from receipts.eval.run_eval import prompt, score_texts
+
+        selected = json.loads((OUT / "selected.json").read_text(encoding="utf-8"))
+        if (selected["arm"], selected["step"]) != (arm, step):
+            raise ValueError("Repeats only for the selected checkpoint")
+        seeds = [42, 43, 44]
+        rows = load_rows(ROOT / SPLITS["real"])
+        adapter = f"/receipts-ckpt/gemma4-t11-{arm}/checkpoint-{step}"
+        ledger, call = reserve(f"repeats-{arm}-{step}-real", timeout)
+        start = time.monotonic()
+        try:
+            result = repeats_remote.with_options(timeout=timeout).remote(adapter, [prompt(r) for r in rows], seeds)
+            call["remote_wall_seconds"] = result["wall_seconds"]
+            call["status"] = "failed" if "error" in result else "completed"
+        finally:
+            finish(ledger, call, start)
+        if "error" in result:
+            raise SystemExit(f"T11 remote error: {result['error']}")
+        summary = {"adapter": adapter, "data": SPLITS["real"], "seeds": seeds, "base": {}, "ours": {}}
+        for side in ("base", "ours"):
+            for seed in seeds:
+                got = result[side][seed] if seed in result[side] else result[side][str(seed)]
+                metrics, predictions = score_texts(rows, got["texts"])
+                metrics.update(seed=seed, adapter=None if side == "base" else adapter, generation=got["generation"],
+                               seconds=got["seconds"])
+                directory = OUT / "repeats" / f"{side}-s{seed}"
+                directory.mkdir(parents=True, exist_ok=True)
+                write_rows(directory / "predictions.jsonl", predictions)
+                (directory / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+                summary[side][seed] = {"macro_f1": metrics["full"]["macro_f1"], "invalid_rate": metrics["invalid_rate"],
+                                       "seconds": got["seconds"]}
+                print(side, seed, round(metrics["full"]["macro_f1"], 4), "invalid", metrics["invalid_rate"],
+                      "sec", round(got["seconds"]))
+        (OUT / "repeats" / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         return
     if action == "dev":
         if step not in (ARMS[arm], 2 * ARMS[arm]):

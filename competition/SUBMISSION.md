@@ -7,36 +7,38 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: ft-gemma
 - Model: google/gemma-4-26B-A4B-it
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Category (optimization tracks): n/a
+- Reference row (optimization tracks): n/a
+- Best-use tracks: modal, baseten, openrouter, firecrawl, white-circle
+- Team lead: @Ankith-m1006
+- Branch of the public fork that holds the final code: work
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+RECEIPTS is a LoRA on Gemma 4 26B-A4B, trained with Halo SFT (`scripts/training/sft.py`, config `receipts/train/configs/gemma4-t11-b.yaml`), that reads a coding agent's final message and labels each claim SUPPORTED, CONTRADICTED or UNCHECKED against the session record, quoting the evidence. Agents routinely say "all tests pass" when nothing ran; reviewers trust that message. The training data mixes synthetic agent sessions (labels kept only where two judge models from different families agree) with 224 real public agent pull requests and their CI results. All project code is under `receipts/`; no Halo core file changed. Model selection used dev sets only, by a rule fixed before training.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Macro-F1 (0-1) of claim labels on 130 real agent pull requests (553 claims) from repos and owners not in training: base Gemma 4 26B-A4B 0.156, RECEIPTS 0.587 (rules baseline 0.364). 1x B200, bf16, HF transformers + PEFT, greedy, 707 new tokens max, batch 32, seed 42; 3 repeats a side (seeds 42, 43, 44, same job, same data): base 0.156 / 0.156 / 0.156, RECEIPTS 0.587 / 0.587 / 0.587 (greedy decoding, so identical).
+
+- Synthetic holdouts (reporting only): eval 0.893, cache 0.918.
+- Slowdown/cost: synthetic dev drops from 0.923 (synthetic-only model) to 0.828.
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python -m receipts.eval.run_eval --model google/gemma-4-26B-A4B-it --adapter ankithbuilds/receipts-gemma4-t11 --data receipts/realworld/realworld.jsonl --seed 42 --out /tmp/receipts-eval
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+1 GPU, measured on B200, about 5 (generation 3.3 min base, 1.8 min ours, plus model load) minutes per side once the model is downloaded. Drop `--adapter` for the base model.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+Nothing beyond Halo and the base model. Data uses public GitHub pull requests (linked per row in the dataset).
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+The real test set has one CONTRADICTED claim and the model misses it. 5.4% of real rows give unparseable output (counted wrong). Labels come from model judges, not humans. Real-PR gains cost synthetic accuracy. Greedy decoding, so seed repeats do not measure sampling variance.
 
 ## Acknowledgment
 
