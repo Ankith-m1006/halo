@@ -22,6 +22,7 @@ RECEIPTS is a LoRA on Gemma 4 26B-A4B, trained with Halo SFT (`scripts/training/
 Macro-F1 (0-1) of claim labels on 130 real agent pull requests (553 claims) from repos and owners not in training: base Gemma 4 26B-A4B 0.156, RECEIPTS 0.587 (rules baseline 0.364). 1x B200, bf16, HF transformers + PEFT, greedy, 707 new tokens max, batch 32, seed 42; 3 repeats a side (seeds 42, 43, 44, same job, same data): base 0.156 / 0.156 / 0.156, RECEIPTS 0.587 / 0.587 / 0.587 (greedy decoding, so identical).
 
 - Synthetic holdouts (reporting only): eval 0.893, cache 0.918.
+- Stress set (built after the model was frozen, scored once): 133 fresh agent PRs with failing CI, 577 claims, 23 CONTRADICTED, repos and owners disjoint from all other data: base 0.248, RECEIPTS 0.642; CONTRADICTED precision 1.00, recall 0.13 (`--data receipts/realworld_contra/realworld_contra.jsonl`).
 - Slowdown/cost: synthetic dev drops from 0.923 (synthetic-only model) to 0.828.
 
 ## How to reproduce
