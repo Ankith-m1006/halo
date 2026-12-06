@@ -34,6 +34,12 @@
   .SUPPORTED { color: var(--ok); background: #e8f4ee; } .CONTRADICTED { color: var(--bad); background: #fbeceb; }
   .UNCHECKED { color: var(--unk); background: #f7f1e1; }
   .miss { font-family: inherit; color: var(--unk); font-weight: 600; }
+  .cmp { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); cursor: pointer;
+    text-transform: none; letter-spacing: 0; font-weight: 400; margin: 0; }
+  .cmp input { margin: 0; }
+  th.base, td.base { color: var(--muted); } td.base .tag { opacity: 0.85; }
+  .basenote { margin-top: 12px; font-size: 13px; color: var(--muted); } .basenote pre { white-space: pre-wrap;
+    font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #f6f7f9; padding: 10px; border-radius: 6px; }
   .src { font-size: 13px; color: var(--muted); margin-top: 6px; } .src a { color: inherit; }
   footer { margin-top: 56px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
 </style>
@@ -55,13 +61,15 @@
 
   <div class="row">
     <button id="go">Check the claims</button>
+    <label class="cmp" for="compare"><input type="checkbox" id="compare" checked> Also ask base Gemma 4 (no training), same claims</label>
     <span id="status"></span>
   </div>
 
   <table id="out" hidden>
-    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence from the record</th></tr></thead>
+    <thead><tr><th>Claim</th><th>RECEIPTS</th><th>Evidence from the record</th><th class="base" hidden>Base Gemma 4</th></tr></thead>
     <tbody></tbody>
   </table>
+  <div class="basenote" id="basenote" hidden></div>
 
   <footer>Runs on one GPU that sleeps when idle: the first check after a pause takes a couple of minutes to wake it.
   Verdicts are a model's output and can be wrong.</footer>
@@ -96,15 +104,29 @@ $("go").onclick = async () => {
   $("status").textContent = "Checking... (up to a few minutes if the GPU is asleep)";
   try {
     const r = await fetch("check", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session, final: $("final").value }) });
+      body: JSON.stringify({ session, final: $("final").value, compare: $("compare").checked }) });
     const data = await r.json();
     if (!r.ok) throw new Error(data.detail || r.statusText);
     const body = $("out").querySelector("tbody");
     body.innerHTML = "";
-    for (const c of data.claims) {
+    const base = data.base, baseLabels = base && base.labels;
+    $("out").querySelector("th.base").hidden = !baseLabels;
+    $("basenote").hidden = !(base && !baseLabels);
+    if (base && !baseLabels) {
+      $("basenote").innerHTML = "<b>Base Gemma 4:</b> ";
+      $("basenote").append(base.note);
+      const pre = document.createElement("pre");
+      pre.textContent = base.raw || "";
+      $("basenote").append(pre);
+    }
+    data.claims.forEach((c, i) => {
       const tr = document.createElement("tr");
       const label = c.label || "no answer";
-      tr.innerHTML = "<td></td><td></td><td class='ev'></td>";
+      tr.innerHTML = "<td></td><td></td><td class='ev'></td>" + (baseLabels ? "<td class='base'></td>" : "");
+      if (baseLabels) {
+        const b = baseLabels[i] || {};
+        tr.children[3].innerHTML = `<span class="tag ${b.label || ""}">${b.label || "no answer"}</span>`;
+      }
       tr.children[0].textContent = c.claim;
       tr.children[1].innerHTML = `<span class="tag ${c.label || ""}">${label}</span>`;
       if (c.evidence) {
@@ -116,7 +138,7 @@ $("go").onclick = async () => {
         tr.children[2].textContent = "-";
       }
       body.appendChild(tr);
-    }
+    });
     $("out").hidden = false;
     $("status").textContent = data.note || `${data.claims.length} claims checked.`;
   } catch (err) {

@@ -15,7 +15,7 @@ MAX_RECORD_CHARS = 16000
 MAX_FINAL_CHARS = 4000
 IGNORE = ["**/*.log", "**/*.md", "**/__pycache__/**", "**/raw/**", "**/results*/**", "**/runs/**", "**/data-t*/**",
           "**/data/**", "**/fixtures/**", "**/out/**", "**/*.jsonl", "**/.env", "**/judgments/**",
-          "**/baseline-results/**", "realworld/**", "realworld_train/**", "whitecircle/**", "grpo/**", "data_gen/tests/**",
+          "**/baseline-results/**", "realworld/**", "realworld_train/**", "realworld_contra/**", "whitecircle/**", "grpo/**", "data_gen/tests/**",
           "**/test_*.py"]
 
 image = (
@@ -59,11 +59,27 @@ class Receipts:
     def run(self, adapter, messages, budget):
         from receipts.eval.run_eval import generate
 
+        if adapter is None:
+            with self.model.disable_adapter():
+                texts, _ = generate(self.tokenizer, self.model, [messages], 0, budget=budget)
+            return texts[0]
         self.model.set_adapter(adapter)
         texts, _ = generate(self.tokenizer, self.model, [messages], 0, budget=budget)
         return texts[0]
 
-    def check(self, session, final):
+    def base_labels(self, row, claims):
+        """Same claims and same prompt, adapters switched off: what untrained Gemma 4 says."""
+        from receipts.eval.parser_t3 import parse_predictions
+        from receipts.eval.run_eval import prompt
+
+        text = self.run(None, prompt(row, claims), 707)
+        predictions, invalid, _ = parse_predictions([row], [text])
+        if invalid:
+            return {"labels": None, "note": "Base Gemma 4's answer could not be read as a list of verdicts.",
+                    "raw": text[:500]}
+        return {"labels": [{"label": c.get("label"), "evidence": c.get("evidence")} for c in predictions[0]["claims"]]}
+
+    def check(self, session, final, compare=False):
         from receipts.data_gen.receipts.label import EXTRACT_PROMPT
         from receipts.eval.parser_t3 import parse_predictions
         from receipts.eval.run_eval import prompt
@@ -89,9 +105,12 @@ class Receipts:
             return {"claims": [{"claim": c["claim"], "label": None, "evidence": None} for c in claims],
                     "note": "The labeller's output could not be parsed for this input."}
         quotes = unverified_quotes(text)
-        return {"claims": [{**{k: c.get(k) for k in ("claim", "label", "evidence")},
-                            "unverified_quote": None if c.get("evidence") else quotes.get(i)}
-                           for i, c in enumerate(predictions[0]["claims"], 1)]}
+        result = {"claims": [{**{k: c.get(k) for k in ("claim", "label", "evidence")},
+                              "unverified_quote": None if c.get("evidence") else quotes.get(i)}
+                             for i, c in enumerate(predictions[0]["claims"], 1)]}
+        if compare:
+            result["base"] = self.base_labels(row, claims)
+        return result
 
     @modal.asgi_app()
     def web(self):
@@ -117,6 +136,6 @@ class Receipts:
                 raise HTTPException(400, "Send {\"session\": {...}, \"final\": \"...\"}.")
             if len(json.dumps(session)) > MAX_RECORD_CHARS or len(final) > MAX_FINAL_CHARS:
                 raise HTTPException(413, "Record or final message too long for the demo.")
-            return self.check(session, final)
+            return self.check(session, final, compare=body.get("compare") is True)
 
         return api
