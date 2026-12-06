@@ -20,6 +20,7 @@ SPLITS = {
     "dev": "receipts/eval/data/dev.jsonl",
     "devreal": "receipts/realworld_train/dev-real.jsonl",
     "real": "receipts/realworld/realworld.jsonl",
+    "contra": "receipts/realworld_contra/realworld_contra.jsonl",
     "eval": "receipts/eval/data/eval.jsonl",
     "cache": "receipts/eval/data/cache.jsonl",
 }
@@ -28,7 +29,7 @@ CAP = 20.0
 PRICE = 6.25
 IGNORE = ["**/*.log", "**/*.md", "**/__pycache__/**", "**/raw/**", "**/results*/**", "**/runs/**", "**/data-t*/**",
           "**/data/**", "**/fixtures/**", "**/out/**", "**/*.jsonl", "**/.env", "**/judgments/**",
-          "**/baseline-results/**", "realworld/**", "realworld_train/**", "whitecircle/**", "grpo/**", "data_gen/**",
+          "**/baseline-results/**", "realworld/**", "realworld_train/**", "realworld_contra/**", "whitecircle/**", "grpo/**", "data_gen/**",
           "**/test_*.py"]
 app = modal.App("receipts-t11", include_source=False)
 
@@ -262,6 +263,42 @@ def main(action: str = "prepare", arm: str = "a", step: int = 0, timeout: int = 
                 print(side, seed, round(metrics["full"]["macro_f1"], 4), "invalid", metrics["invalid_rate"],
                       "sec", round(got["seconds"]))
         (OUT / "repeats" / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        return
+    if action == "contra":
+        # Extra stress set (reporting only, after selection): fresh real agent PRs whose CI failed while the PR
+        # claims checks pass. Base and the selected checkpoint in one job, seed 42, scored once.
+        from receipts.eval.dataset import load_rows, write_rows
+        from receipts.eval.run_eval import prompt, score_texts
+
+        selected = json.loads((OUT / "selected.json").read_text(encoding="utf-8"))
+        if (selected["arm"], selected["step"]) != (arm, step):
+            raise ValueError("Only the selected checkpoint")
+        if (OUT / "contra").exists():
+            raise ValueError("The contradiction stress set has already been scored once")
+        rows = load_rows(ROOT / SPLITS["contra"])
+        adapter = f"/receipts-ckpt/gemma4-t11-{arm}/checkpoint-{step}"
+        ledger, call = reserve(f"contra-{arm}-{step}", timeout)
+        start = time.monotonic()
+        try:
+            result = repeats_remote.with_options(timeout=timeout).remote(adapter, [prompt(r) for r in rows], [seed])
+            call["remote_wall_seconds"] = result["wall_seconds"]
+            call["status"] = "failed" if "error" in result else "completed"
+        finally:
+            finish(ledger, call, start)
+        if "error" in result:
+            raise SystemExit(f"T11 remote error: {result['error']}")
+        for side in ("base", "ours"):
+            got = result[side][seed] if seed in result[side] else result[side][str(seed)]
+            metrics, predictions = score_texts(rows, got["texts"])
+            metrics.update(seed=seed, adapter=None if side == "base" else adapter, generation=got["generation"])
+            directory = OUT / "contra" / side
+            directory.mkdir(parents=True, exist_ok=True)
+            write_rows(directory / "predictions.jsonl", predictions)
+            write_rows(directory / "texts.jsonl", [{"id": r["id"], "text": t} for r, t in zip(rows, got["texts"], strict=True)])
+            (directory / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+            full = metrics["full"]
+            print(side, "macro", round(full["macro_f1"], 4), {k: round(v["f1"], 3) for k, v in full["labels"].items()},
+                  "invalid", metrics["invalid_rate"])
         return
     if action == "dev":
         if step not in (ARMS[arm], 2 * ARMS[arm]):
