@@ -197,7 +197,7 @@ def train_remote(run, adapter, steps, save_steps, warmup):
     result.update(
         global_step=state.get("global_step"),
         log_history=state.get("log_history", []),
-        adapter_directories=sorted(str(p.parent) for p in output.glob("checkpoint-*/adapter_model.safetensors")),
+        adapter_directories=[str(p.parent) for p in paths if (p.parent / "adapter_model.safetensors").is_file()],
         config=config,
         wall_seconds=time.monotonic() - start,
     )
