@@ -81,14 +81,14 @@ def train_remote(config, steps):
 
 @app.function(image=with_source(t2.blackwell), gpu="B200", volumes=t2.VOLUMES, timeout=1500, cpu=8, memory=98304,
               retries=0)
-def hubcheck_remote():
+def hubcheck_remote(config):
     """Rerun check: the public recipe as written (Hub dataset), 3 steps, nothing saved."""
     import os
     import subprocess
 
     start = time.monotonic()
     os.chdir("/receipts-repo")
-    command = ["python", "scripts/training/sft.py", "receipts/train/configs/gemma4-t11-b-hub.yaml", "--max_steps=3",
+    command = ["python", "scripts/training/sft.py", config, "--max_steps=3",
                "--save_strategy=no", "--eval_strategy=no", "--eval_on_start=false", "--output_dir=/tmp/hubcheck"]
     p = subprocess.run(command, capture_output=True, text=True, errors="replace", check=False)
     lines = (p.stdout + p.stderr).splitlines()
@@ -217,6 +217,17 @@ def t12(action, arm, step, timeout, seed):
               adapter=f"/receipts-ckpt/gemma4-t12-{arm}/checkpoint-{step}", task="T12", out_dir=OUT12)
         return
     raise ValueError("Unknown T12 action")
+
+
+def hubcheck(config, name, timeout):
+    ledger, call = reserve(name, timeout)
+    start = time.monotonic()
+    try:
+        result = hubcheck_remote.with_options(timeout=timeout, secrets=t2.secret_for_model("gemma")).remote(config)
+        call["status"] = "completed" if result["returncode"] == 0 else "failed"
+    finally:
+        finish(ledger, call, start)
+    print(json.dumps(result, indent=1))
 
 
 def reserve(action, timeout, price=PRICE, task="T11", cap=CAP):
@@ -354,6 +365,15 @@ def main(action: str = "prepare", arm: str = "a", step: int = 0, timeout: int = 
             print(side, "macro", round(full["macro_f1"], 4), {k: round(v["f1"], 3) for k, v in full["labels"].items()},
                   "invalid", metrics["invalid_rate"])
         return
+    if action == "hubcheck12":
+        hubcheck("receipts/train/configs/gemma4-t12-c-hub.yaml", "hubcheck12", timeout)
+        return
+    if action == "secondlook":
+        # Second look (labelled as such): the selected T12 model on the test and stress sets T11 was reported on.
+        selected = json.loads((OUT12 / "selected.json").read_text(encoding="utf-8"))
+        score("c", 4483, ["real", "contra"], seed, timeout, adapter=selected["adapter"], task="T12",
+              out_dir=OUT12 / "second-look")
+        return
     if action == "t13dev":
         # T13 GRPO candidates (from T12 c-4483), selected by the same rule on the same dev splits.
         if step not in (108, 216):
@@ -456,14 +476,7 @@ def main(action: str = "prepare", arm: str = "a", step: int = 0, timeout: int = 
                   "invalid", metrics["invalid_rate"])
         return
     if action == "hubcheck":
-        ledger, call = reserve("hubcheck", timeout)
-        start = time.monotonic()
-        try:
-            result = hubcheck_remote.with_options(timeout=timeout, secrets=t2.secret_for_model("gemma")).remote()
-            call["status"] = "completed" if result["returncode"] == 0 else "failed"
-        finally:
-            finish(ledger, call, start)
-        print(json.dumps(result, indent=1))
+        hubcheck("receipts/train/configs/gemma4-t11-b-hub.yaml", "hubcheck", timeout)
         return
     if action == "dev":
         if step not in (ARMS[arm], 2 * ARMS[arm]):
