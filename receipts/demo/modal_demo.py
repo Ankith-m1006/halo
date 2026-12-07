@@ -10,7 +10,7 @@ from receipts.train import modal_app as t2
 
 HERE = Path(__file__).resolve().parent
 EXTRACTOR = "/receipts-ckpt/gemma4-t8-extract/checkpoint-2000"
-LABELLER = "/receipts-ckpt/gemma4-t11-b/checkpoint-3415"
+LABELLER = "/receipts-ckpt/gemma4-t12-c/checkpoint-4483"
 MAX_RECORD_CHARS = 16000
 MAX_FINAL_CHARS = 4000
 IGNORE = ["**/*.log", "**/*.md", "**/__pycache__/**", "**/raw/**", "**/results*/**", "**/runs/**", "**/data-t*/**",
