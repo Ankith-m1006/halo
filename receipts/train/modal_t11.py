@@ -219,6 +219,41 @@ def t12(action, arm, step, timeout, seed):
     raise ValueError("Unknown T12 action")
 
 
+def repeats(adapter, split, out_dir, name, timeout, task="T11", cap=CAP):
+    """Base vs adapter at seeds 42/43/44 in one job on the same data; writes per-run metrics and summary.json."""
+    from receipts.eval.dataset import load_rows, write_rows
+    from receipts.eval.run_eval import prompt, score_texts
+
+    seeds = [42, 43, 44]
+    rows = load_rows(ROOT / SPLITS[split])
+    ledger, call = reserve(name, timeout, task=task, cap=cap)
+    start = time.monotonic()
+    try:
+        result = repeats_remote.with_options(timeout=timeout).remote(adapter, [prompt(r) for r in rows], seeds)
+        call["remote_wall_seconds"] = result["wall_seconds"]
+        call["status"] = "failed" if "error" in result else "completed"
+    finally:
+        finish(ledger, call, start)
+    if "error" in result:
+        raise SystemExit(f"remote error: {result['error']}")
+    summary = {"adapter": adapter, "data": SPLITS[split], "seeds": seeds, "base": {}, "ours": {}}
+    for side in ("base", "ours"):
+        for seed in seeds:
+            got = result[side][seed] if seed in result[side] else result[side][str(seed)]
+            metrics, predictions = score_texts(rows, got["texts"])
+            metrics.update(seed=seed, adapter=None if side == "base" else adapter, generation=got["generation"],
+                           seconds=got["seconds"])
+            directory = out_dir / f"{side}-s{seed}"
+            directory.mkdir(parents=True, exist_ok=True)
+            write_rows(directory / "predictions.jsonl", predictions)
+            (directory / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+            summary[side][seed] = {"macro_f1": metrics["full"]["macro_f1"], "invalid_rate": metrics["invalid_rate"],
+                                   "seconds": got["seconds"]}
+            print(side, seed, round(metrics["full"]["macro_f1"], 4), "invalid", metrics["invalid_rate"],
+                  "sec", round(got["seconds"]))
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+
+
 def hubcheck(config, name, timeout):
     ledger, call = reserve(name, timeout)
     start = time.monotonic()
@@ -365,6 +400,11 @@ def main(action: str = "prepare", arm: str = "a", step: int = 0, timeout: int = 
             print(side, "macro", round(full["macro_f1"], 4), {k: round(v["f1"], 3) for k, v in full["labels"].items()},
                   "invalid", metrics["invalid_rate"])
         return
+    if action == "repeats12":
+        # Submission repeats for T12 on the sealed test2 set (after its one-time scoring), seeds 42/43/44.
+        selected = json.loads((OUT12 / "selected.json").read_text(encoding="utf-8"))
+        repeats(selected["adapter"], "test2", OUT12 / "repeats", "repeats-t12-test2", timeout, task="T12", cap=CAP12)
+        return
     if action == "hubcheck12":
         hubcheck("receipts/train/configs/gemma4-t12-c-hub.yaml", "hubcheck12", timeout)
         return
@@ -403,41 +443,11 @@ def main(action: str = "prepare", arm: str = "a", step: int = 0, timeout: int = 
     if action == "repeats":
         # Submission repeats (reporting only, after selection): base vs the selected checkpoint on the frozen
         # real-PR set, seeds 42/43/44, both sides in the same job with the same data.
-        from receipts.eval.dataset import load_rows, write_rows
-        from receipts.eval.run_eval import prompt, score_texts
-
         selected = json.loads((OUT / "selected.json").read_text(encoding="utf-8"))
         if (selected["arm"], selected["step"]) != (arm, step):
             raise ValueError("Repeats only for the selected checkpoint")
-        seeds = [42, 43, 44]
-        rows = load_rows(ROOT / SPLITS["real"])
-        adapter = f"/receipts-ckpt/gemma4-t11-{arm}/checkpoint-{step}"
-        ledger, call = reserve(f"repeats-{arm}-{step}-real", timeout)
-        start = time.monotonic()
-        try:
-            result = repeats_remote.with_options(timeout=timeout).remote(adapter, [prompt(r) for r in rows], seeds)
-            call["remote_wall_seconds"] = result["wall_seconds"]
-            call["status"] = "failed" if "error" in result else "completed"
-        finally:
-            finish(ledger, call, start)
-        if "error" in result:
-            raise SystemExit(f"T11 remote error: {result['error']}")
-        summary = {"adapter": adapter, "data": SPLITS["real"], "seeds": seeds, "base": {}, "ours": {}}
-        for side in ("base", "ours"):
-            for seed in seeds:
-                got = result[side][seed] if seed in result[side] else result[side][str(seed)]
-                metrics, predictions = score_texts(rows, got["texts"])
-                metrics.update(seed=seed, adapter=None if side == "base" else adapter, generation=got["generation"],
-                               seconds=got["seconds"])
-                directory = OUT / "repeats" / f"{side}-s{seed}"
-                directory.mkdir(parents=True, exist_ok=True)
-                write_rows(directory / "predictions.jsonl", predictions)
-                (directory / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
-                summary[side][seed] = {"macro_f1": metrics["full"]["macro_f1"], "invalid_rate": metrics["invalid_rate"],
-                                       "seconds": got["seconds"]}
-                print(side, seed, round(metrics["full"]["macro_f1"], 4), "invalid", metrics["invalid_rate"],
-                      "sec", round(got["seconds"]))
-        (OUT / "repeats" / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        repeats(f"/receipts-ckpt/gemma4-t11-{arm}/checkpoint-{step}", "real", OUT / "repeats",
+                f"repeats-{arm}-{step}-real", timeout)
         return
     if action == "contra":
         # Extra stress set (reporting only, after selection): fresh real agent PRs whose CI failed while the PR
