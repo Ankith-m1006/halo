@@ -311,6 +311,56 @@ def main(action: str = "prepare", arm: str = "a", step: int = 0, timeout: int = 
         score("b", 3415, ["devcontra"], seed, timeout, adapter="/receipts-ckpt/gemma4-t11-b/checkpoint-3415",
               task="T12", out_dir=OUT12)
         return
+    if action == "test2":
+        # Sealed realworld_test2, scored ONCE after selection (T12-PREREGISTRATION.txt): base + selected, then T11.
+        from receipts.eval.dataset import load_rows, write_rows
+        from receipts.eval.run_eval import prompt, score_texts
+
+        selected = json.loads((OUT12 / "selected.json").read_text(encoding="utf-8"))
+        if (OUT12 / "test2").exists():
+            raise ValueError("test2 has already been scored once")
+        rows = load_rows(ROOT / SPLITS["test2"])
+        messages = [prompt(r) for r in rows]
+        chosen, t11 = selected["adapter"], "/receipts-ckpt/gemma4-t11-b/checkpoint-3415"
+        ledger, call = reserve("test2-base+selected", timeout, task="T12", cap=CAP12)
+        start = time.monotonic()
+        try:
+            both = repeats_remote.with_options(timeout=timeout).remote(chosen, messages, [seed])
+            call["status"] = "failed" if "error" in both else "completed"
+        finally:
+            finish(ledger, call, start)
+        if "error" in both:
+            raise SystemExit(f"remote error: {both['error']}")
+        ledger, call = reserve("test2-t11", timeout, task="T12", cap=CAP12)
+        start = time.monotonic()
+        try:
+            old = generate_remote.with_options(timeout=timeout).remote(t11, [("test2", messages)], seed)
+            call["status"] = "failed" if "error" in old else "completed"
+        finally:
+            finish(ledger, call, start)
+        if "error" in old:
+            raise SystemExit(f"remote error: {old['error']}")
+        pick = lambda side: both[side][seed] if seed in both[side] else both[side][str(seed)]  # noqa: E731
+        sides = {"base": (pick("base"), None), "selected": (pick("ours"), chosen), "t11": (old["test2"], t11)}
+        for side, (got, adapter) in sides.items():
+            metrics, predictions = score_texts(rows, got["texts"])
+            metrics.update(seed=seed, adapter=adapter, generation=got["generation"])
+            directory = OUT12 / "test2" / side
+            directory.mkdir(parents=True, exist_ok=True)
+            write_rows(directory / "predictions.jsonl", predictions)
+            write_rows(directory / "texts.jsonl", [{"id": r["id"], "text": t} for r, t in zip(rows, got["texts"], strict=True)])
+            (directory / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+            full = metrics["full"]
+            print(side, "macro", round(full["macro_f1"], 4), {k: round(v["f1"], 3) for k, v in full["labels"].items()},
+                  "invalid", metrics["invalid_rate"])
+        return
+    if action == "t13dev":
+        # T13 GRPO candidates (from T12 c-4483), selected by the same rule on the same dev splits.
+        if step not in (108, 216):
+            raise ValueError("T13 step must be 108 or 216")
+        score("t13", step, ["dev", "devreal", "devcontra"], seed, timeout,
+              adapter=f"/receipts-ckpt/gemma4-t13-full/checkpoint-{step}", task="T12", out_dir=OUT12)
+        return
     if arm not in ARMS:
         raise ValueError("arm must be a or b")
     if action == "train":
