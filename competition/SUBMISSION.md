@@ -19,7 +19,7 @@ RECEIPTS is a LoRA on Gemma 4 26B-A4B, trained with Halo SFT (`scripts/training/
 
 ## Result
 
-Macro-F1 (0-1) of claim labels on a sealed test set of 333 real agent pull requests (1,455 claims, 22 CONTRADICTED) from 243 repos whose repos and owners appear in no training or dev set, scored once after selection: base Gemma 4 26B-A4B 0.309, RECEIPTS (T12) 0.713, previous adapter T11 0.676. 1x B200, bf16, HF transformers + PEFT, greedy, 707 new tokens max, batch 32, seed 42.
+Macro-F1 (0-1) of claim labels on a sealed test set of 333 real agent pull requests (1,455 claims, 22 CONTRADICTED) from 243 repos whose repos and owners appear in no training or dev set, scored once after selection: base Gemma 4 26B-A4B 0.309, RECEIPTS (T12) 0.713, previous adapter T11 0.676. 1x B200, bf16, HF transformers + PEFT, greedy, 707 new tokens max, batch 32, seed 42; 3 repeats a side (seeds 42, 43, 44, same job, same data): base 0.309 / 0.309 / 0.309, RECEIPTS 0.713 / 0.713 / 0.713 (greedy decoding, so identical).
 
 - Second look at the sets T11 was reported on (already used once, so secondary): 130 real agent PRs, base 0.156, RECEIPTS 0.604; stress set of 133 agent PRs with failing CI (577 claims, 23 CONTRADICTED), base 0.248, RECEIPTS 0.727, catching 7 of 23 false claims at precision 0.54.
 - General ability: MMLU-200 0.84 (base 0.84), GSM8K-100 0.93 (base 0.92).
