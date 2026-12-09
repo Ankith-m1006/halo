@@ -34,7 +34,7 @@ partner_tracks: ["modal", "baseten", "openrouter", "firecrawl", "white-circle"]
 title: "RECEIPTS: Gemma 4 checks a coding agent's claims against what it actually did"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "A LoRA on Gemma 4 26B-A4B, trained with Halo SFT, that labels each claim in a coding agent's final message SUPPORTED, CONTRADICTED or UNCHECKED against the session record and quotes its evidence. Trained on synthetic agent sessions plus real public agent pull requests. On 130 real agent PRs from repos it never saw, macro-F1 rises from 0.156 (base Gemma 4) to 0.587, above a rules baseline (0.364)."
+description: "A LoRA on Gemma 4 26B-A4B, trained with Halo SFT, that labels each claim in a coding agent's final message SUPPORTED, CONTRADICTED or UNCHECKED against the session record and quotes its evidence. Trained on synthetic agent sessions plus real public agent pull requests, including real PRs whose CI failed while the agent claimed success. On a sealed test set of 333 real agent PRs from 243 repos it never saw, scored once after selection on dev sets only, macro-F1 rises from 0.309 (base Gemma 4) to 0.713 (previous adapter T11: 0.676)."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,11 @@ base_commit: "2e91de0e3aab1387d608845ecc3ec119c7924775"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python scripts/training/sft.py receipts/train/configs/gemma4-t11-b-hub.yaml"       # ONE command that reproduces your result
-  config: "receipts/train/configs/gemma4-t11-b-hub.yaml"        # path of the configuration it uses, if any
+  command: "python scripts/training/sft.py receipts/train/configs/gemma4-t12-c-hub.yaml"       # ONE command that reproduces your result
+  config: "receipts/train/configs/gemma4-t12-c-hub.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "B200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: 21     # how long the command takes on that hardware
+  minutes: 70     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,10 +68,10 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: "macro-F1 of SUPPORTED/CONTRADICTED/UNCHECKED claim labels on 130 real public agent pull requests"        # what you measured, for example "tokens per second per GPU" or "task success"
+  metric: "macro-F1 of SUPPORTED/CONTRADICTED/UNCHECKED claim labels on 333 real public agent pull requests (sealed test set, 1,455 claims)"        # what you measured, for example "tokens per second per GPU" or "task success"
   unit: "F1 (0-1)"
-  baseline: 0.156    # headline number WITHOUT your change (base commit, or the base model)
-  value: 0.587       # the same WITH it
+  baseline: 0.309    # headline number WITHOUT your change (base commit, or the base model)
+  value: 0.713       # the same WITH it
   repeats: 3     # how many times you measured each side. At least 3.
   seed: 42
   conditions: "greedy decoding, 707 new tokens max, bf16, HF transformers + PEFT, batch 32, base revision 4d7ae4984b7db7de8f8457170b3f1a419ee76d52"    # anything else that fixes the measurement: batch size, context length, sampling settings
@@ -80,7 +80,11 @@ result:
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:          # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
-    - {label: "stress set: 133 agent PRs with failing CI, 577 claims, 23 contradicted (receipts/realworld_contra/realworld_contra.jsonl), macro-F1, seed 42, 1 run, scored once", baseline: 0.248, value: 0.642}
+    - {label: "second look (set already used to report T11): 130 real agent PRs, 553 claims (receipts/realworld/realworld.jsonl), macro-F1, seed 42, 1 run", baseline: 0.156, value: 0.604}
+    - {label: "second look (set already used to report T11): stress set, 133 agent PRs with failing CI, 577 claims, 23 contradicted (receipts/realworld_contra/realworld_contra.jsonl), macro-F1, seed 42, 1 run", baseline: 0.248, value: 0.727}
+    - {label: "sealed test set, CONTRADICTED F1 only (22 contradicted claims)", baseline: 0.35, value: 0.34}
+    - {label: "general ability: MMLU-200 accuracy (receipts/eval/regression.py, receipts/eval/results-t5/regression-t12/run.json), base vs T12", baseline: 0.84, value: 0.84}
+    - {label: "general ability: GSM8K-100 accuracy (receipts/eval/regression.py, receipts/eval/results-t5/regression-t12/run.json), base vs T12", baseline: 0.92, value: 0.93}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -103,15 +107,15 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: "ankithbuilds/receipts-gemma4-t11"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "ankithbuilds/receipts-gemma4-t12"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: "receipts/train/configs/gemma4-t11-b.yaml"            # path of the Halo config you trained with
-  command: "modal run -m receipts.train.modal_t11 --action train --arm b --timeout 3300 (runs python scripts/training/sft.py receipts/train/configs/gemma4-t11-b.yaml on 1x B200; checkpoint-3415 selected)"           # the training command you ran. Its seed goes in result.seed.
+  recipe: "receipts/train/configs/gemma4-t12-c.yaml"            # path of the Halo config you trained with
+  command: "modal run -m receipts.train.modal_t11 --action t12train --arm c --timeout 3300 (runs python scripts/training/sft.py receipts/train/configs/gemma4-t12-c.yaml on 1x B200; checkpoint-4483, end of epoch 1, selected)"           # the training command you ran. Its seed goes in result.seed.
   dataset: "https://huggingface.co/datasets/ankithbuilds/receipts-data"           # where your FULL training dataset is, on HuggingFace
-  dataset_code: "receipts/data_gen, receipts/realworld, receipts/train/prepare_t3.py, receipts/train/prepare_t11.py"      # path of the code that generated it
+  dataset_code: "receipts/data_gen, receipts/realworld, receipts/realworld_contra_train, receipts/train/prepare_t3.py, receipts/train/prepare_t11.py, receipts/train/prepare_t12.py"      # path of the code that generated it
   generated_with: ["Baseten: zai-org/GLM-5.3-Flash", "Baseten: deepseek-ai/DeepSeek-V4.1-Flash", "Baseten: moonshotai/Kimi-K3", "Baseten: openai/gpt-oss-120b", "Mistral: mistral-medium-latest", "Mistral: mistral-small-latest", "Mistral: zai-glm-5-3-flash", "Mistral: deepseek-v4-1-flash-1017"]    # models that generated the data, each as "<service>: <model>"
-  eval_command: "python -m receipts.eval.run_eval --model google/gemma-4-26B-A4B-it --adapter ankithbuilds/receipts-gemma4-t11 --data receipts/realworld/realworld.jsonl --seed 42 --out /tmp/receipts-eval"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: "receipts/realworld/realworld.jsonl"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  eval_command: "python -m receipts.eval.run_eval --model google/gemma-4-26B-A4B-it --adapter ankithbuilds/receipts-gemma4-t12 --data receipts/realworld_test2/realworld_test2.jsonl --seed 42 --out /tmp/receipts-eval"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_data: "receipts/realworld_test2/realworld_test2.jsonl"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -121,7 +125,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Modal: every Halo SFT/GRPO training job, every eval and the live demo (1x B200/H100, ~$38 credits). Baseten: writer and judge models for synthetic sessions and real-PR labels (~$13, ~16.5k calls). Firecrawl: scraped 626 public agent PRs with CI checks for the real test, stress and training sets (~880 credits). OpenRouter: base-Gemma checks and claim-extractor baseline (~$0.11). White Circle: 7 policies as judge and GRPO reward on agent trajectories (1,347 checks)."          # which partner platforms you used, and for what
+  used: "Modal: every Halo SFT/GRPO training job, every eval and the live demo (1x B200/H100, ~$58 credits). Baseten: writer and judge models for synthetic sessions and real-PR labels (~$13, ~16.5k calls). Firecrawl: scraped public agent PRs with CI checks for the real test, sealed test, stress and training sets (~880 credits). OpenRouter: base-Gemma checks and claim-extractor baseline (~$0.11). White Circle: 7 policies as judge and GRPO reward on agent trajectories (1,347 checks)."          # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -156,10 +160,10 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["receipts/eval/results-t11/REPORT-T11.txt", "receipts/eval/results-t11/repeats/summary.json", "receipts/realworld/REPORT-T10.txt", "receipts/whitecircle/REPORT-T6.txt", "receipts/REPORT-T5.txt", "receipts/train/spend.json"]       # paths with logs, traces or profiles
+artifacts: ["receipts/eval/results-t12/selected.json", "receipts/eval/results-t5/regression-t12/run.json", "receipts/eval/results-t12/test2/base/metrics.json", "receipts/eval/results-t12/test2/selected/metrics.json", "receipts/eval/results-t12/test2/t11/metrics.json", "receipts/realworld_test2/REPORT-TEST2.txt", "receipts/train/T12-PREREGISTRATION.txt", "receipts/eval/results-t11/REPORT-T11.txt", "receipts/eval/results-t11/repeats/summary.json", "receipts/realworld/REPORT-T10.txt", "receipts/whitecircle/REPORT-T6.txt", "receipts/REPORT-T5.txt", "receipts/train/spend.json"]       # paths with logs, traces or profiles
 agents: [{name: "Codex CLI", model: "gpt-6.2-sol"}, {name: "Claude Code", model: "claude-opus-5-5"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Model selection used dev sets only, by a rule written before training (max mean of synthetic dev and real dev macro-F1). The 130-PR test set was scored once for the chosen checkpoint. Negative results kept in the repo: offline GRPO and a White Circle-reward GRPO arm did not beat SFT on dev."           # free form: anything else the judges should know
-limitations: "The real test set has one CONTRADICTED claim and the model misses it, so contradiction detection on real PRs is barely measured. 5.4% of real rows give unparseable output (counted wrong). Labels come from two model judges, not humans. Real-PR gains cost synthetic accuracy (synthetic dev 0.92 to 0.83). Greedy decoding, so seed repeats do not measure sampling variance. Needs a 26B model on one large GPU."     # free form: where it does not help, what it costs, what you did not test
+notes: "Model selection used dev sets only, by a rule written before training (receipts/train/T12-PREREGISTRATION.txt: max mean macro-F1 over synthetic dev, real dev and failing-CI dev). The sealed 333-PR test set was scored once, for base Gemma 4, T11 and the selected T12 checkpoint. The epoch-2 checkpoints were not produced (training stopped after epoch 1 when the local Modal client was killed); selection is over the candidates that exist. Negative results kept in the repo: offline GRPO and a White Circle-reward GRPO round (T13) did not beat SFT on dev."           # free form: anything else the judges should know
+limitations: "False claims are still the weak spot: on the sealed set T12 finds 36% of CONTRADICTED claims at precision 0.32, and its CONTRADICTED F1 (0.34) is no better than base Gemma (0.35); the gain comes from SUPPORTED and UNCHECKED. 3.6% of sealed-set rows give unparseable output (counted wrong). Labels come from two model judges of different families, not humans. Greedy decoding, so seed repeats do not measure sampling variance. Needs a 26B model on one large GPU."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
