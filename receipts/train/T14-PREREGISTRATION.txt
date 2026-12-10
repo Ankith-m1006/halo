@@ -1,0 +1,27 @@
+T14 pre-registration (written 10 Dec 2026, before any T14 data exists, before any T14 training or scoring)
+
+Why: T12 (submitted adapter, c-4483) finds 36% of CONTRADICTED claims on the sealed test2 set at precision 0.32.
+The dev sets hold only a few CONTRADICTED claims (devcontra: 5), too few to choose a model on lie detection.
+T14 adds fresh real data, a larger dev signal for false claims, and a new sealed test. The cutoff moved to 14 Dec.
+
+Data (same T9/T11A/T12 collection, filters and two-judge labelling, rules unchanged):
+- Fresh window: public agent PRs CREATED 2026-12-06 to 2026-12-11, i.e. after every earlier collection ended
+  (earlier searches end on 2026-12-06). Same two candidate pools as test2 (multi-agent search; failing-head prefilter).
+- Owners shared with ANY earlier set (T9 test, T11A train/dev, contra stress, contra-train, test2) are excluded.
+- Split of the fresh pool, fixed now and made without labels or model outputs: an owner goes to test3 when
+  int(sha256(owner.lower()).hexdigest(), 16) % 2 == 0, otherwise to train4. Within train4, audit_labels.split_rows
+  (whole repositories, about 15% to dev4), as for contra-train.
+- receipts/realworld_test3/: sealed. Never used for training or selection; scored once at the end.
+
+Training: same recipe as T12 arm c (Halo SFT, Gemma 4 26B-A4B LoRA r64/alpha 128 on q/k/v/o, lr 1e-4 cosine, max
+length 4096, 2 epochs, checkpoint at the end of each epoch). Arm e: train-t12-c rows + train4 rows repeated 3 times.
+Candidates: T12 c-4483 (incumbent), e-ep1, e-ep2.
+
+Selection rule (fixed now): highest mean macro-F1 over five dev sets: synthetic dev (dev-t3), real dev (dev-real-t11),
+devcontra (T12), dev4 (new), and the 133-PR stress set (realworld_contra), which from now on is a DEV set for T14 and
+is no longer reported as a test for T14. Ties go to the incumbent. If T12 c-4483 wins, it stays the submitted adapter
+and T14 is reported as a negative result.
+
+Reporting (fixed now): base Gemma 4, T12 c-4483 and the selected model are each scored ONCE on test3, same command,
+seed 42, greedy, with 3 repeats for the submitted model. test2 numbers stay as reported (scored once on 7 Dec);
+a T14 model on test2 would be a second look and is labelled as such. No decision is taken on any test set.
