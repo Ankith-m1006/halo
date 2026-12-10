@@ -1,0 +1,47 @@
+{
+  "url": "https://github.com/starburstdata/jjuicy/pull/44",
+  "repo": "starburstdata/jjuicy",
+  "author": "claude[bot]",
+  "language": "Rust",
+  "state": "merged",
+  "created_at": "2026-12-08T18:25:58Z",
+  "head_sha": "1b9468d69bc0f2c71e8dde65c4654a346388a6d7",
+  "description": "## Problem\n\nThe `build-check-test` job in `ci.yml` is failing (e.g. [run 48129153858](https://github.com/starburstdata/jjuicy/actions/runs/48129153858) on [#43](https://github.com/starburstdata/jjuicy/pull/43)). The `awalsh128/cache-apt-pkgs-action@v1` step uses stale package lists, gets 404s from the Ubuntu 22.04 mirror, logs \"Caching 0 installed packages\" and still reports success. `cargo build` then fails in `gdk-sys` with `Package gdk-3.0 was not found`.\n\n## Fix\n\nReplace the cache action with an explicit `sudo apt-get update && sudo apt-get install -y ...` step for the same package list, mirroring what `publish.yml` already does (which works).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "changes": 8,
+      "patch": "@@ -14,10 +14,10 @@ jobs:\n     steps:\n       - uses: actions/checkout@v4\n \n-      - uses: awalsh128/cache-apt-pkgs-action@v1\n-        with:\n-          packages: libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf\n-          version: 1.0                  \n+      - name: install dependencies (ubuntu)\n+        run: |\n+          sudo apt-get update\n+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf\n \n       # build frontend, required for backend build \n       - uses: actions/setup-node@v4"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "1b9468d69bc0f2c71e8dde65c4654a346388a6d7",
+      "details_url": "https://app.coderabbit.ai/change-stack/starburstdata/jjuicy/pull/44",
+      "started_at": "2026-12-08T18:26:05Z",
+      "completed_at": "2026-12-08T18:26:05Z",
+      "id": 147703776318
+    },
+    {
+      "name": "build-check-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1b9468d69bc0f2c71e8dde65c4654a346388a6d7",
+      "details_url": "https://github.com/starburstdata/jjuicy/actions/runs/48130131337/job/147703757166",
+      "started_at": "2026-12-08T18:26:05Z",
+      "completed_at": "2026-12-08T18:33:19Z",
+      "id": 147703757166
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 4,
+  "deletions": 4
+}

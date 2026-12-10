@@ -1,0 +1,92 @@
+{
+  "url": "https://github.com/unlovedproductions/APF/pull/6",
+  "repo": "unlovedproductions/APF",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-06T11:04:49Z",
+  "head_sha": "8d0045602826bef880b79573b604f1a9f6c90bd5",
+  "description": "## Bug and impact\n\nAfter the Digistore catalog-niche change (`428d06e`), `normalizeSuggestedCompetitors` treated an empty `allowedCandidates` array as a hard allow-nothing filter. `finalizeBrief` always coerced missing/`[]` competitor candidates into that path.\n\n**Trigger:** re-enrich / backfill a Digistore product whose real category has no other catalog siblings (or any finalize path that omits `competitorCandidates`). Stored and LLM `suggested_competitors` are wiped to `[]`, and vs/elimination styles get forcibly downgraded.\n\n## Root cause\n\nEmpty array was treated as \"allowlist provided\" instead of \"no allowlist\" (the previous `allowedCandidates.length` gate).\n\n## Fix\n\n- Only apply the hard allowlist when it contains at least one cleaned name.\n- Pass `null` from `finalizeBrief` when candidates are missing/empty.\n- Regression test: empty/`null` allowlist preserves phrase-valid brief rivals.\n\n## Validation\n\n`pnpm exec vitest run server/enrichment-source-trust.test.ts server/enrichment-brief-finalize.test.ts` — 41 passed.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-90430906-3089-42d5-b28a-8d4188173f19?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/72b0f1d3-8f05-11f1-a7d1-d6b4613131ce)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "scripts/enrichment-brief-finalize.mjs",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6,
+      "patch": "@@ -145,7 +145,11 @@ export function finalizeBrief(product, brief, sources = [], options = {}) {\n     ? brief.recommended_content_style\n     : inferredStyle;\n \n-  const competitorCandidates = options.competitorCandidates || [];\n+  const rawCompetitorCandidates = options.competitorCandidates;\n+  const competitorCandidates = Array.isArray(rawCompetitorCandidates)\n+    && rawCompetitorCandidates.length\n+    ? rawCompetitorCandidates\n+    : null;\n   const suggested_competitors = normalizeSuggestedCompetitors(\n     product,\n     brief.suggested_competitors,"
+    },
+    {
+      "filename": "scripts/enrichment-source-trust.mjs",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 4,
+      "changes": 10
+    },
+    {
+      "filename": "server/enrichment-source-trust.test.ts",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 0,
+      "changes": 17,
+      "patch": "@@ -153,6 +153,23 @@ describe(\"enrichment source trust\", () => {\n     ).toEqual([\"NitroMax\"]);\n   });\n \n+  it(\"does not wipe brief rivals when the allowlist is empty\", () => {\n+    expect(\n+      normalizeSuggestedCompetitors(\n+        { name: \"CircO2\", vendor: \"Acme\" },\n+        [\"NitroMax Boost\", \"PureWell Filter\"],\n+        [],\n+      ),\n+    ).toEqual([\"NitroMax Boost\", \"PureWell Filter\"]);\n+    expect(\n+      normalizeSuggestedCompetitors(\n+        { name: \"CircO2\", vendor: \"Acme\" },\n+        [\"NitroMax Boost\"],\n+        null,\n+      ),\n+    ).toEqual([\"NitroMax Boost\"]);\n+  });\n+\n   it(\"extracts competitor names from vs titles\", () => {\n     expect(\n       extractCompetitorNamesFromText(\"CircO2 vs NitroMax: which nitric oxide booster?\", { name: \"CircO2\" }),"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8d0045602826bef880b79573b604f1a9f6c90bd5",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-06T11:05:51Z",
+      "completed_at": "2026-12-06T11:05:51Z",
+      "id": 146058092406
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8d0045602826bef880b79573b604f1a9f6c90bd5",
+      "details_url": "https://github.com/unlovedproductions/APF/runs/146057975124",
+      "started_at": "2026-12-06T11:05:26Z",
+      "completed_at": "2026-12-06T11:05:29Z",
+      "id": 146057975124
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "8d0045602826bef880b79573b604f1a9f6c90bd5",
+      "details_url": "https://github.com/unlovedproductions/APF/actions/runs/47641857344/job/146057813749",
+      "started_at": "2026-12-06T11:04:55Z",
+      "completed_at": "2026-12-06T11:05:00Z",
+      "id": 146057813749
+    },
+    {
+      "name": "Cursor Security Agent: Security Reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8d0045602826bef880b79573b604f1a9f6c90bd5",
+      "details_url": "https://cursor.com/agents/bc-98e1ca37-47a0-402d-b4de-29ccb5925bfd",
+      "started_at": "2026-12-06T11:04:52Z",
+      "completed_at": "2026-12-06T11:06:36Z",
+      "id": 146057811206
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8d0045602826bef880b79573b604f1a9f6c90bd5",
+      "details_url": "https://github.com/unlovedproductions/APF/actions/runs/47641854847/job/146057808328",
+      "started_at": "2026-12-06T11:04:55Z",
+      "completed_at": "2026-12-06T11:05:34Z",
+      "id": 146057808328
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 28,
+  "deletions": 5
+}

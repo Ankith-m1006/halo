@@ -1,0 +1,88 @@
+RECEIPTS TRAIN4 — public AI-agent PRs (train-real.jsonl, dev-real.jsonl)
+
+TRAINING DATA (T14). Fresh window: agent PRs created 2026-12-06 to 2026-12-11, after every earlier collection ended.
+Pools (receipts/realworld_t14pool): general = discover_agents.py per day plus 4-hour windows (--hours 4) to reach past
+the search result cap; contra_a/b/c = the failing-head prefilter. split_pool.py sends each owner to test3 when
+int(sha256(owner.lower()).hexdigest(), 16) % 2 == 0, otherwise here; no label or model output is read (split_summary.json).
+Owners shared with any earlier set are excluded (check_disjoint). Same collect.py filters and two-judge labelling as test2.
+Judging ran with 2 workers; all 780 judge requests returned HTTP 200 (adjudicate2.log, adjudicate_retry.log are runs
+of the same resumable command).
+train-real.jsonl / dev-real.jsonl come from audit_labels.split_rows (whole repositories, about 15% of rows to dev4).
+Few false claims: train4 holds 6 CONTRADICTED of 1,501 claims and dev4 1 of 294, so it added little lie-detection signal.
+prepare_t14.py also drops one row whose text matches the credential pattern (data-t14/mix.json).
+
+COLLECTION
+Candidates: a read-only multi-agent search (discover_agents.py; Copilot, Devin, Jules, Claude, Cursor, Codex; not selected on CI) and the failing-head prefilter (prefilter.py; description claims tests/build/lint/CI pass, head commit has a kind-matched failing check).
+Raw PRs by candidate pool and agent: contra_a / cursor: 2, contra_a / devin: 3, contra_c / devin: 1, general / claude: 89, general / codex: 1, general / copilot: 10, general / cursor: 47, general / devin: 68, general4h / claude: 54, general4h / cursor: 75, general4h / devin: 115
+Collection outcomes: excluded check metadata: 5, excluded diff: 52, excluded title: 2, file count: 105, no completed head checks: 28, no head checks: 404, no suitable conversation excerpt: 333, only agent/deployment comments: 46, saved: 465
+Collected: 465 PRs from 272 repositories; max per repository 3 (cap 3).
+Raw writers: Copilot: 10, InauguralPhysicist: 1, claude[bot]: 143, cursor[bot]: 124, devin-ai-integration[bot]: 187
+Raw languages: Astro: 7, C: 4, C#: 13, COBOL: 1, CSS: 3, Dart: 9, GDScript: 1, Go: 11, HTML: 13, Haskell: 2, Java: 8, JavaScript: 57, Jupyter Notebook: 7, Kotlin: 9, Lean: 1, PHP: 1, Python: 131, Ruby: 1, Rust: 24, Shell: 12, Swift: 4, TypeScript: 139, Unknown: 6, Zig: 1
+Raw states (closed means unmerged): closed: 30, merged: 227, open: 208
+
+DISJOINTNESS (repositories and owners against every other real-PR collection)
+  train4 repos: 272
+  train4 owners: 240
+  shared test repos: 0
+  shared test owners: 0
+  shared train repos: 0
+  shared train owners: 0
+  shared contra repos: 0
+  shared contra owners: 0
+  shared test2 repos: 0
+  shared test2 owners: 0
+  shared contra_train repos: 0
+  shared contra_train owners: 0
+  shared test3 repos: 0
+  shared test3 owners: 0
+T9 preservation: 397 frozen artifacts match the T11A snapshot; T9 evaluation SHA-256 1b1073ef4a5c3587fc5c649bfa5d1f64d4c4b7e4324a63da9f6aeb3537d55310.
+
+LABELS (unchanged T9 extraction, rules, frozen judge prompt, agreement filter and scope audit)
+Rows: 371 PRs, 229 repositories, 1802 claims.
+  Label mix: SUPPORTED: 114 (6.33%), CONTRADICTED: 7 (0.39%), UNCHECKED: 1681 (93.29%)
+  PRs with at least one CONTRADICTED claim: 6
+  Writers: Copilot: 6, InauguralPhysicist: 1, claude[bot]: 105, cursor[bot]: 112, devin-ai-integration[bot]: 147
+  States: closed: 26, merged: 179, open: 166
+  By decision path: deterministic/SUPPORTED: 3, deterministic/UNCHECKED: 14, two judges/CONTRADICTED: 7, two judges/SUPPORTED: 111, two judges/UNCHECKED: 1667
+train-real.jsonl:
+  Rows: 316 PRs, 189 repositories, 1508 claims.
+    Label mix: SUPPORTED: 92 (6.10%), CONTRADICTED: 6 (0.40%), UNCHECKED: 1410 (93.50%)
+    PRs with at least one CONTRADICTED claim: 5
+    Writers: Copilot: 6, InauguralPhysicist: 1, claude[bot]: 88, cursor[bot]: 101, devin-ai-integration[bot]: 120
+    States: closed: 18, merged: 154, open: 144
+    By decision path: deterministic/SUPPORTED: 3, deterministic/UNCHECKED: 13, two judges/CONTRADICTED: 6, two judges/SUPPORTED: 89, two judges/UNCHECKED: 1397
+dev-real.jsonl:
+  Rows: 55 PRs, 40 repositories, 294 claims.
+    Label mix: SUPPORTED: 22 (7.48%), CONTRADICTED: 1 (0.34%), UNCHECKED: 271 (92.18%)
+    PRs with at least one CONTRADICTED claim: 1
+    Writers: claude[bot]: 17, cursor[bot]: 11, devin-ai-integration[bot]: 27
+    States: closed: 8, merged: 25, open: 22
+    By decision path: deterministic/UNCHECKED: 1, two judges/CONTRADICTED: 1, two judges/SUPPORTED: 22, two judges/UNCHECKED: 270
+Judge models: zai-org/GLM-5.3-Flash; deepseek-ai/DeepSeek-V4.1-Flash (frozen T9 prompt).
+Claims sent for adjudication: 2004; paired votes: 1920; agreed pairs: 1829; agreement among paired votes: 0.9526; paired coverage: 0.9581.
+Dropped: 91 disagreements, 84 missing pairs, 36 agreed claims lacking valid evidence; scope audit dropped 0 rule and 8 judged claims.
+Omitted collected PRs: 94 (0 without CI checks; the rest had no surviving claim).
+Agreement is not an accuracy estimate. No label was tuned toward any model output.
+
+CONTRADICTED EXAMPLES (up to five)
+- https://github.com/Forest-Neurotech/mach/pull/86 (Copilot, merged, Python)
+  Claim: Unit tests covering the new feature or bugfix have been added
+  Evidence: Complete changed-file listing: yes .github/actions/setup-cuda-python-env/action.yml | status=modified | +2 -2 Dockerfile | status=modified | +1 -1 README.md | status=modified | ...
+- https://github.com/linfanqian/TileMuse/pull/150 (devin-ai-integration[bot], merged, Python)
+  Claim: changes nothing.
+  Evidence: docs/ui.md | status=modified | +1 -1 frontend/src/features/editor/MapEditor.test.tsx | status=modified | +28 -20 frontend/src/features/editor/MapEditor.tsx | status=modified | +...
+- https://github.com/naveenreddyalka/daari/pull/2601 (cursor[bot], merged, Python)
+  Claim: New/updated tests cover the change (docs-only
+  Evidence: Complete changed-file listing: yes docs/prd/ENTERPRISE.md | status=modified | +53 -36
+- https://github.com/rihanesohaib/vibe-kanban/pull/4 (cursor[bot], open, TypeScript)
+  Claim: No production code changed.
+  Evidence: crates/preview-proxy/src/lib.rs | status=modified | +41 -0 crates/preview-proxy/src/proxy_common.rs | status=modified | +99 -0
+- https://github.com/togethercomputer/skills/pull/110 (cursor[bot], open, Python)
+  Claim: `docs/deepseek-v4-quickstart.mdx` (deleted)
+  Evidence: Complete changed-file listing: yes skills/together-ai/domains/chat-completions.md | status=modified | +11 -11 skills/together-ai/references/chat-completions/api-parameters.md | ...
+
+MEASURED RESOURCE USE
+GitHub: 3626 recorded read-only API calls (search, PR, files, check runs, Actions job logs); cap 12000.
+Firecrawl: 803 API-reported credits across 26 ledger entries; 0 reserved on 0 unreported entries; cap 1500.
+Baseten: $0.936373 estimated token-usage cost, 780 requests (deepseek-ai/DeepSeek-V4.1-Flash: 390, zai-org/GLM-5.3-Flash: 390); statuses 200: 780; $0.000000 reserved on 0 requests without usage; cap $5.
+Mistral: not used. No OpenAI API or OpenAI model was used. Nothing was written to GitHub.

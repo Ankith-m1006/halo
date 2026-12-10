@@ -1,0 +1,87 @@
+{
+  "url": "https://github.com/BuiltByFelixCheung/PcBuilderSSR/pull/4",
+  "repo": "BuiltByFelixCheung/PcBuilderSSR",
+  "author": "cursor[bot]",
+  "language": "C#",
+  "state": "closed",
+  "created_at": "2026-12-08T11:35:22Z",
+  "head_sha": "2a61088545ba7e6be2ce920bd85231d10b123858",
+  "description": "A catalog load rotated the same refresh token again, the API revoked the session, and the header showed Sign in.\n\nServer loaders for one document can call session refresh after the first rotation has already finished. That second call reused the cookie and revoked the whole login. The finished refresh is kept briefly so later reads reuse it.\n\nOn the client, a refresh that fails after a newer login has landed no longer clears that login.\n\n[`2a61088`](https://github.com/BuiltByFelixCheung/PcBuilderSSR/commit/2a61088545ba7e6be2ce920bd85231d10b123858)\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-82d9c29f-c60f-4d5e-b9d8-a10cd054e46e?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/7d7608e0-df1d-11f1-ba91-f63b1661ac50)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "Frontend/app/server/auth.ts",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 2,
+      "changes": 17
+    },
+    {
+      "filename": "Frontend/src/api/client.ts",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 1,
+      "changes": 9,
+      "patch": "@@ -17,8 +17,14 @@ let bridge: AuthBridge = {\n };\n \n let refreshPromise: Promise<Session | null> | null = null;\n+let sessionVersion = 0;\n const retriedRequests = new WeakSet<InternalAxiosRequestConfig>();\n \n+/** A login landed after an older refresh started. That refresh must not sign it out. */\n+export function retainSession(): void {\n+  sessionVersion += 1;\n+}\n+\n export function bindAuthBridge(next: AuthBridge) {\n   bridge = next;\n }\n@@ -72,6 +78,7 @@ api.interceptors.response.use(\n \n export async function refreshSession(): Promise<Session | null> {\n   refreshPromise ??= (async () => {\n+    const version = sessionVersion;\n     try {\n       const { data, status } = await axios.post<Session>(\n         \"/api/auth/refresh\",\n@@ -84,7 +91,7 @@ export async function refreshSession(): Promise<Session | null> {\n       bridge.applySession(data);\n       return data;\n     } catch {\n-      bridge.clearSession();\n+      if (version === sessionVersion) bridge.clearSession();\n       return null;\n     }\n   })().finally(() => {"
+    },
+    {
+      "filename": "Frontend/src/auth/AuthContext.tsx",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 4,
+      "changes": 14
+    },
+    {
+      "filename": "Frontend/test/api/client.test.ts",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 1,
+      "changes": 17,
+      "patch": "@@ -1,6 +1,6 @@\n import axios, { AxiosError, type InternalAxiosRequestConfig } from \"axios\";\n import { afterEach, describe, expect, it, vi } from \"vitest\";\n-import { api, bindAuthBridge, refreshSession } from \"@/api/client.ts\";\n+import { api, bindAuthBridge, refreshSession, retainSession } from \"@/api/client.ts\";\n import type { Session } from \"@/auth/types.ts\";\n \n const tokens: Session = {\n@@ -150,6 +150,21 @@ describe(\"api client\", () => {\n     expect(clearSession).toHaveBeenCalled();\n   });\n \n+  it(\"keeps a login that landed while refresh was failing\", async () => {\n+    const clearSession = vi.fn();\n+    bindAuthBridge({\n+      getAccessToken: () => null,\n+      applySession: vi.fn(),\n+      clearSession,\n+    });\n+    vi.spyOn(axios, \"post\").mockImplementation(async () => {\n+      retainSession();\n+      throw new Error(\"nope\");\n+    });\n+    await expect(refreshSession()).resolves.toBeNull();\n+    expect(clearSession).not.toHaveBeenCalled();\n+  });\n+\n   it(\"does not sign the viewer out when a public build read returns 401\", async () => {\n     const clearSession = vi.fn();\n     bindAuthBridge({"
+    },
+    {
+      "filename": "Frontend/test/auth/AuthContext.test.tsx",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -27,6 +27,7 @@ vi.mock(\"@/api/auth.ts\", () => ({\n vi.mock(\"@/api/client.ts\", () => ({\n   bindAuthBridge: (...args: unknown[]) => bindAuthBridge(...args),\n   refreshSession: (...args: unknown[]) => refreshSession(...args),\n+  retainSession: () => {},\n }));\n \n import { AuthProvider } from \"@/auth/AuthContext.tsx\";"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "SonarCloud Code Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2a61088545ba7e6be2ce920bd85231d10b123858",
+      "details_url": "https://sonarcloud.io/dashboard?id=BuiltByFelixCheung_PcBuilderSSR&pullRequest=4",
+      "started_at": "2026-12-08T11:36:19Z",
+      "completed_at": "2026-12-08T11:36:37Z",
+      "id": 147425807634
+    },
+    {
+      "name": "Cursor Automation: Automated Preview Deployment",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2a61088545ba7e6be2ce920bd85231d10b123858",
+      "details_url": "https://cursor.com/agents/bc-f007415b-1796-4d3b-9793-d221d282ea21",
+      "started_at": "2026-12-08T11:35:25Z",
+      "completed_at": "2026-12-08T11:40:20Z",
+      "id": 147425149963
+    },
+    {
+      "name": "trigger",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2a61088545ba7e6be2ce920bd85231d10b123858",
+      "details_url": "https://github.com/BuiltByFelixCheung/PcBuilderSSR/actions/runs/48051049127/job/147424547570",
+      "started_at": "2026-12-08T11:34:23Z",
+      "completed_at": "2026-12-08T11:34:32Z",
+      "id": 147424547570
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 50,
+  "deletions": 8
+}

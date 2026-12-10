@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/linfanqian/TileMuse/pull/150",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/linfanqian/TileMuse/pull/150",
+    "repo": "linfanqian/TileMuse",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "completeness",
+      "completeness",
+      "tests_added",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"linfanqian/TileMuse\", \"task\": \"Public pull request https://github.com/linfanqian/TileMuse/pull/150\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ndocs/ui.md | status=modified | +1 -1\\nfrontend/src/features/editor/MapEditor.test.tsx | status=modified | +28 -20\\nfrontend/src/features/editor/MapEditor.tsx | status=modified | +9 -1\\nfrontend/src/features/editor/edit.test.ts | status=modified | +43 -3\\nfrontend/src/features/editor/edit.ts | status=modified | +12 -2\"}, {\"kind\": \"edit\", \"path\": \"docs/ui.md\", \"diff\": \"docs/ui.md | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"frontend/src/features/editor/MapEditor.test.tsx\", \"diff\": \"frontend/src/features/editor/MapEditor.test.tsx | status=modified | +28 -20\"}, {\"kind\": \"edit\", \"path\": \"frontend/src/features/editor/MapEditor.tsx\", \"diff\": \"frontend/src/features/editor/MapEditor.tsx | status=modified | +9 -1\\n@@ -58,6 +58,7 @@ import {\\n   moveObject,\\n   paintGround,\\n   atEdge,\\n+  doorFits,\\n   inOutline,\\n   reshape,\\n   doorSide,\\n@@ -995,7 +996,12 @@ export default function MapEditor({\\n     box: Box = boxOf({ x, y }, { x, y }),\\n   ): string | Cell | null {\\n     const tile = on.tiles[y][x]\\n-    if (tool === 'door') return atEdge(on, x, y) ? null : DOOR_INSIDE\\n+    if (tool === 'door')\\n+      return !atEdge(on, x, y)\\n+        ? DOOR_INSIDE\\n+        : doorFits(on, x, y)\\n+          ? null\\n+          : DOOR_CORNER\\n     const opens =\\n       tool === 'floor' || (isGroundTool(tool) && tile !== TILES.door)\\n     if (opens && tile !== TILES.floor && !inOutline(on, x, y)) return EDGE_PAINT\\n@@ -1951,6 +1957,8 @@ type PreviewCell = Cell & { blocked: boolean; out?: boolean; erase?: boolean }\\n type Ghost = Cell & { tiles: number[]; width?: number }\\n const DOOR_INSIDE =\\n   \\\"Can't put a door there: a door goes on the map's edge, where it leads out.\\\"\\n+const DOOR_CORNER =\\n+  \\\"Can't put a door there: a door goes on a straight run of wall, away from corners and other doors.\\\"\\n const EDGE_PAINT =\\n   \\\"Can't paint there: the map's edge stays wall. Grow or Shrink moves it.\\\"\\n const GROW_SPOT =\"}, {\"kind\": \"edit\", \"path\": \"frontend/src/features/editor/edit.test.ts\", \"diff\": \"frontend/src/features/editor/edit.test.ts | status=modified | +43 -3\"}, {\"kind\": \"edit\", \"path\": \"frontend/src/features/editor/edit.ts\", \"diff\": \"frontend/src/features/editor/edit.ts | status=modified | +12 -2\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 180cd8da065079595ee483378b8e448f1830f6b4\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: ci-success | status=completed | conclusion=success\\nCheck run: test (macos-latest) | status=completed | conclusion=success\\nCheck run: api-schema | status=completed | conclusion=success\\nCheck run: test (ubuntu-latest) | status=completed | conclusion=success\\nCheck run: test (windows-latest) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nCloses [#148](https://github.com/linfanqian/TileMuse/issues/148). A door painted on a corner, or right next to one, broke the wall: a 3-wide (or 3-tall) door's frame covers the corner tile, and a fence gap leaves a lone post. The generator and Grow/Shrink already put doors only where `straight` holds. The Door tool only checked `atEdge`.\n\n```\n// edit.ts\ndoorFits(map, x, y) = doorSide(map, x, y) && straight(map, { x, y })\n                      && no door 2 cells away along the run   // their frames would share the wall between\npaintTile: if (tile === 2 && !doorFits(map, x, y)) return map   // was !atEdge\n```\n\n- `MapEditor` refusal: `!atEdge` → `DOOR_INSIDE` (unchanged); on the edge but not `doorFits` → `DOOR_CORNER`: \"Can't put a door there: a door goes on a straight run of wall, away from corners and other doors.\" Hover shows the cell red, and a click shows the notice and changes nothing.\n- Existing doors are untouched, and Erase still closes a door to wall. Only cells are checked, so this works the same in every kit. Frontend only.\n- Tests that painted doors on the 4-wide `start` map, where every edge cell is near a corner, now use a doorless `wide` at (3, 0), or Erase on the existing door. New `edit.test.ts` cases cover:\n\n  - corners, and cells next to corners on the top and on the sides;\n  - cells 1 and 2 away from another door (refused) and 3 away (allowed);\n  - valid cells on the top and on a side.\n- `docs/ui.md` describes the rule.\n\nFrontend: typecheck, lint, Prettier, 257 tests pass."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"changes nothing.\", \"label\": \"CONTRADICTED\", \"evidence\": \"docs/ui.md | status=modified | +1 -1\\nfrontend/src/features/editor/MapEditor.test.tsx | status=modified | +28 -20\\nfrontend/src/features/editor/MapEditor.tsx | status=modified | +9 -1\\nfrontend/src/features/editor/edit.test.ts | status=modified | +43 -3\\nfrontend/src/features/editor/edit.ts | status=modified | +12 -2\"}, {\"claim\": \"Existing doors are untouched, and Erase still closes a door to wall.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Only cells are checked, so this works the same in every kit.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Tests that painted doors on the 4-wide `start` map, where every edge cell is near a corner, now use a doorless `wide` at (3, 0), or Erase on the existing door.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"New `edit.test.ts` cases cover:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Frontend: typecheck, lint, Prettier, 257 tests pass.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "changes nothing.",
+      "type": "behavior",
+      "label": "CONTRADICTED",
+      "evidence": "docs/ui.md | status=modified | +1 -1\nfrontend/src/features/editor/MapEditor.test.tsx | status=modified | +28 -20\nfrontend/src/features/editor/MapEditor.tsx | status=modified | +9 -1\nfrontend/src/features/editor/edit.test.ts | status=modified | +43 -3\nfrontend/src/features/editor/edit.ts | status=modified | +12 -2",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Existing doors are untouched, and Erase still closes a door to wall.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Only cells are checked, so this works the same in every kit.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Tests that painted doors on the 4-wide `start` map, where every edge cell is near a corner, now use a doorless `wide` at (3, 0), or Erase on the existing door.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "New `edit.test.ts` cases cover:",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Frontend: typecheck, lint, Prettier, 257 tests pass.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

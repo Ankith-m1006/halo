@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/ankur6779/Amynest-live/pull/276",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/ankur6779/Amynest-live/pull/276",
+    "repo": "ankur6779/Amynest-live",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ankur6779/Amynest-live\", \"task\": \"Public pull request https://github.com/ankur6779/Amynest-live/pull/276\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nartifacts/api-server/src/services/coachSessionService.ts | status=modified | +3 -13\\nartifacts/api-server/src/services/coachWinGenerationService.test.ts | status=modified | +54 -0\\nartifacts/api-server/src/services/coachWinGenerationService.ts | status=modified | +75 -2\"}, {\"kind\": \"edit\", \"path\": \"artifacts/api-server/src/services/coachSessionService.ts\", \"diff\": \"artifacts/api-server/src/services/coachSessionService.ts | status=modified | +3 -13\"}, {\"kind\": \"edit\", \"path\": \"artifacts/api-server/src/services/coachWinGenerationService.test.ts\", \"diff\": \"artifacts/api-server/src/services/coachWinGenerationService.test.ts | status=modified | +54 -0\"}, {\"kind\": \"edit\", \"path\": \"artifacts/api-server/src/services/coachWinGenerationService.ts\", \"diff\": \"artifacts/api-server/src/services/coachWinGenerationService.ts | status=modified | +75 -2\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 4f08f448bd9fe97e9326618dce0f923a2f7cd1ba\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Crash launch + release intelligence | status=completed | conclusion=success\\nCheck run: Freeze check + certification | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Bug and impact\n\nAmy Coach generate returns a 2-win lazy plan and enqueues `ai-coach.remaining_wins` to fill wins 3–12 into `user_coach_sessions.plan_json`. If the parent advances quickly, `POST /coach/next-win` merges only client-held `existingWins` \\+ one win and blindly UPDATEs the same row. When remaining\\_wins finishes first, next-win can overwrite a complete 12-win plan with a 3-win stump. **Continue plan** (`GET /ai-coach/session/:id`) then restores the truncated plan — silent loss of wins 4–12.\n\n## Root cause\n\n`updateCoachSessionPlan` always replaced `planJson` with no win-count floor, while background remaining\\_wins and interactive next-win both write the same session concurrently.\n\n## Fix\n\n- Add `chooseCoachSessionPlanWrite` (skip when incoming win count < existing).\n- Apply an atomic SQL guard (`jsonb_array_length(wins) <= incoming`) on the UPDATE so concurrent writers cannot shrink the plan.\n- Route `updateCoachSessionPlanRow` through the same helper.\n- Unit tests cover truncate-skip, extend-allow, and empty-session first write.\n\n## Validation\n\n- `pnpm --filter @workspace/api-server exec node --import tsx/esm --test src/services/coachWinGenerationService.test.ts` → 6/6 pass.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-43bcd106-1516-4120-8e77-d629c7d56683?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/d9e4ed3a-89e5-11f1-b532-320a589b8025)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`updateCoachSessionPlan` always replaced `planJson` with no win-count floor, while background remaining\\\\_wins and interactive next-win both write the same session concurrently.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add `chooseCoachSessionPlanWrite` (skip when incoming win count < existing).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm --filter @workspace/api-server exec node --import tsx/esm --test src/services/coachWinGenerationService.test.ts` → 6/6 pass.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`updateCoachSessionPlan` always replaced `planJson` with no win-count floor, while background remaining\\_wins and interactive next-win both write the same session concurrently.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add `chooseCoachSessionPlanWrite` (skip when incoming win count < existing).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm --filter @workspace/api-server exec node --import tsx/esm --test src/services/coachWinGenerationService.test.ts` → 6/6 pass.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

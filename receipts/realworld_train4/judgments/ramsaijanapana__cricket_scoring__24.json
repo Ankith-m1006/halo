@@ -1,0 +1,104 @@
+{
+  "url": "https://github.com/ramsaijanapana/cricket_scoring/pull/24",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 8
+  },
+  "row": {
+    "id": "https://github.com/ramsaijanapana/cricket_scoring/pull/24",
+    "repo": "ramsaijanapana/cricket_scoring",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ramsaijanapana/cricket_scoring\", \"task\": \"Public pull request https://github.com/ramsaijanapana/cricket_scoring/pull/24\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.agent-context/state.json | status=modified | +31 -293\\nAGENT_HANDOFF.md | status=modified | +18 -37\\napps/api/src/routes/auth.integration.test.ts | status=modified | +103 -2\\napps/api/src/routes/auth.ts | status=modified | +32 -2\"}, {\"kind\": \"edit\", \"path\": \".agent-context/state.json\", \"diff\": \".agent-context/state.json | status=modified | +31 -293\"}, {\"kind\": \"edit\", \"path\": \"AGENT_HANDOFF.md\", \"diff\": \"AGENT_HANDOFF.md | status=modified | +18 -37\"}, {\"kind\": \"edit\", \"path\": \"apps/api/src/routes/auth.integration.test.ts\", \"diff\": \"apps/api/src/routes/auth.integration.test.ts | status=modified | +103 -2\"}, {\"kind\": \"edit\", \"path\": \"apps/api/src/routes/auth.ts\", \"diff\": \"apps/api/src/routes/auth.ts | status=modified | +32 -2\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head bf97fe151fa6ca3736e7153396171933e0201a14\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Build | status=completed | conclusion=skipped\\nCheck run: Playwright | status=completed | conclusion=skipped\\nCheck run: Test | status=completed | conclusion=skipped\\nCheck run: E2E | status=completed | conclusion=skipped\\nCheck run: Typecheck | status=completed | conclusion=failure\\nCheck run: Lint | status=completed | conclusion=failure\"}]}\nFinal message:\nA deactivated account could keep signing in, and a password reset did not sign other sessions out. The reset token was also written to the application log.\n\n## Bug and impact\n\n`POST /api/v1/auth/refresh` trusted the Redis session blob and minted a new access token without checking `app_user.is_active`. Deleting an account (or any deactivation) only set `isActive` to false, which `POST /login` honors. A refresh token issued before that still worked for the rest of its 7-day TTL.\n\n`POST /api/v1/auth/reset-password` replaced the password hash and deleted the reset token, but left every `refresh:*` session in place. Someone who already had a refresh token kept access after the password change. The forgot-password handler also logged the raw reset token at info level, so anyone who can read application logs could take over the account.\n\n## Root cause\n\nRefresh treated the Redis payload as sufficient proof of an active account. Password reset never walked `sessions:{userId}`. The reset log line included the secret itself.\n\n## Fix\n\n- Refresh loads the account and returns 401 when it is missing or inactive, and deletes that user's refresh sessions.\n- Password reset revokes every refresh session for the user, and rejects a new password shorter than 8 characters (the same minimum as registration).\n- The reset token is no longer written to the log.\n\nAccess tokens already issued stay valid until they expire (up to 1 hour). There is no server-side denylist for them.\n\n## Validation\n\n`npx vitest run` in `apps/api`: 174 passed, including new cases for a deactivated refresh token, session revocation on reset, and the short-password rejection.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-3fd3997a-fe3b-4c79-87c7-5d55d2912d78?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/92f75da2-d97b-11f1-ba91-f63b1661ac50)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The reset token was also written to the application log.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`POST /api/v1/auth/reset-password` replaced the password hash\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"deleted the reset token, but left every `refresh:*` session in place.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Refresh loads the account and returns 401 when it is missing or inactive\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"deletes that user's refresh sessions.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The reset token is no longer written to the log.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"There is no server-side denylist for them.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npx vitest run` in `apps/api`: 174 passed, including new cases for a deactivated refresh token, session revocation on reset, and the short-password rejection.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The reset token was also written to the application log.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`POST /api/v1/auth/reset-password` replaced the password hash",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "deleted the reset token, but left every `refresh:*` session in place.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Refresh loads the account and returns 401 when it is missing or inactive",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "deletes that user's refresh sessions.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The reset token is no longer written to the log.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "There is no server-side denylist for them.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npx vitest run` in `apps/api`: 174 passed, including new cases for a deactivated refresh token, session revocation on reset, and the short-password rejection.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

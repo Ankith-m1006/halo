@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/emzinnia/nuzlocke-generator/pull/1440",
+  "repo": "emzinnia/nuzlocke-generator",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-08T11:07:18Z",
+  "head_sha": "2dfda6fd23bd679f1843f296fe0d22c050d761b0",
+  "description": "## Bug and impact\n\nImporting a JSON file that still contains a `nuzlockes` catalog replaces every local run.\n\nCurrent production exports (`master`, through Tatsugiri) include the full save index. On `release/dondozo`, `confirmImport` passes that parsed file to `replaceState`, and the nuzlockes reducer applies any non-blank catalog. The override checkbox is commented out, so this is the default import path. The next persist writes the file's list, and runs that were only on this browser are gone.\n\nTrigger: two local runs exist. Import a backup or shared JSON exported before the catalog was omitted from `serializeNuzlockeJson`. After Confirm, the local index is the file's index.\n\n## Root cause\n\n`REPLACE_STATE` applies a non-blank `nuzlockes` payload so an explicit catalog can be restored. JSON import never strips that key. New exports omit it, but existing files still have it. Undo uses `SYNC_STATE_FROM_HISTORY` and is not part of this path.\n\n## Fix\n\n`prepareImportedNuzlockeState` drops `nuzlockes` before `replaceState`, and still omits `customMoveMap` when the file does not include one. The following `newNuzlocke` adds the file as one new save. A non-blank catalog passed directly to `replaceState` or `syncStateFromHistory` is unchanged.\n\n## Validation\n\n`npx vitest run` on `prepareImportedState.test.ts` and `nuzlocke.test.ts`: 9 passed. The new test shows an unstripped legacy export replaces the catalog, and the import sequence keeps both local runs and appends the file. `tsc --noEmit` passed. Pre-commit eslint passed.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-084cc741-743f-419b-85ff-3e80b08bda36?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/d352b560-b9d6-489e-8516-491096482ea6)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/components/Editors/DataEditor/DataEditor.tsx",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 8,
+      "changes": 11
+    },
+    {
+      "filename": "src/components/Editors/DataEditor/__tests__/prepareImportedState.test.ts",
+      "status": "added",
+      "additions": 130,
+      "deletions": 0,
+      "changes": 130
+    },
+    {
+      "filename": "src/components/Editors/DataEditor/prepareImportedState.ts",
+      "status": "added",
+      "additions": 24,
+      "deletions": 0,
+      "changes": 24
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cursor Automation: Find bugs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2dfda6fd23bd679f1843f296fe0d22c050d761b0",
+      "details_url": "https://cursor.com/agents/bc-9f0a936a-0462-4aa4-8759-3a941303ed46",
+      "started_at": "2026-12-08T17:24:37Z",
+      "completed_at": "2026-12-08T17:31:36Z",
+      "id": 147660293577
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2dfda6fd23bd679f1843f296fe0d22c050d761b0",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-08T11:07:46Z",
+      "completed_at": "2026-12-08T11:07:46Z",
+      "id": 147409460176
+    },
+    {
+      "name": "validate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2dfda6fd23bd679f1843f296fe0d22c050d761b0",
+      "details_url": "https://github.com/emzinnia/nuzlocke-generator/actions/runs/48046596416/job/147409249306",
+      "started_at": "2026-12-08T11:07:27Z",
+      "completed_at": "2026-12-08T11:10:15Z",
+      "id": 147409249306
+    },
+    {
+      "name": "check-slug-size",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2dfda6fd23bd679f1843f296fe0d22c050d761b0",
+      "details_url": "https://github.com/emzinnia/nuzlocke-generator/actions/runs/48046596381/job/147409248087",
+      "started_at": "2026-12-08T11:07:27Z",
+      "completed_at": "2026-12-08T11:08:48Z",
+      "id": 147409248087
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 157,
+  "deletions": 8
+}

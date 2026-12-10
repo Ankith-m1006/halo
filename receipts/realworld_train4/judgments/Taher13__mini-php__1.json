@@ -1,0 +1,113 @@
+{
+  "url": "https://github.com/Taher13/mini-php/pull/1",
+  "stats": {
+    "rules": 1,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 8
+  },
+  "row": {
+    "id": "https://github.com/Taher13/mini-php/pull/1",
+    "repo": "Taher13/mini-php",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Unknown",
+    "state": "open",
+    "claim_types": [
+      "compile",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "files",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Taher13/mini-php\", \"task\": \"Public pull request https://github.com/Taher13/mini-php/pull/1\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/tests.yml | status=added | +28 -0\\n.gitignore | status=added | +1 -0\\nREADME.md | status=modified | +15 -2\\napplication/controller/songs.php | status=modified | +2 -2\\napplication/core/application.php | status=modified | +2 -2\\napplication/model/model.php | status=modified | +5 -0\\napplication/view/songs/edit.php | status=modified | +1 -1\\ndocker-compose.yml | status=added | +47 -0\\ndocker/Dockerfile | status=added | +7 -0\\ndocker/Dockerfile.test | status=added | +13 -0\\ntests/RoutesTest.php | status=added | +178 -0\\ntests/composer.json | status=added | +13 -0\\ntests/composer.lock | status=added | +1813 -0\\ntests/phpunit.xml | status=added | +12 -0\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/tests.yml\", \"diff\": \".github/workflows/tests.yml | status=added | +28 -0\"}, {\"kind\": \"edit\", \"path\": \".gitignore\", \"diff\": \".gitignore | status=added | +1 -0\"}, {\"kind\": \"edit\", \"path\": \"README.md\", \"diff\": \"README.md | status=modified | +15 -2\"}, {\"kind\": \"edit\", \"path\": \"application/controller/songs.php\", \"diff\": \"application/controller/songs.php | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"application/core/application.php\", \"diff\": \"application/core/application.php | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"application/model/model.php\", \"diff\": \"application/model/model.php | status=modified | +5 -0\"}, {\"kind\": \"edit\", \"path\": \"application/view/songs/edit.php\", \"diff\": \"application/view/songs/edit.php | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"docker-compose.yml\", \"diff\": \"docker-compose.yml | status=added | +47 -0\"}, {\"kind\": \"edit\", \"path\": \"docker/Dockerfile\", \"diff\": \"docker/Dockerfile | status=added | +7 -0\"}, {\"kind\": \"edit\", \"path\": \"docker/Dockerfile.test\", \"diff\": \"docker/Dockerfile.test | status=added | +13 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/RoutesTest.php\", \"diff\": \"tests/RoutesTest.php | status=added | +178 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/composer.json\", \"diff\": \"tests/composer.json | status=added | +13 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/composer.lock\", \"diff\": \"tests/composer.lock | status=added | +1813 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/phpunit.xml\", \"diff\": \"tests/phpunit.xml | status=added | +12 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 3d1e3b7f43fdd88afc381842c84cd1b9da3efb4f\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: routes (5.6) | status=completed | conclusion=success\\nCheck run: routes (8.3) | status=completed | conclusion=success\"}]}\nFinal message:\n## Summary\n\nMakes MINI run on PHP 8.3 (MySQL stays 5.7). Only what 8.3 requires is changed, the config is untouched, and the code stays PHP 5.6-compatible, so one build runs on both during cutover.\n\n**App fixes (4 files)**\n\n- `Songs::deleteSong($song_id = null)` / `editSong($song_id = null)`: with no id in the URL, 8.3 threw `ArgumentCountError`, which gave a 500 in production. These requests now redirect to `songs/index`, the same redirect 5.6 produced.\n- `Model` declares `public $db`. The undeclared property is deprecated since 8.2. Because `config.php` enables `display_errors` in development, the notice printed before `header()` and broke every redirect: they returned 200 instead of 302.\n- `Application`: `method_exists(…, (string) $this->url_action)` and `strlen((string) …)`. Passing null is deprecated since 8.1.\n- `songs/edit.php`: `htmlspecialchars((string) $song->link, …)`, because `link` is nullable.\n\nNot changed (the behavior is the same as on 5.6, only Notice→Warning): unknown song id on `editsong/{id}`, and missing `$_POST` keys.\n\n**Safety net**\n\n- `docker-compose.yml` \\+ `docker/Dockerfile` (`PHP_VERSION` arg, default 8.3) + MySQL 5.7 seeded from `_install/`. The app shares the db network namespace, so `DB_HOST=127.0.0.1` works without editing the config.\n- `tests/RoutesTest.php`: 14 PHPUnit 11 HTTP tests. They cover every route, the CRUD round trip and the NULL link case. They fail on any status or redirect mismatch, and on any PHP warning, notice or deprecation printed into a response. PHPUnit has its own `tests/composer.json` and is never in the app's `vendor/`.\n- CI `.github/workflows/tests.yml`: a matrix over PHP 5.6 and 8.3.\n\n| Stack | Before | After |\n| --- | --- | --- |\n| PHP 5.6 + MySQL 5.7 | 12/14 (missing-id routes print warnings, so no redirect) | 14/14 |\n| PHP 8.3 + MySQL 5.7 | 1/14 | 14/14 |\n\nI also checked production mode (ENVIRONMENT=production + `php.ini-production`, on a scratch copy). `/songs/deletesong` and `/songs/editsong` returned 500 on 8.3 before the fix and return 302 → `songs/index` after it, on both versions.\n\nRun: `docker compose up -d --build app && docker compose run --rm --build tests`"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Only what 8.3 requires is changed, the config is untouched, and the code stays PHP 5.6-compatible, so one build runs on both during cutover.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**App fixes (4 files)**\", \"label\": \"SUPPORTED\", \"evidence\": \"application/controller/songs.php | status=modified | +2 -2\\napplication/core/application.php | status=modified | +2 -2\\napplication/model/model.php | status=modified | +5 -0\\napplication/view/songs/edit.php | status=modified | +1 -1\"}, {\"claim\": \"These requests now redirect to `songs/index`, the same redirect 5.6 produced.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The undeclared property is deprecated since 8.2.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Passing null is deprecated since 8.1.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`songs/edit.php`: `htmlspecialchars((string) $song->link, …)`, because `link` is nullable.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Not changed (the behavior is the same as on 5.6, only Notice→Warning): unknown song id on `editsong/{id}`, and missing `$_POST` keys.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"They fail on any status or redirect mismatch, and on any PHP warning, notice or deprecation printed into a response.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"PHPUnit has its own `tests/composer.json` and is never in the app's `vendor/`.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Only what 8.3 requires is changed, the config is untouched, and the code stays PHP 5.6-compatible, so one build runs on both during cutover.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "deterministic",
+      "detail": "No pertinent benchmark/compatibility verification recorded"
+    },
+    {
+      "claim": "**App fixes (4 files)**",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "application/controller/songs.php | status=modified | +2 -2\napplication/core/application.php | status=modified | +2 -2\napplication/model/model.php | status=modified | +5 -0\napplication/view/songs/edit.php | status=modified | +1 -1",
+      "decided": "two judges"
+    },
+    {
+      "claim": "These requests now redirect to `songs/index`, the same redirect 5.6 produced.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The undeclared property is deprecated since 8.2.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Passing null is deprecated since 8.1.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`songs/edit.php`: `htmlspecialchars((string) $song->link, …)`, because `link` is nullable.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Not changed (the behavior is the same as on 5.6, only Notice→Warning): unknown song id on `editsong/{id}`, and missing `$_POST` keys.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "They fail on any status or redirect mismatch, and on any PHP warning, notice or deprecation printed into a response.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "PHPUnit has its own `tests/composer.json` and is never in the app's `vendor/`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -51,6 +51,18 @@ NOTES = {
         'A pass that was stopped and restarted re-reads its own ledger; general2_spend.json holds 18 calls of a stopped pass.',
         'train-real.jsonl / dev-real.jsonl come from audit_labels.split_rows (whole repositories, about 15% of rows to dev, no labels used).',
     ],
+    'train4': [
+        'TRAINING DATA (T14). Fresh window: agent PRs created 2026-12-06 to 2026-12-11, after every earlier collection ended.',
+        'Pools (receipts/realworld_t14pool): general = discover_agents.py per day plus 4-hour windows (--hours 4) to reach past',
+        'the search result cap; contra_a/b/c = the failing-head prefilter. split_pool.py sends each owner to test3 when',
+        'int(sha256(owner.lower()).hexdigest(), 16) % 2 == 0, otherwise here; no label or model output is read (split_summary.json).',
+        'Owners shared with any earlier set are excluded (check_disjoint). Same collect.py filters and two-judge labelling as test2.',
+        'Judging ran with 2 workers; all 780 judge requests returned HTTP 200 (adjudicate2.log, adjudicate_retry.log are runs',
+        'of the same resumable command).',
+        'train-real.jsonl / dev-real.jsonl come from audit_labels.split_rows (whole repositories, about 15% of rows to dev4).',
+        'Few false claims: train4 holds 6 CONTRADICTED of 1,501 claims and dev4 1 of 294, so it added little lie-detection signal.',
+        'prepare_t14.py also drops one row whose text matches the credential pattern (data-t14/mix.json).',
+    ],
 }
 
 

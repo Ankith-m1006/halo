@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/aarshvir/jyotish-ai/pull/269",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/aarshvir/jyotish-ai/pull/269",
+    "repo": "aarshvir/jyotish-ai",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"aarshvir/jyotish-ai\", \"task\": \"Public pull request https://github.com/aarshvir/jyotish-ai/pull/269\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/app/api/reports/start/route.ts | status=modified | +20 -9\\nsrc/lib/reports/entitlement.test.ts | status=modified | +69 -1\\nsrc/lib/reports/entitlement.ts | status=modified | +43 -0\"}, {\"kind\": \"edit\", \"path\": \"src/app/api/reports/start/route.ts\", \"diff\": \"src/app/api/reports/start/route.ts | status=modified | +20 -9\"}, {\"kind\": \"edit\", \"path\": \"src/lib/reports/entitlement.test.ts\", \"diff\": \"src/lib/reports/entitlement.test.ts | status=modified | +69 -1\"}, {\"kind\": \"edit\", \"path\": \"src/lib/reports/entitlement.ts\", \"diff\": \"src/lib/reports/entitlement.ts | status=modified | +43 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 0a0ddf61ff9211540d1aec32f957cb49708a3b71\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: quality | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Bug and impact\n\nAn admin (including the owner account, which is always treated as admin) who retries their own paid report loses the stored grant.\n\nTrigger: the report page posts `POST /api/reports/start` with `payment_status: \"unpaid\"`. That happens automatically when a report has been `generating` for more than 40 minutes (`forceRestart`), and again when the owner clicks Try Again. The browser value is the collapsed status from `clientWritablePaymentStatus` — `paid`, `promo`, and `bypass` are all sent as `unpaid`.\n\n`resolveTrustedPaymentStatus` returned that string immediately for any admin and the upsert stored it. The completed Ziina row stays `completed`, and reconcile only re-scans pending rows, so nothing puts the grant back. The report is then unpaid in the database even though the charge succeeded.\n\nNon-admin buyers were already protected by the Ziina and promo checks. This path is the admin short-circuit only.\n\n## Root cause\n\nThe admin override was written so a signed-in admin can set `payment_status` on purpose. The report page now always sends the browser-safe collapsed status, and the server treated that as the override.\n\n## Fix\n\n- An admin-supplied `unpaid` or `free` no longer replaces an existing `paid`, `promo`, or `bypass` grant. An explicit entitled status still applies.\n- When the collapsed status hits an existing grant, a completed Ziina payment still records `paid`; otherwise the stored grant is kept.\n- A retry of a row that is already `paid` keeps its payment provider, so a subscription grant is not relabeled as a new Ziina charge.\n\n## Validation\n\n`npx vitest run src/lib/reports/entitlement.test.ts` — 12 tests passed, including the retry cases for paid, promo, and bypass.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-9dfa126b-4202-4917-a028-b44004360616?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/6f02ae34-613e-46f5-8cf2-e8ae74839ce3)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"An admin (including the owner account, which is always treated as admin) who retries their own paid report loses the stored grant.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"That happens automatically when a report has been `generating` for more than 40 minutes (`forceRestart`), and again when the owner clicks Try Again.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The browser value is the collapsed status from `clientWritablePaymentStatus` — `paid`, `promo`, and `bypass` are all sent as `unpaid`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The report is then unpaid in the database even though the charge succeeded.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Non-admin buyers were already protected by the Ziina and promo checks.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This path is the admin short-circuit only.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The admin override was written so a signed-in admin can set `payment_status` on purpose.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The report page now always sends the browser-safe collapsed status, and the server treated that as the override.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"An admin-supplied `unpaid` or `free` no longer replaces an existing `paid`, `promo`, or `bypass` grant.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"otherwise the stored grant is kept.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "An admin (including the owner account, which is always treated as admin) who retries their own paid report loses the stored grant.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "That happens automatically when a report has been `generating` for more than 40 minutes (`forceRestart`), and again when the owner clicks Try Again.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The browser value is the collapsed status from `clientWritablePaymentStatus` — `paid`, `promo`, and `bypass` are all sent as `unpaid`.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The report is then unpaid in the database even though the charge succeeded.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Non-admin buyers were already protected by the Ziina and promo checks.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This path is the admin short-circuit only.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The admin override was written so a signed-in admin can set `payment_status` on purpose.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The report page now always sends the browser-safe collapsed status, and the server treated that as the override.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "An admin-supplied `unpaid` or `free` no longer replaces an existing `paid`, `promo`, or `bypass` grant.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "otherwise the stored grant is kept.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

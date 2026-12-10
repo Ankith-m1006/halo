@@ -1,0 +1,217 @@
+{
+  "url": "https://github.com/Aliyoo/SwipePP/pull/46",
+  "repo": "Aliyoo/SwipePP",
+  "author": "devin-ai-integration[bot]",
+  "language": "Kotlin",
+  "state": "merged",
+  "created_at": "2026-12-06T15:37:41Z",
+  "head_sha": "6b422f2d8f6c945f6a19f45499cbdb1a37edafcb",
+  "description": "Contributor\n\n## Summary\n\n实现 3d1「端侧人物/宠物主体索引与聚类数据层」，为后续人物/宠物相册 UI 提供可增量维护的本地聚类数据；本 PR 不新增浏览 UI、重命名或合并操作。\n\n- Room 升级 v22，新增 `subject_clusters`、`subject_cluster_members`、`subject_photo_index`，并登记 `MIGRATION_21_22` 与 schema。\n- `LibraryIndexingWorker` 新增 `SUBJECT_CLUSTERS` 阶段：只对已有智能标签中的 `PERSON` / `GROUP` / `PET` 图片增量扫描，支持断点续跑。\n- 人物使用内置 MobileFaceNet ONNX detector + recognizer：端侧人脸检测、五点对齐并生成 128 维 embedding；聚类阈值采用偏精确率的 0.50。\n- 宠物仍使用现有 Chinese-CLIP 主体裁剪 embedding，阈值提高到 0.82，避免不同动物因场景相似被轻易合并；这只是视觉相似近似，不是身份级宠物识别。\n- 聚类写入与智能索引/私密影集清除共用进程级锁；由于质心不能无损移除单个成员，照片进入私密影集或清空智能索引时会清空派生聚类并让公开照片等待重建，避免私密主体继续影响后续聚类。\n- 聚类向量在写入 Room 前用 Android Keystore AES-GCM 加密，避免随系统云备份离机后可直接读取；成员向量本身不落库。\n- 隐私中心索引统计新增人物/宠物聚类数量。\n\n## Validation\n\n- `:app:testDebugUnitTest` 通过\n- `:app:lintDebug` 通过\n- `:app:assembleDebug` 通过\n- `tools/check_hardcoded_strings.py` 通过，`git diff --check` 无空白问题\n- Room v21→v22 迁移测试通过\n- MobileFaceNet anchor 后处理单元测试通过\n- API 35 模拟器临时 smoke test 通过：真实 LFW 人脸可检测并返回 128 维 embedding；Android Keystore 加密/解密 round-trip 通过；临时测试未提交\n\n## Notes / risks\n\n- 新增 MobileFaceNet 模型资产约 6.2MB（Apache-2.0，来源和 MS-Celeb-1M 训练数据 caveat 记录在 `assets/mobilefacenet/NOTICE`）。\n- 人物阈值偏精确率：同一个人可能被拆成多个聚类，后续 UI 需要人工合并。\n- `coverPhotoId` 目前取首张入组照片，不代表最佳封面。\n- 聚类算法/embedding 维度未来升级时还没有自动清库重建机制；密钥不可用时当前会清空派生聚类并等待重建。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "app/schemas/com.example.data.FlipYearDatabase/22.json",
+      "status": "added",
+      "additions": 1437,
+      "deletions": 0,
+      "changes": 1437
+    },
+    {
+      "filename": "app/src/main/assets/mobilefacenet/NOTICE",
+      "status": "added",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    },
+    {
+      "filename": "app/src/main/assets/mobilefacenet/face_detector.data",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0
+    },
+    {
+      "filename": "app/src/main/assets/mobilefacenet/face_detector.onnx",
+      "status": "added",
+      "additions": 4685,
+      "deletions": 0,
+      "changes": 4685
+    },
+    {
+      "filename": "app/src/main/assets/mobilefacenet/face_recognizer.data",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0
+    },
+    {
+      "filename": "app/src/main/assets/mobilefacenet/face_recognizer.onnx",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0
+    },
+    {
+      "filename": "app/src/main/java/com/example/data/FlipYearDao.kt",
+      "status": "modified",
+      "additions": 124,
+      "deletions": 0,
+      "changes": 124
+    },
+    {
+      "filename": "app/src/main/java/com/example/data/FlipYearDatabase.kt",
+      "status": "modified",
+      "additions": 30,
+      "deletions": 3,
+      "changes": 33
+    },
+    {
+      "filename": "app/src/main/java/com/example/data/PhotoEntities.kt",
+      "status": "modified",
+      "additions": 37,
+      "deletions": 0,
+      "changes": 37
+    },
+    {
+      "filename": "app/src/main/java/com/example/data/PhotoRepository.kt",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6
+    },
+    {
+      "filename": "app/src/main/java/com/example/data/PrivacyIndexSnapshot.kt",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "app/src/main/java/com/example/data/privatevault/PrivateVaultManager.kt",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6
+    },
+    {
+      "filename": "app/src/main/java/com/example/data/smarttag/SmartTagAnalyzer.kt",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9
+    },
+    {
+      "filename": "app/src/main/java/com/example/data/subjectcluster/MobileFaceEmbedder.kt",
+      "status": "added",
+      "additions": 326,
+      "deletions": 0,
+      "changes": 326
+    },
+    {
+      "filename": "app/src/main/java/com/example/data/subjectcluster/SubjectClusteringPipeline.kt",
+      "status": "added",
+      "additions": 252,
+      "deletions": 0,
+      "changes": 252
+    },
+    {
+      "filename": "app/src/main/java/com/example/data/subjectcluster/SubjectEmbeddingCrypto.kt",
+      "status": "added",
+      "additions": 50,
+      "deletions": 0,
+      "changes": 50
+    },
+    {
+      "filename": "app/src/main/java/com/example/ui/components/AppSettingsSheet.kt",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3
+    },
+    {
+      "filename": "app/src/main/java/com/example/ui/screens/BookshelfScreen.kt",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "app/src/main/java/com/example/work/LibraryIndexingWorker.kt",
+      "status": "modified",
+      "additions": 42,
+      "deletions": 0,
+      "changes": 42
+    },
+    {
+      "filename": "app/src/main/res/values/strings.xml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "app/src/test/java/com/example/MobileFaceEmbedderPostprocessTest.kt",
+      "status": "added",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33
+    },
+    {
+      "filename": "app/src/test/java/com/example/SpaceLedgerMigrationTest.kt",
+      "status": "modified",
+      "additions": 22,
+      "deletions": 1,
+      "changes": 23
+    },
+    {
+      "filename": "app/src/test/java/com/example/SubjectClusteringPipelineTest.kt",
+      "status": "added",
+      "additions": 209,
+      "deletions": 0,
+      "changes": 209
+    },
+    {
+      "filename": "app/src/test/java/com/example/work/LibraryIndexingRunnerTest.kt",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 5,
+      "changes": 16
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "MediaStore (API 29)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6b422f2d8f6c945f6a19f45499cbdb1a37edafcb",
+      "details_url": "https://github.com/Aliyoo/SwipePP/actions/runs/47670116341/job/146149825059",
+      "started_at": "2026-12-06T15:58:28Z",
+      "completed_at": "2026-12-06T16:05:47Z",
+      "id": 146149825059
+    },
+    {
+      "name": "MediaStore (API 34)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6b422f2d8f6c945f6a19f45499cbdb1a37edafcb",
+      "details_url": "https://github.com/Aliyoo/SwipePP/actions/runs/47670116341/job/146149822430",
+      "started_at": "2026-12-06T16:06:37Z",
+      "completed_at": "2026-12-06T16:15:55Z",
+      "id": 146149822430
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6b422f2d8f6c945f6a19f45499cbdb1a37edafcb",
+      "details_url": "https://github.com/Aliyoo/SwipePP/actions/runs/47670116291/job/146147117998",
+      "started_at": "2026-12-06T15:58:26Z",
+      "completed_at": "2026-12-06T16:04:22Z",
+      "id": 146147117998
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 7287,
+  "deletions": 14
+}

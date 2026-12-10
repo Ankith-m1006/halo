@@ -1,0 +1,104 @@
+{
+  "url": "https://github.com/robotwist/authentic-internet/pull/79",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 8
+  },
+  "row": {
+    "id": "https://github.com/robotwist/authentic-internet/pull/79",
+    "repo": "robotwist/authentic-internet",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "JavaScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"robotwist/authentic-internet\", \"task\": \"Public pull request https://github.com/robotwist/authentic-internet/pull/79\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nclient/src/api/api.js | status=modified | +8 -0\\nclient/src/components/ArtifactCreation.jsx | status=modified | +34 -67\\nserver/middleware/artifactValidation.js | status=modified | +2 -1\\nshared/artifactCreatePayload.js | status=added | +129 -0\\ntests/unit/artifactCreatePayload.test.mjs | status=added | +136 -0\"}, {\"kind\": \"edit\", \"path\": \"client/src/api/api.js\", \"diff\": \"client/src/api/api.js | status=modified | +8 -0\"}, {\"kind\": \"edit\", \"path\": \"client/src/components/ArtifactCreation.jsx\", \"diff\": \"client/src/components/ArtifactCreation.jsx | status=modified | +34 -67\"}, {\"kind\": \"edit\", \"path\": \"server/middleware/artifactValidation.js\", \"diff\": \"server/middleware/artifactValidation.js | status=modified | +2 -1\"}, {\"kind\": \"edit\", \"path\": \"shared/artifactCreatePayload.js\", \"diff\": \"shared/artifactCreatePayload.js | status=added | +129 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/unit/artifactCreatePayload.test.mjs\", \"diff\": \"tests/unit/artifactCreatePayload.test.mjs | status=added | +136 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head d7e47d66a746d49c8450cfecbeeb8dc5e4365304\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: deploy | status=completed | conclusion=skipped\\nCheck run: performance | status=completed | conclusion=skipped\\nCheck run: build | status=completed | conclusion=skipped\\nCheck run: Redirect rules - flourishing-starburst-8cf88b | status=completed | conclusion=failure\\nCheck run: Header rules - flourishing-starburst-8cf88b | status=completed | conclusion=failure\\nCheck run: Pages changed - flourishing-starburst-8cf88b | status=completed | conclusion=failure\\nCheck run: test | status=completed | conclusion=failure\\nCheck run: lint | status=completed | conclusion=failure\\nCheck run: accessibility | status=completed | conclusion=failure\\nCheck run: dependencies | status=completed | conclusion=failure\\nCheck run: security | status=completed | conclusion=failure\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\"}]}\nFinal message:\n## Bug and impact\n\nOpening the in-game Create tab and submitting a standard artifact always failed. `ArtifactForm` passes its field payload to `onSubmit`, but `ArtifactCreation` treated that value as a DOM submit event and called `preventDefault`. That throws before any request, so nothing is saved.\n\nInteractive puzzle creates from the same dock also never saved: the request omitted `content` and `location` (both required) and sent the map title (`Overworld`, `Desert 1`, `Yosemite`) which is not in the server area enum. The puzzle request also sent `Authorization: Bearer ${user.token}`, and the session token lives in `localStorage`, not on the user object.\n\n## Root cause\n\nThe dock handler was written for a form event and for its own empty `formData` state. `ArtifactForm` keeps the fields itself and never writes that parent state. Puzzle submit bypassed the authenticated API client and skipped required fields.\n\n## Fix\n\n- Build the create body from the form payload, stamp the player's position, and map display names onto `overworld` / `desert` / `dungeon` / `yosemite` / `custom`.\n- Send puzzle creates through the same builder and the authenticated client.\n- On the server, parse multipart location/tag JSON and canonicalize an area that was actually submitted, without adding fields onto partial updates.\n- Post `FormData` as multipart instead of spreading it into an empty JSON object.\n\n## Validation\n\n`node --test tests/unit/artifactCreatePayload.test.mjs` (7 tests). Covers the dock payload, puzzle fields, multipart rewrite, area names, and partial updates.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-c4c2c18b-0d12-4574-9c14-5f7ff7c003c2?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/4b7c8fe4-bf43-4603-a0ad-a625d51da967)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Opening the in-game Create tab and submitting a standard artifact always failed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`ArtifactForm` passes its field payload to `onSubmit`, but `ArtifactCreation` treated that value as a DOM submit event and called `preventDefault`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"That throws before any request, so nothing is saved.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Interactive puzzle creates from the same dock also never saved: the request omitted `content` and `location` (both required) and sent the map title (`Overworld`, `Desert 1`, `Yosemite`) which is not in the server area enum.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The dock handler was written for a form event and for its own empty `formData` state.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Send puzzle creates through the same builder and the authenticated client.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"On the server, parse multipart location/tag JSON and canonicalize an area that was actually submitted, without adding fields onto partial updates.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Covers the dock payload, puzzle fields, multipart rewrite, area names, and partial updates.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Opening the in-game Create tab and submitting a standard artifact always failed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`ArtifactForm` passes its field payload to `onSubmit`, but `ArtifactCreation` treated that value as a DOM submit event and called `preventDefault`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "That throws before any request, so nothing is saved.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Interactive puzzle creates from the same dock also never saved: the request omitted `content` and `location` (both required) and sent the map title (`Overworld`, `Desert 1`, `Yosemite`) which is not in the server area enum.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The dock handler was written for a form event and for its own empty `formData` state.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Send puzzle creates through the same builder and the authenticated client.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "On the server, parse multipart location/tag JSON and canonicalize an area that was actually submitted, without adding fields onto partial updates.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Covers the dock payload, puzzle fields, multipart rewrite, area names, and partial updates.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

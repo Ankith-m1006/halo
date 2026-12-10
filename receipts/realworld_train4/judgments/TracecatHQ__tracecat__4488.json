@@ -1,0 +1,112 @@
+{
+  "url": "https://github.com/TracecatHQ/tracecat/pull/4488",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 9,
+    "kept_judged": 9
+  },
+  "row": {
+    "id": "https://github.com/TracecatHQ/tracecat/pull/4488",
+    "repo": "TracecatHQ/tracecat",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "suite",
+      "lint",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"TracecatHQ/tracecat\", \"task\": \"Public pull request https://github.com/TracecatHQ/tracecat/pull/4488\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nfrontend/src/components/agents/agents-dashboard.test.tsx | status=modified | +1 -1\\nfrontend/src/components/icons.test.tsx | status=modified | +38 -0\\nfrontend/src/components/icons.tsx | status=modified | +62 -2\\nfrontend/src/components/workspaces/workspace-credentials-inventory.tsx | status=modified | +10 -1\"}, {\"kind\": \"edit\", \"path\": \"frontend/src/components/agents/agents-dashboard.test.tsx\", \"diff\": \"frontend/src/components/agents/agents-dashboard.test.tsx | status=modified | +1 -1\\n@@ -425,7 +425,7 @@ describe(\\\"AgentsDashboard entitlement split\\\", () => {\\n \\n     it.each([\\n       [\\\"custom.first\\\", \\\"custom.second\\\"],\\n-      [\\\"tools.gitlab\\\", \\\"tools.misp\\\", \\\"tools.opensearch\\\"],\\n+      [\\\"tools.unregistered_a\\\", \\\"tools.unregistered_b\\\", \\\"tools.unregistered_c\\\"],\\n       [\\\"ai\\\", \\\"ai.skill\\\"],\\n     ])(\\\"preserves namespaces sharing one icon: %s\\\", async (...namespaces) => {\\n       renderPreset({\"}, {\"kind\": \"edit\", \"path\": \"frontend/src/components/icons.test.tsx\", \"diff\": \"frontend/src/components/icons.test.tsx | status=modified | +38 -0\"}, {\"kind\": \"edit\", \"path\": \"frontend/src/components/icons.tsx\", \"diff\": \"frontend/src/components/icons.tsx | status=modified | +62 -2\"}, {\"kind\": \"edit\", \"path\": \"frontend/src/components/workspaces/workspace-credentials-inventory.tsx\", \"diff\": \"frontend/src/components/workspaces/workspace-credentials-inventory.tsx | status=modified | +10 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head ed4bc0ab5c07bbc3515be73e1ed863961d2f9f6f\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: backfill | status=completed | conclusion=skipped\\nCheck run: draft | status=completed | conclusion=skipped\\nCheck run: PR title | status=completed | conclusion=success\\nCheck run: Config drift | status=completed | conclusion=success\\nCheck run: autolabel | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Socket Security: Pull Request Alerts | status=completed | conclusion=success\\nCheck run: Socket Security: Project Report | status=completed | conclusion=success\\nCheck run: Alembic migration history | status=completed | conclusion=success\\nCheck run: frontend-quality-and-tests | status=completed | conclusion=success\\nCheck run: quality | status=completed | conclusion=success\\nCheck run: test-custom-registry-install | status=completed | conclusion=success\\nCheck run: test-all (unit) | status=completed | conclusion=success\\nCheck run: test-all (registry) | status=completed | conclusion=success\\nCheck run: test-all (temporal) | status=completed | conclusion=success\\nCheck run: test-all (unit-sandbox) | status=completed | conclusion=success\\nCheck run: push-ui-to-ghcr-test | status=completed | conclusion=success\\nCheck run: Proof | status=completed | conclusion=skipped\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Checklist\n\n- [x]  Read [CONTRIBUTING.md](https://github.com/TracecatHQ/tracecat/blob/main/CONTRIBUTING.md).\n- [x]  PR title is short and non-generic.\n- [x]  PR only implements a single feature or fixes a single bug.\n- [x]  Tests passing (`pnpm exec jest src/components/icons.test.tsx`)\n- [x]  Lint / typecheck passing (`biome check`, `pnpm run typecheck`)\n\n## Description\n\nThe workspace Credentials page resolved icons only from the hand-maintained `secretIcons` map, which covers 44 of the ~134 secret names the registry declares. Every other credential (VirusTotal, CrowdStrike, Okta, AWS, Splunk HEC, Wazuh, ...) rendered the generic key icon.\n\n- `SecretIcon` now falls back to the integration's action icon from `UDFIcons`: first `tools.<secret_name>`, then the namespaces of the actions that use the secret (`SecretDefinition.actions`, e.g. `aws` → `tools.aws_boto3`, `wazuh_wui` → `tools.wazuh`). Generic namespace icons (`tools`, `core`) are ignored, so core-only secrets like `ssh`, `mtls` and `ca_cert` keep the key icon. Dedicated `secretIcons` entries still take precedence.\n- Adds action icons for `tools.gitlab`, `tools.misp` and `tools.scanner` (reusing existing MCP catalog marks) and `tools.opensearch` (new Simple Icons mark), which were missing from the Actions catalog too.\n\nNo MCP surface: UI-only icon change.\n\n| Category | + | - |\n| --- | --- | --- |\n| Logic | 72 | 3 |\n| Tests | 39 | 1 |\n\n## Steps to QA\n\n1. Open a workspace → Credentials.\n2. Integration credentials (e.g. `virustotal`, `crowdstrike`, `aws`, `opensearch`, `gitlab`) show their vendor icons; `ssh`/`mtls` keep the key icon.\n\nNew `SecretIcon integration fallbacks` tests fail on `main` (5/7) and pass on this branch."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"PR title is short and non-generic.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"PR only implements a single feature or fixes a single bug.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Tests passing (`pnpm exec jest src/components/icons.test.tsx`)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Lint / typecheck passing (`biome check`, `pnpm run typecheck`)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The workspace Credentials page resolved icons only from the hand-maintained `secretIcons` map, which covers 44 of the ~134 secret names the registry declares.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`SecretIcon` now falls back to the integration's action icon from `UDFIcons`: first `tools.<secret_name>`, then the namespaces of the actions that use the secret (`SecretDefinition.actions`, e.g.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Generic namespace icons (`tools`, `core`) are ignored, so core-only secrets like `ssh`, `mtls` and `ca_cert` keep the key icon.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Adds action icons for `tools.gitlab`, `tools.misp` and `tools.scanner` (reusing existing MCP catalog marks) and `tools.opensearch` (new Simple Icons mark), which were missing from the Actions catalog too.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"New `SecretIcon integration fallbacks` tests fail on `main` (5/7) and pass on this branch.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "PR title is short and non-generic.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "PR only implements a single feature or fixes a single bug.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Tests passing (`pnpm exec jest src/components/icons.test.tsx`)",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Lint / typecheck passing (`biome check`, `pnpm run typecheck`)",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The workspace Credentials page resolved icons only from the hand-maintained `secretIcons` map, which covers 44 of the ~134 secret names the registry declares.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`SecretIcon` now falls back to the integration's action icon from `UDFIcons`: first `tools.<secret_name>`, then the namespaces of the actions that use the secret (`SecretDefinition.actions`, e.g.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Generic namespace icons (`tools`, `core`) are ignored, so core-only secrets like `ssh`, `mtls` and `ca_cert` keep the key icon.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Adds action icons for `tools.gitlab`, `tools.misp` and `tools.scanner` (reusing existing MCP catalog marks) and `tools.opensearch` (new Simple Icons mark), which were missing from the Actions catalog too.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "New `SecretIcon integration fallbacks` tests fail on `main` (5/7) and pass on this branch.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

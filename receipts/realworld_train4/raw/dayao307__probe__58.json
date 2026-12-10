@@ -1,0 +1,193 @@
+{
+  "url": "https://github.com/dayao307/probe/pull/58",
+  "repo": "dayao307/probe",
+  "author": "devin-ai-integration[bot]",
+  "language": "C",
+  "state": "merged",
+  "created_at": "2026-12-08T07:03:51Z",
+  "head_sha": "72b7522af60f1d68d06b1392d220bacfcbc02148",
+  "description": "Contributor\n\n## Summary\n\nT50 第 3 部分：新增 `ctl/internal/ctlmon` 与 `probe-ctl monitor -config <JSON>`，提供数据面看门狗、统计写 Redis、Prometheus 指标与设备告警。\n\n- **快照读取**：按 T20 v2 布局（magic `0x54534450`，5360 字节）以 seqlock 读取 `/dev/shm` 统计文件，64 位计数不回绕；`ProcessingDrops = drops - ring_full`。\n- **看门狗**：心跳停滞/核卡死 → `SIGABRT` 留 core；systemd 模式超窗后 `systemctl reset-failed` \\+ `restart`，exec 模式自行拉起子进程（独立进程组，崩溃日志保留末尾 64 KiB，最多 50 份）；自身通过 `NOTIFY_SOCKET` 发 `READY=1`/`WATCHDOG=1`。\n- **Redis**：手写 RESP2（AUTH/SELECT/TLS/超时/pipeline/重连，无新依赖），写 `<prefix>:dp:<inst>:{stats,ports,cores,series}`、`device:{status,processes}`、`alarm:{active,events}`；密码取自 `PROBE_CTL_REDIS_PASSWORD`。\n- **Prometheus**：`127.0.0.1:9469` 上 `/metrics`、`/healthz`。\n- **告警**：`link_down`/`packet_loss`/`disk_full`/`output_down`/`process_restart`/`process_down`/`time_unsync`/`license_expiry`，支持产生、恢复、级别变化。\n- **限制**：T20 快照无链路状态，`link_down` 暂按收包停滞近似；已提交 [接口变更申请](https://github.com/dayao307/probe/pull/docs/interface-change/T50-%E7%AB%AF%E5%8F%A3%E9%93%BE%E8%B7%AF%E7%8A%B6%E6%80%81.md)。未改 `dp/include/`、`schema/`。\n- 文档：`ctl/README.md`、`docs/PROGRESS.md`（T50 3/3，下一步 T51）。\n\n## 验证（`tools/ci_local.sh`，最终提交 `72b7522` 两平台复验）\n\n| 平台 | 通过 | 跳过 | 失败 |\n| --- | --- | --- | --- |\n| x86\\_64（Ubuntu VM） | 35 | 5（protoc、clickhouse-local、ARM 原生、T71 基准、Suricata 夜间） | 0 |\n| 鲲鹏 aarch64 | 34 | 3（aarch64 交叉 configure 由原生覆盖、T71 基准、Suricata 夜间） | 0 |\n\n`ctlmon` 覆盖率 97.3%，`cmd/probe-ctl` 92.9%；`go test -race` 两平台通过。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "ctl/README.md",
+      "status": "modified",
+      "additions": 56,
+      "deletions": 3,
+      "changes": 59
+    },
+    {
+      "filename": "ctl/cmd/probe-ctl/main.go",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 1,
+      "changes": 5
+    },
+    {
+      "filename": "ctl/cmd/probe-ctl/monitor.go",
+      "status": "added",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33
+    },
+    {
+      "filename": "ctl/cmd/probe-ctl/monitor_test.go",
+      "status": "added",
+      "additions": 32,
+      "deletions": 0,
+      "changes": 32
+    },
+    {
+      "filename": "ctl/internal/ctlmon/alarm.go",
+      "status": "added",
+      "additions": 142,
+      "deletions": 0,
+      "changes": 142
+    },
+    {
+      "filename": "ctl/internal/ctlmon/alarm_test.go",
+      "status": "added",
+      "additions": 57,
+      "deletions": 0,
+      "changes": 57
+    },
+    {
+      "filename": "ctl/internal/ctlmon/config.go",
+      "status": "added",
+      "additions": 194,
+      "deletions": 0,
+      "changes": 194
+    },
+    {
+      "filename": "ctl/internal/ctlmon/config_test.go",
+      "status": "added",
+      "additions": 67,
+      "deletions": 0,
+      "changes": 67
+    },
+    {
+      "filename": "ctl/internal/ctlmon/host.go",
+      "status": "added",
+      "additions": 211,
+      "deletions": 0,
+      "changes": 211
+    },
+    {
+      "filename": "ctl/internal/ctlmon/host_test.go",
+      "status": "added",
+      "additions": 65,
+      "deletions": 0,
+      "changes": 65
+    },
+    {
+      "filename": "ctl/internal/ctlmon/metrics.go",
+      "status": "added",
+      "additions": 172,
+      "deletions": 0,
+      "changes": 172
+    },
+    {
+      "filename": "ctl/internal/ctlmon/monitor.go",
+      "status": "added",
+      "additions": 545,
+      "deletions": 0,
+      "changes": 545
+    },
+    {
+      "filename": "ctl/internal/ctlmon/monitor_test.go",
+      "status": "added",
+      "additions": 331,
+      "deletions": 0,
+      "changes": 331
+    },
+    {
+      "filename": "ctl/internal/ctlmon/resp.go",
+      "status": "added",
+      "additions": 211,
+      "deletions": 0,
+      "changes": 211
+    },
+    {
+      "filename": "ctl/internal/ctlmon/resp_test.go",
+      "status": "added",
+      "additions": 151,
+      "deletions": 0,
+      "changes": 151
+    },
+    {
+      "filename": "ctl/internal/ctlmon/sdnotify.go",
+      "status": "added",
+      "additions": 27,
+      "deletions": 0,
+      "changes": 27
+    },
+    {
+      "filename": "ctl/internal/ctlmon/snapshot.go",
+      "status": "added",
+      "additions": 213,
+      "deletions": 0,
+      "changes": 213
+    },
+    {
+      "filename": "ctl/internal/ctlmon/snapshot_test.go",
+      "status": "added",
+      "additions": 196,
+      "deletions": 0,
+      "changes": 196
+    },
+    {
+      "filename": "ctl/internal/ctlmon/watchdog.go",
+      "status": "added",
+      "additions": 365,
+      "deletions": 0,
+      "changes": 365
+    },
+    {
+      "filename": "ctl/internal/ctlmon/watchdog_test.go",
+      "status": "added",
+      "additions": 231,
+      "deletions": 0,
+      "changes": 231
+    },
+    {
+      "filename": "docs/PROGRESS.md",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 1,
+      "changes": 10
+    },
+    {
+      "filename": "docs/interface-change/T50-端口链路状态.md",
+      "status": "added",
+      "additions": 18,
+      "deletions": 0,
+      "changes": 18
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "kunpeng",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "72b7522af60f1d68d06b1392d220bacfcbc02148",
+      "details_url": "https://github.com/dayao307/probe/actions/runs/48008825517/job/147281509237",
+      "started_at": "2026-12-08T07:13:52Z",
+      "completed_at": "2026-12-08T07:13:52Z",
+      "id": 147281509237
+    },
+    {
+      "name": "x86_64",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "72b7522af60f1d68d06b1392d220bacfcbc02148",
+      "details_url": "https://github.com/dayao307/probe/actions/runs/48008825517/job/147281506303",
+      "started_at": "2026-12-08T07:13:54Z",
+      "completed_at": "2026-12-08T07:33:18Z",
+      "id": 147281506303
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 3330,
+  "deletions": 5
+}

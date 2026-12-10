@@ -1,0 +1,165 @@
+{
+  "url": "https://github.com/kouiso/character-chat/pull/440",
+  "repo": "kouiso/character-chat",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-07T03:49:51Z",
+  "head_sha": "d4532bf82547d810a3c034b64a2fa2803497e0fa",
+  "description": "Contributor\n\n## 関連Issue\n\nCloses [#302](https://github.com/kouiso/character-chat/issues/302)\n\n## 概要\n\nv2 でアップロード済みのアバター画像のうち、キャラクター本文にも版にも参照されない R2 実体を、保存・取り込みの成功後に、応答を待たせず `waitUntil` 側で掃除します。掃除済みの実体を未保存の下書きが指している場合は、壊れた参照を保存せず 409 で選び直させます。\n\n## やったこと\n\n- アップロード成功後に、今回発行した参照を守りながら `avatars/local/` の orphan を応答後に掃除\n- キャラクター作成・更新・復元の成功後にも応答後に掃除\n- `character.avatar` だけでなく、全 `character_version.contentJson` の `avatarRef` も生きた参照として保護\n- 取り込み口が発行した `<owner>/<uuid>.<ext>` 形だけを対象に限定\n- 開いている別の編集画面の下書きを壊さないよう、取り込みから24時間は削除猶予\n- 作成・更新・復元の保存前に、アップロード形の `avatarRef` が R2 に残っているかを確認し、無ければ 409 で拒否\n- API の日本語エラーをクライアントへ表示し、顔を選び直す必要がある時に競合の案内と取り違えないようにした\n- 1回の応答後処理で削除試行を25件までに抑え、残りは次の保存・取り込みへ順繰りに回す\n\n## 影響範囲\n\n- v2 のアバターアップロード、キャラクター作成・更新・復元\n- API の要求形式と DB schema は変えていません\n- 掃除済みの顔を指す保存だけ、新たに 409 を返します\n- 版が参照している顔は、版の画面と復元で同じ顔を返すため削除しません。版にも現行にも残らない実体だけを消します\n\n## 挙動確認・テスト等\n\n現行 head `d4532bf82547d810a3c034b64a2fa2803497e0fa` で確認。\n\n- `pnpm exec vitest run src/lib/character-editor.test.ts src/server/api-avatar-upload.test.ts src/server/api-characters.test.ts --config vitest.config.ts --reporter=dot`: 36/36 pass\n- `pnpm lint`: pass\n- `pnpm exec tsc -p tsconfig.json --noEmit`: pass\n- pre-push `task ci:fast`: pass（1134.87秒）\n- hosted CI（現行 head `d4532bf8`）: 8/8 success\n\n確認した実経路:\n\n- 保存されなかった古い取り込みが、次の取り込み後に R2 から消える\n- 取り込み直後の未保存の顔は24時間の猶予で残る\n- 版にも現行にも残らない差し替え前の顔が、保存後の掃除で消える\n- 版が参照している顔は残る\n- 掃除済みの顔を指す作成・更新・復元は、壊れた参照を残さず 409 になる\n- D1/R2 を通した実経路でも、残っている顔は保存後の掃除で消えず、消えた顔の新規保存は 409 になる\n- 409 の応答文が画面のエラー表示へ届き、顔を選び直す案内が出る\n- 1回の掃除で25件までしか消さず、残りは次へ回る\n\n## 相談・共有したいこと\n\n版の参照を残す仕組み上、v2 の版へ既に残っている顔は削除対象になりません。これは issue の「参照されなくなった実体」という条件に合わせたもので、版の画像を欠損させないことを優先しています。未保存の下書きは DB から見えないため、掃除の猶予に加えて保存時の実体確認で壊れた参照を防いでいます。\n\n## 対応しないこと\n\n- v1（`functions/`）の変更\n- R2 の定期掃除 job の追加",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/v2/src/lib/character-editor.test.ts",
+      "status": "added",
+      "additions": 44,
+      "deletions": 0,
+      "changes": 44
+    },
+    {
+      "filename": "apps/v2/src/lib/character-editor.ts",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 9,
+      "changes": 32
+    },
+    {
+      "filename": "apps/v2/src/server/api-avatar-upload.test.ts",
+      "status": "modified",
+      "additions": 200,
+      "deletions": 6,
+      "changes": 206
+    },
+    {
+      "filename": "apps/v2/src/server/api-characters.test.ts",
+      "status": "modified",
+      "additions": 83,
+      "deletions": 2,
+      "changes": 85
+    },
+    {
+      "filename": "apps/v2/src/server/api-characters.ts",
+      "status": "modified",
+      "additions": 71,
+      "deletions": 24,
+      "changes": 95
+    },
+    {
+      "filename": "apps/v2/src/server/avatar-cleanup.ts",
+      "status": "added",
+      "additions": 118,
+      "deletions": 0,
+      "changes": 118
+    },
+    {
+      "filename": "apps/v2/src/server/avatar-upload.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 5,
+      "changes": 9
+    },
+    {
+      "filename": "apps/v2/src/server/platform.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Boot smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d4532bf82547d810a3c034b64a2fa2803497e0fa",
+      "details_url": "https://github.com/kouiso/character-chat/actions/runs/47753188306/job/146412002143",
+      "started_at": "2026-12-07T05:04:54Z",
+      "completed_at": "2026-12-07T05:05:49Z",
+      "id": 146412002143
+    },
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "d4532bf82547d810a3c034b64a2fa2803497e0fa",
+      "details_url": "https://app.coderabbit.ai/change-stack/kouiso/character-chat/pull/440",
+      "started_at": "2026-12-07T05:00:53Z",
+      "completed_at": "2026-12-07T05:00:53Z",
+      "id": 146410543863
+    },
+    {
+      "name": "CI (build)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d4532bf82547d810a3c034b64a2fa2803497e0fa",
+      "details_url": "https://github.com/kouiso/character-chat/actions/runs/47753188306/job/146410524759",
+      "started_at": "2026-12-07T05:00:53Z",
+      "completed_at": "2026-12-07T05:01:52Z",
+      "id": 146410524759
+    },
+    {
+      "name": "CI (lint)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d4532bf82547d810a3c034b64a2fa2803497e0fa",
+      "details_url": "https://github.com/kouiso/character-chat/actions/runs/47753188306/job/146410524756",
+      "started_at": "2026-12-07T05:00:53Z",
+      "completed_at": "2026-12-07T05:01:26Z",
+      "id": 146410524756
+    },
+    {
+      "name": "E2E (offline smoke)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d4532bf82547d810a3c034b64a2fa2803497e0fa",
+      "details_url": "https://github.com/kouiso/character-chat/actions/runs/47753188306/job/146410524745",
+      "started_at": "2026-12-07T05:00:53Z",
+      "completed_at": "2026-12-07T05:02:33Z",
+      "id": 146410524745
+    },
+    {
+      "name": "runner-hardcode-guard",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d4532bf82547d810a3c034b64a2fa2803497e0fa",
+      "details_url": "https://github.com/kouiso/character-chat/actions/runs/47753188306/job/146410524700",
+      "started_at": "2026-12-07T05:00:53Z",
+      "completed_at": "2026-12-07T05:01:12Z",
+      "id": 146410524700
+    },
+    {
+      "name": "Migrations (fresh local D1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d4532bf82547d810a3c034b64a2fa2803497e0fa",
+      "details_url": "https://github.com/kouiso/character-chat/actions/runs/47753188306/job/146410524698",
+      "started_at": "2026-12-07T05:00:53Z",
+      "completed_at": "2026-12-07T05:01:43Z",
+      "id": 146410524698
+    },
+    {
+      "name": "CI (test)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d4532bf82547d810a3c034b64a2fa2803497e0fa",
+      "details_url": "https://github.com/kouiso/character-chat/actions/runs/47753188306/job/146410524650",
+      "started_at": "2026-12-07T05:00:53Z",
+      "completed_at": "2026-12-07T05:04:52Z",
+      "id": 146410524650
+    },
+    {
+      "name": "v2 runtime",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d4532bf82547d810a3c034b64a2fa2803497e0fa",
+      "details_url": "https://github.com/kouiso/character-chat/actions/runs/47753188306/job/146410524404",
+      "started_at": "2026-12-07T05:00:53Z",
+      "completed_at": "2026-12-07T05:26:26Z",
+      "id": 146410524404
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 548,
+  "deletions": 47
+}

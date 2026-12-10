@@ -1,0 +1,104 @@
+{
+  "url": "https://github.com/xiongnemo/anima/pull/114",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 8
+  },
+  "row": {
+    "id": "https://github.com/xiongnemo/anima/pull/114",
+    "repo": "xiongnemo/anima",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Go",
+    "state": "merged",
+    "claim_types": [
+      "files",
+      "compile",
+      "behavior",
+      "behavior",
+      "compile",
+      "files",
+      "completeness",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"xiongnemo/anima\", \"task\": \"Public pull request https://github.com/xiongnemo/anima/pull/114\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ncmd/anima/commands.go | status=modified | +193 -16\\ncmd/anima/commands_test.go | status=modified | +127 -14\\ncmd/anima/main.go | status=modified | +72 -21\\ninternal/loader/loader.go | status=modified | +8 -1\\ninternal/pkg/lock.go | status=added | +136 -0\\ninternal/pkg/manifest.go | status=added | +495 -0\\ninternal/pkg/pkg_test.go | status=added | +260 -0\\ninternal/pkg/resolve.go | status=added | +380 -0\"}, {\"kind\": \"edit\", \"path\": \"cmd/anima/commands.go\", \"diff\": \"cmd/anima/commands.go | status=modified | +193 -16\"}, {\"kind\": \"edit\", \"path\": \"cmd/anima/commands_test.go\", \"diff\": \"cmd/anima/commands_test.go | status=modified | +127 -14\"}, {\"kind\": \"edit\", \"path\": \"cmd/anima/main.go\", \"diff\": \"cmd/anima/main.go | status=modified | +72 -21\"}, {\"kind\": \"edit\", \"path\": \"internal/loader/loader.go\", \"diff\": \"internal/loader/loader.go | status=modified | +8 -1\"}, {\"kind\": \"edit\", \"path\": \"internal/pkg/lock.go\", \"diff\": \"internal/pkg/lock.go | status=added | +136 -0\"}, {\"kind\": \"edit\", \"path\": \"internal/pkg/manifest.go\", \"diff\": \"internal/pkg/manifest.go | status=added | +495 -0\"}, {\"kind\": \"edit\", \"path\": \"internal/pkg/pkg_test.go\", \"diff\": \"internal/pkg/pkg_test.go | status=added | +260 -0\"}, {\"kind\": \"edit\", \"path\": \"internal/pkg/resolve.go\", \"diff\": \"internal/pkg/resolve.go | status=added | +380 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 598844d7a749f44e487c63883679360ecdbd1e3a\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: selfhost-bootstrap | status=completed | conclusion=success\\nCheck run: windows-native (gcc) | status=completed | conclusion=success\\nCheck run: windows-native (msvc) | status=completed | conclusion=success\\nCheck run: windows-native (clang) | status=completed | conclusion=success\\nCheck run: verify-and-test | status=completed | conclusion=success\\nCheck run: Publish GitHub Release | status=completed | conclusion=skipped\\nCheck run: Build & Package | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nAdds project manifest (`anima.toml`), reproducible lockfile (`anima.lock`), dependency resolution (`path` and `git`), and project-aware CLI commands (`anima pkg`, updated `anima init`, and zero-arg `anima check`/`run`/`build`).\n\n### Key Changes\n\n- **`internal/pkg/manifest.go`**: Zero-dependency `anima.toml` parser/renderer supporting `[package]` (`name`, `version`, `entry`, `lib`, `description`), `[dependencies]` (`path` / `git` \\+ `tag`/`branch`/`rev`), and `[workspace]` (`members`), plus upward project discovery (`FindManifest`).\n- **`internal/pkg/lock.go`**: Deterministic `anima.lock` parser/renderer recording resolved `version`, `source`, pinned `rev`, and `sha256` directory checksums.\n- **`internal/pkg/resolve.go`**: Transitive dependency resolver with cycle and conflict detection, `.anima/deps/<name>` git checkout cache, and `ResolveImport` for package-qualified imports (`import dep as d`, `import dep.sub as s`, `import my_pkg.main as app`).\n- **`internal/loader/loader.go`**: Resolves package-qualified imports through `pkg.ResolveImport` before falling back to relative paths, while preserving `LoadSourceConfined` root containment.\n- **`cmd/anima/commands.go` & `cmd/anima/main.go`**:\n\n  - `anima init [--name pkg] [--force] [dir]` now scaffolds `anima.toml`, `src/main.anm`, `tests/main_test.anm`, and `.gitignore` (ignoring `/build/` and `/.anima/`).\n  - `anima pkg <sync|list|add>` manages dependencies and writes `anima.lock`.\n  - Zero-arg `anima check`, `anima run`, and `anima build` resolve `entry` from the enclosing `anima.toml` (and `anima build` outputs to `build/<package.name>`).\n  - `collectAnmFiles` skips `.anima/` so `fmt`, `lint`, `doc`, and `test` ignore cached dependencies.\n\n### Verification\n\n- `go test -race -v ./internal/pkg/... ./internal/loader/... ./cmd/anima/...` (all passed, including local git repo clone+tag sync, path dep SPARK+VM run, cycle rejection, and zero-arg CLI commands)\n- `go vet ./...` clean"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Adds project manifest (`anima.toml`), reproducible lockfile (`anima.lock`), dependency resolution (`path` and `git`), and project-aware CLI commands (`anima pkg`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"updated `anima init`, and zero-arg `anima check`/`run`/`build`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`internal/pkg/lock.go`**: Deterministic `anima.lock` parser/renderer recording resolved `version`, `source`, pinned `rev`, and `sha256` directory checksums.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`internal/loader/loader.go`**: Resolves package-qualified imports through `pkg.ResolveImport` before falling back to relative paths, while preserving `LoadSourceConfined` root containment.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`anima init [--name pkg] [--force] [dir]` now scaffolds `anima.toml`, `src/main.anm`, `tests/main_test.anm`, and `.gitignore` (ignoring `/build/` and `/.anima/`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`anima pkg <sync|list|add>` manages dependencies and writes `anima.lock`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"./cmd/anima/...` (all passed, including local git repo clone+tag sync, path dep SPARK+VM run, cycle rejection, and zero-arg CLI commands)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`go vet ./...` clean\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Adds project manifest (`anima.toml`), reproducible lockfile (`anima.lock`), dependency resolution (`path` and `git`), and project-aware CLI commands (`anima pkg`",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "updated `anima init`, and zero-arg `anima check`/`run`/`build`).",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`internal/pkg/lock.go`**: Deterministic `anima.lock` parser/renderer recording resolved `version`, `source`, pinned `rev`, and `sha256` directory checksums.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`internal/loader/loader.go`**: Resolves package-qualified imports through `pkg.ResolveImport` before falling back to relative paths, while preserving `LoadSourceConfined` root containment.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`anima init [--name pkg] [--force] [dir]` now scaffolds `anima.toml`, `src/main.anm`, `tests/main_test.anm`, and `.gitignore` (ignoring `/build/` and `/.anima/`).",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`anima pkg <sync|list|add>` manages dependencies and writes `anima.lock`.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "./cmd/anima/...` (all passed, including local git repo clone+tag sync, path dep SPARK+VM run, cycle rejection, and zero-arg CLI commands)",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`go vet ./...` clean",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

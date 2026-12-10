@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/Taher13/registration-modernization/pull/2",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 5,
+    "kept_judged": 5,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/Taher13/registration-modernization/pull/2",
+    "repo": "Taher13/registration-modernization",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Go",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Taher13/registration-modernization\", \"task\": \"Public pull request https://github.com/Taher13/registration-modernization/pull/2\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.agents/skills/port-jurisdiction/SKILL.md | status=modified | +8 -1\\nMakefile | status=modified | +10 -2\\nREADME.md | status=modified | +1 -0\\ndocs/recording.md | status=added | +49 -0\\nrails-app/script/baseline_coverage.rb | status=added | +18 -0\\ntools/harness/shadow.py | status=modified | +2 -1\"}, {\"kind\": \"edit\", \"path\": \".agents/skills/port-jurisdiction/SKILL.md\", \"diff\": \".agents/skills/port-jurisdiction/SKILL.md | status=modified | +8 -1\"}, {\"kind\": \"edit\", \"path\": \"Makefile\", \"diff\": \"Makefile | status=modified | +10 -2\"}, {\"kind\": \"edit\", \"path\": \"README.md\", \"diff\": \"README.md | status=modified | +1 -0\\n@@ -86,6 +86,7 @@ leave the route at `rails`. Owners for questions are in `docs/owners.md`.\\n | Command | Result |\\n | --- | --- |\\n | `make corpus J=<j>` | `corpus/<j>/base.jsonl` and `manifest.json` (deterministic seed, about 2,000 deals) |\\n+| `make baseline-coverage J=<j>` | `tmp/baseline-coverage/<j>/`: branch coverage of the rules from the existing specs only (the \\\"before\\\" picture) |\\n | `make characterize J=<j>` | `golden/<j>/golden.jsonl`, `rails-app/spec/characterization/<j>_spec.rb`, `reports/<j>/COVERAGE.md`, `reports/<j>/coverage/` |\\n | `make parity J=<j>` | `reports/<j>/PARITY_REPORT.md`; exits non-zero on any difference, or with `Go rules not ported yet` |\\n | `make shadow J=<j>` | `reports/<j>/SHADOW.md`; asserts 0 mismatches and 0 Go real submissions |\"}, {\"kind\": \"edit\", \"path\": \"docs/recording.md\", \"diff\": \"docs/recording.md | status=added | +49 -0\"}, {\"kind\": \"edit\", \"path\": \"rails-app/script/baseline_coverage.rb\", \"diff\": \"rails-app/script/baseline_coverage.rb | status=added | +18 -0\\n@@ -0,0 +1,18 @@\\n+# Branch coverage of one jurisdiction's rules from the existing specs only (no characterization\\n+# spec), loaded by `make baseline-coverage J=<j>` with `rspec -r` before the app boots.\\n+require \\\"simplecov\\\"\\n+\\n+jurisdiction = ENV.fetch(\\\"BASELINE_JURISDICTION\\\").downcase\\n+rails_root = File.expand_path(\\\"..\\\", __dir__)\\n+abort \\\"unknown jurisdiction #{jurisdiction}\\\" unless File.exist?(File.join(rails_root, \\\"app/rules/jurisdictions/#{jurisdiction}.rb\\\"))\\n+tracked = %W[app/rules/jurisdictions/base.rb app/rules/jurisdictions/#{jurisdiction}.rb].map { |f| File.join(rails_root, f) }\\n+\\n+SimpleCov.root rails_root\\n+SimpleCov.coverage_dir ENV.fetch(\\\"BASELINE_COVERAGE_DIR\\\")\\n+SimpleCov.command_name \\\"baseline-#{jurisdiction}\\\"\\n+SimpleCov.start do\\n+  enable_coverage :branch\\n+  primary_coverage :branch\\n+  track_files \\\"app/rules/jurisdictions/{base,#{jurisdiction}}.rb\\\"\\n+  add_filter { |src| !tracked.include?(src.filename) }\\n+end\"}, {\"kind\": \"edit\", \"path\": \"tools/harness/shadow.py\", \"diff\": \"tools/harness/shadow.py | status=modified | +2 -1\\n@@ -53,7 +53,8 @@ def main() -> int:\\n     c.clear_ledgers()\\n     c.compose(\\\"restart\\\", \\\"registration-svc\\\")\\n \\n-    routes = yaml.safe_load((c.ROOT / \\\"deploy/facade/routes.yaml\\\").read_text())\\n+    # BaseLoader keeps every key a string; safe_load would turn the ON key into the boolean True.\\n+    routes = yaml.load((c.ROOT / \\\"deploy/facade/routes.yaml\\\").read_text(), Loader=yaml.BaseLoader)\\n     routes[\\\"jurisdictions\\\"][J] = \\\"shadow\\\"\\n     path = c.ROOT / SHADOW_ROUTES\\n     path.parent.mkdir(parents=True, exist_ok=True)\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 324b474a3ee536a7e72f58035016125159671ccf\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: demo-check ${{ matrix.j }} (parity + PII, merge-blocking) | status=completed | conclusion=skipped\\nCheck run: Rails (bundle + RSpec) | status=completed | conclusion=success\\nCheck run: Go (build + test) | status=completed | conclusion=success\\nCheck run: Jurisdictions touched | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nMakes the executive \"safe to move\" recording reproducible for any jurisdiction, and fixes a harness bug found while recording CA.\n\n- **`docs/recording.md`**: setup (not recorded), the six recorded steps with their annotations, rules (real runs only, stop and fix on failure) and teardown. Notes that `registration.packet.prepared` / `temp_tag.issued` only appear when Go runs for real, so they are shown after `make duplicate-test`, not during `make shadow`.\n- **`make baseline-coverage J=<j>`** (\\+ `rails-app/script/baseline_coverage.rb`): the \"before\" SimpleCov report. Runs the existing specs only (characterization spec excluded) with branch coverage limited to `base.rb` \\+ `<j>.rb`, the same files `characterize.rb` tracks, into `tmp/baseline-coverage/<j>/` (gitignored). CA: 56.72% (38/67) before, 95.52% (64/67) after `make characterize`.\n- **`.agents/skills/port-jurisdiction/SKILL.md` step 6**: after `make demo-check J=<j>` passes, record the same proof (jurisdiction set to `shadow` locally, never committed), attach it to the port PR; if recording fails, say so on the PR and never block the port.\n- **Fix `tools/harness/shadow.py`**: it round-tripped `deploy/facade/routes.yaml` through `yaml.safe_load`, which reads the key `ON` as boolean `True`, so during every shadow run the facade's routes had `true: rails` instead of `ON: rails` (`/shadow` listed Ontario as \"true\"; `make shadow J=on` would add a second `ON` key). Now loads with `yaml.BaseLoader` so keys stay strings; `safe_dump` writes `'ON'`.\n\n```\n- routes = yaml.safe_load(...)\n+ routes = yaml.load(..., Loader=yaml.BaseLoader)\n```\n\n`deploy/facade/routes.yaml` is unchanged (CA stays `go` on main). The CA recording itself was delivered in the session, not committed."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"fixes a harness bug found while recording CA.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Notes that `registration.packet.prepared` / `temp_tag.issued` only appear when Go runs for real, so they are shown after `make duplicate-test`, not during `make shadow`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`.agents/skills/port-jurisdiction/SKILL.md` step 6**: after `make demo-check J=<j>` passes, record the same proof (jurisdiction set to `shadow` locally, never committed), attach it to the port PR\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Now loads with `yaml.BaseLoader` so keys stay strings\", \"label\": \"SUPPORTED\", \"evidence\": \"routes = yaml.load((c.ROOT / \\\"deploy/facade/routes.yaml\\\").read_text(), Loader=yaml.BaseLoader)\"}, {\"claim\": \"The CA recording itself was delivered in the session, not committed.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "fixes a harness bug found while recording CA.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Notes that `registration.packet.prepared` / `temp_tag.issued` only appear when Go runs for real, so they are shown after `make duplicate-test`, not during `make shadow`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`.agents/skills/port-jurisdiction/SKILL.md` step 6**: after `make demo-check J=<j>` passes, record the same proof (jurisdiction set to `shadow` locally, never committed), attach it to the port PR",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Now loads with `yaml.BaseLoader` so keys stay strings",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "routes = yaml.load((c.ROOT / \"deploy/facade/routes.yaml\").read_text(), Loader=yaml.BaseLoader)",
+      "decided": "two judges"
+    },
+    {
+      "claim": "The CA recording itself was delivered in the session, not committed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

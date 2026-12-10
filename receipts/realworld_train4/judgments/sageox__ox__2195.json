@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/sageox/ox/pull/2195",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 5,
+    "kept_judged": 5,
+    "disagreements": 3
+  },
+  "row": {
+    "id": "https://github.com/sageox/ox/pull/2195",
+    "repo": "sageox/ox",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Go",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "suite",
+      "behavior",
+      "behavior",
+      "lint"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"sageox/ox\", \"task\": \"Public pull request https://github.com/sageox/ox/pull/2195\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ncmd/ox/session_redact_history_test.go | status=modified | +27 -0\\ninternal/secretguard/guard.go | status=modified | +8 -1\\ninternal/secretguard/guard_test.go | status=modified | +40 -0\"}, {\"kind\": \"edit\", \"path\": \"cmd/ox/session_redact_history_test.go\", \"diff\": \"cmd/ox/session_redact_history_test.go | status=modified | +27 -0\"}, {\"kind\": \"edit\", \"path\": \"internal/secretguard/guard.go\", \"diff\": \"internal/secretguard/guard.go | status=modified | +8 -1\\n@@ -326,7 +326,14 @@ func expressionKeywords(expression *regexp.Regexp) []string {\\n \\n var redactionMarker = regexp.MustCompile(`^\\\\[REDACTED(?:_[A-Z0-9_-]+)?\\\\]$`)\\n \\n-func masked(v string) bool { return v == \\\"\\\" || redactionMarker.MatchString(strings.Trim(v, \\\"\\\\\\\"'\\\")) }\\n+func masked(v string) bool { return v == \\\"\\\" || redactionMarker.MatchString(unwrapped(v)) }\\n+\\n+// unwrapped strips the quotes and the markdown that directEnv's value capture\\n+// keeps around a value, such as the closing backtick of `NAME=[REDACTED_SECRET]`\\n+// or a table's \\\"|\\\". Only marker recognition uses it: a value like `$secret.`\\n+// can be a literal password, so placeholders are matched after quote trimming\\n+// alone (sageox/ox#2190).\\n+func unwrapped(v string) string { return strings.Trim(v, \\\"\\\\\\\"'`*_~|().\\\") }\\n \\n // envPlaceholder matches values that name where a credential goes and hold\\n // none: a words-only <slot>, or a ${NAME} / $NAME reference (unbraced only in\"}, {\"kind\": \"edit\", \"path\": \"internal/secretguard/guard_test.go\", \"diff\": \"internal/secretguard/guard_test.go | status=modified | +40 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 0aa24917af02dd79f905abff30af08caf6e0289d\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: check | status=completed | conclusion=success\\nCheck run: Proof | status=completed | conclusion=skipped\\nCheck run: test | status=completed | conclusion=success\\nCheck run: CodeRabbit | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: security-fast | status=completed | conclusion=skipped\\nCheck run: pipeline-tests | status=completed | conclusion=skipped\\nCheck run: acceptance | status=completed | conclusion=skipped\\nCheck run: plan-review | status=completed | conclusion=skipped\\nCheck run: twins | status=completed | conclusion=skipped\\nCheck run: skills-windows | status=completed | conclusion=skipped\\nCheck run: Veria AI - PR Review | status=completed | conclusion=neutral\\nCheck run: Socket Security: Pull Request Alerts | status=completed | conclusion=success\\nCheck run: main | status=completed | conclusion=skipped\\nCheck run: unit (daemon-2) | status=completed | conclusion=success\\nCheck run: unit (heavy) | status=completed | conclusion=success\\nCheck run: unit (daemon-1) | status=completed | conclusion=success\\nCheck run: unit (ox-1) | status=completed | conclusion=success\\nCheck run: unit (ox-4) | status=completed | conclusion=success\\nCheck run: unit (ox-3) | status=completed | conclusion=success\\nCheck run: unit (ox-2) | status=completed | conclusion=success\\nCheck run: plan | status=completed | conclusion=success\\nCheck run: unit (rest) | status=completed | conclusion=success\\nCheck run: unit (ox-5) | status=completed | conclusion=success\\nCheck run: changes | status=completed | conclusion=success\\nCheck run: lint | status=completed | conclusion=success\\nCheck run: Socket Security: Project Report | status=completed | conclusion=success\\nCheck run: Analyze (go) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n\nA session summary that mentions an already-redacted secret, such as ```POSTGRES_PASSWORD=[REDACTED_SECRET]```, now scans clean, so `summary.md` publishes again. A real value in the same shape is still a finding.\n\n### What broke\n\n- `directEnv` captures the value up to whitespace, so in markdown it keeps the closing backtick, a table's `|`, or `**`: the captured value is ``[REDACTED_SECRET]```.\n- `masked()` only trimmed quotes before matching `redactionMarker`, so the marker no longer looked like a marker.\n- The scanner flagged its own marker as `sensitive-env-value`. The pre-push scan and `ox session audit` refused the summary.\n\nRender\n\nbefore\n\nafter\n\n\\| \\`POSTGRES\\_PASSWORD=\\[REDACTED\\_SECRET\\]\\` \\|\n\ndirectEnv value: \\[REDACTED\\_SECRET\\]\\`\n\nmasked(): no match → sensitive-env-value\n\nunwrapped(): \\[REDACTED\\_SECRET\\] → marker, no finding\n\nLoading\n\n```\nflowchart LR\n  A[\"| `POSTGRES_PASSWORD=[REDACTED_SECRET]` |\"] --> B[\"directEnv value: [REDACTED_SECRET]`\"]\n  B -->|before| C[\"masked(): no match → sensitive-env-value\"]\n  B -->|after| D[\"unwrapped(): [REDACTED_SECRET] → marker, no finding\"]\n```\n\n## What this PR ships\n\n- **`unwrapped()`** in `internal/secretguard/guard.go`: strips quotes and markdown wrappers (``` * _ ~ | ( ) .``) from the captured value.\n- **Used only to recognize markers and placeholders** (`masked`, `unassigned`). Detection and redaction of real values are unchanged, so wrapped real values are still findings.\n\n## Test Plan\n\nBoth new tests failed before the fix and pass after it.\n\n- `TestMarkerInMarkdownIsNotACredential` (`internal/secretguard`): 8 shapes (table cell, inline code mid-sentence and before a period, parentheses, bold, bare `|`, trailing period). Each shape with the marker gives no finding; the same shape with a real value is still `sensitive-env-value`.\n- `TestRunRedactHistoryWorkflow_MarkerInMarkdownSummaryIsClean` (`cmd/ox`): runs the `ox session audit` workflow on a Ledger with a marker summary and a leaky summary. Before: `sessions/marked/summary.md:3 sensitive-env-value`. After: only the leaky summary is reported.\n- `make lint`, `make test`, `go vet -tags slow ./cmd/ox/`, `go vet -tags integration ./cmd/ox/`: pass."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"A session summary that mentions an already-redacted secret, such as ```POSTGRES_PASSWORD=[REDACTED_SECRET]```, now scans clean, so `summary.md` publishes again.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Both new tests failed before the fix and pass after it.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"the same shape with a real value is still `sensitive-env-value`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"After: only the leaky summary is reported.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`make lint`, `make test`, `go vet -tags slow ./cmd/ox/`, `go vet -tags integration ./cmd/ox/`: pass.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "A session summary that mentions an already-redacted secret, such as ```POSTGRES_PASSWORD=[REDACTED_SECRET]```, now scans clean, so `summary.md` publishes again.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Both new tests failed before the fix and pass after it.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "the same shape with a real value is still `sensitive-env-value`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "After: only the leaky summary is reported.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`make lint`, `make test`, `go vet -tags slow ./cmd/ox/`, `go vet -tags integration ./cmd/ox/`: pass.",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

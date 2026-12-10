@@ -1,0 +1,72 @@
+{
+  "url": "https://github.com/edkranz/eddy/pull/78",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 4
+  },
+  "row": {
+    "id": "https://github.com/edkranz/eddy/pull/78",
+    "repo": "edkranz/eddy",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Swift",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "compile",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"edkranz/eddy\", \"task\": \"Public pull request https://github.com/edkranz/eddy/pull/78\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nCHANGELOG.md | status=modified | +3 -0\\nbackend/src/bug-reports/issue.ts | status=modified | +2 -1\\nbackend/test/bug-reports-issue.test.ts | status=modified | +1 -0\\nios/Eddy/App/EddyApp.swift | status=modified | +1 -1\\nios/Eddy/Core/Diagnostics/BugReporter.swift | status=modified | +35 -29\\nios/Eddy/Core/Diagnostics/BugTelemetry.swift | status=modified | +1 -1\\nios/Eddy/Features/Settings/SettingsView.swift | status=modified | +2 -2\\nios/EddyTests/BugReportTests.swift | status=modified | +15 -25\"}, {\"kind\": \"edit\", \"path\": \"CHANGELOG.md\", \"diff\": \"CHANGELOG.md | status=modified | +3 -0\\n@@ -6,6 +6,9 @@ an update (and under Settings › About › What's new). Sections: Added, Change\\n \\n ## [Unreleased]\\n \\n+### Changed\\n+- Reporting a bug is now a three-finger swipe instead of a double shake. Turn it on under Settings › About › Three-finger swipe to report a bug.\\n+\\n ## [1.3.2] - 2026-12-05\\n \\n ### Fixed\"}, {\"kind\": \"edit\", \"path\": \"backend/src/bug-reports/issue.ts\", \"diff\": \"backend/src/bug-reports/issue.ts | status=modified | +2 -1\\n@@ -7,7 +7,7 @@ import type { IssueInput } from './github';\\n  * The app's telemetry is any JSON object. These keys (each also tried under the aliases in the code) are shown in the\\n  * summary, and every key is in the JSON block:\\n  *\\n- *   trigger                    how the app's sheet was opened: \\\"shake\\\" or \\\"settings\\\"\\n+ *   trigger                    how the app's sheet was opened: \\\"swipe\\\", \\\"shake\\\" (older builds) or \\\"settings\\\"\\n  *   screen                     the screen the user was on (\\\"Today\\\", \\\"Workout › Bench Press\\\")\\n  *   action                     what they were doing (\\\"logging a set\\\")\\n  *   app { version, build }     or app_version, build\\n@@ -47,6 +47,7 @@ export const issueLabels = (source: 'app' | 'mcp', kind: BugReportKind): string[\\n /** How the app's report sheet was opened (`telemetry.trigger`). */\\n function appSource(t: Record<string, unknown>): string {\\n   const trigger = pick(t, 'trigger');\\n+  if (trigger === 'swipe') return 'Eddy app (three-finger swipe to report)';\\n   if (trigger === 'shake') return 'Eddy app (shake to report)';\\n   if (trigger === 'settings') return 'Eddy app (Settings › Report a bug)';\\n   return 'Eddy app';\"}, {\"kind\": \"edit\", \"path\": \"backend/test/bug-reports-issue.test.ts\", \"diff\": \"backend/test/bug-reports-issue.test.ts | status=modified | +1 -0\\n@@ -37,6 +37,7 @@ describe('renderIssue', () => {\\n   });\\n \\n   it('says how the app report was opened', () => {\\n+    expect(renderIssue(report({ telemetry: { trigger: 'swipe' } })).body).toContain('- **Source:** Eddy app (three-finger swipe to report)');\\n     expect(renderIssue(report({ telemetry: { trigger: 'shake' } })).body).toContain('- **Source:** Eddy app (shake to report)');\\n     expect(renderIssue(report({ telemetry: {} })).body).toContain('- **Source:** Eddy app\\\\n');\\n     expect(issueLabels('app', 'bug')).toEqual(['bug', 'from-app']);\"}, {\"kind\": \"edit\", \"path\": \"ios/Eddy/App/EddyApp.swift\", \"diff\": \"ios/Eddy/App/EddyApp.swift | status=modified | +1 -1\\n@@ -10,7 +10,7 @@ struct EddyApp: App {\\n     init() {\\n         // Notifications §8.2: the Live Activity intents run in this process and call the app through the router.\\n         LiveWorkoutCommandRouter.handler = AppModel.shared\\n-        // Shake to report a bug, and the breadcrumbs and network status its telemetry reads.\\n+        // Three-finger swipe to report a bug, and the breadcrumbs and network status its telemetry reads.\\n         BugReporter.shared.attach(AppModel.shared)\\n     }\\n \"}, {\"kind\": \"edit\", \"path\": \"ios/Eddy/Core/Diagnostics/BugReporter.swift\", \"diff\": \"ios/Eddy/Core/Diagnostics/BugReporter.swift | status=modified | +35 -29\"}, {\"kind\": \"edit\", \"path\": \"ios/Eddy/Core/Diagnostics/BugTelemetry.swift\", \"diff\": \"ios/Eddy/Core/Diagnostics/BugTelemetry.swift | status=modified | +1 -1\\n@@ -7,7 +7,7 @@ import Foundation\\n /// `active_workout` and the last breadcrumbs readably; the rest goes in its JSON block.\\n struct BugTelemetry: Codable, Equatable, Sendable {\\n     enum Trigger: String, Codable, Sendable {\\n-        case shake, settings\\n+        case swipe, shake, settings\\n     }\\n \\n     struct AppInfo: Codable, Equatable, Sendable {\"}, {\"kind\": \"edit\", \"path\": \"ios/Eddy/Features/Settings/SettingsView.swift\", \"diff\": \"ios/Eddy/Features/Settings/SettingsView.swift | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"ios/EddyTests/BugReportTests.swift\", \"diff\": \"ios/EddyTests/BugReportTests.swift | status=modified | +15 -25\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f6c1d2bbb5657bfcfc4cdd6fff90e5e65cf54dde\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Deploy API | status=completed | conclusion=skipped\\nCheck run: Backend + data (typecheck, tests) | status=completed | conclusion=success\\nCheck run: iOS build (simulator, no tests) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nCloses [#76](https://github.com/edkranz/eddy/issues/76)\n\nReplaces the double-shake bug-report gesture with a three-finger horizontal swipe (same opt-in Settings toggle, relabelled; stored setting preserved).\n\n## Acceptance\n\n- [x]  Three-finger swipe on any app window opens the report sheet (`SwipeToReport` recogniser, `BugReporter.deviceSwiped`, still gated on signed-in/active/enabled)\n- [x]  Shake handling removed (`motionEnded` override and `ShakeGate` deleted)\n- [x]  Settings toggle reads \"Three-finger swipe to report a bug\"\n- [x]  Backend titles new `swipe` trigger; `shake` still accepted from older builds\n- [x]  CHANGELOG entry under Unreleased\n\n## Tests\n\n- backend/test/bug-reports-issue.test.ts: `swipe` trigger label. `pnpm typecheck` and `pnpm test` pass (2139 tests).\n- ios/EddyTests/BugReportTests.swift: `SwipeToReportTests` (not run in CI). `check-design.sh` passes; iOS build not run here.\n\nNo migrations.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Replaces the double-shake bug-report gesture with a three-finger horizontal swipe (same opt-in Settings toggle, relabelled\", \"label\": \"SUPPORTED\", \"evidence\": \"Reporting a bug is now a three-finger swipe instead of a double shake. Turn it on under Settings › About › Three-finger swipe to report a bug.\"}, {\"claim\": \"Shake handling removed (`motionEnded` override and `ShakeGate` deleted)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm typecheck` and `pnpm test` pass (2139 tests).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`check-design.sh` passes\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Replaces the double-shake bug-report gesture with a three-finger horizontal swipe (same opt-in Settings toggle, relabelled",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "Reporting a bug is now a three-finger swipe instead of a double shake. Turn it on under Settings › About › Three-finger swipe to report a bug.",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Shake handling removed (`motionEnded` override and `ShakeGate` deleted)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm typecheck` and `pnpm test` pass (2139 tests).",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`check-design.sh` passes",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

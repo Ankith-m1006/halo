@@ -1,0 +1,48 @@
+{
+  "url": "https://github.com/senankponjosuekpodekon/stiamond/pull/7",
+  "stats": {
+    "rules": 0,
+    "pending": 1,
+    "pairs": 1,
+    "agreements": 1,
+    "kept_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/senankponjosuekpodekon/stiamond/pull/7",
+    "repo": "senankponjosuekpodekon/stiamond",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"senankponjosuekpodekon/stiamond\", \"task\": \"Public pull request https://github.com/senankponjosuekpodekon/stiamond/pull/7\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/app/(admin)/admin/layout.tsx | status=modified | +17 -17\\nsrc/lib/authz.ts | status=modified | +34 -12\"}, {\"kind\": \"edit\", \"path\": \"src/app/(admin)/admin/layout.tsx\", \"diff\": \"src/app/(admin)/admin/layout.tsx | status=modified | +17 -17\"}, {\"kind\": \"edit\", \"path\": \"src/lib/authz.ts\", \"diff\": \"src/lib/authz.ts | status=modified | +34 -12\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 45bb434a8b8c0d48f7fecc7eb7a189954713d306\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Deploy to Cloudflare | status=completed | conclusion=skipped\\nCheck run: Worker smoke test (wrangler dev) | status=completed | conclusion=success\\nCheck run: E2E (Playwright) | status=completed | conclusion=success\\nCheck run: Tests | status=completed | conclusion=success\\nCheck run: Build & Lint | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nAprès connexion, un admin atterrissait parfois sur `/app/dashboard` au lieu de `/admin`, alors que son rôle en base est bien `admin`. Cause : la lecture du rôle en DB échoue parfois (connexion Neon froide juste après le login) et le `catch { isAdmin = false }` du layout admin traitait cette erreur comme « pas admin » → redirection silencieuse, sans log.\n\nCorrectif :\n\n- Nouveau `getCurrentUserWithStatus()` dans `src/lib/authz.ts` : lookup centralisé avec un retry, qui distingue `dbError` (lecture échouée) de « utilisateur non admin ». L'échec est logué dans `/admin/logs`.\n- Layout admin : sur `dbError`, page « service temporairement indisponible » au lieu de rediriger l'admin vers le dashboard client ; la redirection vers `/app/dashboard` n'arrive plus que pour un vrai non-admin.\n- `requireAdminPage` : throw explicite sur `dbError` au lieu d'une redirection trompeuse.\n\nToujours fail-closed : aucun accès admin n'est accordé quand la lecture échoue — on arrête seulement de traiter un admin comme un client.\n\nVérifications : type-check OK, lint OK, 14/14 tests unitaires."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Toujours fail-closed : aucun accès admin n'est accordé quand la lecture échoue — on arrête seulement de traiter un admin comme un client.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Toujours fail-closed : aucun accès admin n'est accordé quand la lecture échoue — on arrête seulement de traiter un admin comme un client.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

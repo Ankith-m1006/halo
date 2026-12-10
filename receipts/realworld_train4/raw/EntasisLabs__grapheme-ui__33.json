@@ -1,0 +1,117 @@
+{
+  "url": "https://github.com/EntasisLabs/grapheme-ui/pull/33",
+  "repo": "EntasisLabs/grapheme-ui",
+  "author": "devin-ai-integration[bot]",
+  "language": "Rust",
+  "state": "merged",
+  "created_at": "2026-12-07T23:20:09Z",
+  "head_sha": "3adac74e51b5c16a68588145e4e241b1ce8cbb44",
+  "description": "Contributor\n\n## Summary\n\n`png-goldens-linux` fails intermittently on `counter-after-typing.png`, always on the top edge of the \"Add 5\" focus ring at (180, 60). It failed on main (Dec 5) and on [#30](https://github.com/EntasisLabs/grapheme-ui/pull/30) and [#31](https://github.com/EntasisLabs/grapheme-ui/pull/31). Neither PR changes rendering. Every run used the same Mesa (`26.2.4-1ubuntu1~26.04.1`). The failures came from different regions but give an identical count (1848 channels), so the output depends on the runner rather than on timing.\n\nMy hypothesis: lavapipe JITs its rasterizer to the host's widest SIMD, so an AVX-512 runner rounds that edge differently from an AVX2 runner. The goldens were captured on an AVX2 machine. This PR:\n\n- sets `LP_NATIVE_VECTOR_WIDTH=256` for the golden step, which is what an AVX2 host already uses. Locally, all 8 PNG goldens pass with it. `128` aborts lavapipe locally, so it isn't an option.\n- adds a `Report CPU` step that prints the model and `avx512f`/`avx2` flags, so a later failure can be tied to the hardware.\n\nNo golden or tolerance changes.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7,
+      "patch": "@@ -86,8 +86,15 @@ jobs:\n       - uses: Swatinem/rust-cache@v2\n       - name: Clippy (capture)\n         run: cargo clippy --locked -p grapheme-ui --all-targets --features capture -- -D warnings\n+      - name: Report CPU\n+        run: |\n+          lscpu | grep 'Model name'\n+          grep -o -w -e avx512f -e avx2 /proc/cpuinfo | sort | uniq -c\n       - name: PNG goldens\n         env:\n           WGPU_BACKEND: vulkan\n           GOLDEN_REQUIRE_SOFTWARE: \"1\"\n+          # lavapipe JITs to the runner's widest SIMD. AVX-512 runners\n+          # rasterize the focus-ring edge differently from AVX2 ones.\n+          LP_NATIVE_VECTOR_WIDTH: \"256\"\n         run: cargo test --locked -p grapheme-ui --features capture --test goldens -- --test-threads=1"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3adac74e51b5c16a68588145e4e241b1ce8cbb44",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/runs/147062539962",
+      "started_at": "2026-12-07T23:20:40Z",
+      "completed_at": "2026-12-07T23:20:42Z",
+      "id": 147062539962
+    },
+    {
+      "name": "ubuntu-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3adac74e51b5c16a68588145e4e241b1ce8cbb44",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943342261/job/147062279816",
+      "started_at": "2026-12-07T23:20:21Z",
+      "completed_at": "2026-12-07T23:20:56Z",
+      "id": 147062279816
+    },
+    {
+      "name": "windows-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3adac74e51b5c16a68588145e4e241b1ce8cbb44",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943342261/job/147062279813",
+      "started_at": "2026-12-07T23:20:16Z",
+      "completed_at": "2026-12-07T23:21:48Z",
+      "id": 147062279813
+    },
+    {
+      "name": "png-goldens-linux",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3adac74e51b5c16a68588145e4e241b1ce8cbb44",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943342261/job/147062279582",
+      "started_at": "2026-12-07T23:20:16Z",
+      "completed_at": "2026-12-07T23:21:02Z",
+      "id": 147062279582
+    },
+    {
+      "name": "macos-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3adac74e51b5c16a68588145e4e241b1ce8cbb44",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943342261/job/147062279530",
+      "started_at": "2026-12-07T23:20:18Z",
+      "completed_at": "2026-12-07T23:21:17Z",
+      "id": 147062279530
+    },
+    {
+      "name": "msrv-1.95",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3adac74e51b5c16a68588145e4e241b1ce8cbb44",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943342261/job/147062279487",
+      "started_at": "2026-12-07T23:20:16Z",
+      "completed_at": "2026-12-07T23:20:54Z",
+      "id": 147062279487
+    },
+    {
+      "name": "desktop-linux",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3adac74e51b5c16a68588145e4e241b1ce8cbb44",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943342261/job/147062279144",
+      "started_at": "2026-12-07T23:20:16Z",
+      "completed_at": "2026-12-07T23:20:53Z",
+      "id": 147062279144
+    },
+    {
+      "name": "Analyze (rust)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3adac74e51b5c16a68588145e4e241b1ce8cbb44",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943334327/job/147062261226",
+      "started_at": "2026-12-07T23:20:13Z",
+      "completed_at": "2026-12-07T23:26:46Z",
+      "id": 147062261226
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3adac74e51b5c16a68588145e4e241b1ce8cbb44",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943334327/job/147062260609",
+      "started_at": "2026-12-07T23:20:14Z",
+      "completed_at": "2026-12-07T23:20:50Z",
+      "id": 147062260609
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 7,
+  "deletions": 0
+}

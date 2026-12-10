@@ -1,0 +1,125 @@
+{
+  "url": "https://github.com/kurtb/safeclaude/pull/46",
+  "repo": "kurtb/safeclaude",
+  "author": "devin-ai-integration[bot]",
+  "language": "Shell",
+  "state": "merged",
+  "created_at": "2026-12-09T07:20:05Z",
+  "head_sha": "c45739d010b0f6c6dd37cda65c0ea4f3f3784c0c",
+  "description": "Contributor\n\n## Summary\n\nThe ASUS GX10 needs the `dnsmasq` package to keep its DGX dashboard and setup packages installed. Accept it when systemd reports the standalone service inactive and persistently masked. Keep the `dnsmasq-base` checks and use the same guard before and after installing host packages.\n\nThe KVM integration job installs the full package behind a persistent mask before running the release installer and guest DNS checks. The 10 local package preflight tests passed.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/vm.yml",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "patch": "@@ -32,6 +32,12 @@ jobs:\n       - name: Check hosted KVM\n         if: matrix.guest == 'vm'\n         run: sudo test -c /dev/kvm && ls -l /dev/kvm\n+      - name: Exercise a vendor-required standalone dnsmasq package\n+        if: matrix.guest == 'vm'\n+        run: |\n+          sudo systemctl mask dnsmasq.service\n+          sudo apt-get update\n+          sudo apt-get install -y dnsmasq\n       - name: Install current stable Incus and devvm\n         run: |\n           ci/install-on-runner.sh"
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -26,6 +26,8 @@ The checksum checks download integrity. The installer configures the signed stab\n \n On a fresh Incus host, initialize storage with `sudo incus admin init --minimal`. On an existing installation, check `incus storage list` first. Give your trusted operator account access with `sudo usermod -aG incus-admin \"$USER\"` and log back in. The group grants host administrator privileges.\n \n+If your host requires the full `dnsmasq` package (for example, a DGX dashboard dependency), keep the package. Incus runs DNS and DHCP on its own bridges. If the standalone host service is unused, run `sudo systemctl mask --now dnsmasq.service` before installation. Keep it masked while using SafeClaude.\n+\n ## Start a project\n \n From the **host**, in the project's Git checkout:"
+    },
+    {
+      "filename": "vm/QUICKSTART.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -9,6 +9,8 @@ Each step says *what* and *why*; run them yourself and read the output.\n \n ## Phase 0 — host prerequisites (one-time)\n \n+Incus uses the `dnsmasq-base` binary for each bridge. Some vendor packages also require the standalone `dnsmasq` package. On those hosts, check whether the standalone service supplies DNS or DHCP to anything you use. If it is unused, retain the package and run `sudo systemctl mask --now dnsmasq.service` before installing devvm. The installer checks that the service is inactive and persistently masked. Merely disabling it or using a runtime-only mask doesn't meet that check. Incus can still start its own bridge processes.\n+\n ```bash\n # 0a. Confirm hardware virt + nested virt (needed for minikube's kvm2 inside).\n ls -l /dev/kvm                                  # must exist"
+    },
+    {
+      "filename": "vm/host/check-packages.py",
+      "status": "modified",
+      "additions": 22,
+      "deletions": 4,
+      "changes": 26
+    },
+    {
+      "filename": "vm/host/install-egress.sh",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6,
+      "patch": "@@ -46,6 +46,6 @@ systemctl daemon-reload\n if [ \"$unit_changed\" = 1 ]; then systemctl try-restart devvm-proxy.service || true; fi\n \n echo \"Installed to $DEST (root-owned). The driver runs $DEST/host-egress.sh via sudo.\"\n-echo \"Requires: haproxy + nftables. DNS is served by Incus's own dnsmasq (dnsmasq-base)\"\n-echo \"— do NOT install the full dnsmasq service. The distro's haproxy.service is not\"\n-echo \"used or modified: devvm runs its own instance, devvm-proxy.service.\"\n+echo \"Requires haproxy and nftables. Incus serves DNS using dnsmasq-base.\"\n+echo \"A packaged standalone dnsmasq.service must stay inactive and masked.\"\n+echo \"devvm runs its own HAProxy instance through devvm-proxy.service.\""
+    },
+    {
+      "filename": "vm/test/host-packages-test.py",
+      "status": "modified",
+      "additions": 37,
+      "deletions": 5,
+      "changes": 42
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "build (linux/amd64, ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c45739d010b0f6c6dd37cda65c0ea4f3f3784c0c",
+      "details_url": "https://github.com/kurtb/safeclaude/actions/runs/48253586235/job/148129706903",
+      "started_at": "2026-12-09T07:37:40Z",
+      "completed_at": "2026-12-09T07:38:22Z",
+      "id": 148129706903
+    },
+    {
+      "name": "incus (container)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c45739d010b0f6c6dd37cda65c0ea4f3f3784c0c",
+      "details_url": "https://github.com/kurtb/safeclaude/actions/runs/48253586231/job/148129706712",
+      "started_at": "2026-12-09T07:37:40Z",
+      "completed_at": "2026-12-09T07:38:57Z",
+      "id": 148129706712
+    },
+    {
+      "name": "incus (vm)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c45739d010b0f6c6dd37cda65c0ea4f3f3784c0c",
+      "details_url": "https://github.com/kurtb/safeclaude/actions/runs/48253586231/job/148129706632",
+      "started_at": "2026-12-09T07:37:40Z",
+      "completed_at": "2026-12-09T07:42:17Z",
+      "id": 148129706632
+    },
+    {
+      "name": "build (linux/arm64, ubuntu-24.04-arm)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c45739d010b0f6c6dd37cda65c0ea4f3f3784c0c",
+      "details_url": "https://github.com/kurtb/safeclaude/actions/runs/48253586235/job/148129706554",
+      "started_at": "2026-12-09T07:37:42Z",
+      "completed_at": "2026-12-09T07:38:24Z",
+      "id": 148129706554
+    },
+    {
+      "name": "claude-review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c45739d010b0f6c6dd37cda65c0ea4f3f3784c0c",
+      "details_url": "https://github.com/kurtb/safeclaude/actions/runs/48253586246/job/148129706528",
+      "started_at": "2026-12-09T07:37:40Z",
+      "completed_at": "2026-12-09T07:38:34Z",
+      "id": 148129706528
+    },
+    {
+      "name": "vm",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c45739d010b0f6c6dd37cda65c0ea4f3f3784c0c",
+      "details_url": "https://github.com/kurtb/safeclaude/actions/runs/48253586231/job/148129706238",
+      "started_at": "2026-12-09T07:37:41Z",
+      "completed_at": "2026-12-09T07:39:00Z",
+      "id": 148129706238
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 72,
+  "deletions": 12
+}

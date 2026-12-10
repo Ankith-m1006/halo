@@ -1,0 +1,105 @@
+{
+  "url": "https://github.com/BrendanH18/VoxelCraft/pull/155",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 8,
+    "kept_judged": 8,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/BrendanH18/VoxelCraft/pull/155",
+    "repo": "BrendanH18/VoxelCraft",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "files",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"BrendanH18/VoxelCraft\", \"task\": \"Public pull request https://github.com/BrendanH18/VoxelCraft/pull/155\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/app/mod.rs | status=modified | +39 -0\\nsrc/optimize.rs | status=modified | +3 -0\\nsrc/world/region.rs | status=modified | +4 -0\\nsrc/world/storage.rs | status=modified | +119 -0\"}, {\"kind\": \"edit\", \"path\": \"src/app/mod.rs\", \"diff\": \"src/app/mod.rs | status=modified | +39 -0\"}, {\"kind\": \"edit\", \"path\": \"src/optimize.rs\", \"diff\": \"src/optimize.rs | status=modified | +3 -0\"}, {\"kind\": \"edit\", \"path\": \"src/world/region.rs\", \"diff\": \"src/world/region.rs | status=modified | +4 -0\"}, {\"kind\": \"edit\", \"path\": \"src/world/storage.rs\", \"diff\": \"src/world/storage.rs | status=modified | +119 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeRabbit | status=completed | conclusion=skipped\\nCheck run: clippy + test (macos) | status=completed | conclusion=success\\nCheck run: ruff | status=completed | conclusion=success\\nCheck run: clippy + test (windows) | status=completed | conclusion=success\\nCheck run: rustfmt | status=completed | conclusion=success\\nCheck run: clippy + test (linux) | status=completed | conclusion=success\\nCheck run: simulation without client dependencies | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Sourcery review | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (rust) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (java-kotlin) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## What changes?\n\nFollow-up to [#149](https://github.com/BrendanH18/VoxelCraft/pull/149), closing the gap it listed as not covered. A shared world can hold a `nether` or `end` folder, or a `region` folder (the overworld's or a dimension's), that is a symbolic link. Saves then created or replaced `level.txt`, `chunks.bin` and `r.*.vxr` inside whatever folder the link pointed to, outside the world.\n\nSuch a world is now refused, the same way `src/resource_pack/drop.rs` refuses packs that contain links:\n\n- **Opening** (`App::play`): `storage::linked_folder` checks `region`, `nether`, `end`, `nether/region` and `end/region`. If one is a link, the title screen shows \"Couldn't open the world\" and names the folder. This happens before `session.lock` is taken, so nothing is written. Scripted runs exit with the same message. `optimize::run` refuses such a world too.\n- **Saving**: as a second layer, `storage::refuse_linked` makes `Storage::save`, `save_level`, `set_props`, `restore_level_from_old`, `retire_chunks_file` and `keep_damaged` fail. It also fails a writable `RegionStore::open` and the creation of the region folder when the dimension folder or its `region` folder is a link. Nothing is written through the link, and nothing is deleted. The link and what it points to are left as they were.\n\n## Checks\n\n- [x] `cargo fmt --check`: passes.\n- [ ]  clippy and tests: new Unix tests `world::storage::tests::worlds_with_a_linked_save_folder_are_refused` (a linked `nether` folder, a linked `end/region` folder and a linked overworld `region` folder; checks the world is refused and the outside targets are unchanged) and `app::tests::worlds_with_linked_folders_are_not_opened`. **Not built or run locally:**`boat` isn't available here and AGENTS.md forbids local builds, so CI is the first build.\n- [ ]  Played in game: not done. Only the error notice is visible, for a world with a linked folder.\n- [ ]  Save/reload: covered by the tests.\n- [ ]  Docs: none affected."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"A shared world can hold a `nether` or `end` folder, or a `region` folder (the overworld's or a dimension's), that is a symbolic link.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Saves then created or replaced `level.txt`, `chunks.bin` and `r.*.vxr` inside whatever folder the link pointed to, outside the world.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Such a world is now refused, the same way `src/resource_pack/drop.rs` refuses packs that contain links:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This happens before `session.lock` is taken, so nothing is written.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Saving**: as a second layer, `storage::refuse_linked` makes `Storage::save`, `save_level`, `set_props`, `restore_level_from_old`, `retire_chunks_file` and `keep_damaged` fail.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It also fails a writable `RegionStore::open` and the creation of the region folder when the dimension folder or its `region` folder is a link.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Nothing is written through the link, and nothing is deleted.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The link and what it points to are left as they were.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "A shared world can hold a `nether` or `end` folder, or a `region` folder (the overworld's or a dimension's), that is a symbolic link.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Saves then created or replaced `level.txt`, `chunks.bin` and `r.*.vxr` inside whatever folder the link pointed to, outside the world.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Such a world is now refused, the same way `src/resource_pack/drop.rs` refuses packs that contain links:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This happens before `session.lock` is taken, so nothing is written.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Saving**: as a second layer, `storage::refuse_linked` makes `Storage::save`, `save_level`, `set_props`, `restore_level_from_old`, `retire_chunks_file` and `keep_damaged` fail.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It also fails a writable `RegionStore::open` and the creation of the region folder when the dimension folder or its `region` folder is a link.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Nothing is written through the link, and nothing is deleted.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The link and what it points to are left as they were.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,94 @@
+{
+  "url": "https://github.com/peterscarfo-collab/gathersync/pull/179",
+  "repo": "peterscarfo-collab/gathersync",
+  "author": "cursor[bot]",
+  "language": "HTML",
+  "state": "open",
+  "created_at": "2026-12-06T11:06:19Z",
+  "head_sha": "a98c26612423333377604a7d80afcd7ac02f3b0f",
+  "description": "Event deletion looked like it was failing even when the ID was valid. The records were removed, then a real-time pull wrote them back.\n\n## What was going wrong\n\n- `hooks/use-instant-events.ts` never exported `deleteEvent`. It queried with `db.useAuth()` and filtered by creator, but a delete had no transaction, no auth guard, and no way to hide a row while InstantDB was still syncing it.\n- `app/(tabs)/admin.tsx` does not call that hook. Reset passes `e.id` (a string) into `eventsCloudStorage.delete`. Event management (`app/admin/events.tsx`) calls `useAutoSync().deleteEvent` with the same string IDs. The server delete already runs in a transaction and throws when the signed-in user does not own the row, so this was not a silent permission skip on the cloud API.\n- The 30-second pull could restore a deleted event. `EventsLocalStorage.add()` rewrote storage from `getAll()`, which drops tombstones, and `update()` spread an older cloud payload over a newer `deletedAt`.\n\n## What changed\n\n- InstantDB deletes now require a settled, authenticated owner, reject object or array IDs, and run as `db.transact([tx.events[id].delete()])` with a timeout. Preflight and verify are skipped only when `queryOnce` is missing. Pending deletes stay hidden in `useEvents` and `useEvent` until the live query no longer contains the row.\n- Auto-sync keeps a pending-delete set and skips those cloud rows until a pull confirms they are gone.\n- Local event writes are serialized. `add()` keeps tombstones, and an older payload cannot clear a newer `deletedAt`.\n\n`vitest run tests/deletion-tracking.test.ts` passed (16 tests).\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-2fde05a6-99c8-4e95-ba65-af102fc26f51?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/e9568c07-634f-46cc-8415-85afb3b56f7a)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "gathersync/hooks/use-auto-sync.ts",
+      "status": "modified",
+      "additions": 22,
+      "deletions": 15,
+      "changes": 37
+    },
+    {
+      "filename": "gathersync/lib/event-delete-guards.ts",
+      "status": "added",
+      "additions": 64,
+      "deletions": 0,
+      "changes": 64
+    },
+    {
+      "filename": "gathersync/lib/local-storage.ts",
+      "status": "modified",
+      "additions": 48,
+      "deletions": 11,
+      "changes": 59
+    },
+    {
+      "filename": "gathersync/tests/deletion-tracking.test.ts",
+      "status": "modified",
+      "additions": 73,
+      "deletions": 0,
+      "changes": 73
+    },
+    {
+      "filename": "hooks/use-instant-events.ts",
+      "status": "modified",
+      "additions": 200,
+      "deletions": 3,
+      "changes": 203
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a98c26612423333377604a7d80afcd7ac02f3b0f",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-06T11:06:27Z",
+      "completed_at": "2026-12-06T11:06:27Z",
+      "id": 146058265059
+    },
+    {
+      "name": "Redirect rules - incredible-selkie-dcf9bb",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a98c26612423333377604a7d80afcd7ac02f3b0f",
+      "details_url": "https://app.netlify.com/projects/incredible-selkie-dcf9bb/deploys/6b1541ae01a72715d359427f",
+      "started_at": "2026-12-06T11:06:23Z",
+      "completed_at": "2026-12-06T11:06:52Z",
+      "id": 146058255768
+    },
+    {
+      "name": "Header rules - incredible-selkie-dcf9bb",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a98c26612423333377604a7d80afcd7ac02f3b0f",
+      "details_url": "https://app.netlify.com/projects/incredible-selkie-dcf9bb/deploys/6b1541ae01a72715d359427f",
+      "started_at": "2026-12-06T11:06:23Z",
+      "completed_at": "2026-12-06T11:06:52Z",
+      "id": 146058253373
+    },
+    {
+      "name": "Pages changed - incredible-selkie-dcf9bb",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a98c26612423333377604a7d80afcd7ac02f3b0f",
+      "details_url": "https://app.netlify.com/projects/incredible-selkie-dcf9bb/deploys/6b1541ae01a72715d359427f",
+      "started_at": "2026-12-06T11:06:23Z",
+      "completed_at": "2026-12-06T11:06:51Z",
+      "id": 146058251467
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 407,
+  "deletions": 29
+}

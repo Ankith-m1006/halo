@@ -1,0 +1,107 @@
+{
+  "url": "https://github.com/fazedordecodigo/bob/pull/320",
+  "repo": "fazedordecodigo/bob",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-10T02:39:55Z",
+  "head_sha": "63534d7049100fd76ec88b2b34a4943b70ff7fe7",
+  "description": "Contributor\n\n## Summary\n\nO gate `supply` fazia um GET de existência por pacote, um depois do outro. Depois do `querybatch`, `_resolve` → `_vuln_document` também fazia um GET por advisory de cada pacote, e repetia o GET quando dois pacotes tinham o mesmo advisory. O tempo total era a soma de todos os RTTs.\n\nMudanças em `src/bob_quality/adapters/registries.py`:\n\n- `_fan_out(work, items)`: `ThreadPoolExecutor(max_workers=_WORKERS)` com `_WORKERS = 8` e o mesmo transport síncrono. Usa `pool.map`, então a ordem de entrada se mantém.\n- `probe_existences(packages, timeout, transport)`: novo. Chama `probe_existence` pelo `_fan_out`. `_registry_findings` em `supply.py` passa a usar esse `probe_existences`.\n- `probe_advisories`: primeiro roda os `querybatch` (um por índice), agora sem resolver nada. Depois `_resolve_all` junta os `advisory_id` de todos os probes com `dict.fromkeys`, busca cada id distinto uma vez pelo `_fan_out` e monta as tuplas de novo, na ordem original, a partir de um dict `id → resultado`.\n\nO resultado não muda em ordem nem em conteúdo. Muda só a ordem das chamadas HTTP: os POSTs agora vêm antes dos GETs de `/v1/vulns`, e esses GETs rodam em paralelo. O teste que conferia a sequência exata de chamadas passou a conferir a lista de POSTs em ordem e o conjunto de GETs.\n\nBenchmark com um transport simulado de 100 ms de RTT. Cenário: 5 pacotes npm, um com 30 advisories e quatro com 3 advisories compartilhados, o que dá 48 chamadas antes e 36 depois. O `repr` dos resultados é idêntico byte a byte entre `main` e esta branch.\n\n|  | `main` | esta branch |\n| --- | --: | --: |\n| tempo de parede | 4,82 s | 0,61 s |\n\nTestes novos:\n\n- O advisory compartilhado entre pacotes e entre índices é buscado uma vez, e a ordem dos registros de cada pacote se mantém.\n- `probe_existences` mantém a ordem dos pacotes.\n- `_fan_out` usa um pool de 8 workers. Esse teste mata o mutante `max_workers=None`.\n\nVerificação: `python -m pytest` (5095 passed). `bob check --base origin/main --gates crap,dry,deps,mutate` sai com 0.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/bob_quality/adapters/registries.py",
+      "status": "modified",
+      "additions": 42,
+      "deletions": 9,
+      "changes": 51
+    },
+    {
+      "filename": "src/bob_quality/supply.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 5,
+      "changes": 8
+    },
+    {
+      "filename": "tests/test_mutant_registries.py",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 0,
+      "changes": 18
+    },
+    {
+      "filename": "tests/test_supply_adapters.py",
+      "status": "modified",
+      "additions": 79,
+      "deletions": 5,
+      "changes": 84
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "cold",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "63534d7049100fd76ec88b2b34a4943b70ff7fe7",
+      "details_url": "https://github.com/fazedordecodigo/bob/actions/runs/48458296535/job/148851934402",
+      "started_at": "2026-12-10T03:26:41Z",
+      "completed_at": "2026-12-10T03:27:48Z",
+      "id": 148851934402
+    },
+    {
+      "name": "linux-x64",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "63534d7049100fd76ec88b2b34a4943b70ff7fe7",
+      "details_url": "https://github.com/fazedordecodigo/bob/actions/runs/48458296591/job/148851934236",
+      "started_at": "2026-12-10T03:41:58Z",
+      "completed_at": "2026-12-10T03:45:38Z",
+      "id": 148851934236
+    },
+    {
+      "name": "pytest (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "63534d7049100fd76ec88b2b34a4943b70ff7fe7",
+      "details_url": "https://github.com/fazedordecodigo/bob/actions/runs/48458296438/job/148851933977",
+      "started_at": "2026-12-10T03:31:03Z",
+      "completed_at": "2026-12-10T03:47:48Z",
+      "id": 148851933977
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "63534d7049100fd76ec88b2b34a4943b70ff7fe7",
+      "details_url": "https://github.com/fazedordecodigo/bob/actions/runs/48458296535/job/148851933965",
+      "started_at": "2026-12-10T03:11:02Z",
+      "completed_at": "2026-12-10T03:33:47Z",
+      "id": 148851933965
+    },
+    {
+      "name": "pytest (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "63534d7049100fd76ec88b2b34a4943b70ff7fe7",
+      "details_url": "https://github.com/fazedordecodigo/bob/actions/runs/48458296438/job/148851933648",
+      "started_at": "2026-12-10T03:06:08Z",
+      "completed_at": "2026-12-10T03:31:19Z",
+      "id": 148851933648
+    },
+    {
+      "name": "dist",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "63534d7049100fd76ec88b2b34a4943b70ff7fe7",
+      "details_url": "https://github.com/fazedordecodigo/bob/actions/runs/48458296446/job/148851933606",
+      "started_at": "2026-12-10T03:10:12Z",
+      "completed_at": "2026-12-10T03:11:26Z",
+      "id": 148851933606
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 142,
+  "deletions": 19
+}

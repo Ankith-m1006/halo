@@ -1,0 +1,162 @@
+{
+  "url": "https://github.com/mattswann-foo/StuntCock/pull/44",
+  "repo": "mattswann-foo/StuntCock",
+  "author": "devin-ai-integration[bot]",
+  "language": "JavaScript",
+  "state": "open",
+  "created_at": "2026-12-06T17:34:29Z",
+  "head_sha": "45bc7b8a101f7c04a22a3057a0d872bbb7351e1d",
+  "description": "Contributor\n\n## Summary\n\n\n**Breaking: set `STUNTCOCK_API_TOKEN` in `.env`** (`openssl rand -hex 32`) and enter the same value in Settings > Security (web: a token prompt appears on 401; mobile: new \"API Token\" field). Without it the backend rejects everything except `/api/health` (fail closed). Preflight now fails when it is unset.\n\nBackend (`backend/server.js`, `backend/signalClient.js`):\n\n- One middleware on `/api` (after CORS so preflights work, before `express.json()` and all routes): `isValidToken(req.get('X-StuntCock-Token'))` → else `401`. Comparison is `crypto.timingSafeEqual` over SHA-256 digests (equal length, no length leak). `/api/health` stays public.\n- `WebSocket.Server({ verifyClient })` checks the same token from the `X-StuntCock-Token` header or a `?token=` query param (browsers cannot set WebSocket headers).\n- `GET /api/settings` drops every `*_api_key`.\n- Settings writes are allowlisted (`WRITABLE_SETTINGS`: llm/gif/cooldown/timezone/whatsapp keys + the two API keys as write-only). `POST /api/settings` → `400` for others; `/bulk` skips them and skips empty `*_api_key` values (clients no longer receive them, so empty means unchanged).\n- `getSignalCliPath()` reads only `SIGNAL_CLI_PATH` env (default `signal-cli`); the DB value is ignored.\n- `phone_number` is E.164-validated (`^\\+[1-9]\\d{1,14}$`) in `/api/signal/register` and `/verify` (the only writers) and again in `getPhoneNumber()` before `spawn`, so an already-poisoned DB value is not used.\n- `/api/messages?limit` clamped to 1–500.\n\nFrontend/mobile: every fetch now sends `getAuthHeaders()`; WebSocket URLs carry the token. Mobile stores the token in `expo-secure-store`.\n\nVerified locally: no/bad token → 401 on REST and WS; correct token via header or `?token=` works; `signal_cli_path`/`phone_number` writes rejected (single and bulk); `phoneNumber: \"-c…\"` → 400; GET settings omits keys; CORS preflight 204; `npm run build` and `expo export --platform android` pass.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".env.example",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3
+    },
+    {
+      "filename": "backend/server.js",
+      "status": "modified",
+      "additions": 68,
+      "deletions": 15,
+      "changes": 83
+    },
+    {
+      "filename": "backend/signalClient.js",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 2,
+      "changes": 11
+    },
+    {
+      "filename": "frontend/src/App.jsx",
+      "status": "modified",
+      "additions": 35,
+      "deletions": 1,
+      "changes": 36
+    },
+    {
+      "filename": "frontend/src/components/Analytics.jsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4
+    },
+    {
+      "filename": "frontend/src/components/MessageFeed.jsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4
+    },
+    {
+      "filename": "frontend/src/components/Personas.jsx",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 7,
+      "changes": 14
+    },
+    {
+      "filename": "frontend/src/components/RulesEditor.jsx",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "changes": 8
+    },
+    {
+      "filename": "frontend/src/components/Settings.jsx",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 2,
+      "changes": 10
+    },
+    {
+      "filename": "frontend/src/components/SetupWizard.jsx",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6
+    },
+    {
+      "filename": "frontend/src/hooks/useWebSocket.js",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4
+    },
+    {
+      "filename": "frontend/src/lib/utils.js",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9
+    },
+    {
+      "filename": "frontend/src/pages/Landing.jsx",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "mobile/src/api.js",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 1,
+      "changes": 25
+    },
+    {
+      "filename": "mobile/src/screens/SettingsScreen.jsx",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 1,
+      "changes": 22
+    },
+    {
+      "filename": "mobile/src/useWebSocket.js",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6
+    },
+    {
+      "filename": "node_modules",
+      "status": "removed",
+      "additions": 0,
+      "deletions": 1,
+      "changes": 1
+    },
+    {
+      "filename": "scripts/preflight.js",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Workers Builds: stuntcock",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "45bc7b8a101f7c04a22a3057a0d872bbb7351e1d",
+      "details_url": "https://dash.cloudflare.com/79f2bff7273043437110a18c1db273a0/workers/services/view/stuntcock/production/builds/6a03e012-fb8c-48ba-96d0-e845ac7cb15f",
+      "started_at": "2026-12-06T17:44:14Z",
+      "completed_at": "2026-12-06T17:44:14Z",
+      "id": 146181496473
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 212,
+  "deletions": 48
+}

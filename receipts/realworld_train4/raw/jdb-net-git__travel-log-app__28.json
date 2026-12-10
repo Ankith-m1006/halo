@@ -1,0 +1,87 @@
+{
+  "url": "https://github.com/jdb-net-git/travel-log-app/pull/28",
+  "repo": "jdb-net-git/travel-log-app",
+  "author": "cursor[bot]",
+  "language": "JavaScript",
+  "state": "open",
+  "created_at": "2026-12-08T11:22:55Z",
+  "head_sha": "1682657458058e81223183209fbb117262651675",
+  "description": "## Bug and impact\n\nAdd Trip saves a pasted itinerary immediately. A day heading with nothing after the day, such as `May 3`, `May 11th`, or `Monday, May 6,`, was stored as its own event. The real events on that day were kept, and each heading was added beside them.\n\nThe Add Trip prompt tells the model to put the date on its own line. Pasting this reply added three extra events, described as `May 3`, `May 6`, and `May 11th`:\n\n```\nSpain 2027 Trip\nMay 3\n1:50 PM Depart LAX for Madrid\n10:30 PM Arrive Madrid, stay at the Radisson\nMonday, May 6,\n10:00 AM Train to Bilbao\nMay 11th\nFly home\n```\n\n## Root cause\n\n`aiStripLeadingWhen` removed a month-and-day date only when a comma or more text followed the day. A heading that ended on the day, or ended with a comma, stayed in the line. That leftover text looked like an activity, so Add Trip saved it.\n\n## Fix\n\nA month-and-day heading is removed even when the line ends there. A year after the day, such as `May 3, 2027`, still counts. The following events stay on that day.\n\n## Validation\n\n`node tests/add-trip.js`, `tests/clear-all.js`, `tests/group1-data-loss.js`, `tests/group3-dates.js`, and `tests/group4-import.js`.\n\nHeadless Chrome: opened Add Trip, pasted the list above, and saved. The trip gained the departure, the Radisson arrival, the train, and the flight home, and did not gain events named `May 3`, `May 6`, or `May 11th`. The sample Alaska and Spain events were still there after reload.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-4c0a7e63-4525-4778-8bd5-1cdea14504f2?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/49d84dcb-c004-11f1-bb68-864e54d14197)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "PROJECT_NOTES.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -28,7 +28,7 @@ index.html\n The current app script is loaded with a cache-busting query string:\n \n ```html\n-<script src=\"./travel-log.js?v=71\" defer></script>\n+<script src=\"./travel-log.js?v=72\" defer></script>\n ```\n \n When changing `travel-log.js`, bump the version number in `index.html` so browsers pick up the latest script. `place.html` loads `place.js?v=4`; bump that when `place.js` changes."
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -109,7 +109,7 @@ http://your-server/travel-log/\n When changing `travel-log.js`, bump the script version in `index.html`, for example:\n \n ```html\n-<script src=\"./travel-log.js?v=71\" defer></script>\n+<script src=\"./travel-log.js?v=72\" defer></script>\n ```\n \n This helps browsers load the newest script instead of using a cached copy."
+    },
+    {
+      "filename": "index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -643,6 +643,6 @@ <h2>Spain 2027 Trip</h2>\n       <button class=\"fab settings-fab\" type=\"button\" data-action=\"settings\" aria-label=\"Settings\" title=\"Settings\">&#9881;</button>\n       <button class=\"fab\" type=\"button\" data-action=\"add-trip\">Add Trip</button>\n     </div>\n-    <script src=\"./travel-log.js?v=71\" defer></script>\n+    <script src=\"./travel-log.js?v=72\" defer></script>\n   </body>\n </html>"
+    },
+    {
+      "filename": "tests/add-trip.js",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 0,
+      "changes": 19
+    },
+    {
+      "filename": "travel-log.js",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 2,
+      "changes": 5
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1682657458058e81223183209fbb117262651675",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-08T11:23:00Z",
+      "completed_at": "2026-12-08T11:23:00Z",
+      "id": 147418226505
+    },
+    {
+      "name": "Cursor Security Agent: Security Reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1682657458058e81223183209fbb117262651675",
+      "details_url": "https://cursor.com/agents/bc-aa2d0c5b-83e5-402f-bbc6-d9e1d36d8a5a",
+      "started_at": "2026-12-08T11:22:59Z",
+      "completed_at": "2026-12-08T11:25:15Z",
+      "id": 147418222026
+    },
+    {
+      "name": "Cursor Approval Agent: Pull Request Router",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "1682657458058e81223183209fbb117262651675",
+      "details_url": "https://cursor.com/agents/bc-15b25d3b-0858-4314-9e5a-5ec7e85a2963",
+      "started_at": "2026-12-08T11:22:59Z",
+      "completed_at": "2026-12-08T11:26:44Z",
+      "id": 147418220835
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 25,
+  "deletions": 5
+}

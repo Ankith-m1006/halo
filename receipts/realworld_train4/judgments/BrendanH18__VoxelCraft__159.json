@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/BrendanH18/VoxelCraft/pull/159",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/BrendanH18/VoxelCraft/pull/159",
+    "repo": "BrendanH18/VoxelCraft",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "count",
+      "count",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"BrendanH18/VoxelCraft\", \"task\": \"Public pull request https://github.com/BrendanH18/VoxelCraft/pull/159\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/world/bees.rs | status=modified | +1 -2\"}, {\"kind\": \"edit\", \"path\": \"src/world/bees.rs\", \"diff\": \"src/world/bees.rs | status=modified | +1 -2\\n@@ -412,7 +412,6 @@ impl World {\\n                 .map(|d| d.offset())\\n                 .chain([IVec3::Y, -IVec3::Y])\\n                 .any(|d| self.get_block(p + d).is_some_and(|b| b.fire_age().is_some()));\\n-            let near_fire = crate::entity::bee::near_fire(self, p);\\n             // R18: `BEES_STAY_IN_HIVE` follows the rain level, not `isRaining`.\\n             let rest = self.bees_stay_for_rain() || self.bee_night(ctx.daylight);\\n             let mut h = self.beehives.hives.remove(&key).unwrap();\\n@@ -433,7 +432,7 @@ impl World {\\n                     changed = true;\\n                 }\\n             }\\n-            if changed && near_fire && !face_fire {\\n+            if changed && !face_fire && crate::entity::bee::near_fire(self, p) {\\n                 for o in h.bees.iter_mut().filter_map(Option::take) {\\n                     self.release_bee(entities, p, o, true, false);\\n                 }\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 4b6f40bcefab340a20a90d62d24ca88adef4a87f\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Sourcery review | status=completed | conclusion=success\\nCheck run: CodeRabbit | status=completed | conclusion=skipped\\nCheck run: clippy + test (linux) | status=completed | conclusion=success\\nCheck run: Analyze (java-kotlin) | status=completed | conclusion=success\\nCheck run: clippy + test (windows) | status=completed | conclusion=success\\nCheck run: clippy + test (macos) | status=completed | conclusion=success\\nCheck run: ruff | status=completed | conclusion=success\\nCheck run: simulation without client dependencies | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: rustfmt | status=completed | conclusion=success\\nCheck run: Analyze (rust) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## What changes?\n\n`World::tick_beehives` in `src/world/bees.rs` called `crate::entity::bee::near_fire(self, p)` on every tick for every active, entity-ticking hive. That is a 27-cell `get_block` scan of the 3x3x3 cube. The result was only read in `if changed && near_fire && !face_fire`, which is true only on ticks when a bee left the hive. Bees stay inside for 600 or 2400 ticks, so almost every scan was thrown away.\n\nThe scan now runs inside that condition, after the cheaper checks: `if changed && !face_fire && crate::entity::bee::near_fire(self, p)`.\n\nBehaviour is unchanged. Between the old call site and the condition, the only world calls are `release_bee` (spawns an entity, cues a sound, queues a `block_change` game event, rolls the RNG), `one_in` and `bees_stay_for_rain`/`bee_night`. None of them changes a block, so `near_fire` returns the same value. `near_fire` uses no RNG, so moving it doesn't change the order of RNG rolls.\n\n## Checks\n\n- [x] `cargo fmt --check`\n- [x] `cargo clippy --profile ci --locked --no-default-features --lib --test bees -- -D warnings`\n- [x] `cargo test --profile ci --locked --no-default-features --lib world::bees`: 24 passed\n- [x] `cargo test --profile ci --locked --no-default-features --test bees`: 3 passed\n- [ ]  Played the change in game: not visible in play\n- [ ]  Saved and reloaded a world: nothing new is stored\n- [ ]  Updated the affected docs: none affected\n\nThese ran headless on a Linux VM, not on Boat. CI runs the full suite.\n\n## Screenshots or numbers\n\nNot benchmarked; this is the expected effect. Each active hive skips 27 block lookups (one chunk-map lookup each) on every tick when no bee leaves. A 50-hive farm saves about 1,350 lookups per tick, or about 27,000 per second at 20 TPS."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"That is a 27-cell `get_block` scan of the 3x3x3 cube.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The result was only read in `if changed && near_fire && !face_fire`, which is true only on ticks when a bee left the hive.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Bees stay inside for 600 or 2400 ticks, so almost every scan was thrown away.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The scan now runs inside that condition, after the cheaper checks: `if changed && !face_fire && crate::entity::bee::near_fire(self, p)`.\", \"label\": \"SUPPORTED\", \"evidence\": \"if changed && !face_fire && crate::entity::bee::near_fire(self, p)\"}, {\"claim\": \"Behaviour is unchanged.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Between the old call site and the condition, the only world calls are `release_bee` (spawns an entity, cues a sound, queues a `block_change` game event, rolls the RNG), `one_in` and `bees_stay_for_rain`/`bee_night`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"None of them changes a block, so `near_fire` returns the same value.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`cargo test --profile ci --locked --no-default-features --lib world::bees`: 24 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`cargo test --profile ci --locked --no-default-features --test bees`: 3 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"These ran headless on a Linux VM, not on Boat.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "That is a 27-cell `get_block` scan of the 3x3x3 cube.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The result was only read in `if changed && near_fire && !face_fire`, which is true only on ticks when a bee left the hive.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Bees stay inside for 600 or 2400 ticks, so almost every scan was thrown away.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The scan now runs inside that condition, after the cheaper checks: `if changed && !face_fire && crate::entity::bee::near_fire(self, p)`.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "if changed && !face_fire && crate::entity::bee::near_fire(self, p)",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Behaviour is unchanged.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Between the old call site and the condition, the only world calls are `release_bee` (spawns an entity, cues a sound, queues a `block_change` game event, rolls the RNG), `one_in` and `bees_stay_for_rain`/`bee_night`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "None of them changes a block, so `near_fire` returns the same value.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`cargo test --profile ci --locked --no-default-features --lib world::bees`: 24 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`cargo test --profile ci --locked --no-default-features --test bees`: 3 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "These ran headless on a Linux VM, not on Boat.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

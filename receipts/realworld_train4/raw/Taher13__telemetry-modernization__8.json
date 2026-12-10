@@ -1,0 +1,100 @@
+{
+  "url": "https://github.com/Taher13/telemetry-modernization/pull/8",
+  "repo": "Taher13/telemetry-modernization",
+  "author": "devin-ai-integration[bot]",
+  "language": "Rust",
+  "state": "open",
+  "created_at": "2026-12-06T20:32:03Z",
+  "head_sha": "bdfb8f158c0a9b871459450c3481bbab17e223fb",
+  "description": "Contributor\n\n## Summary\n\nEvery port PR should come with a short screen recording that shows the proof (raw input, Rust output, crash test, parity, privacy) running for real. This PR adds what that needs. Related: [#7](https://github.com/Taher13/telemetry-modernization/issues/7) (TEL-141).\n\n- `docker-compose.yml`: new `kafka-ui` service (kafbat `ghcr.io/kafbat/kafka-ui:v1.4.2`, pinned) under `profiles: [\"ui\"]` on `127.0.0.1:8080`. `make up` and the harness never start it. The harness's `docker compose down -v` removes only the broker, and the UI reconnects when the broker comes back.\n- `docs/recording.md`: how to set up and record the 5 steps for any job. Location wording depends on the job: `ota-status`, `dtc-enrichment` and `battery-health` write no location, and `charging-sessions` writes only `geohash5`. The parity report compares record contents, not partitions.\n- `.agents/skills/port-spark-job/SKILL.md`: new step 8. After `make demo-check JOB=<job>` passes, record the proof per `docs/recording.md` and attach it to the PR. If recording fails, say so on the PR. It never blocks the port.\n- `tools/crash_test/__main__.py`: fixes a bug found during recording. `make crash-test` crashed with `FileNotFoundError` when `reports/<job>/` didn't exist yet, because only parity and privacy created it. It now runs `job.report_dir.mkdir(parents=True, exist_ok=True)` before writing `CRASH_TEST.md`. No checks, kill points or thresholds changed. `make py-test` passes.\n\nRecorded with this branch for `ota-status`: crash test 0 duplicates and 0 missing after 5 kills, parity 0 differences (1157 vs 1157), privacy PASS. The video is in the Devin session.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".agents/skills/port-spark-job/SKILL.md",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -40,6 +40,10 @@ do not invent a new one.\n 6. Unit tests for every edge case below, plus an ignored integration test like `tests/integration.rs`.\n 7. Run `make rust-lint rust-test` then `make demo-check JOB=<job>`. Iterate on the Rust code until all three\n    checks pass. Do not commit `reports/`; CI regenerates them.\n+8. **Proof recording.** After `make demo-check JOB=<job>` passes, record the five-step proof described in\n+   [`docs/recording.md`](../../../docs/recording.md), using this job's name and output topic, and attach the video to\n+   the PR. Record again after any later code change. If the recording fails, say so on the PR and say why.\n+   Never block the port on it, and never edit outputs or re-stage a step for the video.\n \n ## Spark to Rust mapping\n \n@@ -76,6 +80,7 @@ do not invent a new one.\n - `PARITY_REPORT.md`: 0 differences against Spark;\n - `CRASH_TEST.md`: 5 kills with open transactions, 0 duplicates, 0 missing;\n - `PRIVACY_DIFF.md`: no new personal field, no transformation change, no raw VIN or precise coordinate.\n+- Proof recording (step 8) attached to the PR, or a note on the PR explaining why it could not be made.\n \n ## PR description template\n "
+    },
+    {
+      "filename": "docker-compose.yml",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 0,
+      "changes": 17,
+      "patch": "@@ -25,3 +25,20 @@ services:\n       interval: 2s\n       timeout: 5s\n       retries: 60\n+\n+  # Optional Kafka web UI for demos and proof recordings: `docker compose --profile ui up -d`, then\n+  # http://127.0.0.1:8080. Not started by `make up` or the harness. See docs/recording.md.\n+  kafka-ui:\n+    profiles: [\"ui\"]\n+    image: ${KAFKA_UI_IMAGE:-ghcr.io/kafbat/kafka-ui:v1.4.2}\n+    container_name: telemetry-kafka-ui\n+    depends_on:\n+      redpanda:\n+        condition: service_healthy\n+    environment:\n+      KAFKA_CLUSTERS_0_NAME: telemetry-local\n+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: redpanda:9092\n+      DYNAMIC_CONFIG_ENABLED: \"false\"\n+    ports:\n+      - \"127.0.0.1:8080:8080\"  # local machine only\n+    restart: unless-stopped"
+    },
+    {
+      "filename": "docs/recording.md",
+      "status": "added",
+      "additions": 54,
+      "deletions": 0,
+      "changes": 54
+    },
+    {
+      "filename": "tools/crash_test/__main__.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -135,6 +135,7 @@ def by_unit(rows):\n         \"they do not count here.\", \"\",\n         f\"Logs: `.run/{job.name}/crash-{run_id}/`. Total time {time.time() - t0:.0f} s.\", \"\",\n     ]\n+    job.report_dir.mkdir(parents=True, exist_ok=True)\n     report.write_text(\"\\n\".join(lines))\n     write_result(job, \"crash_test\", {\"check\": \"crash_test\", \"passed\": passed, \"kills\": kills, \"duplicates\": n_dup,\n                                      \"missing\": n_missing, \"clean_records\": len(clean),"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "evidence (${{ matrix.job }})",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bdfb8f158c0a9b871459450c3481bbab17e223fb",
+      "details_url": "https://github.com/Taher13/telemetry-modernization/actions/runs/47698228840/job/146236729961",
+      "started_at": "2026-12-06T20:34:15Z",
+      "completed_at": "2026-12-06T20:34:15Z",
+      "id": 146236729961
+    },
+    {
+      "name": "privacy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bdfb8f158c0a9b871459450c3481bbab17e223fb",
+      "details_url": "https://github.com/Taher13/telemetry-modernization/actions/runs/47698228840/job/146236728938",
+      "started_at": "2026-12-06T20:34:17Z",
+      "completed_at": "2026-12-06T20:34:23Z",
+      "id": 146236728938
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bdfb8f158c0a9b871459450c3481bbab17e223fb",
+      "details_url": "https://github.com/Taher13/telemetry-modernization/actions/runs/47698228840/job/146236267124",
+      "started_at": "2026-12-06T20:32:53Z",
+      "completed_at": "2026-12-06T20:34:15Z",
+      "id": 146236267124
+    },
+    {
+      "name": "detect ported jobs",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bdfb8f158c0a9b871459450c3481bbab17e223fb",
+      "details_url": "https://github.com/Taher13/telemetry-modernization/actions/runs/47698228840/job/146236024251",
+      "started_at": "2026-12-06T20:32:09Z",
+      "completed_at": "2026-12-06T20:32:16Z",
+      "id": 146236024251
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bdfb8f158c0a9b871459450c3481bbab17e223fb",
+      "details_url": "https://github.com/Taher13/telemetry-modernization/actions/runs/47698228840/job/146236024004",
+      "started_at": "2026-12-06T20:32:08Z",
+      "completed_at": "2026-12-06T20:32:51Z",
+      "id": 146236024004
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 77,
+  "deletions": 0
+}

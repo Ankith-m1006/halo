@@ -1,0 +1,66 @@
+{
+  "url": "https://github.com/drews5/drews/pull/6",
+  "repo": "drews5/drews",
+  "author": "devin-ai-integration[bot]",
+  "language": "JavaScript",
+  "state": "open",
+  "created_at": "2026-12-07T16:57:52Z",
+  "head_sha": "d0dcc5ca5ba36f309278ec78fcac20c2efb20d87",
+  "description": "Contributor\n\n## Summary\n\nRoot cause of \"playback isn't working on many devices\": the account's synced addon list contained `http://localhost:8091` (leftover test addon). `getInstalledAddons()` awaits **every** manifest fetch (`Promise.all`), and browsers hang loopback/private-network fetches from an HTTPS origin indefinitely (PNA preflight never settles) — so search, catalogs, and stream loading stall on every device except the one machine where that localhost server exists. Verified live on cinema.drews.click: typing a search fires zero catalog requests while the localhost fetch never resolves.\n\nBrowser-only fix in `cinema/patches.mjs` (TV runtimes untouched), adding `js/core/network/cinemaBrowserNet.js`:\n\n- `cinemaManifestTimeoutMs()` — `fetchAddon` now passes `timeoutMs: 8000` by default in `.cinema-web` runtimes instead of no timeout, so a dead endpoint errors out instead of blocking the `Promise.all` forever.\n- `cinemaUsableAddonUrl()` — `getInstalledAddonUrls()` drops loopback/`.local` addon URLs when the app itself is served from a non-loopback host (they can never be reachable for that user). Localhost previews still keep localhost addons.\n\nVerified: Cinema rebuild compiles, smoke passes, `npm test` 79/79. After deploy, the stale localhost addon will no longer load on production; it will also be removed from the account via the addon manager page once it stops hanging.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "cinema/patches.mjs",
+      "status": "modified",
+      "additions": 50,
+      "deletions": 0,
+      "changes": 50
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Workers Builds: drews",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d0dcc5ca5ba36f309278ec78fcac20c2efb20d87",
+      "details_url": "https://dash.cloudflare.com/913efc8e61a99a472415f4fcec9df4df/workers/services/view/drews/production/builds/727833de-baab-4161-91bb-482bd96cbafa",
+      "started_at": "2026-12-07T17:08:26Z",
+      "completed_at": "2026-12-07T17:08:26Z",
+      "id": 146824467313
+    },
+    {
+      "name": "responsive",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d0dcc5ca5ba36f309278ec78fcac20c2efb20d87",
+      "details_url": "https://github.com/drews5/drews/actions/runs/47874909385/job/146824368015",
+      "started_at": "2026-12-07T17:08:21Z",
+      "completed_at": "2026-12-07T17:09:41Z",
+      "id": 146824368015
+    },
+    {
+      "name": "Workers Builds: rewrite-admin",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d0dcc5ca5ba36f309278ec78fcac20c2efb20d87",
+      "details_url": "https://dash.cloudflare.com/913efc8e61a99a472415f4fcec9df4df/workers/services/view/rewrite-admin/production/builds/c1b48a32-c82f-4575-a001-ec6d2dc529b7",
+      "started_at": "2026-12-07T17:08:14Z",
+      "completed_at": "2026-12-07T17:08:14Z",
+      "id": 146824312802
+    },
+    {
+      "name": "deploy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d0dcc5ca5ba36f309278ec78fcac20c2efb20d87",
+      "details_url": "https://github.com/drews5/drews/actions/runs/47874909385/job/146823878646",
+      "started_at": "2026-12-07T17:07:38Z",
+      "completed_at": "2026-12-07T17:08:17Z",
+      "id": 146823878646
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 50,
+  "deletions": 0
+}

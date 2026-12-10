@@ -1,0 +1,158 @@
+{
+  "url": "https://github.com/cytustse-cmd/podcast-transcribe/pull/1",
+  "repo": "cytustse-cmd/podcast-transcribe",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-12-07T03:19:47Z",
+  "head_sha": "eaf77b4d71aa14e80e02b71d08f445b22ea83ace",
+  "description": "Contributor\n\n## Summary\n\n审查首版代码后的修复与迭代。\n\n**Bug 修复**\n\n- `transcribe_fast.py` 续跑从未生效：写的是 `progress.json[\"done_until\"]`，读的却是 `next_start`；且每 20 段才写一次，重启会重复最多 19 段。现改为：\n\n  - 以 `segments.jsonl` 最后一条完整记录的 `end` 为续跑起点。中断留下的残行先截掉；完整但缺换行的末行只补换行。\n  - `progress.json` 记录音频指纹 `{\"audio\": \"文件名:字节数\", \"next_start\": ...}`；同一 outdir 换了音频会报错退出，不会把第二集接在第一集后面。\n  - 新增 `--fresh`：不读旧进度，直接覆盖。剩余音频为空时直接退出（原来 `np.concatenate([])` 会崩）。\n- `bench/cascade_full.py` 无法运行：`a = ap.parse_args()` 被循环里的 `a = norm(...)` 覆盖，随后 `a.q` / `a.audio` 报错。另外去掉硬编码的 `2100 / 2097 / 334 / 2.28`，时长从数据推出，成本估算改为可选参数 `--fast-wall/--slow-speed`。\n- `fixterms.py` 里有一份与 `terms.json` 不同步的词典副本和死代码（`edits1`、`lev`、`allow_fuzzy`）。现改为读取 `terms.json` 并复用 `transcribe_fast.autocorrect`，保证验证结果与线上行为一致。副本里多出的变体已合并进 `terms.json`（`新回→新会` 没合并，因为它会把“重新回来”改成“重新会来”）。\n\n**改进**\n\n- `autocorrect` 改为单遍替换（一个按长度排序的正则交替），替换结果不会再被后续规则二次改写；前缀保护改为前瞻整段剩余字符（原来只看一个字）。\n- 新增 `normalize_punct`：紧挨汉字的半角 `, ? ! ; :` 转全角，`10:30`、`1.2,` 不动。\n- `make_review.py`：复核清单 = `review` 标记 **或**`avg_logprob < --low`（原来忽略了转写阶段的标记）；读取时去掉重叠段；改用 argparse；空文件不再崩。\n- `env_report.py`：CPU 标志改为精确匹配 `flags` 行；包版本优先读 `importlib.metadata`，不用 import faster-whisper。\n- 新增 `tests/`（15 个，不需要下载模型）、`requirements-dev.txt`、`pyproject.toml`（ruff）、GitHub Actions CI（Python 3.10/3.12）。\n\n**验证**：用 TTS 生成的 18 秒中文音频 + `small` 模型跑通完整流程：`--end 9` → 人为写入残行 → 换音频（正确报错）→ 原音频续跑 → `make_review` → `fixterms` → `--fresh --start 3` 覆盖。`梁记超→梁启超` 已订正，`以后,大家` 也转成了全角。\n\n注意：旧版产出的 outdir 没有指纹，续跑会提示加 `--fresh`。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "added",
+      "additions": 22,
+      "deletions": 0,
+      "changes": 22
+    },
+    {
+      "filename": "BENCH_ENV.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "LICENSE",
+      "status": "added",
+      "additions": 21,
+      "deletions": 0,
+      "changes": 21
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 3,
+      "changes": 24
+    },
+    {
+      "filename": "bench/cascade_full.py",
+      "status": "modified",
+      "additions": 31,
+      "deletions": 23,
+      "changes": 54
+    },
+    {
+      "filename": "env_report.py",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 20,
+      "changes": 32
+    },
+    {
+      "filename": "fixterms.py",
+      "status": "modified",
+      "additions": 22,
+      "deletions": 83,
+      "changes": 105
+    },
+    {
+      "filename": "make_review.py",
+      "status": "modified",
+      "additions": 82,
+      "deletions": 38,
+      "changes": 120
+    },
+    {
+      "filename": "pyproject.toml",
+      "status": "added",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9
+    },
+    {
+      "filename": "requirements-dev.txt",
+      "status": "added",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6
+    },
+    {
+      "filename": "terms.json",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 13,
+      "changes": 26
+    },
+    {
+      "filename": "tests/conftest.py",
+      "status": "added",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6
+    },
+    {
+      "filename": "tests/test_autocorrect.py",
+      "status": "added",
+      "additions": 52,
+      "deletions": 0,
+      "changes": 52
+    },
+    {
+      "filename": "tests/test_bench_metrics.py",
+      "status": "added",
+      "additions": 12,
+      "deletions": 0,
+      "changes": 12
+    },
+    {
+      "filename": "tests/test_resume_review.py",
+      "status": "added",
+      "additions": 67,
+      "deletions": 0,
+      "changes": 67
+    },
+    {
+      "filename": "tests/test_windows.py",
+      "status": "added",
+      "additions": 41,
+      "deletions": 0,
+      "changes": 41
+    },
+    {
+      "filename": "transcribe_fast.py",
+      "status": "modified",
+      "additions": 195,
+      "deletions": 64,
+      "changes": 259
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "eaf77b4d71aa14e80e02b71d08f445b22ea83ace",
+      "details_url": "https://github.com/cytustse-cmd/podcast-transcribe/actions/runs/47748236865/job/146394858448",
+      "started_at": "2026-12-07T04:17:38Z",
+      "completed_at": "2026-12-07T04:18:00Z",
+      "id": 146394858448
+    },
+    {
+      "name": "test (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "eaf77b4d71aa14e80e02b71d08f445b22ea83ace",
+      "details_url": "https://github.com/cytustse-cmd/podcast-transcribe/actions/runs/47748236865/job/146394858076",
+      "started_at": "2026-12-07T04:17:38Z",
+      "completed_at": "2026-12-07T04:17:50Z",
+      "id": 146394858076
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 613,
+  "deletions": 244
+}

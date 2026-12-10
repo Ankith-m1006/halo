@@ -1,0 +1,183 @@
+{
+  "url": "https://github.com/mdakilmahmud/Safe-Ride/pull/9",
+  "repo": "mdakilmahmud/Safe-Ride",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-07T08:30:17Z",
+  "head_sha": "fa241ab080e1a8e6465d30e8050156666f8a24d0",
+  "description": "Contributor\n\n## Summary\n\nFirst half of V2 part 4. The Bangla interface follows in its own PR.\n\n**Installable app (PWA)**\n\n- `/manifest.webmanifest`, `/sw.js` (served from the root so its scope is the whole site), PNG icons, and a standalone `/offline` page with the 999 number.\n- The service worker caches only `/static/` files and the offline page. Pages and JSON are never cached, because they hold private trip data. `offline.html` deliberately does not extend `base.html`, so the cached copy contains nothing about the signed-in user.\n\n**Route and fare guide**\n\n- New optional \"Show route and fare guide\" button on the trip form (`static/js/route.js`): geocodes the typed destination with Nominatim, asks the public OSRM server for the road route, draws it on the existing map, and shows distance, time and a rough fare range.\n- Fare guide = `FARE_BASE_BDT + FARE_PER_KM_BDT × km`, shown as ±15%. Defaults (30 and 15) are placeholders, not an official tariff. It never fills the agreed-fare field.\n- Migration `0006` adds `trip.dest_lat`, `trip.dest_lng`, `trip.route_km`. These come from the passenger's browser, are range-checked, and are labelled as an estimate wherever shown.\n- CSP: `connect-src` gains `https://router.project-osrm.org`; `manifest-src` and `worker-src` set to `'self'`.\n- If geocoding or routing fails, the trip can still be logged exactly as before.\n\n**PDF trip record**\n\n- `GET /trips/<code>/record.pdf`, same access rule as the trip page (`_trip_for_user`: passenger, rider, staff). Participants get only the incident reports they filed themselves; staff get all.\n- Built with `fpdf2` \\+ `uharfbuzz` and a bundled Noto Sans Bengali font (OFL) so Bangla place names and names render correctly. Sent with `Cache-Control: private, no-store`.\n\n## Things to check\n\n- The public OSRM demo server has no uptime guarantee and a usage policy meant for light use; fine for now, but a production launch should use a hosted routing service.\n- New dependencies: `fpdf2`, `uharfbuzz` (binary wheel; Render must be able to install it).\n- Tests: 53 pass; migration `0006` upgrade/downgrade checked on SQLite. Not yet tested in a browser: the route drawing, installing the app on a phone, and the offline page.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4
+    },
+    {
+      "filename": "migrations/versions/0006_route.py",
+      "status": "added",
+      "additions": 27,
+      "deletions": 0,
+      "changes": 27
+    },
+    {
+      "filename": "requirements.txt",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "saferide/__init__.py",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6
+    },
+    {
+      "filename": "saferide/models.py",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4
+    },
+    {
+      "filename": "saferide/pdf.py",
+      "status": "added",
+      "additions": 100,
+      "deletions": 0,
+      "changes": 100
+    },
+    {
+      "filename": "saferide/routes/main.py",
+      "status": "modified",
+      "additions": 37,
+      "deletions": 1,
+      "changes": 38
+    },
+    {
+      "filename": "saferide/routes/trips.py",
+      "status": "modified",
+      "additions": 40,
+      "deletions": 5,
+      "changes": 45
+    },
+    {
+      "filename": "static/fonts/NotoSansBengali-OFL.txt",
+      "status": "added",
+      "additions": 93,
+      "deletions": 0,
+      "changes": 93
+    },
+    {
+      "filename": "static/fonts/NotoSansBengali.ttf",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0
+    },
+    {
+      "filename": "static/icons/apple-touch-icon.png",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0
+    },
+    {
+      "filename": "static/icons/icon-192.png",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0
+    },
+    {
+      "filename": "static/icons/icon-512.png",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0
+    },
+    {
+      "filename": "static/icons/icon-maskable-512.png",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "changes": 0
+    },
+    {
+      "filename": "static/js/place-picker.js",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 3,
+      "changes": 8
+    },
+    {
+      "filename": "static/js/route.js",
+      "status": "added",
+      "additions": 103,
+      "deletions": 0,
+      "changes": 103
+    },
+    {
+      "filename": "static/sw.js",
+      "status": "added",
+      "additions": 35,
+      "deletions": 0,
+      "changes": 35
+    },
+    {
+      "filename": "templates/base.html",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6
+    },
+    {
+      "filename": "templates/offline.html",
+      "status": "added",
+      "additions": 32,
+      "deletions": 0,
+      "changes": 32
+    },
+    {
+      "filename": "templates/trip.html",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 1,
+      "changes": 14
+    },
+    {
+      "filename": "templates/trip_detail.html",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4
+    },
+    {
+      "filename": "tests/test_app.py",
+      "status": "modified",
+      "additions": 56,
+      "deletions": 0,
+      "changes": 56
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Sourcery review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fa241ab080e1a8e6465d30e8050156666f8a24d0",
+      "details_url": "https://github.com/mdakilmahmud/Safe-Ride/pull/9#pullrequestreview-6217930430",
+      "started_at": "2026-12-07T08:48:12Z",
+      "completed_at": "2026-12-07T08:48:55Z",
+      "id": 146508721340
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 566,
+  "deletions": 11
+}

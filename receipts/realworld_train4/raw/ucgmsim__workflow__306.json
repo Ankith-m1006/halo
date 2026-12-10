@@ -1,0 +1,123 @@
+{
+  "url": "https://github.com/ucgmsim/workflow/pull/306",
+  "repo": "ucgmsim/workflow",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-06T13:23:56Z",
+  "head_sha": "5b8ac76656b109a0fe334b3a0ff76098ef00b2d9",
+  "description": "Contributor\n\nCloses [#305](https://github.com/ucgmsim/workflow/issues/305)\n\n## What was wrong\n\n`HF_CONFIG_SCHEMA` accepted any `{\"depth_km\": [...], \"values\": [...]}` profile for `hf.source.stress_drop_bars` (and `hf.segments.<name>.source.stress_drop_bars`). `generate-stoch` evaluates it with `np.interp`, so:\n\n- a decreasing `depth_km` silently gave wrong stress parameters (e.g. `[60, 0] -> [85, 10]` gave `[85, 10, 10]` at 0/30/60 km instead of `[10, 47.5, 85]`);\n- mismatched or empty lists passed validation and crashed later with a bare numpy `ValueError`.\n\n## What changed\n\n- Added `_is_depth_profile` in `workflow/schemas.py`: `depth_km` must be non-empty, strictly increasing, and the same length as `values`.\n- Wrapped the profile dict in `And(..., _is_depth_profile)`. `_partial` passes non-dict values through unchanged, so the per-segment schema gets the same check.\n\nValid profiles, including the shipped interface (`[0, 60]`) and slab (`[0, 150]`) defaults, validate exactly as before.\n\n## Tests\n\n`tests/test_schemas.py`:\n\n- `test_hf_schema_accepts_increasing_stress_drop_profile`: the two shipped profiles and a single-point profile are accepted.\n- `test_hf_schema_rejects_invalid_stress_drop_profile`: decreasing, repeated-depth, mismatched-length and empty profiles are rejected, both at `source` and under `segments`. All four cases failed (`DID NOT RAISE`) before the fix.\n\n## For reviewers\n\nThe check requires _strictly_ increasing depths, so a repeated depth (a step) is now rejected. `np.interp` doesn't handle repeated x-values well, so that seemed right, but please confirm.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "tests/test_schemas.py",
+      "status": "modified",
+      "additions": 44,
+      "deletions": 0,
+      "changes": 44
+    },
+    {
+      "filename": "workflow/schemas.py",
+      "status": "modified",
+      "additions": 27,
+      "deletions": 1,
+      "changes": 28
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "ci / rust",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5b8ac76656b109a0fe334b3a0ff76098ef00b2d9",
+      "details_url": "https://github.com/ucgmsim/workflow/actions/runs/47654752927/job/146098531732",
+      "started_at": "2026-12-06T13:24:09Z",
+      "completed_at": "2026-12-06T13:24:08Z",
+      "id": 146098531732
+    },
+    {
+      "name": "ci / deptry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b8ac76656b109a0fe334b3a0ff76098ef00b2d9",
+      "details_url": "https://github.com/ucgmsim/workflow/actions/runs/47654752927/job/146098531586",
+      "started_at": "2026-12-06T13:24:10Z",
+      "completed_at": "2026-12-06T13:24:48Z",
+      "id": 146098531586
+    },
+    {
+      "name": "ci / typecheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b8ac76656b109a0fe334b3a0ff76098ef00b2d9",
+      "details_url": "https://github.com/ucgmsim/workflow/actions/runs/47654752927/job/146098530729",
+      "started_at": "2026-12-06T13:24:10Z",
+      "completed_at": "2026-12-06T13:24:48Z",
+      "id": 146098530729
+    },
+    {
+      "name": "ci / pytest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b8ac76656b109a0fe334b3a0ff76098ef00b2d9",
+      "details_url": "https://github.com/ucgmsim/workflow/actions/runs/47654752927/job/146098530682",
+      "started_at": "2026-12-06T13:24:10Z",
+      "completed_at": "2026-12-06T13:27:19Z",
+      "id": 146098530682
+    },
+    {
+      "name": "review / review",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5b8ac76656b109a0fe334b3a0ff76098ef00b2d9",
+      "details_url": "https://github.com/ucgmsim/workflow/actions/runs/47654752772/job/146098490309",
+      "started_at": "2026-12-06T13:24:00Z",
+      "completed_at": "2026-12-06T13:24:00Z",
+      "id": 146098490309
+    },
+    {
+      "name": "ci / ruff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b8ac76656b109a0fe334b3a0ff76098ef00b2d9",
+      "details_url": "https://github.com/ucgmsim/workflow/actions/runs/47654752927/job/146098489328",
+      "started_at": "2026-12-06T13:24:02Z",
+      "completed_at": "2026-12-06T13:24:09Z",
+      "id": 146098489328
+    },
+    {
+      "name": "ci / detect",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b8ac76656b109a0fe334b3a0ff76098ef00b2d9",
+      "details_url": "https://github.com/ucgmsim/workflow/actions/runs/47654752927/job/146098489287",
+      "started_at": "2026-12-06T13:24:02Z",
+      "completed_at": "2026-12-06T13:24:08Z",
+      "id": 146098489287
+    },
+    {
+      "name": "ci / numpydoc-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b8ac76656b109a0fe334b3a0ff76098ef00b2d9",
+      "details_url": "https://github.com/ucgmsim/workflow/actions/runs/47654752927/job/146098489148",
+      "started_at": "2026-12-06T13:24:02Z",
+      "completed_at": "2026-12-06T13:24:11Z",
+      "id": 146098489148
+    },
+    {
+      "name": "e2e (locked)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5b8ac76656b109a0fe334b3a0ff76098ef00b2d9",
+      "details_url": "https://github.com/ucgmsim/workflow/actions/runs/47654752122/job/146098486222",
+      "started_at": "2026-12-06T13:24:01Z",
+      "completed_at": "2026-12-06T13:25:50Z",
+      "id": 146098486222
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 71,
+  "deletions": 1
+}

@@ -1,0 +1,67 @@
+{
+  "url": "https://github.com/Opsis-CX/command-center/pull/138",
+  "repo": "Opsis-CX/command-center",
+  "author": "claude[bot]",
+  "language": "JavaScript",
+  "state": "open",
+  "created_at": "2026-12-08T17:01:26Z",
+  "head_sha": "bc7950f97cb79f6b3b7ebdf71e90a1dd30f3ba4a",
+  "description": "Contributor\n\n\n**What changes:** booked calls that are warranty work, a follow-up about a technician's visit, or a commercial account no longer count against a CSR's card ask rate or capture rate.\n\n- **AI check** — new edge function `callqa-cc-eligibility` reads each booked call and tags it `warranty`, `tech_followup`, `commercial`, or nothing, plus a one-line reason. It runs every 5 minutes from cron, starting with the newest calls and working back to Nov 1. It's a separate step because `callqa-score` isn't in this repo.\n- **Database** (`supabase/migrations/20261208_callqa_cc_skip.sql`) — adds `cc_skip_reason`, `cc_skip_note` and `cc_checked_at` to `ai_qa_reviews`, a view `callqa_cc_reviews` (reviews that still count), and the cron job.\n- **Report** (`supabase/migrations/20261208_callqa_cc_skip_report.sql`) — points `callqa_cc_capture_report()` at that view, which also changes the 7 AM client email. The function's SQL isn't in this repo, so this takes the live definition and swaps the table name. If that isn't possible, it stops with an error and changes nothing.\n- **App** (`CallQA.jsx`) — on Bookings & Card, flagged calls show a grey \"Not counted · Warranty / Tech follow-up / Commercial\" tag. A flagged call's detail page explains why. Brand and CSR card rates in the app leave these calls out too.\n\n### ⚠️ Still to deploy (in this order)\n\n1. Run `20261208_callqa_cc_skip.sql`. **Do this before the app goes out**: the app now asks for `cc_skip_reason`, and the call list will fail to load if that column doesn't exist yet.\n2. Deploy the edge function `callqa-cc-eligibility`.\n3. Run `20261208_callqa_cc_skip_report.sql`.\n\n### Not tested\n\n- The live report and scoring code weren't available, so none of this has been run against the real database or function. It has only passed the app build.\n- `npm ci` doesn't work because the repo has no `package-lock.json`. I used `npm install && npx vite build` instead, and it built.\n- Other database functions that work out card rates on their own (for example the `qa_card_call` cache and the portal's per-CSR `card_asked`) aren't covered. They need the same `cc_skip_reason is null` filter if they don't go through `callqa_cc_capture_report`.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/modules/CallQA.jsx",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 15,
+      "changes": 36
+    },
+    {
+      "filename": "supabase/functions/callqa-cc-eligibility/index.ts",
+      "status": "added",
+      "additions": 101,
+      "deletions": 0,
+      "changes": 101
+    },
+    {
+      "filename": "supabase/migrations/20261208_callqa_cc_skip.sql",
+      "status": "added",
+      "additions": 55,
+      "deletions": 0,
+      "changes": 55
+    },
+    {
+      "filename": "supabase/migrations/20261208_callqa_cc_skip_report.sql",
+      "status": "added",
+      "additions": 42,
+      "deletions": 0,
+      "changes": 42
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bc7950f97cb79f6b3b7ebdf71e90a1dd30f3ba4a",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-08T17:01:55Z",
+      "completed_at": "2026-12-08T17:01:55Z",
+      "id": 147643760221
+    },
+    {
+      "name": "notify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "bc7950f97cb79f6b3b7ebdf71e90a1dd30f3ba4a",
+      "details_url": "https://github.com/Opsis-CX/command-center/actions/runs/48113186578/job/147643465524",
+      "started_at": "2026-12-08T17:01:34Z",
+      "completed_at": "2026-12-08T17:01:38Z",
+      "id": 147643465524
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 219,
+  "deletions": 15
+}

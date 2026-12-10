@@ -1,0 +1,96 @@
+{
+  "url": "https://github.com/ucgmsim/workflow/pull/306",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 7,
+    "kept_judged": 7
+  },
+  "row": {
+    "id": "https://github.com/ucgmsim/workflow/pull/306",
+    "repo": "ucgmsim/workflow",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "files",
+      "behavior",
+      "behavior",
+      "behavior",
+      "completeness",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ucgmsim/workflow\", \"task\": \"Public pull request https://github.com/ucgmsim/workflow/pull/306\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ntests/test_schemas.py | status=modified | +44 -0\\nworkflow/schemas.py | status=modified | +27 -1\"}, {\"kind\": \"edit\", \"path\": \"tests/test_schemas.py\", \"diff\": \"tests/test_schemas.py | status=modified | +44 -0\"}, {\"kind\": \"edit\", \"path\": \"workflow/schemas.py\", \"diff\": \"workflow/schemas.py | status=modified | +27 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 5b8ac76656b109a0fe334b3a0ff76098ef00b2d9\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: ci / rust | status=completed | conclusion=skipped\\nCheck run: ci / deptry | status=completed | conclusion=success\\nCheck run: ci / typecheck | status=completed | conclusion=success\\nCheck run: ci / pytest | status=completed | conclusion=success\\nCheck run: review / review | status=completed | conclusion=skipped\\nCheck run: ci / ruff | status=completed | conclusion=success\\nCheck run: ci / detect | status=completed | conclusion=success\\nCheck run: ci / numpydoc-lint | status=completed | conclusion=success\\nCheck run: e2e (locked) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nCloses [#305](https://github.com/ucgmsim/workflow/issues/305)\n\n## What was wrong\n\n`HF_CONFIG_SCHEMA` accepted any `{\"depth_km\": [...], \"values\": [...]}` profile for `hf.source.stress_drop_bars` (and `hf.segments.<name>.source.stress_drop_bars`). `generate-stoch` evaluates it with `np.interp`, so:\n\n- a decreasing `depth_km` silently gave wrong stress parameters (e.g. `[60, 0] -> [85, 10]` gave `[85, 10, 10]` at 0/30/60 km instead of `[10, 47.5, 85]`);\n- mismatched or empty lists passed validation and crashed later with a bare numpy `ValueError`.\n\n## What changed\n\n- Added `_is_depth_profile` in `workflow/schemas.py`: `depth_km` must be non-empty, strictly increasing, and the same length as `values`.\n- Wrapped the profile dict in `And(..., _is_depth_profile)`. `_partial` passes non-dict values through unchanged, so the per-segment schema gets the same check.\n\nValid profiles, including the shipped interface (`[0, 60]`) and slab (`[0, 150]`) defaults, validate exactly as before.\n\n## Tests\n\n`tests/test_schemas.py`:\n\n- `test_hf_schema_accepts_increasing_stress_drop_profile`: the two shipped profiles and a single-point profile are accepted.\n- `test_hf_schema_rejects_invalid_stress_drop_profile`: decreasing, repeated-depth, mismatched-length and empty profiles are rejected, both at `source` and under `segments`. All four cases failed (`DID NOT RAISE`) before the fix.\n\n## For reviewers\n\nThe check requires _strictly_ increasing depths, so a repeated depth (a step) is now rejected. `np.interp` doesn't handle repeated x-values well, so that seemed right, but please confirm.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"mismatched or empty lists passed validation and crashed later with a bare numpy `ValueError`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added `_is_depth_profile` in `workflow/schemas.py`: `depth_km` must be non-empty, strictly increasing, and the same length as `values`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`_partial` passes non-dict values through unchanged, so the per-segment schema gets the same check.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`test_hf_schema_accepts_increasing_stress_drop_profile`: the two shipped profiles and a single-point profile are accepted.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`test_hf_schema_rejects_invalid_stress_drop_profile`: decreasing, repeated-depth, mismatched-length and empty profiles are rejected, both at `source` and under `segments`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"All four cases failed (`DID NOT RAISE`) before the fix.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The check requires _strictly_ increasing depths, so a repeated depth (a step) is now rejected.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "mismatched or empty lists passed validation and crashed later with a bare numpy `ValueError`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added `_is_depth_profile` in `workflow/schemas.py`: `depth_km` must be non-empty, strictly increasing, and the same length as `values`.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`_partial` passes non-dict values through unchanged, so the per-segment schema gets the same check.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`test_hf_schema_accepts_increasing_stress_drop_profile`: the two shipped profiles and a single-point profile are accepted.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`test_hf_schema_rejects_invalid_stress_drop_profile`: decreasing, repeated-depth, mismatched-length and empty profiles are rejected, both at `source` and under `segments`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "All four cases failed (`DID NOT RAISE`) before the fix.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The check requires _strictly_ increasing depths, so a repeated depth (a step) is now rejected.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

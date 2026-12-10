@@ -1,0 +1,65 @@
+{
+  "url": "https://github.com/ludy2099201/line-class-advisor-bot/pull/18",
+  "repo": "ludy2099201/line-class-advisor-bot",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-07T10:43:47Z",
+  "head_sha": "c1c69280623e5fb6e42e3ff86c36e98f936bfefa",
+  "description": "Contributor\n\n## Summary\n\n- **Step 1 / 3（零空窗遷移收尾）**：僅刪除根目錄已棄用的 `railway.toml`， **保留 `railway.worker.toml`**，並同步更新 `gunicorn.conf.py` 頂端註解。\n- **為何拆成三步**：\n\n  - `web` 在線上 `amused-laughter` / `production` 已套用 `.railway/railway.ts` 的 `startCommand`（`gunicorn main:app --config gunicorn.conf.py`）、`healthcheckPath`（`/readyz`）與 `RAILPACK`，不需再靠根目錄 `railway.toml`。\n  - `line-class-advisor-bot`（worker）目前 `configFile` 仍指向 `/railway.worker.toml`；若在 `cutover` 前刪除 `railway.worker.toml` 會導致建置缺檔，若在根目錄仍有 `railway.toml` 時 `cutover` 則會被根目錄 `railway.toml` 覆寫成 Gunicorn。\n  - 先透過本 PR 移除根目錄 `railway.toml`（Step 1）後，再對 `line-class-advisor-bot` 執行 `railway config migrate cutover`（Step 2，不觸發部署），最後才另開 PR 移除 `railway.worker.toml`（Step 3），全程消除競態空窗。\n\n## Verification\n\n- 合併後預期：`web` 以 live IaC 設定重新部署並通過 `/readyz`；`line-class-advisor-bot` 持續讀取 `/railway.worker.toml` 啟動 `python worker.py` 監聽 `line_webhooks`。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "gunicorn.conf.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -1,6 +1,6 @@\n \"\"\"\n Gunicorn 設定檔\n-Railway 部署時由 .railway/railway.ts（及切換過渡期的 railway.toml）的 startCommand 載入。\n+Railway 部署時由 .railway/railway.ts 的 startCommand 載入。\n \"\"\"\n import os\n "
+    },
+    {
+      "filename": "railway.toml",
+      "status": "removed",
+      "additions": 0,
+      "deletions": 20,
+      "changes": 20,
+      "patch": "@@ -1,20 +0,0 @@\n-# Railway 舊版 Config as Code 部署設定（已棄用，硬截止日 2027-01-01）\n-# 新版 Infrastructure as Code 設定位於 /.railway/railway.ts。\n-# 請在完成 `railway config migrate cutover` 後再刪除此檔，否則既有服務部署會找不到設定檔。\n-\n-[build]\n-builder = \"NIXPACKS\"\n-# Nixpacks 自動偵測 Python 版本（依 .python-version 或 runtime.txt）\n-\n-[deploy]\n-# 統一載入 gunicorn.conf.py，確保 preload_app、graceful_timeout、WEB_CONCURRENCY 與 LOG_LEVEL 生效\n-startCommand = \"gunicorn main:app --config gunicorn.conf.py\"\n-\n-# 就緒檢查：production 缺少安全關鍵設定時 /readyz 回傳 503，\n-# Railway 不會將流量切換到尚未可安全處理 webhook 的新版本。\n-healthcheckPath = \"/readyz\"\n-healthcheckTimeout = 30\n-\n-# 重啟策略：失敗時自動重啟，最多 3 次\n-restartPolicyType = \"ON_FAILURE\"\n-restartPolicyMaxRetries = 3"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Test Python 3.11",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c1c69280623e5fb6e42e3ff86c36e98f936bfefa",
+      "details_url": "https://github.com/ludy2099201/line-class-advisor-bot/actions/runs/47803818987/job/146576425423",
+      "started_at": "2026-12-07T10:48:41Z",
+      "completed_at": "2026-12-07T10:49:00Z",
+      "id": 146576425423
+    },
+    {
+      "name": "Test Python 3.12",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c1c69280623e5fb6e42e3ff86c36e98f936bfefa",
+      "details_url": "https://github.com/ludy2099201/line-class-advisor-bot/actions/runs/47803818987/job/146576425238",
+      "started_at": "2026-12-07T10:48:42Z",
+      "completed_at": "2026-12-07T10:49:07Z",
+      "id": 146576425238
+    },
+    {
+      "name": "Dependency audit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c1c69280623e5fb6e42e3ff86c36e98f936bfefa",
+      "details_url": "https://github.com/ludy2099201/line-class-advisor-bot/actions/runs/47803818987/job/146576424760",
+      "started_at": "2026-12-07T10:48:41Z",
+      "completed_at": "2026-12-07T10:49:01Z",
+      "id": 146576424760
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 1,
+  "deletions": 21
+}

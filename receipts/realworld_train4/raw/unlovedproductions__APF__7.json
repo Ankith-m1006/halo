@@ -1,0 +1,83 @@
+{
+  "url": "https://github.com/unlovedproductions/APF/pull/7",
+  "repo": "unlovedproductions/APF",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-07T11:04:30Z",
+  "head_sha": "f83004615bb5a868c51f71fa9cdcd45e0d94943e",
+  "description": "## Bug and impact\n\nAfter the `content_text` cache TTL expires, Digistore review enrichment re-fetches source pages. When the live page returns only thin/teaser HTML (bot wall, JS challenge, empty YouTube transcript) under 80 characters, `enrichSourceContent` previously wrote that thin text back with a fresh `fetched_at`. That permanently replaced prior rich review evidence and marked the thin result as fresh, starving brief generation of independent source material until another successful deep fetch.\n\n**Trigger:** source with rich `content_text` older than refresh TTL → re-enrich → local/secondary extract returns 1–79 chars (or empty YouTube transcript) → stored rich body overwritten.\n\n## Root cause\n\n`enrichSourceContent` treated any non-empty thin local extract as a successful refresh after secondary fallbacks failed, and the YouTube path always replaced `content_text` with the (possibly empty) transcript.\n\n## Fix\n\nAdded `resolveContentTextRefresh` and use it on YouTube transcript + thin local refresh paths: if prior text is rich (≥80) and the incoming extract is thin/empty, keep the prior text (still refresh `fetched_at` / record `thin_refresh_preserved`).\n\n## Validation\n\n- `pnpm exec vitest run server/enrichment-page-fetch.test.ts` — 14 passed\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-f0af53ae-96e1-4a84-8bbc-783b6ee6a21b?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/72b0f1d3-8f05-11f1-a7d1-d6b4613131ce)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "scripts/enrichment-page-fetch.mjs",
+      "status": "modified",
+      "additions": 47,
+      "deletions": 1,
+      "changes": 48
+    },
+    {
+      "filename": "server/enrichment-page-fetch.test.ts",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 0,
+      "changes": 26
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f83004615bb5a868c51f71fa9cdcd45e0d94943e",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-07T11:05:31Z",
+      "completed_at": "2026-12-07T11:05:31Z",
+      "id": 146585918837
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f83004615bb5a868c51f71fa9cdcd45e0d94943e",
+      "details_url": "https://github.com/unlovedproductions/APF/runs/146585746828",
+      "started_at": "2026-12-07T11:05:14Z",
+      "completed_at": "2026-12-07T11:05:20Z",
+      "id": 146585746828
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "f83004615bb5a868c51f71fa9cdcd45e0d94943e",
+      "details_url": "https://github.com/unlovedproductions/APF/actions/runs/47806410308/job/146585374558",
+      "started_at": "2026-12-07T11:04:37Z",
+      "completed_at": "2026-12-07T11:04:44Z",
+      "id": 146585374558
+    },
+    {
+      "name": "Cursor Security Agent: Security Reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f83004615bb5a868c51f71fa9cdcd45e0d94943e",
+      "details_url": "https://cursor.com/agents/bc-ec37825e-5800-49e1-a905-9688f78aa281",
+      "started_at": "2026-12-07T11:04:34Z",
+      "completed_at": "2026-12-07T11:06:37Z",
+      "id": 146585367324
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f83004615bb5a868c51f71fa9cdcd45e0d94943e",
+      "details_url": "https://github.com/unlovedproductions/APF/actions/runs/47806406292/job/146585366525",
+      "started_at": "2026-12-07T11:04:37Z",
+      "completed_at": "2026-12-07T11:05:25Z",
+      "id": 146585366525
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 73,
+  "deletions": 1
+}

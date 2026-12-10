@@ -1,0 +1,62 @@
+{
+  "url": "https://github.com/Opsis-CX/command-center/pull/137",
+  "repo": "Opsis-CX/command-center",
+  "author": "claude[bot]",
+  "language": "JavaScript",
+  "state": "open",
+  "created_at": "2026-12-08T17:00:55Z",
+  "head_sha": "3d449a3429e6377535077735bac2898d73830b9c",
+  "description": "Contributor\n\n\n### What was wrong\n\nWhen an agent opens their own scorecard, the app reads the `sc_scorecard` view signed in as that agent. The view only shows an agent their own row (`can_view_all_scorecards()`), so the team ranking was worked out over that one row. That made every agent **[#1](https://github.com/Opsis-CX/command-center/pull/1) → Top Performer**, while admins, who see everyone, got the real tier. For example, Emily Rock shows as High Performer for admins. The view's own SQL isn't in this repo, so this diagnosis is based on how the app reads it and on the \"each person sees their own row\" note in `21_release_wave_conditions.sql`.\n\n### The change\n\n- **`supabase/staging/24_agent_scorecard_tier.sql`** ( **still has to be run on the database**)\n\n  - Copies the existing `can_view_all_scorecards()` unchanged to `can_view_all_scorecards_base()`.\n  - Makes `can_view_all_scorecards()` also say yes while a server-only, single-transaction setting (`cc.sc_rank_all`) is on.\n  - Adds `my_scorecard_tier()`, which returns the signed-in person's **own** rank and tier ranked against the whole team. It never returns anyone else's row.\n- **`Scorecard.jsx`** (agent's own Service Performance Scorecard): the tier and \"Team rank\" now come from `my_scorecard_tier()`.\n- **`MyScorecard.jsx`**: the tier and rank on the \"Schedule release\" line now come from `my_scorecard_tier()`.\n- If the SQL hasn't been run yet, both pages keep showing what they show today, so nothing breaks.\n\n### To check after deploying\n\nRun the query at the bottom of the SQL file as an admin for Emily Rock and Chrisnel Merasse. Then sign in as each of them and confirm their scorecard shows the same tier and rank.\n\nNote: the schedule-release wave check (`sched_wave_matches`) reads the tier the same way. Tiered release is off right now (`TIERED_RELEASE = false`), so I left it alone. It can call `my_scorecard_tier`'s approach if tiers come back.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/modules/MyScorecard.jsx",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6,
+      "patch": "@@ -25,11 +25,15 @@ export default function MyScorecard({ embedded } = {}) {\n     return () => { live = false }\n   }, [days])\n   useEffect(() => { supabase.rpc('my_csr_scorecard', { p_days: 30 }).then(({ data }) => setWeeks(data?.weeks || [])) }, [])\n+  // Issue #135: the tier/rank next to \"Schedule release\" must be ranked against the whole team, as admins see it.\n+  const [teamTier, setTeamTier] = useState(null)\n+  useEffect(() => { supabase.rpc('my_scorecard_tier').then(({ data, error }) => { if (!error && Array.isArray(data) && data[0]) setTeamTier(data[0]) }) }, [])\n \n   const cards = data?.scorecards || []\n   const card = cards[Math.min(pick, Math.max(0, cards.length - 1))]\n   const catBy = Object.fromEntries((data?.metrics || []).map(m => [m.key, m]))\n-  const cfg = card?.config, me = card?.me, rel = data?.release\n+  const cfg = card?.config, me = card?.me\n+  const rel = data?.release && teamTier ? { ...data.release, tier: teamTier.performance_tier, rank: teamTier.agent_rank } : data?.release\n \n   return (\n     <div className={embedded ? '' : 'page'}>"
+    },
+    {
+      "filename": "src/modules/Scorecard.jsx",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 1,
+      "changes": 10,
+      "patch": "@@ -68,8 +68,16 @@ export default function Scorecard() {\n     if (!viewAll) query = query.eq('profile_id', user?.id)\n     const { data, error } = await query\n     if (error) { setErr(error.message); setLoading(false); return }\n+    let list = data || []\n+    // Issue #135: an agent's own row is ranked against just themselves (always #1 → Top Performer). Use their\n+    // rank and tier against the whole team, the same as admins see. Keeps the old values if the function isn't there.\n+    if (!viewAll) {\n+      const { data: t, error: tErr } = await supabase.rpc('my_scorecard_tier')\n+      const mine = !tErr && Array.isArray(t) ? t[0] : null\n+      if (mine) list = list.map(r => (r.profile_id === user?.id ? { ...r, agent_rank: mine.agent_rank, performance_tier: mine.performance_tier } : r))\n+    }\n     // sort: active by rank, then others\n-    const sorted = (data || []).slice().sort((a, b) => {\n+    const sorted = list.slice().sort((a, b) => {\n       if (a.agent_rank == null && b.agent_rank == null) return (a.agent_name || '').localeCompare(b.agent_name || '')\n       if (a.agent_rank == null) return 1\n       if (b.agent_rank == null) return -1"
+    },
+    {
+      "filename": "supabase/staging/24_agent_scorecard_tier.sql",
+      "status": "added",
+      "additions": 46,
+      "deletions": 0,
+      "changes": 46
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3d449a3429e6377535077735bac2898d73830b9c",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-08T17:01:21Z",
+      "completed_at": "2026-12-08T17:01:21Z",
+      "id": 147643337477
+    },
+    {
+      "name": "notify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3d449a3429e6377535077735bac2898d73830b9c",
+      "details_url": "https://github.com/Opsis-CX/command-center/actions/runs/48113075252/job/147643090204",
+      "started_at": "2026-12-08T17:01:05Z",
+      "completed_at": "2026-12-08T17:01:16Z",
+      "id": 147643090204
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 60,
+  "deletions": 2
+}

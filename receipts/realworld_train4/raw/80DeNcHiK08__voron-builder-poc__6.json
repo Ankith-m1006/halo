@@ -1,0 +1,113 @@
+{
+  "url": "https://github.com/80DeNcHiK08/voron-builder-poc/pull/6",
+  "repo": "80DeNcHiK08/voron-builder-poc",
+  "author": "claude[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-12-07T20:31:09Z",
+  "head_sha": "2e85445670ce4943726ea8fde09240614d34f413",
+  "description": "Contributor\n\nCloses [#3](https://github.com/80DeNcHiK08/voron-builder-poc/issues/3)\n\nAdds a footer on every page showing `Build <short sha>`, or `Build dev` when `GIT_SHA` is unset. No new dependencies.\n\n- [x]  Footer on every page (root layout): `build-footer.test.tsx`, e2e\n- [x] `Build dev` when unknown: `build-info.test.ts`\n- [x] `GIT_SHA` via typed Vite define `__GIT_SHA__`, read only in `lib/build-info.ts`\n- [x]  Unit test for known and unknown commit: `build-info.test.ts`\n- [x]  E2E footer visible on configurator page: `e2e/app.spec.ts`\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/web/e2e/app.spec.ts",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "patch": "@@ -14,3 +14,9 @@ test('viewer renders a WebGL canvas', async ({ page }) => {\n   await page.getByRole('link', { name: '3D viewer' }).click()\n   await expect(page.getByTestId('viewer').locator('canvas')).toBeVisible()\n })\n+\n+test('configurator page shows the build footer', async ({ page }) => {\n+  await page.goto('/')\n+  await expect(page.getByRole('heading', { name: 'Configurator' })).toBeVisible()\n+  await expect(page.getByRole('contentinfo')).toContainText(/^Build \\S+$/)\n+})"
+    },
+    {
+      "filename": "apps/web/src/components/build-footer.test.tsx",
+      "status": "added",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -0,0 +1,8 @@\n+import { render, screen } from '@testing-library/react'\n+import { expect, it } from 'vitest'\n+import { BuildFooter } from './build-footer'\n+\n+it('renders the build label in a footer', () => {\n+  render(<BuildFooter />)\n+  expect(screen.getByRole('contentinfo')).toHaveTextContent(/^Build \\S+$/)\n+})"
+    },
+    {
+      "filename": "apps/web/src/components/build-footer.tsx",
+      "status": "added",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9,
+      "patch": "@@ -0,0 +1,9 @@\n+import { buildLabel } from '@/lib/build-info'\n+\n+export function BuildFooter() {\n+  return (\n+    <footer className=\"border-t border-slate-200 px-6 py-3 text-xs text-slate-500\">\n+      {buildLabel}\n+    </footer>\n+  )\n+}"
+    },
+    {
+      "filename": "apps/web/src/env.d.ts",
+      "status": "added",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -0,0 +1,2 @@\n+/** Commit the app was built from, injected by Vite from the GIT_SHA env var ('' when unknown). */\n+declare const __GIT_SHA__: string"
+    },
+    {
+      "filename": "apps/web/src/lib/build-info.test.ts",
+      "status": "added",
+      "additions": 16,
+      "deletions": 0,
+      "changes": 16,
+      "patch": "@@ -0,0 +1,16 @@\n+import { describe, expect, it } from 'vitest'\n+import { formatBuildLabel } from './build-info'\n+\n+describe('formatBuildLabel', () => {\n+  it('shows the short commit sha when known', () => {\n+    expect(formatBuildLabel('0123456789abcdef0123456789abcdef01234567')).toBe('Build 0123456')\n+  })\n+\n+  it('keeps a sha that is already short', () => {\n+    expect(formatBuildLabel('abc1234')).toBe('Build abc1234')\n+  })\n+\n+  it.each([undefined, '', '   '])('shows dev when the commit is unknown (%j)', (sha) => {\n+    expect(formatBuildLabel(sha)).toBe('Build dev')\n+  })\n+})"
+    },
+    {
+      "filename": "apps/web/src/lib/build-info.ts",
+      "status": "added",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10,
+      "patch": "@@ -0,0 +1,10 @@\n+const SHORT_SHA_LENGTH = 7\n+\n+/** Formats the footer label from a commit sha; falls back to `dev` when unknown. */\n+export function formatBuildLabel(sha: string | undefined): string {\n+  const trimmed = sha?.trim() ?? ''\n+  return `Build ${trimmed === '' ? 'dev' : trimmed.slice(0, SHORT_SHA_LENGTH)}`\n+}\n+\n+/** The only place the build-time commit constant is read. */\n+export const buildLabel = formatBuildLabel(__GIT_SHA__)"
+    },
+    {
+      "filename": "apps/web/src/routes/__root.tsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -1,5 +1,6 @@\n import type { QueryClient } from '@tanstack/react-query'\n import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router'\n+import { BuildFooter } from '@/components/build-footer'\n \n export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({\n   component: RootLayout,\n@@ -22,6 +23,7 @@ function RootLayout() {\n       <main className=\"p-6\">\n         <Outlet />\n       </main>\n+      <BuildFooter />\n     </div>\n   )\n }"
+    },
+    {
+      "filename": "apps/web/vite.config.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -12,6 +12,9 @@ export default defineConfig({\n     react(),\n     tailwindcss(),\n   ],\n+  define: {\n+    __GIT_SHA__: JSON.stringify(process.env.GIT_SHA ?? ''),\n+  },\n   resolve: {\n     alias: {\n       '@': path.resolve(import.meta.dirname, './src'),"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "review",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "2e85445670ce4943726ea8fde09240614d34f413",
+      "details_url": "https://github.com/80DeNcHiK08/voron-builder-poc/actions/runs/47912330005/job/146957864630",
+      "started_at": "2026-12-07T20:38:36Z",
+      "completed_at": "2026-12-07T20:38:49Z",
+      "id": 146957864630
+    },
+    {
+      "name": "checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e85445670ce4943726ea8fde09240614d34f413",
+      "details_url": "https://github.com/80DeNcHiK08/voron-builder-poc/actions/runs/47912329783/job/146952856464",
+      "started_at": "2026-12-07T20:31:17Z",
+      "completed_at": "2026-12-07T20:31:37Z",
+      "id": 146952856464
+    },
+    {
+      "name": "e2e",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e85445670ce4943726ea8fde09240614d34f413",
+      "details_url": "https://github.com/80DeNcHiK08/voron-builder-poc/actions/runs/47912329783/job/146952855775",
+      "started_at": "2026-12-07T20:31:17Z",
+      "completed_at": "2026-12-07T20:32:01Z",
+      "id": 146952855775
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 56,
+  "deletions": 0
+}

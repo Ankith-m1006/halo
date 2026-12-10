@@ -1,0 +1,96 @@
+{
+  "url": "https://github.com/robcholz/barracuda/pull/131",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 7,
+    "kept_judged": 7
+  },
+  "row": {
+    "id": "https://github.com/robcholz/barracuda/pull/131",
+    "repo": "robcholz/barracuda",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "lint"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"robcholz/barracuda\", \"task\": \"Public pull request https://github.com/robcholz/barracuda/pull/131\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/ci.yml | status=modified | +11 -2\\nperipherals/config/src/lib.rs | status=modified | +325 -928\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/ci.yml\", \"diff\": \".github/workflows/ci.yml | status=modified | +11 -2\"}, {\"kind\": \"edit\", \"path\": \"peripherals/config/src/lib.rs\", \"diff\": \"peripherals/config/src/lib.rs | status=modified | +325 -928\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 8580a46ed3ef52f41f9ab7108e8c53f1f4bacab4\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Mintlify Deployment | status=completed | conclusion=skipped\\nCheck run: Boards (${{ matrix.label }}) | status=completed | conclusion=skipped\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: E2E (4/4) | status=completed | conclusion=failure\\nCheck run: Platform (stm32) | status=completed | conclusion=success\\nCheck run: Platform (esp32c6) | status=completed | conclusion=success\\nCheck run: E2E (1/4) | status=completed | conclusion=failure\\nCheck run: Platform (esp32p4) | status=completed | conclusion=success\\nCheck run: E2E (3/4) | status=completed | conclusion=failure\\nCheck run: Platform (esp32s3) | status=completed | conclusion=success\\nCheck run: Platform (esp32) | status=completed | conclusion=success\\nCheck run: Host checks (local-linux) | status=completed | conclusion=success\\nCheck run: Preflight & Board matrix | status=completed | conclusion=success\\nCheck run: Frontend formatting, lint, types & tests | status=completed | conclusion=success\\nCheck run: E2E (2/4) | status=completed | conclusion=failure\\nCheck run: Platform (esp32c3) | status=completed | conclusion=success\\nCheck run: Python formatting, lint & test | status=completed | conclusion=success\\nCheck run: Host checks (local-macos) | status=completed | conclusion=cancelled\"}]}\nFinal message:\nContributor\n\n## Summary\n\nThis is the first verbosity pass, one area per PR. `peripherals/config/src/lib.rs` goes from 4,165 to 3,562 lines. The generated Board HAL does not change: the rendered HAL for all 76 repository Boards with a hardware surface is byte-identical before and after (diffed with a throwaway dump test that is not committed).\n\nThe repeated code in `render_binding` / `render_generic_hal` now lives in a few helpers:\n\n```\nconst HAL: &str = \"::barracuda_platform_selected::__platform::hal\"; // 173 spelled-out paths -> \"{HAL}::…\"\n\nimpl RenderState {\n    fn raw_field(&mut self, name: &str, ty: String) -> Result<String, GenerateError>;\n    fn pin_field(&mut self, name: &str, pin: &str) -> Result<String, GenerateError>;        // checked_identifier + pin_binding_type!\n    fn controller_field(&mut self, name: &str, controller: &str) -> Result<String, GenerateError>;\n    fn binding_error(&mut self, peripheral, role, error: &str) -> String;                    // \"{Peripheral}{Role}Binding\" + binding_errors.push\n}\nfn unsupported(peripheral, parameter) -> GenerateError;                                      // 34 UnsupportedResolvedValue literals\n```\n\nThe fields are still pushed in the same order, so the struct layout and the identifier-collision checks stay the same. The one behavioral change: two DMA bindings now validate the controller and DMA token names before reserving their identifiers, not after. So a Board that is wrong in both ways now reports the bad token first.\n\nFocused `cargo test` / `clippy --tests` for `barracuda-peripheral-config` pass."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This is the first verbosity pass, one area per PR.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The generated Board HAL does not change: the rendered HAL for all 76 repository Boards with a hardware surface is byte-identical before and after (diffed with a throwaway dump test that is not committed).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The repeated code in `render_binding` / `render_generic_hal` now lives in a few helpers:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The fields are still pushed in the same order, so the struct layout and the identifier-collision checks stay the same.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The one behavioral change: two DMA bindings now validate the controller and DMA token names before reserving their identifiers, not after.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"So a Board that is wrong in both ways now reports the bad token first.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Focused `cargo test` / `clippy --tests` for `barracuda-peripheral-config` pass.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This is the first verbosity pass, one area per PR.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The generated Board HAL does not change: the rendered HAL for all 76 repository Boards with a hardware surface is byte-identical before and after (diffed with a throwaway dump test that is not committed).",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The repeated code in `render_binding` / `render_generic_hal` now lives in a few helpers:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The fields are still pushed in the same order, so the struct layout and the identifier-collision checks stay the same.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The one behavioral change: two DMA bindings now validate the controller and DMA token names before reserving their identifiers, not after.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "So a Board that is wrong in both ways now reports the bad token first.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Focused `cargo test` / `clippy --tests` for `barracuda-peripheral-config` pass.",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

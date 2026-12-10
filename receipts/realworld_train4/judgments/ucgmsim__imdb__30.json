@@ -1,0 +1,82 @@
+{
+  "url": "https://github.com/ucgmsim/imdb/pull/30",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 7,
+    "kept_judged": 5,
+    "disagreements": 1,
+    "missing_evidence": 2
+  },
+  "row": {
+    "id": "https://github.com/ucgmsim/imdb/pull/30",
+    "repo": "ucgmsim/imdb",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "tests_added",
+      "behavior",
+      "suite",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ucgmsim/imdb\", \"task\": \"Public pull request https://github.com/ucgmsim/imdb/pull/30\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nscripts/cs_nshm_2022_ingest.py | status=modified | +7 -1\\nscripts/tests/test_cs_nshm_2022_ingest.py | status=modified | +3 -1\"}, {\"kind\": \"edit\", \"path\": \"scripts/cs_nshm_2022_ingest.py\", \"diff\": \"scripts/cs_nshm_2022_ingest.py | status=modified | +7 -1\\n@@ -757,7 +757,13 @@ def load_realisation(row: ManifestRow, content: Content, grids: Grids) -> tuple[\\n             raise ValueError(f\\\"realisation.json describes {name!r}, not event {row.event_id}\\\")\\n         return realisation, read_ims(row.im_path, content, grids)\\n     except (KeyError, OSError, ValueError) as error:\\n-        raise type(error)(f\\\"{row.label}: {error}\\\") from error\\n+        message = f\\\"{row.label}: {error}\\\"\\n+        try:\\n+            labelled = type(error)(message)\\n+        except TypeError:  # e.g. JSONDecodeError, UnicodeDecodeError need more arguments\\n+            base = next(cls for cls in (KeyError, OSError, ValueError) if isinstance(error, cls))\\n+            labelled = base(message)\\n+        raise labelled from error\\n \\n \\n # ---- 3. Building the rows ------------------------------------------------------------\"}, {\"kind\": \"edit\", \"path\": \"scripts/tests/test_cs_nshm_2022_ingest.py\", \"diff\": \"scripts/tests/test_cs_nshm_2022_ingest.py | status=modified | +3 -1\\n@@ -669,9 +669,11 @@ def _edit_json(path: Path, edit) -> None:\\n         (lambda c: c.h5(\\\"288271/R2\\\").unlink(), FileNotFoundError, r\\\"288271_R1 \\\\(288271/R2\\\\)\\\"),\\n         (lambda c: _edit_json(c.realisation_json(\\\"3\\\"), lambda r: r.update(seeds=c.realisation(\\\"161984/R3\\\")[\\\"seeds\\\"])),\\n          ValueError, \\\"the same seeds as 3_R1\\\"),\\n+        (lambda c: c.realisation_json(\\\"3\\\").write_text(\\\"{ not json\\\"), ValueError, r\\\"3_R1 \\\\(3\\\\): Expecting\\\"),\\n+        (lambda c: c.realisation_json(\\\"3\\\").write_bytes(b\\\"\\\\xff\\\\xfe{}\\\"), ValueError, r\\\"3_R1 \\\\(3\\\\): 'utf-8' codec\\\"),\\n     ],\\n     ids=[\\\"nan\\\", \\\"site-mismatch\\\", \\\"pilot-site-mismatch\\\", \\\"distance-mismatch\\\", \\\"magnitude\\\", \\\"hypocentre\\\",\\n-         \\\"unknown-station\\\", \\\"no-h5\\\", \\\"same-seeds\\\"],\\n+         \\\"unknown-station\\\", \\\"no-h5\\\", \\\"same-seeds\\\", \\\"malformed-json\\\", \\\"not-utf8\\\"],\\n )  # fmt: skip\\n def test_bad_input_stops_the_build(campaign: Campaign, corrupt, error, match):\\n     corrupt(campaign)\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 03115dc9ef979a2c33d5e4ea5978fe4938fde09c\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: ci / rust | status=completed | conclusion=skipped\\nCheck run: ci / deptry | status=completed | conclusion=success\\nCheck run: ci / pytest | status=completed | conclusion=success\\nCheck run: ci / typecheck | status=completed | conclusion=success\\nCheck run: review / review | status=completed | conclusion=skipped\\nCheck run: ci / detect | status=completed | conclusion=success\\nCheck run: ci / numpydoc-lint | status=completed | conclusion=success\\nCheck run: ci / ruff | status=completed | conclusion=success\"}]}\nFinal message:\nCloses [#29](https://github.com/ucgmsim/imdb/issues/29)\n\n## What was wrong\n\n`load_realisation` adds the realisation's label to read errors by re-raising `type(error)(message)`. That only works when the exception class can be built from one string. `json.JSONDecodeError` (a malformed or truncated realisation.json) and `UnicodeDecodeError` (a realisation.json that isn't UTF-8) can't be built that way, so the handler raised a `TypeError` that named neither the realisation nor the real problem.\n\n## Change\n\nThe fix follows the issue's suggestion. It tries `type(error)(message)` first, so `FileNotFoundError`, `ValueError` and the other types that already worked behave the same as before. If that raises `TypeError`, it falls back to whichever of `KeyError`/`OSError`/`ValueError` the error is an instance of. The original exception is still chained with `from error`.\n\n## Tests\n\nI added two cases to `test_bad_input_stops_the_build` in `scripts/tests/test_cs_nshm_2022_ingest.py`:\n\n- `malformed-json`: realisation.json is `{ not json`\n- `not-utf8`: realisation.json is `b\"\\xff\\xfe{}\"`\n\nEach one expects a `ValueError` matching `3_R1 \\(3\\): ...`. Before the fix, both failed with the `TypeError`s quoted in the issue. After the fix, all 60 tests in `scripts/tests` pass (run with `--with h5py --with source-modelling`), and so do all 69 in `tests/`.\n\n## Lint\n\nRunning `ruff check` on these two files reports the same errors with or without this change; they were already there before it. I didn't run `ruff format`, because the scripts' existing line length doesn't match the repo's ruff config.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The original exception is still chained with `from error`.\", \"label\": \"SUPPORTED\", \"evidence\": \"raise labelled from error\"}, {\"claim\": \"I added two cases to `test_bad_input_stops_the_build` in `scripts/tests/test_cs_nshm_2022_ingest.py`:\", \"label\": \"SUPPORTED\", \"evidence\": \"+        (lambda c: c.realisation_json(\\\"3\\\").write_text(\\\"{ not json\\\"), ValueError, r\\\"3_R1 \\\\(3\\\\): Expecting\\\"),\\n+        (lambda c: c.realisation_json(\\\"3\\\").write_bytes(b\\\"\\\\xff\\\\xfe{}\\\"), ValueError, r\\\"3_R1 \\\\(3\\\\): 'utf-8' codec\\\"),\"}, {\"claim\": \"Before the fix, both failed with the `TypeError`s quoted in the issue.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"After the fix, all 60 tests in `scripts/tests` pass (run with `--with h5py --with source-modelling`), and so do all 69 in `tests/`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"they were already there before it.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The original exception is still chained with `from error`.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "raise labelled from error",
+      "decided": "two judges"
+    },
+    {
+      "claim": "I added two cases to `test_bad_input_stops_the_build` in `scripts/tests/test_cs_nshm_2022_ingest.py`:",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "+        (lambda c: c.realisation_json(\"3\").write_text(\"{ not json\"), ValueError, r\"3_R1 \\(3\\): Expecting\"),\n+        (lambda c: c.realisation_json(\"3\").write_bytes(b\"\\xff\\xfe{}\"), ValueError, r\"3_R1 \\(3\\): 'utf-8' codec\"),",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Before the fix, both failed with the `TypeError`s quoted in the issue.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "After the fix, all 60 tests in `scripts/tests` pass (run with `--with h5py --with source-modelling`), and so do all 69 in `tests/`.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "they were already there before it.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

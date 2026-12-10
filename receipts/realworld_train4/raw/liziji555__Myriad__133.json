@@ -1,0 +1,109 @@
+{
+  "url": "https://github.com/liziji555/Myriad/pull/133",
+  "repo": "liziji555/Myriad",
+  "author": "devin-ai-integration[bot]",
+  "language": "Rust",
+  "state": "merged",
+  "created_at": "2026-12-10T05:04:06Z",
+  "head_sha": "ab207d1d906a6adeef8e7bd0390e2106128adccb",
+  "description": "Contributor\n\n## Summary\n\n叠在 [#131](https://github.com/liziji555/Myriad/pull/131)（P5-1 经验库）上， [#131](https://github.com/liziji555/Myriad/pull/131) 合进 main 后把目标分支改成 main。\n\n任务结束（完成、退回、停止）时，`dispatch_task_end_hook` 在后台调用 `distill::spawn`（`crates/sa-orchestrator/src/distill.rs`）。出错只记日志，不影响任务本身。\n\n- **你定的规矩**：任务期间你说的话里，带「以后都 / 别再 / 不要再 / 下次别……」的句子原样存成 Strategy，`origin = 你`，直接生效，证据记 `message:<消息编号>`。别的任务里说的不算。\n- **模型提炼**：有轨迹时，把任务、每个节点的结论和失败签名、每次工具调用（`[节点#调用] 工具 状态 输入 输出`，总共最多 24000 字）交给 Mid 档模型，要求回 JSON：知识页、最多 5 条策略、1 个技能。\n- **核对**（`vet`）：策略和技能的证据必须是轨迹里真有的工具调用（只写调用编号、且只有一个节点有这个调用时也认），证明不了的丢掉。策略要以「当」开头、不超过 200 字。失败签名只认这个任务真出现过的，哈希从节点上取。提炼出来的都是 `candidate`，不直接生效。\n- **相似合并**：Strategy/Antibody 存之前，在同类、同失败签名的经验里（`store::list_scope`）找 `text_similarity >= 0.9`（二字切分 Jaccard）的，合并证据，不新开一条。`episode.rs` 的复读检测改用同一个函数。\n- 写一条 `experience.distilled` 审计。\n\n## 和设计不同\n\n- 没做「可验证的命令要实际执行」，现在用「必须引用轨迹里真跑过的工具调用」代替，没有证据的不收。实际跑验证命令放到 P5-4 抗体回放时一起做。\n- 抗体候选不在这一步出，留给 P5-4。\n\n## 测试\n\n全部用 MockProvider。单测覆盖规矩识别、证据核对、数量上限和签名过滤。`plugin_hooks` 里加了一条测试，从开任务、验收，到经验和知识页落库走一遍。`tasks::a_task_that_cannot_start_is_blocked_with_the_reason` 在 main 上本来就不过，没碰。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "crates/sa-engine/src/experiences.rs",
+      "status": "modified",
+      "additions": 84,
+      "deletions": 3,
+      "changes": 87
+    },
+    {
+      "filename": "crates/sa-engine/src/lib.rs",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 1,
+      "changes": 5
+    },
+    {
+      "filename": "crates/sa-engine/src/messages.rs",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 0,
+      "changes": 12
+    },
+    {
+      "filename": "crates/sa-orchestrator/src/distill.rs",
+      "status": "added",
+      "additions": 634,
+      "deletions": 0,
+      "changes": 634
+    },
+    {
+      "filename": "crates/sa-orchestrator/src/episode.rs",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 16,
+      "changes": 17
+    },
+    {
+      "filename": "crates/sa-orchestrator/src/lib.rs",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "crates/sa-orchestrator/src/work.rs",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 3,
+      "changes": 17
+    },
+    {
+      "filename": "crates/sa-orchestrator/tests/plugin_hooks.rs",
+      "status": "modified",
+      "additions": 113,
+      "deletions": 0,
+      "changes": 113
+    },
+    {
+      "filename": "crates/sa-store/src/experiences.rs",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 0,
+      "changes": 24
+    },
+    {
+      "filename": "crates/sa-store/src/messages.rs",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "check (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ab207d1d906a6adeef8e7bd0390e2106128adccb",
+      "details_url": "https://github.com/liziji555/Myriad/actions/runs/48488341147/job/148952737702",
+      "started_at": "2026-12-10T06:33:41Z",
+      "completed_at": "2026-12-10T06:37:35Z",
+      "id": 148952737702
+    },
+    {
+      "name": "check (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ab207d1d906a6adeef8e7bd0390e2106128adccb",
+      "details_url": "https://github.com/liziji555/Myriad/actions/runs/48488341147/job/148952737401",
+      "started_at": "2026-12-10T06:33:41Z",
+      "completed_at": "2026-12-10T06:41:30Z",
+      "id": 148952737401
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 902,
+  "deletions": 23
+}

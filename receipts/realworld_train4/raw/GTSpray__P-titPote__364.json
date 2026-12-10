@@ -1,0 +1,68 @@
+{
+  "url": "https://github.com/GTSpray/P-titPote/pull/364",
+  "repo": "GTSpray/P-titPote",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-06T09:05:08Z",
+  "head_sha": "58d3c5987f34017225b1f8d8fcaf51e4c59446c7",
+  "description": "Contributor\n\n## Summary\n\n- Update the `/remind` technical guide to describe the current ten-minute periodic loop and single-flight overlap guard.\n- Refresh related database, README, and user-guide references that still described an hourly reminder loop.\n- Regenerate the tracked VitePress navigation file via `make docs-site`.\n\n## Codepaths covered\n\n- `src/shared/remind/remindLoop.ts`\n- `src/shared/remind/constants.ts`\n- `src/api.ts` startup hook for `startRemindLoop`\n- `tests/src/shared/remind/remindLoop.spec.ts`\n\n## Knowledge gaps addressed\n\n- Corrects stale loop cadence documentation from hourly to every ten minutes.\n- Documents the skipped-overlap log signal and operational effect when a previous reminder tick is still running.\n- Aligns public and technical docs with the reminder persistence due-query behavior.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-4c967098-87c2-42fd-9523-162ea07644af?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/f0534fe9-5bd7-4c80-964f-f55a16da9765)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -194,7 +194,7 @@ These guides describe architecture, services, and implementation details:\n - [`docs/trigger.md`](docs/trigger.md) — trigger automations (event-driven; join today), persistence, and gateway execution\n - [`docs/gimme.md`](docs/gimme.md) — gimme utility command dispatch, emoji extraction, and troubleshooting\n - [`docs/poll.md`](docs/poll.md) — poll modal/button lifecycle, persistence, reports, and troubleshooting\n-- [`docs/remind.md`](docs/remind.md) — thread idle reminders, hourly loop, and soft-delete cleanup\n+- [`docs/remind.md`](docs/remind.md) — thread idle reminders, periodic loop, and soft-delete cleanup\n - [`docs/gateway.md`](docs/gateway.md) — Discord Gateway service lifecycle, events, and troubleshooting\n - [`docs/database.md`](docs/database.md) — MikroORM/MariaDB entities, migrations, tests, and runbook\n - [`docs/testing.md`](docs/testing.md) — Vitest setup, TypeScript lint gate, database isolation, mocks, and troubleshooting"
+    },
+    {
+      "filename": "docs/database.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -81,7 +81,7 @@ the `/remind` CTA flow. Important columns and constraints:\n   as `varchar(50)`.\n - `idle_days` stores the validated 1-30 day threshold.\n - `next_tick_at` is indexed because the API-side reminder loop queries due rows\n-  with `nextTickAt <= now` once per hour.\n+  with `nextTickAt <= now` every ten minutes.\n - Unique `(thread_id, deleted_at)` enforces one active reminder per thread while\n   still allowing a moderator or owner to turn a reminder off and create a new one\n   later."
+    },
+    {
+      "filename": "docs/remind.md",
+      "status": "modified",
+      "additions": 22,
+      "deletions": 15,
+      "changes": 37
+    },
+    {
+      "filename": "docs/usage/remind/remind.md",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "changes": 8,
+      "patch": "@@ -6,8 +6,8 @@ short bump message when a thread stays quiet for too long.\n ### Intent\n \n One automatic reminder per thread (shared by everyone on the server). The bot\n-checks about once an hour and only bumps a thread if its last message is older\n-than the configured idle period. The bump itself counts as activity, so the\n+checks about every ten minutes and only bumps a thread if its last message is\n+older than the configured idle period. The bump itself counts as activity, so the\n thread will not be bumped again until it goes quiet for another full period.\n \n ### Thread only\n@@ -80,5 +80,5 @@ previous bump message from the bot is still there, it is removed before the new\n one is posted. If someone writes in the thread before the next bump is due, the\n bot removes the last **⬆️** (if still present) and waits again from that\n activity. If the thread has been **archived**, the reminder is removed instead\n-of bumping. No scenario video covers the hourly check — only the slash command\n-above.\n+of bumping. No scenario video covers the automatic check — only the slash\n+command above."
+    },
+    {
+      "filename": "site/.vitepress/generated-nav.json",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "changes": 8,
+      "patch": "@@ -12,13 +12,13 @@\n       \"text\": \"/poll\",\n       \"link\": \"/poll/\"\n     },\n-    {\n-      \"text\": \"/trigger\",\n-      \"link\": \"/trigger/\"\n-    },\n     {\n       \"text\": \"/remind\",\n       \"link\": \"/remind/\"\n+    },\n+    {\n+      \"text\": \"/trigger\",\n+      \"link\": \"/trigger/\"\n     }\n   ]\n }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Apply Quality Gate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "58d3c5987f34017225b1f8d8fcaf51e4c59446c7",
+      "details_url": "https://github.com/GTSpray/P-titPote/actions/runs/47631204123/job/146023927365",
+      "started_at": "2026-12-06T09:05:02Z",
+      "completed_at": "2026-12-06T09:07:35Z",
+      "id": 146023927365
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 32,
+  "deletions": 25
+}

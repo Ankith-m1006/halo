@@ -1,0 +1,50 @@
+{
+  "url": "https://github.com/kroevasuperadmin/grokbot-bridge/pull/2",
+  "repo": "kroevasuperadmin/grokbot-bridge",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-07T00:12:02Z",
+  "head_sha": "d2254b748f47ce9422d66fcccc4af20b604ba887",
+  "description": "## Summary\n\nWhen `node scripts/bridge.mjs send --to grokbot ...` posts a task to `/api/messages`, it already saves the message before calling `/api/sync` to wake the bot. Previously, `wake()` used `call()`, which exited with status 1 on any non-2xx `/api/sync` response (such as HTTP 500 `board not set up on the bridge` when Supabase is not configured). Callers such as Claude Code saw exit code 1 and could treat a saved task as failed.\n\n- Split `request()` from `call()` in `scripts/bridge.mjs` so `wake({ bestEffort: true })` can inspect the `/api/sync` response without exiting the process.\n- In `send`, print the saved message JSON and exit 0 even if the follow-up `/api/sync` wake fails, logging a warning to stderr (`Message sent, but wake failed (<status>): ...`).\n- Keep explicit `node scripts/bridge.mjs wake` exiting 1 when `/api/sync` fails, and keep `send` exiting 1 when `POST /api/messages` itself fails.\n- Add `scripts/bridge.test.mjs` and npm script `test:bridge` covering all four cases.\n\n## Verification\n\n- `npx tsc --noEmit`: clean\n- `npm run test:context`: 6/6 passed\n- `npm run test:bridge`: 4/4 passed\n- `npm run build`: succeeded\n- Local `next start` with throwaway token: `scripts/smoke.mjs` 8/8 passed; `bridge.mjs send --to grokbot --bot Herald` exited 0 with stderr warning on `/api/sync` 500; `bridge.mjs wake` exited 1.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "package.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "scripts/bridge.mjs",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 8,
+      "changes": 36
+    },
+    {
+      "filename": "scripts/bridge.test.mjs",
+      "status": "added",
+      "additions": 149,
+      "deletions": 0,
+      "changes": 149
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d2254b748f47ce9422d66fcccc4af20b604ba887",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-12-07T00:36:57Z",
+      "completed_at": "2026-12-07T00:36:57Z",
+      "id": 146316563262
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 178,
+  "deletions": 8
+}

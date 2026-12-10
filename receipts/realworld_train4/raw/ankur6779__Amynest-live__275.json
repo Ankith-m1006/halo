@@ -1,0 +1,68 @@
+{
+  "url": "https://github.com/ankur6779/Amynest-live/pull/275",
+  "repo": "ankur6779/Amynest-live",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-08T11:14:57Z",
+  "head_sha": "f636b265e223d682b2cb7638b2dfa1943e431757",
+  "description": "Contributor\n\n## Bug and impact\n\n`maybeAutoGrantPremium` treated Firebase email claims as trusted without requiring `email_verified`. An attacker who creates a password account for a hardcoded/allowlisted grant email (e.g. App Store review or `ADMIN_PREMIUM_EMAILS`) could mint manual premium through 2099 before proving mailbox ownership.\n\n## Root cause\n\nEmail matching for HARDCODED / env / `admin_premium_grants` used the raw email claim. UID and phone grants were already safer; `recoverPremiumOwnerForAuth` already required verification for email, but auto-grant did not.\n\n## Fix\n\n- Pass `emailVerified` into `maybeAutoGrantPremium` and only use email for grant matching when `emailVerified === true`.\n- UID + phone grant paths unchanged.\n- Align call sites in subscription + learning-progress routes.\n- Add regression coverage in `premium-identity-certification.test.ts`.\n\n## Validation\n\n- Unit/regression tests updated for verified-email gate on auto-grant.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-43bcd106-1516-4120-8e77-d629c7d56683?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/d9e4ed3a-89e5-11f1-b532-320a589b8025)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "artifacts/api-server/src/routes/learning-progress.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "changes": 8
+    },
+    {
+      "filename": "artifacts/api-server/src/routes/subscription.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -145,7 +145,7 @@ router.get(\n         return;\n       }\n       try {\n-        await maybeAutoGrantPremium(userId, email, phoneNumber);\n+        await maybeAutoGrantPremium(userId, email, phoneNumber, { emailVerified });\n       } catch {\n         /* best-effort — never block subscription read */\n       }"
+    },
+    {
+      "filename": "artifacts/api-server/src/services/__tests__/premium-identity-certification.test.ts",
+      "status": "modified",
+      "additions": 22,
+      "deletions": 0,
+      "changes": 22
+    },
+    {
+      "filename": "artifacts/api-server/src/services/subscriptionService.ts",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 5,
+      "changes": 20
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Freeze check + certification",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f636b265e223d682b2cb7638b2dfa1943e431757",
+      "details_url": "https://github.com/ankur6779/Amynest-live/actions/runs/48047873879/job/147413634886",
+      "started_at": "2026-12-08T11:15:04Z",
+      "completed_at": "2026-12-08T11:15:50Z",
+      "id": 147413634886
+    },
+    {
+      "name": "Crash launch + release intelligence",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f636b265e223d682b2cb7638b2dfa1943e431757",
+      "details_url": "https://github.com/ankur6779/Amynest-live/actions/runs/48047873811/job/147413634722",
+      "started_at": "2026-12-08T11:15:04Z",
+      "completed_at": "2026-12-08T11:16:36Z",
+      "id": 147413634722
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 42,
+  "deletions": 10
+}

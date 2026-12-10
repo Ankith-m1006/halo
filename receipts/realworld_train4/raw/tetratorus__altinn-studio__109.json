@@ -1,0 +1,251 @@
+{
+  "url": "https://github.com/tetratorus/altinn-studio/pull/109",
+  "repo": "tetratorus/altinn-studio",
+  "author": "devin-ai-integration[bot]",
+  "language": "C#",
+  "state": "open",
+  "created_at": "2026-12-09T03:00:09Z",
+  "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+  "description": "## Description\n\n\n`JwtCookieHandler` validates the token in this order: `Authorization: Bearer` header, then the `.ALTINNTOKEN` cookie, then the `AltinnStudioRuntime` cookie. `AuthenticationContext.Current` and `UserTokenProvider` used `JwtTokenUtil.GetTokenFromContext`, which checks the `AltinnStudioRuntime` cookie first. `Authenticated.From` then decoded that cookie with `ReadJwtToken`, which does not check the signature, and trusted its claims because `isAuthenticated` reflected the other, validated token. With a valid bearer token plus a forged unsigned runtime cookie, a caller could take on another user's `urn:altinn:userid`/`partyid`. For example, `/api/v1/profile/user` then returned the victim's cached profile.\n\nChanges:\n\n- New internal `RequestTokenSource.GetToken` follows the handler's source order exactly: Bearer header, then `.ALTINNTOKEN`, then the runtime cookie. It reads cookies with `ChunkingCookieManager`, which the handler also uses by default.\n- `AuthenticationContext` and `UserTokenProvider` now use it. Identity claims and the token forwarded to platform services therefore always come from the token the authentication handler validated.\n- With identity tied to the validated token, `ProfileClientCachingDecorator` lookups by `UserId` are keyed on a validated value.\n- Unrelated but needed for CI: `ScopeAuthorizationMiddleware` uses `HttpMethods.Count > 0` instead of `Any()`. This fixes the CA1860 analyzer error that also fails `build-and-accept` on `main`.\n\n## Verification\n\n- [ ]  Related issues are connected (if applicable)\n- [x] **Your** code builds clean without any errors or warnings (`Altinn.App.Api`/`Altinn.App.Core` build locally; `build-and-accept` passes in CI)\n- [ ]  Manual testing done (required)\n- [x] Relevant automated test added\n\n  - `ProfileControllerTests.User_IgnoresUnverifiedRuntimeCookie_WhenBearerTokenIsPresent`: sends a valid bearer token for user 1337 plus an unsigned `AltinnStudioRuntime` JWT claiming user 1001. It asserts that the profile returned is the one for 1337.\n  - `RequestTokenSourceTests`: checks the source order.\n  - The test projects could not be restored in the authoring sandbox (NuGet blocked), so CI is the gate for these tests.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/App/backend/src/Altinn.App.Api/Infrastructure/Middleware/ScopeAuthorizationMiddleware.cs",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4
+    },
+    {
+      "filename": "src/App/backend/src/Altinn.App.Core/Features/Auth/AuthenticationContext.cs",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 2,
+      "changes": 3
+    },
+    {
+      "filename": "src/App/backend/src/Altinn.App.Core/Features/Auth/RequestTokenSource.cs",
+      "status": "added",
+      "additions": 37,
+      "deletions": 0,
+      "changes": 37
+    },
+    {
+      "filename": "src/App/backend/src/Altinn.App.Core/Implementation/UserTokenProvider.cs",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "changes": 6
+    },
+    {
+      "filename": "src/App/backend/test/Altinn.App.Api.Tests/Controllers/ProfileControllerTests.cs",
+      "status": "modified",
+      "additions": 49,
+      "deletions": 0,
+      "changes": 49
+    },
+    {
+      "filename": "src/App/backend/test/Altinn.App.Core.Tests/Features/Auth/RequestTokenSourceTests.cs",
+      "status": "added",
+      "additions": 57,
+      "deletions": 0,
+      "changes": 57
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "K6 Browser",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586301/job/148864485308",
+      "started_at": "2026-12-10T03:08:30Z",
+      "completed_at": "2026-12-10T03:08:30Z",
+      "id": 148864485308
+    },
+    {
+      "name": "Build and test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586242/job/148864482203",
+      "started_at": "2026-12-10T03:08:30Z",
+      "completed_at": "2026-12-10T03:08:29Z",
+      "id": 148864482203
+    },
+    {
+      "name": "Validate PR title to be semantic",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48223732749/job/148030127322",
+      "started_at": "2026-12-09T03:49:07Z",
+      "completed_at": "2026-12-09T03:49:14Z",
+      "id": 148030127322
+    },
+    {
+      "name": "deploy",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586325/job/148017420337",
+      "started_at": "2026-12-09T03:19:28Z",
+      "completed_at": "2026-12-09T03:19:28Z",
+      "id": 148017420337
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "neutral",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/runs/148014149749",
+      "started_at": "2026-12-09T03:11:55Z",
+      "completed_at": "2026-12-09T03:12:00Z",
+      "id": 148014149749
+    },
+    {
+      "name": "Prepare studioctl and LocalTest image caches",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586259/job/148012700850",
+      "started_at": "2026-12-09T03:08:38Z",
+      "completed_at": "2026-12-09T03:08:28Z",
+      "id": 148012700850
+    },
+    {
+      "name": "Build Frontend",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586259/job/148012699252",
+      "started_at": "2026-12-09T03:08:37Z",
+      "completed_at": "2026-12-09T03:08:28Z",
+      "id": 148012699252
+    },
+    {
+      "name": "Cypress Run Internal",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586259/job/148012686750",
+      "started_at": "2026-12-09T03:08:36Z",
+      "completed_at": "2026-12-09T03:08:28Z",
+      "id": 148012686750
+    },
+    {
+      "name": "Build Frontend",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586301/job/148012637886",
+      "started_at": "2026-12-09T03:08:29Z",
+      "completed_at": "2026-12-10T03:08:29Z",
+      "id": 148012637886
+    },
+    {
+      "name": "verify-no-changes",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586269/job/148012636398",
+      "started_at": "2026-12-09T03:08:29Z",
+      "completed_at": "2026-12-10T03:08:29Z",
+      "id": 148012636398
+    },
+    {
+      "name": "build-frontend",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586242/job/148012635411",
+      "started_at": "2026-12-09T03:08:29Z",
+      "completed_at": "2026-12-10T03:08:29Z",
+      "id": 148012635411
+    },
+    {
+      "name": "Cypress Run External",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586259/job/148012635376",
+      "started_at": "2026-12-09T03:08:29Z",
+      "completed_at": "2026-12-09T03:08:28Z",
+      "id": 148012635376
+    },
+    {
+      "name": "Prepare App Frontend test dependency cache",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586259/job/148012635205",
+      "started_at": "2026-12-09T03:08:29Z",
+      "completed_at": "2026-12-09T03:08:28Z",
+      "id": 148012635205
+    },
+    {
+      "name": "Prepare app process outputs",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586259/job/148012634771",
+      "started_at": "2026-12-09T03:08:29Z",
+      "completed_at": "2026-12-09T03:08:28Z",
+      "id": 148012634771
+    },
+    {
+      "name": "Build Frontend",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586259/job/148012634171",
+      "started_at": "2026-12-09T03:08:29Z",
+      "completed_at": "2026-12-09T03:08:28Z",
+      "id": 148012634171
+    },
+    {
+      "name": "Spell check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586341/job/148012633343",
+      "started_at": "2026-12-09T03:08:30Z",
+      "completed_at": "2026-12-09T03:09:04Z",
+      "id": 148012633343
+    },
+    {
+      "name": "build-and-accept",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586325/job/148012633102",
+      "started_at": "2026-12-09T03:08:30Z",
+      "completed_at": "2026-12-09T03:19:28Z",
+      "id": 148012633102
+    },
+    {
+      "name": "Validate PR title to be semantic",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586327/job/148012632897",
+      "started_at": "2026-12-09T03:08:31Z",
+      "completed_at": "2026-12-09T03:08:36Z",
+      "id": 148012632897
+    },
+    {
+      "name": "Analyze (csharp)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3430a5de06114b58edd19e2f54906d000162843e",
+      "details_url": "https://github.com/tetratorus/altinn-studio/actions/runs/48218586343/job/148012632487",
+      "started_at": "2026-12-09T03:08:30Z",
+      "completed_at": "2026-12-09T03:12:05Z",
+      "id": 148012632487
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 150,
+  "deletions": 6
+}

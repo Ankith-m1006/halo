@@ -1,0 +1,59 @@
+{
+  "url": "https://github.com/cameronjefferey/ccwj/pull/360",
+  "repo": "cameronjefferey/ccwj",
+  "author": "cursor[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-12-06T11:09:47Z",
+  "head_sha": "492ec5c00cf493bfd42d60e7a9c853978f8a8f55",
+  "description": "Contributor\n\n## Bug and impact\n\nWhen an existing OCC position was fully closed, reopened, and partially reclosed on the same date, `int_option_contract_daily_pnl` pooled the old and new premiums. Lifetime P&L still reconciled, but realized P&L was shifted between close dates, corrupting Overview session dollars and position/account chart history.\n\n## Root cause\n\nThe window basis rewrite represented each close date as one event. Its exact-flat check handled a close followed by a reopen, but not a close-date aggregate that crossed the carried-position flat boundary into the reopened contracts.\n\n## Fix\n\nSplit crossing close dates into ordered carried-position and reopened-position basis events, then re-aggregate them to one realized daily increment. Added a dbt unit fixture and SQLite regression that fail on the old `$200 / -$100` attribution and require `$150 / -$50`.\n\n## Validation\n\n- `python3 -m pytest -q --confcutdir=tests tests/test_option_basis_walk.py tests/test_no_recursive_cte.py` (3 passed)\n- `dbt parse` (passed)\n- Dev BigQuery unit-test execution was attempted but ADC is unavailable in this runner.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-5901376f-4fef-48d8-82a2-97944a65bfed?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/5e5281f2-85e4-11f1-a7d1-d6b4613131ce)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "AGENTS.md",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4,
+      "patch": "@@ -1682,7 +1682,9 @@ quantity is cumulative opens-minus-closes lifted back to zero at each flat\n or over-close, and remaining basis is opening cash scaled by the product of\n the retain ratios inside the episode (`exp` of a running `ln`). A same-day\n reopen that lands exactly when prior quantity is flat starts the next\n-episode. The latest close still absorbs the residual versus\n+episode. If that day's closes cross the flat boundary, the carried close\n+and the re-opened close are separate basis events even though their realized\n+P&L is reported as one daily increment. The latest close still absorbs the residual versus\n `int_option_contracts.realized_pnl`. See \"No `WITH RECURSIVE`\" under\n Architectural Principles — dbt's unit-test wrapper makes a recursive CTE\n fail the warehouse build."
+    },
+    {
+      "filename": "dbt/models/intermediate/int_option_contract_daily_pnl.sql",
+      "status": "modified",
+      "additions": 64,
+      "deletions": 6,
+      "changes": 70
+    },
+    {
+      "filename": "dbt/models/intermediate/int_option_contract_daily_pnl_basis.yml",
+      "status": "modified",
+      "additions": 43,
+      "deletions": 0,
+      "changes": 43
+    },
+    {
+      "filename": "tests/test_option_basis_walk.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -195,6 +195,7 @@ def test_window_basis_matches_unit_test_realized_pnl():\n     assert by_symbol[\"CCC\"] == [50.0, 50.0]\n     assert by_symbol[\"LONG\"] == [60.0, 40.0, 80.0]\n     assert by_symbol[\"SHORT\"] == [-60.0, -40.0, -80.0]\n+    assert by_symbol[\"CROSS\"] == [150.0, -50.0]\n \n     con = sqlite3.connect(\":memory:\")\n     _register(con)"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "pytest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "492ec5c00cf493bfd42d60e7a9c853978f8a8f55",
+      "details_url": "https://github.com/cameronjefferey/ccwj/actions/runs/47642310335/job/146059250887",
+      "started_at": "2026-12-06T11:09:54Z",
+      "completed_at": "2026-12-06T11:12:05Z",
+      "id": 146059250887
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 111,
+  "deletions": 7
+}

@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/codev-workshops/otterworks/pull/40",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/codev-workshops/otterworks/pull/40",
+    "repo": "codev-workshops/otterworks",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "tests_added",
+      "tests_added",
+      "count",
+      "lint",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"codev-workshops/otterworks\", \"task\": \"Public pull request https://github.com/codev-workshops/otterworks/pull/40\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nservices/document-service/app/config.py | status=modified | +2 -0\\nservices/document-service/app/middleware/request_log.py | status=modified | +53 -16\\nservices/document-service/tests/test_request_log.py | status=modified | +32 -0\\nservices/document-service/tests/test_telemetry.py | status=modified | +6 -7\"}, {\"kind\": \"edit\", \"path\": \"services/document-service/app/config.py\", \"diff\": \"services/document-service/app/config.py | status=modified | +2 -0\\n@@ -23,6 +23,8 @@ class Settings(BaseSettings):\\n     otel_enabled: bool = False\\n \\n     request_log_dir: str = \\\"/var/log/otterworks/document-service\\\"\\n+    request_log_max_bytes: int = 4 * 1024 * 1024\\n+    request_log_backups: int = 2\\n \\n     sentry_dsn: str = \\\"\\\"\\n     sentry_environment: str = \\\"development\\\"\"}, {\"kind\": \"edit\", \"path\": \"services/document-service/app/middleware/request_log.py\", \"diff\": \"services/document-service/app/middleware/request_log.py | status=modified | +53 -16\"}, {\"kind\": \"edit\", \"path\": \"services/document-service/tests/test_request_log.py\", \"diff\": \"services/document-service/tests/test_request_log.py | status=modified | +32 -0\"}, {\"kind\": \"edit\", \"path\": \"services/document-service/tests/test_telemetry.py\", \"diff\": \"services/document-service/tests/test_telemetry.py | status=modified | +6 -7\\n@@ -56,15 +56,14 @@ async def test_failed_request_is_logged(\\n     monkeypatch: pytest.MonkeyPatch,\\n     capsys: pytest.CaptureFixture[str],\\n ):\\n-    from app.middleware import request_log\\n+    from app.services.document_service import DocumentService\\n \\n-    def _full(record: dict) -> None:\\n-        raise OSError(28, \\\"No space left on device\\\")\\n+    async def _boom(self, *args, **kwargs):\\n+        raise RuntimeError(\\\"boom\\\")\\n \\n-    monkeypatch.setattr(request_log, \\\"flag_active\\\", lambda key: True)\\n-    monkeypatch.setattr(request_log.request_log, \\\"append\\\", _full)\\n-    with pytest.raises(OSError):\\n+    monkeypatch.setattr(DocumentService, \\\"list_documents\\\", _boom)\\n+    with pytest.raises(RuntimeError, match=\\\"boom\\\"):\\n         await client.get(\\\"/api/v1/documents/\\\", params={\\\"owner_id\\\": str(owner_id)})\\n     out = capsys.readouterr().out\\n     assert '\\\"event\\\": \\\"request_failed\\\"' in out\\n-    assert \\\"No space left on device\\\" in out\\n+    assert \\\"boom\\\" in out\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 2a6db6f44dddae18265e97255e118144ec99e65f\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: equivalence | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n\n- **Bounded log rotation** (`RequestLog` in `services/document-service/app/middleware/request_log.py`, configured via `DOC_SVC_REQUEST_LOG_MAX_BYTES=4 MiB` and `DOC_SVC_REQUEST_LOG_BACKUPS=2` in `app/config.py`): rotates `requests-<host>.jsonl` across at most 2 backups (<= 12 MiB total, staying under 25% of the 64 MiB volume) under a lock and rescans disk usage for `otterworks_request_log_bytes`.\n- **Non-fatal buffered write** (`_request_log` middleware): wraps `request_log.append(record)` on the buffered response path in `try / except OSError` and logs `request_log_append_failed`, matching the streaming path so a failed debug log write never returns 500 to callers.\n- **Tests**: added rotation-bound and failing-write regression tests in `tests/test_request_log.py`, and updated `test_failed_request_is_logged` in `tests/test_telemetry.py` to raise from `DocumentService.list_documents` instead of `request_log.append`.\n\n### Verification\n\n- `pytest -q tests/test_request_log.py tests/test_telemetry.py`: 12 passed.\n- `ruff check app/config.py app/middleware/request_log.py tests/test_request_log.py tests/test_telemetry.py`: passed.\n- Full `pytest -q`: 72 passed; 9 pre-existing 401 failures in `tests/test_documents_api.py` (unchanged from `develop-asiri`)."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**Non-fatal buffered write** (`_request_log` middleware): wraps `request_log.append(record)` on the buffered response path in `try / except OSError` and logs `request_log_append_failed`, matching the streaming path so a failed debug log write never returns 500 to callers.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Tests**: added rotation-bound and failing-write regression tests in `tests/test_request_log.py`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"updated `test_failed_request_is_logged` in `tests/test_telemetry.py` to raise from `DocumentService.list_documents` instead of `request_log.append`.\", \"label\": \"SUPPORTED\", \"evidence\": \"@@ -56,15 +56,14 @@ async def test_failed_request_is_logged(\\n     monkeypatch: pytest.MonkeyPatch,\\n     capsys: pytest.CaptureFixture[str],\\n ):\\n-    from app.middleware import request_log\\n+    from app.services.document_service import DocumentService\\n \\n-    def _full(record: dict) -> None:\\n-        raise OSError(28, \\\"No space left on device\\\")\\n+    async def _boom(self, *args, **kwargs):\\n+        raise RuntimeError(\\\"boom\\\")\\n \\n-    monkeypatch.setattr(request_log, \\\"flag_active\\\", lambda key: True)\\n-    monkeypatch.setattr(request_log.request_log, \\\"append\\\", _full)\\n-    with pytest.raises(OSError):\\n+    monkeypatch.setattr(DocumentService, \\\"list_documents\\\", _boom)\\n+    with pytest.raises(RuntimeError, match=\\\"boom\\\"):\"}, {\"claim\": \"`pytest -q tests/test_request_log.py tests/test_telemetry.py`: 12 passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`ruff check app/config.py app/middleware/request_log.py tests/test_request_log.py tests/test_telemetry.py`: passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Full `pytest -q`: 72 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**Non-fatal buffered write** (`_request_log` middleware): wraps `request_log.append(record)` on the buffered response path in `try / except OSError` and logs `request_log_append_failed`, matching the streaming path so a failed debug log write never returns 500 to callers.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Tests**: added rotation-bound and failing-write regression tests in `tests/test_request_log.py`",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "updated `test_failed_request_is_logged` in `tests/test_telemetry.py` to raise from `DocumentService.list_documents` instead of `request_log.append`.",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "@@ -56,15 +56,14 @@ async def test_failed_request_is_logged(\n     monkeypatch: pytest.MonkeyPatch,\n     capsys: pytest.CaptureFixture[str],\n ):\n-    from app.middleware import request_log\n+    from app.services.document_service import DocumentService\n \n-    def _full(record: dict) -> None:\n-        raise OSError(28, \"No space left on device\")\n+    async def _boom(self, *args, **kwargs):\n+        raise RuntimeError(\"boom\")\n \n-    monkeypatch.setattr(request_log, \"flag_active\", lambda key: True)\n-    monkeypatch.setattr(request_log.request_log, \"append\", _full)\n-    with pytest.raises(OSError):\n+    monkeypatch.setattr(DocumentService, \"list_documents\", _boom)\n+    with pytest.raises(RuntimeError, match=\"boom\"):",
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pytest -q tests/test_request_log.py tests/test_telemetry.py`: 12 passed.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`ruff check app/config.py app/middleware/request_log.py tests/test_request_log.py tests/test_telemetry.py`: passed.",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Full `pytest -q`: 72 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

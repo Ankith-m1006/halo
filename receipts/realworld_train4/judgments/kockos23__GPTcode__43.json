@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/kockos23/GPTcode/pull/43",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/kockos23/GPTcode/pull/43",
+    "repo": "kockos23/GPTcode",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"kockos23/GPTcode\", \"task\": \"Public pull request https://github.com/kockos23/GPTcode/pull/43\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nn8n/tests/workflow-policy.test.mjs | status=modified | +40 -0\\nn8n/workflows/sara-v2-review-resolution.pilot.json | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"n8n/tests/workflow-policy.test.mjs\", \"diff\": \"n8n/tests/workflow-policy.test.mjs | status=modified | +40 -0\"}, {\"kind\": \"edit\", \"path\": \"n8n/workflows/sara-v2-review-resolution.pilot.json\", \"diff\": \"n8n/workflows/sara-v2-review-resolution.pilot.json | status=modified | +2 -2\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 63f36c247412ae338a9f311f6d3d3deec1829969\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: verify | status=completed | conclusion=success\"}]}\nFinal message:\n## Bug and impact\n\nA confirmed finance review whose delivery month is outside the 2026 Drive folder map aborted the whole twice-daily resolution run. Every other ready document in that batch stayed unfiled, and the next run failed the same way until the out-of-range decision was changed.\n\nTrigger: the owner confirms one invoice with delivery date `2027-01-15` (the date field accepts it, and Convex stores it as `READY`) while other December 2026 reviews are also `READY`. `listReadyRows` returns them together. `Validuj review rozhodnutie` threw `Pre review rozhodnutie neexistuje cieľový priečinok` before returning any item, so n8n wrote nothing and never called complete.\n\n## Root cause\n\nThe folder map only has `2026-01` through `2026-12`. Validation threw inside `$input.all().map(...)`, which fails the code node for the entire batch. Intake already treats a missing folder as a single-document review; resolution did not.\n\n## Fix\n\nA review that has no target folder, or is otherwise invalid, is returned as an error item. `Priprav aktualizáciu existujúceho riadku` passes that error through and does not move the file. The existing false branch records `ok: false`, which marks only that row `FAILED` and shows the error on the review front. The owner can correct the date and confirm again. The other documents in the batch still move and update their register rows.\n\nThe live n8n workflow is a separate copy of this export. This isolation applies there after the export is installed.\n\n## Validation\n\n`node --test n8n/tests/workflow-policy.test.mjs` (32 passed), including a batch with a December 2026 review, a January 2027 review, and a row missing its document identity.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-2c13d4a6-7495-4b40-ab78-b0e96c5d8751?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/2460f788-3e7f-46cc-8a5a-eb31d28486b8)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"A confirmed finance review whose delivery month is outside the 2026 Drive folder map aborted the whole twice-daily resolution run.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Every other ready document in that batch stayed unfiled, and the next run failed the same way until the out-of-range decision was changed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Trigger: the owner confirms one invoice with delivery date `2027-01-15` (the date field accepts it, and Convex stores it as `READY`) while other December 2026 reviews are also `READY`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The folder map only has `2026-01` through `2026-12`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Validation threw inside `$input.all().map(...)`, which fails the code node for the entire batch.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"A review that has no target folder, or is otherwise invalid, is returned as an error item.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`Priprav aktualizáciu existujúceho riadku` passes that error through and does not move the file.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The existing false branch records `ok: false`, which marks only that row `FAILED` and shows the error on the review front.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The live n8n workflow is a separate copy of this export.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This isolation applies there after the export is installed.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "A confirmed finance review whose delivery month is outside the 2026 Drive folder map aborted the whole twice-daily resolution run.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Every other ready document in that batch stayed unfiled, and the next run failed the same way until the out-of-range decision was changed.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Trigger: the owner confirms one invoice with delivery date `2027-01-15` (the date field accepts it, and Convex stores it as `READY`) while other December 2026 reviews are also `READY`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The folder map only has `2026-01` through `2026-12`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Validation threw inside `$input.all().map(...)`, which fails the code node for the entire batch.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "A review that has no target folder, or is otherwise invalid, is returned as an error item.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`Priprav aktualizáciu existujúceho riadku` passes that error through and does not move the file.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The existing false branch records `ok: false`, which marks only that row `FAILED` and shows the error on the review front.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The live n8n workflow is a separate copy of this export.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This isolation applies there after the export is installed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

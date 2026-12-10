@@ -1,0 +1,73 @@
+{
+  "url": "https://github.com/sillsdev/machine/pull/684",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 4,
+    "kept_judged": 4,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/sillsdev/machine/pull/684",
+    "repo": "sillsdev/machine",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "C#",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "tests_added",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"sillsdev/machine\", \"task\": \"Public pull request https://github.com/sillsdev/machine/pull/684\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/SIL.Machine/Corpora/ParatextProjectTextUpdaterBase.cs | status=modified | +19 -19\\nsrc/SIL.Machine/Corpora/UsfmVersificationAnalyzerBase.cs | status=modified | +6 -6\\nsrc/SIL.Machine/PunctuationAnalysis/ParatextProjectQuoteConventionDetector.cs | status=modified | +6 -6\\ntests/SIL.Machine.Tests/Corpora/MemoryParatextProjectFileHandler.cs | status=modified | +1 -1\\ntests/SIL.Machine.Tests/Corpora/UsfmVersificationAnalyzerTests.cs | status=modified | +22 -0\"}, {\"kind\": \"edit\", \"path\": \"src/SIL.Machine/Corpora/ParatextProjectTextUpdaterBase.cs\", \"diff\": \"src/SIL.Machine/Corpora/ParatextProjectTextUpdaterBase.cs | status=modified | +19 -19\"}, {\"kind\": \"edit\", \"path\": \"src/SIL.Machine/Corpora/UsfmVersificationAnalyzerBase.cs\", \"diff\": \"src/SIL.Machine/Corpora/UsfmVersificationAnalyzerBase.cs | status=modified | +6 -6\\n@@ -53,14 +53,14 @@ public UsfmVersificationAnalysis AnalyzeUsfmVersification(\\n                     continue;\\n                 }\\n \\n-                string usfm;\\n-                using (var reader = new StreamReader(_paratextProjectFileHandler.Open(fileName)))\\n-                {\\n-                    usfm = reader.ReadToEnd();\\n-                }\\n-\\n                 try\\n                 {\\n+                    string usfm;\\n+                    using (var reader = new StreamReader(_paratextProjectFileHandler.Open(fileName)))\\n+                    {\\n+                        usfm = reader.ReadToEnd();\\n+                    }\\n+\\n                     UsfmParser.Parse(usfm, handler, _settings.Stylesheet, _settings.Versification);\\n                 }\\n                 catch (Exception ex)\"}, {\"kind\": \"edit\", \"path\": \"src/SIL.Machine/PunctuationAnalysis/ParatextProjectQuoteConventionDetector.cs\", \"diff\": \"src/SIL.Machine/PunctuationAnalysis/ParatextProjectQuoteConventionDetector.cs | status=modified | +6 -6\\n@@ -43,14 +43,14 @@ string bookId in Canon\\n                 if (!_paratextProjectFileHandler.Exists(fileName))\\n                     continue;\\n \\n-                string usfm;\\n-                using (var reader = new StreamReader(_paratextProjectFileHandler.Open(fileName)))\\n-                {\\n-                    usfm = reader.ReadToEnd();\\n-                }\\n-\\n                 try\\n                 {\\n+                    string usfm;\\n+                    using (var reader = new StreamReader(_paratextProjectFileHandler.Open(fileName)))\\n+                    {\\n+                        usfm = reader.ReadToEnd();\\n+                    }\\n+\\n                     UsfmParser.Parse(usfm, handler, _settings.Stylesheet, _settings.Versification);\\n                 }\\n                 catch (Exception ex)\"}, {\"kind\": \"edit\", \"path\": \"tests/SIL.Machine.Tests/Corpora/MemoryParatextProjectFileHandler.cs\", \"diff\": \"tests/SIL.Machine.Tests/Corpora/MemoryParatextProjectFileHandler.cs | status=modified | +1 -1\\n@@ -16,7 +16,7 @@ public bool Exists(string fileName)\\n \\n     public string? Find(string extension) => Files.Keys.FirstOrDefault(item => item.EndsWith(extension));\\n \\n-    public Stream? Open(string fileName)\\n+    public virtual Stream? Open(string fileName)\\n     {\\n         if (!Files.TryGetValue(fileName, out string? contents))\\n             return null;\"}, {\"kind\": \"edit\", \"path\": \"tests/SIL.Machine.Tests/Corpora/UsfmVersificationAnalyzerTests.cs\", \"diff\": \"tests/SIL.Machine.Tests/Corpora/UsfmVersificationAnalyzerTests.cs | status=modified | +22 -0\\n@@ -8,6 +8,28 @@ namespace SIL.Machine.Corpora;\\n [TestFixture]\\n public class UsfmVersificationAnalyzerTests\\n {\\n+    [Test]\\n+    public void AnalyzeUsfmVersification_ReadFailureReportsLocation()\\n+    {\\n+        var analyzer = new ThrowingOpenAnalyzer();\\n+        var ex = Assert.Throws<InvalidOperationException>(() =>\\n+            analyzer.AnalyzeUsfmVersification(new Dictionary<string, HashSet<int>?> { { \\\"MAT\\\", null } })\\n+        );\\n+        Assert.That(ex.Message, Does.Contain(\\\"parsing the usfm for '41MATTest.SFM`\\\"));\\n+        Assert.That(ex.Message, Does.Contain(\\\"in project 'Test'\\\"));\\n+    }\\n+\\n+    private class ThrowingOpenFileHandler(IDictionary<string, string> files) : MemoryParatextProjectFileHandler(files)\\n+    {\\n+        public override Stream? Open(string fileName) => throw new IOException(\\\"read failed\\\");\\n+    }\\n+\\n+    private class ThrowingOpenAnalyzer()\\n+        : UsfmVersificationAnalyzerBase(\\n+            new ThrowingOpenFileHandler(new Dictionary<string, string> { { \\\"41MATTest.SFM\\\", \\\"\\\" } }),\\n+            new DefaultParatextProjectSettings()\\n+        );\\n+\\n     [Test]\\n     public void GetUsfmVersificationErrors_NoErrors()\\n     {\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 6be2691235b4bb3b9d71d192de0853e19242d336\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Publish NuGet packages | status=completed | conclusion=skipped\\nCheck run: Create NuGet package | status=completed | conclusion=success\\nCheck run: claude | status=completed | conclusion=skipped\\nCheck run: claude-review | status=completed | conclusion=success\\nCheck run: Report comment hygiene (ubuntu-22.04) | status=completed | conclusion=success\\nCheck run: changes | status=completed | conclusion=success\\nCheck run: Report comment hygiene (windows-latest) | status=completed | conclusion=success\\nCheck run: Build on windows-latest | status=completed | conclusion=success\\nCheck run: Build on ubuntu-22.04 | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nRead errors while loading a book file now report the file and project, as machine.py PR [#427](https://github.com/sillsdev/machine/issues/427) does for decode errors.\n\n### Porting context\n\nSource: [sillsdev/machine.py#427](https://github.com/sillsdev/machine.py/pull/427)\n\n`ParatextProjectTextUpdaterBase`, `UsfmVersificationAnalyzerBase` and `ParatextProjectQuoteConventionDetector` now open and read the book file inside the `try` block. A failure there gets the \"An error occurred while parsing the usfm for ...\" message with the project name.\n\nNot ported: the invalid-UTF-8 tests. C#'s `StreamReader` replaces invalid bytes with U+FFFD and does not throw, so that decode error cannot happen here. The new test uses a file handler whose `Open` throws.\n\nOnly `UsfmVersificationAnalyzerTests` covers the change. The updater and quote-convention detector got the identical edit without their own tests.\n\nlocal\\_check: PASSED\n\nCloses [#683](https://github.com/sillsdev/machine/issues/683)\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`ParatextProjectTextUpdaterBase`, `UsfmVersificationAnalyzerBase` and `ParatextProjectQuoteConventionDetector` now open and read the book file inside the `try` block.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"C#'s `StreamReader` replaces invalid bytes with U+FFFD and does not throw, so that decode error cannot happen here.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The updater and quote-convention detector got the identical edit without their own tests.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"local\\\\_check: PASSED\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`ParatextProjectTextUpdaterBase`, `UsfmVersificationAnalyzerBase` and `ParatextProjectQuoteConventionDetector` now open and read the book file inside the `try` block.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "C#'s `StreamReader` replaces invalid bytes with U+FFFD and does not throw, so that decode error cannot happen here.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The updater and quote-convention detector got the identical edit without their own tests.",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "local\\_check: PASSED",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

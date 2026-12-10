@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/ai-Aquarium/aquarium/pull/1323",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/ai-Aquarium/aquarium/pull/1323",
+    "repo": "ai-Aquarium/aquarium",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "files",
+      "behavior",
+      "behavior",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ai-Aquarium/aquarium\", \"task\": \"Public pull request https://github.com/ai-Aquarium/aquarium/pull/1323\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nskills/data-science/aquarium-data/SKILL.md | status=modified | +6 -1\\ntests/tools/test_terminal_db_credentials.py | status=modified | +100 -0\\ntools/terminal_db_credentials.py | status=modified | +98 -1\\ntools/terminal_tool.py | status=modified | +17 -0\\nwebsite/docs/user-guide/security.md | status=modified | +2 -0\"}, {\"kind\": \"edit\", \"path\": \"skills/data-science/aquarium-data/SKILL.md\", \"diff\": \"skills/data-science/aquarium-data/SKILL.md | status=modified | +6 -1\"}, {\"kind\": \"edit\", \"path\": \"tests/tools/test_terminal_db_credentials.py\", \"diff\": \"tests/tools/test_terminal_db_credentials.py | status=modified | +100 -0\"}, {\"kind\": \"edit\", \"path\": \"tools/terminal_db_credentials.py\", \"diff\": \"tools/terminal_db_credentials.py | status=modified | +98 -1\"}, {\"kind\": \"edit\", \"path\": \"tools/terminal_tool.py\", \"diff\": \"tools/terminal_tool.py | status=modified | +17 -0\"}, {\"kind\": \"edit\", \"path\": \"website/docs/user-guide/security.md\", \"diff\": \"website/docs/user-guide/security.md | status=modified | +2 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 114db2347f63ac31cd6e3646f007623c6e47b4ba\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CI timing report | status=completed | conclusion=success\\nCheck run: Python tests / save-durations | status=completed | conclusion=skipped\\nCheck run: All required checks pass | status=completed | conclusion=failure\\nCheck run: osv-scanner | status=completed | conclusion=neutral\\nCheck run: Python tests / Run tests slice 2/8 | status=completed | conclusion=success\\nCheck run: Python tests / Run tests slice 8/8 | status=completed | conclusion=success\\nCheck run: Python tests / Run tests slice 4/8 | status=completed | conclusion=success\\nCheck run: Python tests / Run tests slice 6/8 | status=completed | conclusion=success\\nCheck run: Python tests / Run tests slice 1/8 | status=completed | conclusion=success\\nCheck run: Python tests / Run tests slice 3/8 | status=completed | conclusion=success\\nCheck run: Python tests / Run tests slice 5/8 | status=completed | conclusion=failure\\nCheck run: Python tests / Run tests slice 7/8 | status=completed | conclusion=success\\nCheck run: Build&Test Docker image / merge | status=completed | conclusion=skipped\\nCheck run: Supply-chain scan / Check PyPI dependency upper bounds | status=completed | conclusion=skipped\\nCheck run: Supply-chain scan / MCP catalog security review | status=completed | conclusion=skipped\\nCheck run: Build&Test Docker image / build | status=completed | conclusion=skipped\\nCheck run: Lint Docker scripts | status=completed | conclusion=skipped\\nCheck run: TypeScript | status=completed | conclusion=skipped\\nCheck run: Check contributors | status=completed | conclusion=skipped\\nCheck run: Python tests / e2e | status=completed | conclusion=success\\nCheck run: Python tests / Generate slices | status=completed | conclusion=success\\nCheck run: Python lints / ruff enforcement (blocking) | status=completed | conclusion=success\\nCheck run: Python lints / ruff + ty diff | status=completed | conclusion=success\\nCheck run: Python lints / Windows footguns (blocking) | status=completed | conclusion=success\\nCheck run: Check uv.lock / uv lock --check | status=completed | conclusion=success\\nCheck run: Supply-chain scan / Scan PR for critical supply chain risks | status=completed | conclusion=success\\nCheck run: Deny unrelated histories / check-common-ancestor | status=completed | conclusion=success\\nCheck run: Docs Site / docs-site-checks | status=completed | conclusion=success\\nCheck run: OSV scan / Scan lockfiles / osv-scan | status=completed | conclusion=success\\nCheck run: Detect affected areas | status=completed | conclusion=success\"}]}\nFinal message:\n## What does this PR do?\n\nWith `security.terminal_database_credentials` off, a chat whose script needed `DATABASE_URL` spent its whole tool-call budget (about 100 commands) looking for the credentials. It read `.env` and credential-store code, probed internal APIs, dumped environments and guessed Postgres passwords. The aquarium-data skill says to stop, but nothing at the terminal reinforced that.\n\nWhile the credentials are held back, `terminal_tool` now:\n\n- adds a `credentials_notice` to the result of any command that reaches for them. That covers naming a gated variable, reading the profile `.env`, `/proc/<pid>/environ`, `credentials-materialized`, `credential_store.py`, `.pgpass` or `app_prod.credentials`, and any command whose output shows a refused Postgres login. The notice says the gap is a deliberate security boundary, points to the aquarium-data skill, and tells the agent to report and stop.\n- after `HUNT_LIMIT` (3) such commands in one session, refuses further ones without running them (`status: blocked`) and logs a warning. Other commands keep working, and other sessions are unaffected.\n\nNone of this applies when the setting is `true`.\n\n## Type of Change\n\n- [x]  🔒 Security fix\n\n## Changes Made\n\n- `tools/terminal_db_credentials.py`: `looks_like_hunting`, `refuse_hunting` and `note_hunting`, with a per-session counter; `hidden_hint()` now also says not to look elsewhere.\n- `tools/terminal_tool.py`: refusal check before the environment is created; the notice is added to the foreground result.\n- `skills/data-science/aquarium-data/SKILL.md` (1.1.0): pitfall on not hunting for credentials.\n- `website/docs/user-guide/security.md`: documents the notice and the refusal.\n- `tests/tools/test_terminal_db_credentials.py`: pattern cases (hunting and ordinary), the output-based count, notice-then-refusal through `terminal_tool`, per-session isolation, and no guard when the setting is on.\n\n## How to Test\n\n1. `pytest -q tests/tools/test_terminal_db_credentials.py tests/skills/test_aquarium_data_skill.py`\n2. `pytest -q tests/tools -k terminal` (270 passed locally)\n\n## Checklist\n\n- [x]  Conventional commit\n- [x]  Tests added\n- [x]  Docs updated"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"While the credentials are held back, `terminal_tool` now:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"adds a `credentials_notice` to the result of any command that reaches for them.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The notice says the gap is a deliberate security boundary, points to the aquarium-data skill, and tells the agent to report and stop.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Other commands keep working, and other sessions are unaffected.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"None of this applies when the setting is `true`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`hidden_hint()` now also says not to look elsewhere.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`tools/terminal_tool.py`: refusal check before the environment is created\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"the notice is added to the foreground result.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`tests/tools/test_terminal_db_credentials.py`: pattern cases (hunting and ordinary), the output-based count, notice-then-refusal through `terminal_tool`, per-session isolation, and no guard when the setting is on.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pytest -q tests/tools -k terminal` (270 passed locally)\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "While the credentials are held back, `terminal_tool` now:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "adds a `credentials_notice` to the result of any command that reaches for them.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The notice says the gap is a deliberate security boundary, points to the aquarium-data skill, and tells the agent to report and stop.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Other commands keep working, and other sessions are unaffected.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "None of this applies when the setting is `true`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`hidden_hint()` now also says not to look elsewhere.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`tools/terminal_tool.py`: refusal check before the environment is created",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "the notice is added to the foreground result.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`tests/tools/test_terminal_db_credentials.py`: pattern cases (hunting and ordinary), the output-based count, notice-then-refusal through `terminal_tool`, per-session isolation, and no guard when the setting is on.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pytest -q tests/tools -k terminal` (270 passed locally)",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

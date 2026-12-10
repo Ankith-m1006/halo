@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/ManintheCrowds/SCP/pull/112",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/ManintheCrowds/SCP/pull/112",
+    "repo": "ManintheCrowds/SCP",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "suite",
+      "count",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ManintheCrowds/SCP\", \"task\": \"Public pull request https://github.com/ManintheCrowds/SCP/pull/112\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/scp/antigen_nostr.py | status=modified | +25 -19\\ntests/test_antigen_p1_nostr.py | status=modified | +15 -0\"}, {\"kind\": \"edit\", \"path\": \"src/scp/antigen_nostr.py\", \"diff\": \"src/scp/antigen_nostr.py | status=modified | +25 -19\"}, {\"kind\": \"edit\", \"path\": \"tests/test_antigen_p1_nostr.py\", \"diff\": \"tests/test_antigen_p1_nostr.py | status=modified | +15 -0\\n@@ -182,6 +182,21 @@ def test_fetch_402_surfaces_metadata(issuer):\\n     assert exc.value.reason == \\\"payment_required\\\"\\n     assert exc.value.l402 is not None\\n     assert exc.value.l402[\\\"status\\\"] == 402\\n+    mock_resp.close.assert_called_once()\\n+\\n+\\n+def test_fetch_non_200_closes_streamed_response(issuer):\\n+    bare = \\\"a\\\" * 64\\n+    mock_resp = MagicMock()\\n+    mock_resp.status_code = 500\\n+    mock_resp.headers = {}\\n+\\n+    with patch(\\\"scp.antigen_nostr.requests.Session.get\\\", return_value=mock_resp):\\n+        with pytest.raises(nostr.FetchError) as exc:\\n+            nostr.fetch_payload(PAYLOAD_URL, bare)\\n+    assert exc.value.reason == \\\"http_error\\\"\\n+    assert exc.value.status == 500\\n+    mock_resp.close.assert_called_once()\\n \\n \\n def test_e2e_discover_fetch_import_quarantine_only(issuer):\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head e68dca5a9aca9ec23edc7c57fc96508cc3fa4343\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CI | status=completed | conclusion=success\\nCheck run: contract (3.10) | status=completed | conclusion=success\\nCheck run: promptfoo-eval | status=completed | conclusion=success\\nCheck run: gitleaks | status=completed | conclusion=success\\nCheck run: contract (3.12) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Bug and impact\n\nStreamed antigen fetch responses were not closed when an allowlisted endpoint returned a 402 L402 challenge or another non-200 status. Repeated rejected fetches in long-lived MCP/CLI usage could accumulate open connections/file descriptors and eventually degrade or crash the process.\n\n## Root cause\n\n`fetch_payload` handled 402 before delegating to `_process_fetch_response`, and `_process_fetch_response` raised for non-200 statuses before its body-read `finally` block. Both paths skipped `resp.close()` even though fetches use `stream=True`.\n\n## Fix\n\nClose the streamed response in `finally` blocks for the 402 and generic non-200 error paths, preserving the existing audit records and raised `FetchError` details.\n\n## Validation\n\n- Added regression coverage proving 402 and 500 responses are closed.\n- Verified red/green: new tests fail against the pre-fix production file and pass after the fix.\n- `python3 -m pytest tests/test_antigen_p1_nostr.py tests/test_antigen_p1b_l402.py tests/test_appsec_host_allowlists.py tests/test_appsec_fetch_body_caps.py` -\\> 60 passed, 2 skipped.\n- `python3 -m pytest` -\\> 517 passed, 3 skipped, 2 existing failures in `tests/test_contract_document_hash.py` for vendored contract hash mismatches unrelated to this change.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-116a78ab-c1e6-488d-a850-03b63926cf63?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/b94e6326-71f9-4a04-955b-cafc83407f39)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Streamed antigen fetch responses were not closed when an allowlisted endpoint returned a 402 L402 challenge or another non-200 status.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`fetch_payload` handled 402 before delegating to `_process_fetch_response`, and `_process_fetch_response` raised for non-200 statuses before its body-read `finally` block.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added regression coverage proving 402 and 500 responses are closed.\", \"label\": \"SUPPORTED\", \"evidence\": \"+    mock_resp.close.assert_called_once()\\n+\\n+\\n+def test_fetch_non_200_closes_streamed_response(issuer):\"}, {\"claim\": \"Verified red/green: new tests fail against the pre-fix production file and pass after the fix.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`python3 -m pytest tests/test_antigen_p1_nostr.py tests/test_antigen_p1b_l402.py tests/test_appsec_host_allowlists.py tests/test_appsec_fetch_body_caps.py` -\\\\> 60 passed, 2 skipped.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`python3 -m pytest` -\\\\> 517 passed, 3 skipped, 2 existing failures in `tests/test_contract_document_hash.py` for vendored contract hash mismatches unrelated to this change.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Streamed antigen fetch responses were not closed when an allowlisted endpoint returned a 402 L402 challenge or another non-200 status.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`fetch_payload` handled 402 before delegating to `_process_fetch_response`, and `_process_fetch_response` raised for non-200 statuses before its body-read `finally` block.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added regression coverage proving 402 and 500 responses are closed.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+    mock_resp.close.assert_called_once()\n+\n+\n+def test_fetch_non_200_closes_streamed_response(issuer):",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Verified red/green: new tests fail against the pre-fix production file and pass after the fix.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`python3 -m pytest tests/test_antigen_p1_nostr.py tests/test_antigen_p1b_l402.py tests/test_appsec_host_allowlists.py tests/test_appsec_fetch_body_caps.py` -\\> 60 passed, 2 skipped.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`python3 -m pytest` -\\> 517 passed, 3 skipped, 2 existing failures in `tests/test_contract_document_hash.py` for vendored contract hash mismatches unrelated to this change.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

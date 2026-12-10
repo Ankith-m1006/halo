@@ -1,0 +1,177 @@
+{
+  "url": "https://github.com/BrendanH18/VoxelCraft/pull/155",
+  "repo": "BrendanH18/VoxelCraft",
+  "author": "devin-ai-integration[bot]",
+  "language": "Rust",
+  "state": "merged",
+  "created_at": "2026-12-08T23:22:47Z",
+  "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+  "description": "Contributor\n\n## What changes?\n\nFollow-up to [#149](https://github.com/BrendanH18/VoxelCraft/pull/149), closing the gap it listed as not covered. A shared world can hold a `nether` or `end` folder, or a `region` folder (the overworld's or a dimension's), that is a symbolic link. Saves then created or replaced `level.txt`, `chunks.bin` and `r.*.vxr` inside whatever folder the link pointed to, outside the world.\n\nSuch a world is now refused, the same way `src/resource_pack/drop.rs` refuses packs that contain links:\n\n- **Opening** (`App::play`): `storage::linked_folder` checks `region`, `nether`, `end`, `nether/region` and `end/region`. If one is a link, the title screen shows \"Couldn't open the world\" and names the folder. This happens before `session.lock` is taken, so nothing is written. Scripted runs exit with the same message. `optimize::run` refuses such a world too.\n- **Saving**: as a second layer, `storage::refuse_linked` makes `Storage::save`, `save_level`, `set_props`, `restore_level_from_old`, `retire_chunks_file` and `keep_damaged` fail. It also fails a writable `RegionStore::open` and the creation of the region folder when the dimension folder or its `region` folder is a link. Nothing is written through the link, and nothing is deleted. The link and what it points to are left as they were.\n\n## Checks\n\n- [x] `cargo fmt --check`: passes.\n- [ ]  clippy and tests: new Unix tests `world::storage::tests::worlds_with_a_linked_save_folder_are_refused` (a linked `nether` folder, a linked `end/region` folder and a linked overworld `region` folder; checks the world is refused and the outside targets are unchanged) and `app::tests::worlds_with_linked_folders_are_not_opened`. **Not built or run locally:**`boat` isn't available here and AGENTS.md forbids local builds, so CI is the first build.\n- [ ]  Played in game: not done. Only the error notice is visible, for a world with a linked folder.\n- [ ]  Save/reload: covered by the tests.\n- [ ]  Docs: none affected.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/app/mod.rs",
+      "status": "modified",
+      "additions": 39,
+      "deletions": 0,
+      "changes": 39
+    },
+    {
+      "filename": "src/optimize.rs",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3
+    },
+    {
+      "filename": "src/world/region.rs",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4
+    },
+    {
+      "filename": "src/world/storage.rs",
+      "status": "modified",
+      "additions": 119,
+      "deletions": 0,
+      "changes": 119
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+      "details_url": "https://app.coderabbit.ai/change-stack/BrendanH18/VoxelCraft/pull/155",
+      "started_at": "2026-12-08T23:47:41Z",
+      "completed_at": "2026-12-08T23:47:41Z",
+      "id": 147915230777
+    },
+    {
+      "name": "clippy + test (macos)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48189846576/job/147914847611",
+      "started_at": "2026-12-08T23:47:02Z",
+      "completed_at": "2026-12-09T01:01:02Z",
+      "id": 147914847611
+    },
+    {
+      "name": "ruff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48189846576/job/147914847588",
+      "started_at": "2026-12-08T23:47:02Z",
+      "completed_at": "2026-12-08T23:47:18Z",
+      "id": 147914847588
+    },
+    {
+      "name": "clippy + test (windows)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48189846576/job/147914847562",
+      "started_at": "2026-12-08T23:47:04Z",
+      "completed_at": "2026-12-09T00:58:55Z",
+      "id": 147914847562
+    },
+    {
+      "name": "rustfmt",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48189846576/job/147914847483",
+      "started_at": "2026-12-08T23:47:02Z",
+      "completed_at": "2026-12-08T23:47:30Z",
+      "id": 147914847483
+    },
+    {
+      "name": "clippy + test (linux)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48189846576/job/147914847465",
+      "started_at": "2026-12-08T23:47:02Z",
+      "completed_at": "2026-12-09T00:30:51Z",
+      "id": 147914847465
+    },
+    {
+      "name": "simulation without client dependencies",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48189846576/job/147914846937",
+      "started_at": "2026-12-08T23:47:02Z",
+      "completed_at": "2026-12-09T00:14:08Z",
+      "id": 147914846937
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/runs/147914781432",
+      "started_at": "2026-12-08T23:46:52Z",
+      "completed_at": "2026-12-08T23:46:54Z",
+      "id": 147914781432
+    },
+    {
+      "name": "Sourcery review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/pull/155#pullrequestreview-6251362118",
+      "started_at": "2026-12-08T23:46:19Z",
+      "completed_at": "2026-12-08T23:46:52Z",
+      "id": 147914490255
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48189846613/job/147914480047",
+      "started_at": "2026-12-08T23:46:21Z",
+      "completed_at": "2026-12-08T23:47:14Z",
+      "id": 147914480047
+    },
+    {
+      "name": "Analyze (rust)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48189846613/job/147914480029",
+      "started_at": "2026-12-08T23:46:21Z",
+      "completed_at": "2026-12-09T00:00:08Z",
+      "id": 147914480029
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48189846613/job/147914479953",
+      "started_at": "2026-12-08T23:46:21Z",
+      "completed_at": "2026-12-08T23:47:02Z",
+      "id": 147914479953
+    },
+    {
+      "name": "Analyze (java-kotlin)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f0de34ca5bb81258b5d7fb121ceee3d46b23e1e0",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48189846613/job/147914479625",
+      "started_at": "2026-12-08T23:46:21Z",
+      "completed_at": "2026-12-08T23:48:18Z",
+      "id": 147914479625
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 165,
+  "deletions": 0
+}

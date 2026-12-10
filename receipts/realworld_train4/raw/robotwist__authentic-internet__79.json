@@ -1,0 +1,174 @@
+{
+  "url": "https://github.com/robotwist/authentic-internet/pull/79",
+  "repo": "robotwist/authentic-internet",
+  "author": "cursor[bot]",
+  "language": "JavaScript",
+  "state": "open",
+  "created_at": "2026-12-06T11:08:51Z",
+  "head_sha": "d7e47d66a746d49c8450cfecbeeb8dc5e4365304",
+  "description": "## Bug and impact\n\nOpening the in-game Create tab and submitting a standard artifact always failed. `ArtifactForm` passes its field payload to `onSubmit`, but `ArtifactCreation` treated that value as a DOM submit event and called `preventDefault`. That throws before any request, so nothing is saved.\n\nInteractive puzzle creates from the same dock also never saved: the request omitted `content` and `location` (both required) and sent the map title (`Overworld`, `Desert 1`, `Yosemite`) which is not in the server area enum. The puzzle request also sent `Authorization: Bearer ${user.token}`, and the session token lives in `localStorage`, not on the user object.\n\n## Root cause\n\nThe dock handler was written for a form event and for its own empty `formData` state. `ArtifactForm` keeps the fields itself and never writes that parent state. Puzzle submit bypassed the authenticated API client and skipped required fields.\n\n## Fix\n\n- Build the create body from the form payload, stamp the player's position, and map display names onto `overworld` / `desert` / `dungeon` / `yosemite` / `custom`.\n- Send puzzle creates through the same builder and the authenticated client.\n- On the server, parse multipart location/tag JSON and canonicalize an area that was actually submitted, without adding fields onto partial updates.\n- Post `FormData` as multipart instead of spreading it into an empty JSON object.\n\n## Validation\n\n`node --test tests/unit/artifactCreatePayload.test.mjs` (7 tests). Covers the dock payload, puzzle fields, multipart rewrite, area names, and partial updates.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-c4c2c18b-0d12-4574-9c14-5f7ff7c003c2?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/4b7c8fe4-bf43-4603-a0ad-a625d51da967)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "client/src/api/api.js",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8
+    },
+    {
+      "filename": "client/src/components/ArtifactCreation.jsx",
+      "status": "modified",
+      "additions": 34,
+      "deletions": 67,
+      "changes": 101
+    },
+    {
+      "filename": "server/middleware/artifactValidation.js",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3
+    },
+    {
+      "filename": "shared/artifactCreatePayload.js",
+      "status": "added",
+      "additions": 129,
+      "deletions": 0,
+      "changes": 129
+    },
+    {
+      "filename": "tests/unit/artifactCreatePayload.test.mjs",
+      "status": "added",
+      "additions": 136,
+      "deletions": 0,
+      "changes": 136
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "deploy",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "d7e47d66a746d49c8450cfecbeeb8dc5e4365304",
+      "details_url": "https://github.com/robotwist/authentic-internet/actions/runs/47642227606/job/146059407796",
+      "started_at": "2026-12-06T11:10:23Z",
+      "completed_at": "2026-12-06T11:10:23Z",
+      "id": 146059407796
+    },
+    {
+      "name": "performance",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "d7e47d66a746d49c8450cfecbeeb8dc5e4365304",
+      "details_url": "https://github.com/robotwist/authentic-internet/actions/runs/47642227606/job/146059407203",
+      "started_at": "2026-12-06T11:10:23Z",
+      "completed_at": "2026-12-06T11:10:23Z",
+      "id": 146059407203
+    },
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "d7e47d66a746d49c8450cfecbeeb8dc5e4365304",
+      "details_url": "https://github.com/robotwist/authentic-internet/actions/runs/47642227606/job/146059406618",
+      "started_at": "2026-12-06T11:10:23Z",
+      "completed_at": "2026-12-06T11:10:23Z",
+      "id": 146059406618
+    },
+    {
+      "name": "Redirect rules - flourishing-starburst-8cf88b",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d7e47d66a746d49c8450cfecbeeb8dc5e4365304",
+      "details_url": "https://app.netlify.com/projects/flourishing-starburst-8cf88b/deploys/6b15424671b9405f4f2a3ea5",
+      "started_at": "2026-12-06T11:08:55Z",
+      "completed_at": "2026-12-06T11:09:24Z",
+      "id": 146058989347
+    },
+    {
+      "name": "Header rules - flourishing-starburst-8cf88b",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d7e47d66a746d49c8450cfecbeeb8dc5e4365304",
+      "details_url": "https://app.netlify.com/projects/flourishing-starburst-8cf88b/deploys/6b15424671b9405f4f2a3ea5",
+      "started_at": "2026-12-06T11:08:55Z",
+      "completed_at": "2026-12-06T11:09:24Z",
+      "id": 146058987189
+    },
+    {
+      "name": "Pages changed - flourishing-starburst-8cf88b",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d7e47d66a746d49c8450cfecbeeb8dc5e4365304",
+      "details_url": "https://app.netlify.com/projects/flourishing-starburst-8cf88b/deploys/6b15424671b9405f4f2a3ea5",
+      "started_at": "2026-12-06T11:08:55Z",
+      "completed_at": "2026-12-06T11:09:23Z",
+      "id": 146058984788
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d7e47d66a746d49c8450cfecbeeb8dc5e4365304",
+      "details_url": "https://github.com/robotwist/authentic-internet/actions/runs/47642227606/job/146058981132",
+      "started_at": "2026-12-06T11:08:57Z",
+      "completed_at": "2026-12-06T11:10:22Z",
+      "id": 146058981132
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d7e47d66a746d49c8450cfecbeeb8dc5e4365304",
+      "details_url": "https://github.com/robotwist/authentic-internet/actions/runs/47642227606/job/146058981066",
+      "started_at": "2026-12-06T11:08:57Z",
+      "completed_at": "2026-12-06T11:09:59Z",
+      "id": 146058981066
+    },
+    {
+      "name": "accessibility",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d7e47d66a746d49c8450cfecbeeb8dc5e4365304",
+      "details_url": "https://github.com/robotwist/authentic-internet/actions/runs/47642227606/job/146058981045",
+      "started_at": "2026-12-06T11:08:58Z",
+      "completed_at": "2026-12-06T11:10:17Z",
+      "id": 146058981045
+    },
+    {
+      "name": "dependencies",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d7e47d66a746d49c8450cfecbeeb8dc5e4365304",
+      "details_url": "https://github.com/robotwist/authentic-internet/actions/runs/47642227606/job/146058980987",
+      "started_at": "2026-12-06T11:08:57Z",
+      "completed_at": "2026-12-06T11:09:48Z",
+      "id": 146058980987
+    },
+    {
+      "name": "security",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "d7e47d66a746d49c8450cfecbeeb8dc5e4365304",
+      "details_url": "https://github.com/robotwist/authentic-internet/actions/runs/47642227606/job/146058980885",
+      "started_at": "2026-12-06T11:08:57Z",
+      "completed_at": "2026-12-06T11:09:55Z",
+      "id": 146058980885
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d7e47d66a746d49c8450cfecbeeb8dc5e4365304",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-12-06T11:08:53Z",
+      "completed_at": "2026-12-06T11:08:54Z",
+      "id": 146058975685
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 309,
+  "deletions": 68
+}

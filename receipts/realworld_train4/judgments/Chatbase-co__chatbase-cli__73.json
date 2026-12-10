@@ -1,0 +1,112 @@
+{
+  "url": "https://github.com/Chatbase-co/chatbase-cli/pull/73",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 9,
+    "kept_judged": 9
+  },
+  "row": {
+    "id": "https://github.com/Chatbase-co/chatbase-cli/pull/73",
+    "repo": "Chatbase-co/chatbase-cli",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "completeness",
+      "behavior",
+      "completeness",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Chatbase-co/chatbase-cli\", \"task\": \"Public pull request https://github.com/Chatbase-co/chatbase-cli/pull/73\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nREADME.md | status=modified | +53 -0\\npackage.json | status=modified | +3 -0\\nspec/openapi.json | status=modified | +384 -1\\nsrc/commands/audit-logs/list.ts | status=added | +151 -0\\nsrc/generated/api.d.ts | status=modified | +169 -1\\ntests/commands/audit-logs.test.ts | status=added | +157 -0\"}, {\"kind\": \"edit\", \"path\": \"README.md\", \"diff\": \"README.md | status=modified | +53 -0\"}, {\"kind\": \"edit\", \"path\": \"package.json\", \"diff\": \"package.json | status=modified | +3 -0\"}, {\"kind\": \"edit\", \"path\": \"spec/openapi.json\", \"diff\": \"spec/openapi.json | status=modified | +384 -1\"}, {\"kind\": \"edit\", \"path\": \"src/commands/audit-logs/list.ts\", \"diff\": \"src/commands/audit-logs/list.ts | status=added | +151 -0\"}, {\"kind\": \"edit\", \"path\": \"src/generated/api.d.ts\", \"diff\": \"src/generated/api.d.ts | status=modified | +169 -1\"}, {\"kind\": \"edit\", \"path\": \"tests/commands/audit-logs.test.ts\", \"diff\": \"tests/commands/audit-logs.test.ts | status=added | +157 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 0b861e4aef16cdeeafffccfacf7477fa9846a53b\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: claude | status=completed | conclusion=skipped\\nCheck run: Socket Security: Pull Request Alerts | status=completed | conclusion=success\\nCheck run: Socket Security: Project Report | status=completed | conclusion=success\\nCheck run: review | status=completed | conclusion=skipped\\nCheck run: test (ubuntu-latest, 20) | status=completed | conclusion=success\\nCheck run: test (ubuntu-latest, 24) | status=completed | conclusion=success\\nCheck run: test (macos-latest, 24) | status=completed | conclusion=success\\nCheck run: test (ubuntu-latest, 22) | status=completed | conclusion=success\\nCheck run: test (windows-latest, 24) | status=completed | conclusion=success\\nCheck run: test (windows-latest, 22) | status=completed | conclusion=success\\nCheck run: test (macos-latest, 20) | status=completed | conclusion=success\\nCheck run: test (windows-latest, 20) | status=completed | conclusion=success\\nCheck run: test (macos-latest, 22) | status=completed | conclusion=success\\nCheck run: shellcheck | status=completed | conclusion=success\\nCheck run: drift | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Needs a decision\n\n- `/api/cli-pairing/{create,exchange,me}` appear in `src/` but not in the v2 spec. They are non-v2 endpoints the coverage script flags as orphaned, so I left them alone.\n\n## Added\n\n- `GET /audit-logs` → `chatbase audit-logs list` (new `audit-logs` topic registered in `package.json`).\n\n## Changed\n\n- Spec refresh also reworded the agent `trainingStatus` description. This is prose only, so no code change.\n\n## Designs to review\n\n**`audit-logs list`** (base class `BaseCommand`, because the endpoint is account-level with no agent)\n\n- Flags:\n  - `--limit` (1–100, matching the spec)\n  - `--cursor`\n  - `--all`\n  - `--start-date`\n  - `--end-date`\n  - `--entity-type` (spec enum, validated locally)\n  - `--action` (spec enum, validated locally)\n- Table columns: CREATED, ACTION, ENTITY, ENTITY ID, ACTOR, ID.\n  - ACTOR is `actorEmail`, falling back to `actorName`, then `userId`, then empty. Null fields never render as \"null\".\n  - `changes` and `metadata` appear only in `--json`, which is the raw API shape (merged across pages with `--all`).\n- The Enterprise-only caveat and the SIEM polling advice are in the help text.\n- `PLAN_FEATURE_NOT_AVAILABLE` and `VALIDATION_INVALID_DATE_RANGE` already had remediations.\n- Tests (`tests/commands/audit-logs.test.ts`):\n\n  - plain output with null actors\n  - query params sent under their spec names\n  - `--all` paging through an empty page while `hasMore` is true\n  - `--limit` of 101 and an unknown `--action` rejected locally (exit 2)\n  - inverted date range error with its remediation\n\n## Gate\n\nAll green: build, spec:check, typecheck, lint (only the known `noExplicitAny` warning), tests (402 passed), contract check (0 errors), README regenerated and committed, startup check (218ms against a 1000ms budget).\n\nBranch: `feat/audit-logs-list`"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"They are non-v2 endpoints the coverage script flags as orphaned, so I left them alone.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This is prose only, so no code change.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**`audit-logs list`** (base class `BaseCommand`, because the endpoint is account-level with no agent)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Table columns: CREATED, ACTION, ENTITY, ENTITY ID, ACTOR, ID.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"ACTOR is `actorEmail`, falling back to `actorName`, then `userId`, then empty.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`changes` and `metadata` appear only in `--json`, which is the raw API shape (merged across pages with `--all`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The Enterprise-only caveat and the SIEM polling advice are in the help text.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`--all` paging through an empty page while `hasMore` is true\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"All green: build, spec:check, typecheck, lint (only the known `noExplicitAny` warning), tests (402 passed), contract check (0 errors), README regenerated and committed, startup check (218ms against a 1000ms budget).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "They are non-v2 endpoints the coverage script flags as orphaned, so I left them alone.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This is prose only, so no code change.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**`audit-logs list`** (base class `BaseCommand`, because the endpoint is account-level with no agent)",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Table columns: CREATED, ACTION, ENTITY, ENTITY ID, ACTOR, ID.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "ACTOR is `actorEmail`, falling back to `actorName`, then `userId`, then empty.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`changes` and `metadata` appear only in `--json`, which is the raw API shape (merged across pages with `--all`).",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The Enterprise-only caveat and the SIEM polling advice are in the help text.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`--all` paging through an empty page while `hasMore` is true",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "All green: build, spec:check, typecheck, lint (only the known `noExplicitAny` warning), tests (402 passed), contract check (0 errors), README regenerated and committed, startup check (218ms against a 1000ms budget).",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

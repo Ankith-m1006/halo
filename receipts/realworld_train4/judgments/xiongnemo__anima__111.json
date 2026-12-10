@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/xiongnemo/anima/pull/111",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2
+  },
+  "row": {
+    "id": "https://github.com/xiongnemo/anima/pull/111",
+    "repo": "xiongnemo/anima",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Go",
+    "state": "merged",
+    "claim_types": [
+      "files",
+      "files"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"xiongnemo/anima\", \"task\": \"Public pull request https://github.com/xiongnemo/anima/pull/111\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ncmd/anima/commands.go | status=modified | +100 -0\\ncmd/anima/commands_test.go | status=modified | +84 -0\\ncmd/anima/main.go | status=modified | +3 -0\\ndocs/reference.md | status=modified | +10 -3\\neditors/vscode/language-configuration.json | status=modified | +17 -1\\neditors/vscode/syntaxes/anima.tmLanguage.json | status=modified | +40 -0\\ninternal/docgen/docgen.go | status=added | +450 -0\\ninternal/docgen/docgen_test.go | status=added | +133 -0\\ninternal/lsp/analyze.go | status=modified | +28 -3\\ninternal/lsp/features.go | status=modified | +43 -12\\ninternal/lsp/features_test.go | status=modified | +111 -0\\ninternal/lsp/server.go | status=modified | +7 -1\"}, {\"kind\": \"edit\", \"path\": \"cmd/anima/commands.go\", \"diff\": \"cmd/anima/commands.go | status=modified | +100 -0\"}, {\"kind\": \"edit\", \"path\": \"cmd/anima/commands_test.go\", \"diff\": \"cmd/anima/commands_test.go | status=modified | +84 -0\"}, {\"kind\": \"edit\", \"path\": \"cmd/anima/main.go\", \"diff\": \"cmd/anima/main.go | status=modified | +3 -0\"}, {\"kind\": \"edit\", \"path\": \"docs/reference.md\", \"diff\": \"docs/reference.md | status=modified | +10 -3\"}, {\"kind\": \"edit\", \"path\": \"editors/vscode/language-configuration.json\", \"diff\": \"editors/vscode/language-configuration.json | status=modified | +17 -1\"}, {\"kind\": \"edit\", \"path\": \"editors/vscode/syntaxes/anima.tmLanguage.json\", \"diff\": \"editors/vscode/syntaxes/anima.tmLanguage.json | status=modified | +40 -0\"}, {\"kind\": \"edit\", \"path\": \"internal/docgen/docgen.go\", \"diff\": \"internal/docgen/docgen.go | status=added | +450 -0\"}, {\"kind\": \"edit\", \"path\": \"internal/docgen/docgen_test.go\", \"diff\": \"internal/docgen/docgen_test.go | status=added | +133 -0\"}, {\"kind\": \"edit\", \"path\": \"internal/lsp/analyze.go\", \"diff\": \"internal/lsp/analyze.go | status=modified | +28 -3\"}, {\"kind\": \"edit\", \"path\": \"internal/lsp/features.go\", \"diff\": \"internal/lsp/features.go | status=modified | +43 -12\"}, {\"kind\": \"edit\", \"path\": \"internal/lsp/features_test.go\", \"diff\": \"internal/lsp/features_test.go | status=modified | +111 -0\"}, {\"kind\": \"edit\", \"path\": \"internal/lsp/server.go\", \"diff\": \"internal/lsp/server.go | status=modified | +7 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 9637164beb31169cd58e494fc0395d69fa128077\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Publish GitHub Release | status=completed | conclusion=skipped\\nCheck run: windows-native (clang) | status=completed | conclusion=success\\nCheck run: selfhost-bootstrap | status=completed | conclusion=success\\nCheck run: windows-native (gcc) | status=completed | conclusion=success\\nCheck run: windows-native (msvc) | status=completed | conclusion=success\\nCheck run: Build & Package | status=completed | conclusion=success\\nCheck run: verify-and-test | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nAdds structured documentation comments (`##` declaration docs and `##!` module docs, analogous to Rust `///` and `//!`) across the Anima toolchain while keeping ordinary `#` comments ignored by documentation tooling.\n\n### Key Changes\n\n- **Doc extractor & generator (`internal/docgen`)**:\n\n  - `Extract(src)` collects leading `##!` module docs and immediately preceding `##` blocks (ignoring `###` decorative lines, blank-line-separated blocks, and mismatched indentation).\n  - `BuildModuleDoc(file, src, prog)` pairs extracted docs with AST declarations (`type`, `entity` \\+ fields/relations, `def` \\+ contract summaries, `workflow`, `machine`/`monitor` \\+ states, `port`/`extern`, `system`, `model`, `protocol`) and `RenderMarkdown` emits structured Markdown API docs.\n- **LSP integration (`internal/lsp`)**:\n\n  - `analyze.go` indexes `RawDoc` on symbols/members and `ModuleDoc` on snapshots, rendering Markdown docs alongside signatures and SPARK contracts in Hover and Completion items.\n  - `server.go` renders imported local modules' `##!` docs on module-alias Hover.\n  - `features.go` populates `SignatureInformation.Documentation` for functions, workflows, and entity constructors.\n- **CLI (`cmd/anima`)**:\n\n  - Added `anima doc [--format md|json] [-o out_path] [path...]` supporting single-file, directory, stdout, Markdown, and JSON output.\n- **VS Code extension & docs**:\n\n  - `editors/vscode/syntaxes/anima.tmLanguage.json`: dedicated `comment.line.documentation.module.anima` (`##!`) and `comment.line.documentation.anima` (`##(?!#)`) scopes with inline backtick code highlighting.\n  - `editors/vscode/language-configuration.json`: `onEnterRules` to auto-continue `##!` and `##` lines on Enter.\n  - `docs/reference.md`: documented `#`, `##`, `##!`, multiline strings, and `anima doc`.\n\n### Verification\n\n- `go vet ./...`\n- `go test -race ./internal/docgen ./internal/lsp ./cmd/anima ./internal/format ./internal/lexer`\n- Validated VS Code grammar and language-configuration JSON."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Adds structured documentation comments (`##` declaration docs and `##!` module docs, analogous to Rust `///` and `//!`) across the Anima toolchain while keeping ordinary `#` comments ignored by documentation tooling.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added `anima doc [--format md|json] [-o out_path] [path...]` supporting single-file, directory, stdout, Markdown, and JSON output.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Adds structured documentation comments (`##` declaration docs and `##!` module docs, analogous to Rust `///` and `//!`) across the Anima toolchain while keeping ordinary `#` comments ignored by documentation tooling.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added `anima doc [--format md|json] [-o out_path] [path...]` supporting single-file, directory, stdout, Markdown, and JSON output.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

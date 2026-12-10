@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/InterviewNotes-Platform/InterviewNotes-Frontend/pull/111",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 5,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/InterviewNotes-Platform/InterviewNotes-Frontend/pull/111",
+    "repo": "InterviewNotes-Platform/InterviewNotes-Frontend",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "count",
+      "lint",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"InterviewNotes-Platform/InterviewNotes-Frontend\", \"task\": \"Public pull request https://github.com/InterviewNotes-Platform/InterviewNotes-Frontend/pull/111\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/app/_catalog/CatalogItemNavigation.test.tsx | status=modified | +9 -0\\nsrc/lib/catalog/client.ts | status=modified | +2 -1\\nsrc/lib/catalog/navigation.ts | status=modified | +2 -1\\nsrc/lib/catalog/types.ts | status=modified | +2 -0\"}, {\"kind\": \"edit\", \"path\": \"src/app/_catalog/CatalogItemNavigation.test.tsx\", \"diff\": \"src/app/_catalog/CatalogItemNavigation.test.tsx | status=modified | +9 -0\\n@@ -98,6 +98,15 @@ describe(\\\"item page navigation\\\", () => {\\n       expect(screen.queryByRole(\\\"link\\\", { name: /elsewhere/i })).not.toBeInTheDocument();\\n    });\\n \\n+\\n+   it(\\\"uses the related read's embedded Track outlines without a second Track round trip\\\", async () => {\\n+      getCatalogRelated.mockResolvedValue({ status: \\\"ok\\\", data: { ...RELATED, tracks: [OTHER, HOME] } });\\n+      await show();\\n+      expect(getCatalogTrack).not.toHaveBeenCalled();\\n+      expect(screen.getByRole(\\\"navigation\\\", { name: \\\"Breadcrumb\\\" })).toHaveTextContent(\\\"Home Track\\\");\\n+      expect(screen.getByRole(\\\"link\\\", { name: \\\"Other Track\\\" })).toHaveAttribute(\\\"href\\\", \\\"/tracks/other\\\");\\n+   });\\n+\\n    it(\\\"asks the API for relationships and Tracks only; it fetches no other item's body\\\", async () => {\\n       await show();\\n       expect(getCatalogItem).toHaveBeenCalledExactlyOnceWith(\\\"lesson\\\", \\\"item\\\");\"}, {\"kind\": \"edit\", \"path\": \"src/lib/catalog/client.ts\", \"diff\": \"src/lib/catalog/client.ts | status=modified | +2 -1\\n@@ -223,7 +223,8 @@ function isRelated(value: unknown): value is CatalogRelated {\\n       !Array.isArray(value.relations) &&\\n       Object.values(value.relations).every((items) => Array.isArray(items) && items.every(isMeta)) &&\\n       Array.isArray(value.placements) &&\\n-      value.placements.every(isPlacement)\\n+      value.placements.every(isPlacement) &&\\n+      (value.tracks === undefined || (Array.isArray(value.tracks) && value.tracks.every(isTrack)))\\n    );\\n }\\n \"}, {\"kind\": \"edit\", \"path\": \"src/lib/catalog/navigation.ts\", \"diff\": \"src/lib/catalog/navigation.ts | status=modified | +2 -1\\n@@ -86,9 +86,10 @@ export async function loadItemNavigationCore(\\n \\n    const { id, relations, placements } = related.data;\\n    const chosen = homePlacement(placements);\\n+   const embedded = new Map((related.data.tracks ?? []).map((track) => [track.slug, track]));\\n    const found = await Promise.all(\\n       placements.map(async (placement) => {\\n-         const track = await loadTrack(placement.track);\\n+         const track = embedded.get(placement.track) ?? (await loadTrack(placement.track));\\n          const context = track && placeInTrack(track, id);\\n          return context ? { context, isHome: placement === chosen } : null;\\n       })\"}, {\"kind\": \"edit\", \"path\": \"src/lib/catalog/types.ts\", \"diff\": \"src/lib/catalog/types.ts | status=modified | +2 -0\\n@@ -101,6 +101,8 @@ export interface CatalogRelated {\\n    id: string;\\n    relations: Record<string, CatalogMeta[]>;\\n    placements: CatalogPlacement[];\\n+   /** The placed Tracks' public outlines in newer backends; absent from an older backend, which the client reads one Track at a time from. */\\n+   tracks?: CatalogTrack[];\\n }\\n \\n export interface CatalogBody {\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 5dbc854ac04cb7180f069a82378276ac15c0c391\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: quality | status=completed | conclusion=success\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: Redirect rules - interviewnote-s | status=completed | conclusion=success\\nCheck run: Header rules - interviewnote-s | status=completed | conclusion=success\\nCheck run: Pages changed - interviewnote-s | status=completed | conclusion=neutral\\nCheck run: checks | status=completed | conclusion=success\\nCheck run: e2e (3) | status=completed | conclusion=success\\nCheck run: e2e (2) | status=completed | conclusion=success\\nCheck run: e2e (1) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nUses the public Track outlines embedded in newer `/related` responses when they are present, while preserving the existing per-Track fallback for older backends. This removes the Lesson page's third serialized catalog round trip without changing the access boundary: relationship reads still start only after the item body has been released by the API.\n\nDepends on backend PR [#81](https://github.com/InterviewNotes-Platform/InterviewNotes-Frontend/pull/81) for the embedded outlines; this frontend remains compatible with the current backend.\n\nControlled local measurement (synthetic catalog, production build, loopback backend behind a +280 ms/request latency model, signed-out free Lesson, medians of five warm curl measurements):\n\n- document TTFB: 0.897 s → 0.599 s\n- total streamed response: 1.18 s → 0.884 s\n- catalog read waves: 4 → 3; `/catalog/tracks/local-synthetic-track` no longer appears in the Lesson waterfall\n\nThese are local controlled deltas, not production claims.\n\nValidation (local):\n\n- `npx vitest run src/app/_catalog/CatalogItemNavigation.test.tsx src/lib/catalog/client.test.ts --reporter=dot` (121 passed before the added embedded-outline test; 20/20 in the navigation file after it)\n- `npx eslint` on changed files\n- production `next build` completed through `tests/perf/local-frontend.sh`\n\nChanged business-logic LOC: 5; test LOC: 9."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This removes the Lesson page's third serialized catalog round trip without changing the access boundary: relationship reads still start only after the item body has been released by the API.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"These are local controlled deltas, not production claims.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npx vitest run src/app/_catalog/CatalogItemNavigation.test.tsx src/lib/catalog/client.test.ts --reporter=dot` (121 passed before the added embedded-outline test\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npx eslint` on changed files\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Changed business-logic LOC: 5\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This removes the Lesson page's third serialized catalog round trip without changing the access boundary: relationship reads still start only after the item body has been released by the API.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "These are local controlled deltas, not production claims.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npx vitest run src/app/_catalog/CatalogItemNavigation.test.tsx src/lib/catalog/client.test.ts --reporter=dot` (121 passed before the added embedded-outline test",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npx eslint` on changed files",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Changed business-logic LOC: 5",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

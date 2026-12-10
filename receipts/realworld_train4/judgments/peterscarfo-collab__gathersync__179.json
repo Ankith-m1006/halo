@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/peterscarfo-collab/gathersync/pull/179",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/peterscarfo-collab/gathersync/pull/179",
+    "repo": "peterscarfo-collab/gathersync",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "HTML",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"peterscarfo-collab/gathersync\", \"task\": \"Public pull request https://github.com/peterscarfo-collab/gathersync/pull/179\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ngathersync/hooks/use-auto-sync.ts | status=modified | +22 -15\\ngathersync/lib/event-delete-guards.ts | status=added | +64 -0\\ngathersync/lib/local-storage.ts | status=modified | +48 -11\\ngathersync/tests/deletion-tracking.test.ts | status=modified | +73 -0\\nhooks/use-instant-events.ts | status=modified | +200 -3\"}, {\"kind\": \"edit\", \"path\": \"gathersync/hooks/use-auto-sync.ts\", \"diff\": \"gathersync/hooks/use-auto-sync.ts | status=modified | +22 -15\"}, {\"kind\": \"edit\", \"path\": \"gathersync/lib/event-delete-guards.ts\", \"diff\": \"gathersync/lib/event-delete-guards.ts | status=added | +64 -0\"}, {\"kind\": \"edit\", \"path\": \"gathersync/lib/local-storage.ts\", \"diff\": \"gathersync/lib/local-storage.ts | status=modified | +48 -11\"}, {\"kind\": \"edit\", \"path\": \"gathersync/tests/deletion-tracking.test.ts\", \"diff\": \"gathersync/tests/deletion-tracking.test.ts | status=modified | +73 -0\"}, {\"kind\": \"edit\", \"path\": \"hooks/use-instant-events.ts\", \"diff\": \"hooks/use-instant-events.ts | status=modified | +200 -3\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head a98c26612423333377604a7d80afcd7ac02f3b0f\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: Redirect rules - incredible-selkie-dcf9bb | status=completed | conclusion=failure\\nCheck run: Header rules - incredible-selkie-dcf9bb | status=completed | conclusion=failure\\nCheck run: Pages changed - incredible-selkie-dcf9bb | status=completed | conclusion=failure\"}]}\nFinal message:\nEvent deletion looked like it was failing even when the ID was valid. The records were removed, then a real-time pull wrote them back.\n\n## What was going wrong\n\n- `hooks/use-instant-events.ts` never exported `deleteEvent`. It queried with `db.useAuth()` and filtered by creator, but a delete had no transaction, no auth guard, and no way to hide a row while InstantDB was still syncing it.\n- `app/(tabs)/admin.tsx` does not call that hook. Reset passes `e.id` (a string) into `eventsCloudStorage.delete`. Event management (`app/admin/events.tsx`) calls `useAutoSync().deleteEvent` with the same string IDs. The server delete already runs in a transaction and throws when the signed-in user does not own the row, so this was not a silent permission skip on the cloud API.\n- The 30-second pull could restore a deleted event. `EventsLocalStorage.add()` rewrote storage from `getAll()`, which drops tombstones, and `update()` spread an older cloud payload over a newer `deletedAt`.\n\n## What changed\n\n- InstantDB deletes now require a settled, authenticated owner, reject object or array IDs, and run as `db.transact([tx.events[id].delete()])` with a timeout. Preflight and verify are skipped only when `queryOnce` is missing. Pending deletes stay hidden in `useEvents` and `useEvent` until the live query no longer contains the row.\n- Auto-sync keeps a pending-delete set and skips those cloud rows until a pull confirms they are gone.\n- Local event writes are serialized. `add()` keeps tombstones, and an older payload cannot clear a newer `deletedAt`.\n\n`vitest run tests/deletion-tracking.test.ts` passed (16 tests).\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-2fde05a6-99c8-4e95-ba65-af102fc26f51?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/e9568c07-634f-46cc-8415-85afb3b56f7a)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Event deletion looked like it was failing even when the ID was valid.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The records were removed, then a real-time pull wrote them back.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It queried with `db.useAuth()` and filtered by creator, but a delete had no transaction, no auth guard, and no way to hide a row while InstantDB was still syncing it.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Reset passes `e.id` (a string) into `eventsCloudStorage.delete`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The server delete already runs in a transaction and throws when the signed-in user does not own the row, so this was not a silent permission skip on the cloud API.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`EventsLocalStorage.add()` rewrote storage from `getAll()`, which drops tombstones, and `update()` spread an older cloud payload over a newer `deletedAt`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"InstantDB deletes now require a settled, authenticated owner, reject object or array IDs, and run as `db.transact([tx.events[id].delete()])` with a timeout.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Preflight and verify are skipped only when `queryOnce` is missing.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Pending deletes stay hidden in `useEvents` and `useEvent` until the live query no longer contains the row.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Auto-sync keeps a pending-delete set and skips those cloud rows until a pull confirms they are gone.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Event deletion looked like it was failing even when the ID was valid.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The records were removed, then a real-time pull wrote them back.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It queried with `db.useAuth()` and filtered by creator, but a delete had no transaction, no auth guard, and no way to hide a row while InstantDB was still syncing it.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Reset passes `e.id` (a string) into `eventsCloudStorage.delete`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The server delete already runs in a transaction and throws when the signed-in user does not own the row, so this was not a silent permission skip on the cloud API.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`EventsLocalStorage.add()` rewrote storage from `getAll()`, which drops tombstones, and `update()` spread an older cloud payload over a newer `deletedAt`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "InstantDB deletes now require a settled, authenticated owner, reject object or array IDs, and run as `db.transact([tx.events[id].delete()])` with a timeout.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Preflight and verify are skipped only when `queryOnce` is missing.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Pending deletes stay hidden in `useEvents` and `useEvent` until the live query no longer contains the row.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Auto-sync keeps a pending-delete set and skips those cloud rows until a pull confirms they are gone.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

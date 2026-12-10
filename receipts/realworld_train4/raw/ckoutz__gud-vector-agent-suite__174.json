@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/ckoutz/gud-vector-agent-suite/pull/174",
+  "repo": "ckoutz/gud-vector-agent-suite",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-08T23:41:53Z",
+  "head_sha": "4796deda17e294d7086f881e5cd54d2282c598e9",
+  "description": "Contributor\n\n## Summary\n\nFollow-up to [#173](https://github.com/ckoutz/gud-vector-agent-suite/pull/173), from review on [gudvector-site#136](https://github.com/ckoutz/gudvector-site/pull/136). A move set to \"Every month\" had to send `turn` and `size`, so it overwrote any day that had its own turn or size.\n\nWith `every=True`, `DayLookIn.turn` and `size` are now optional, and `set_look` merges only the fields that are given:\n\n```\ngiven = {k: v for k, v in (turn, size, x, y, nx, ny) if v is not None}\nlooks = {k: {**v, **given}} | {EVERY: {**looks.get(EVERY, LOOK_USUAL), **given}}\n```\n\n`LOOK_USUAL = {\"turn\": 0, \"size\": 0.9}` seeds a first `every` entry, so `every_look` always has a turn and size. A one-day look (`every=False`) still needs both and returns 422 without them.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/gvas/interfaces/http/household.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 2,
+      "changes": 5,
+      "patch": "@@ -574,8 +574,9 @@ class DayStickerOut(BaseModel):\n \n class DayLookIn(BaseModel):\n     day: date\n-    turn: int = Field(ge=-180, le=180)\n-    size: float = Field(ge=0.3, le=1.0)\n+    #: Left out only with ``every`` (a move alone).\n+    turn: int | None = Field(default=None, ge=-180, le=180)\n+    size: float | None = Field(default=None, ge=0.3, le=1.0)\n     x: float | None = Field(default=None, ge=0, le=1)\n     y: float | None = Field(default=None, ge=0, le=1)\n     nx: float | None = Field(default=None, ge=-0.5, le=0.5)"
+    },
+    {
+      "filename": "src/gvas/scheduling/household/day_stickers.py",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 10,
+      "changes": 29
+    },
+    {
+      "filename": "tests/test_household_day_stickers.py",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 1,
+      "changes": 19
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "alembic",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4796deda17e294d7086f881e5cd54d2282c598e9",
+      "details_url": "https://github.com/ckoutz/gud-vector-agent-suite/actions/runs/48189485185/job/147913242744",
+      "started_at": "2026-12-08T23:44:04Z",
+      "completed_at": "2026-12-08T23:44:36Z",
+      "id": 147913242744
+    },
+    {
+      "name": "pytest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4796deda17e294d7086f881e5cd54d2282c598e9",
+      "details_url": "https://github.com/ckoutz/gud-vector-agent-suite/actions/runs/48189485185/job/147913242648",
+      "started_at": "2026-12-08T23:44:04Z",
+      "completed_at": "2026-12-08T23:49:40Z",
+      "id": 147913242648
+    },
+    {
+      "name": "ruff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4796deda17e294d7086f881e5cd54d2282c598e9",
+      "details_url": "https://github.com/ckoutz/gud-vector-agent-suite/actions/runs/48189485185/job/147913242548",
+      "started_at": "2026-12-08T23:44:04Z",
+      "completed_at": "2026-12-08T23:44:16Z",
+      "id": 147913242548
+    },
+    {
+      "name": "mypy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4796deda17e294d7086f881e5cd54d2282c598e9",
+      "details_url": "https://github.com/ckoutz/gud-vector-agent-suite/actions/runs/48189485185/job/147913242133",
+      "started_at": "2026-12-08T23:44:03Z",
+      "completed_at": "2026-12-08T23:44:39Z",
+      "id": 147913242133
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 40,
+  "deletions": 13
+}

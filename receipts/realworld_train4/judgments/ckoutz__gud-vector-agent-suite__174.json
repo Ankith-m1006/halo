@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/ckoutz/gud-vector-agent-suite/pull/174",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2
+  },
+  "row": {
+    "id": "https://github.com/ckoutz/gud-vector-agent-suite/pull/174",
+    "repo": "ckoutz/gud-vector-agent-suite",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "completeness",
+      "completeness"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ckoutz/gud-vector-agent-suite\", \"task\": \"Public pull request https://github.com/ckoutz/gud-vector-agent-suite/pull/174\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/gvas/interfaces/http/household.py | status=modified | +3 -2\\nsrc/gvas/scheduling/household/day_stickers.py | status=modified | +19 -10\\ntests/test_household_day_stickers.py | status=modified | +18 -1\"}, {\"kind\": \"edit\", \"path\": \"src/gvas/interfaces/http/household.py\", \"diff\": \"src/gvas/interfaces/http/household.py | status=modified | +3 -2\\n@@ -574,8 +574,9 @@ class DayStickerOut(BaseModel):\\n \\n class DayLookIn(BaseModel):\\n     day: date\\n-    turn: int = Field(ge=-180, le=180)\\n-    size: float = Field(ge=0.3, le=1.0)\\n+    #: Left out only with ``every`` (a move alone).\\n+    turn: int | None = Field(default=None, ge=-180, le=180)\\n+    size: float | None = Field(default=None, ge=0.3, le=1.0)\\n     x: float | None = Field(default=None, ge=0, le=1)\\n     y: float | None = Field(default=None, ge=0, le=1)\\n     nx: float | None = Field(default=None, ge=-0.5, le=0.5)\"}, {\"kind\": \"edit\", \"path\": \"src/gvas/scheduling/household/day_stickers.py\", \"diff\": \"src/gvas/scheduling/household/day_stickers.py | status=modified | +19 -10\"}, {\"kind\": \"edit\", \"path\": \"tests/test_household_day_stickers.py\", \"diff\": \"tests/test_household_day_stickers.py | status=modified | +18 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 4796deda17e294d7086f881e5cd54d2282c598e9\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: alembic | status=completed | conclusion=success\\nCheck run: pytest | status=completed | conclusion=success\\nCheck run: ruff | status=completed | conclusion=success\\nCheck run: mypy | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nFollow-up to [#173](https://github.com/ckoutz/gud-vector-agent-suite/pull/173), from review on [gudvector-site#136](https://github.com/ckoutz/gudvector-site/pull/136). A move set to \"Every month\" had to send `turn` and `size`, so it overwrote any day that had its own turn or size.\n\nWith `every=True`, `DayLookIn.turn` and `size` are now optional, and `set_look` merges only the fields that are given:\n\n```\ngiven = {k: v for k, v in (turn, size, x, y, nx, ny) if v is not None}\nlooks = {k: {**v, **given}} | {EVERY: {**looks.get(EVERY, LOOK_USUAL), **given}}\n```\n\n`LOOK_USUAL = {\"turn\": 0, \"size\": 0.9}` seeds a first `every` entry, so `every_look` always has a turn and size. A one-day look (`every=False`) still needs both and returns 422 without them."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"With `every=True`, `DayLookIn.turn` and `size` are now optional, and `set_look` merges only the fields that are given:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`LOOK_USUAL = {\\\"turn\\\": 0, \\\"size\\\": 0.9}` seeds a first `every` entry, so `every_look` always has a turn and size.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "With `every=True`, `DayLookIn.turn` and `size` are now optional, and `set_look` merges only the fields that are given:",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`LOOK_USUAL = {\"turn\": 0, \"size\": 0.9}` seeds a first `every` entry, so `every_look` always has a turn and size.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

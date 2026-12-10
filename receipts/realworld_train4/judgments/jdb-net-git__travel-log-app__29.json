@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/jdb-net-git/travel-log-app/pull/29",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/jdb-net-git/travel-log-app/pull/29",
+    "repo": "jdb-net-git/travel-log-app",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "JavaScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "completeness",
+      "behavior",
+      "tests_added",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"jdb-net-git/travel-log-app\", \"task\": \"Public pull request https://github.com/jdb-net-git/travel-log-app/pull/29\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nAGENTS.md | status=modified | +1 -1\\nPROJECT_NOTES.md | status=modified | +1 -1\\nREADME.md | status=modified | +1 -1\\nindex.html | status=modified | +1 -1\\ntests/add-trip.js | status=modified | +34 -0\\ntravel-log.js | status=modified | +53 -3\"}, {\"kind\": \"edit\", \"path\": \"AGENTS.md\", \"diff\": \"AGENTS.md | status=modified | +1 -1\\n@@ -23,7 +23,7 @@ Static, mobile-first travel itinerary app. No build step, no npm, no backend req\\n \\n - Keep the app dependency-free and plain JS (ES5-ish where practical).\\n - Styles stay inline in `index.html` unless there is a strong reason to split them.\\n-- When changing `travel-log.js`, bump the cache-bust query on the script tag in `index.html` (e.g. `travel-log.js?v=71` → `?v=72`).\\n+- When changing `travel-log.js`, bump the cache-bust query on the script tag in `index.html` (e.g. `travel-log.js?v=72` → `?v=73`).\\n - The in-app **READ ME** button uses `readmeText()` in `travel-log.js`. Update that whenever `README.md` changes.\\n - Data is browser-local (IndexedDB + localStorage key `travel-log-entries-v1`). Do not auto-migrate or rewrite saved trip names/dates.\\n - Do not commit secrets. If wiring Grok place lookup, use a server-side proxy and env `XAI_API_KEY`.\"}, {\"kind\": \"edit\", \"path\": \"PROJECT_NOTES.md\", \"diff\": \"PROJECT_NOTES.md | status=modified | +1 -1\\n@@ -28,7 +28,7 @@ index.html\\n The current app script is loaded with a cache-busting query string:\\n \\n ```html\\n-<script src=\\\"./travel-log.js?v=71\\\" defer></script>\\n+<script src=\\\"./travel-log.js?v=72\\\" defer></script>\\n ```\\n \\n When changing `travel-log.js`, bump the version number in `index.html` so browsers pick up the latest script. `place.html` loads `place.js?v=4`; bump that when `place.js` changes.\"}, {\"kind\": \"edit\", \"path\": \"README.md\", \"diff\": \"README.md | status=modified | +1 -1\\n@@ -109,7 +109,7 @@ http://your-server/travel-log/\\n When changing `travel-log.js`, bump the script version in `index.html`, for example:\\n \\n ```html\\n-<script src=\\\"./travel-log.js?v=71\\\" defer></script>\\n+<script src=\\\"./travel-log.js?v=72\\\" defer></script>\\n ```\\n \\n This helps browsers load the newest script instead of using a cached copy.\"}, {\"kind\": \"edit\", \"path\": \"index.html\", \"diff\": \"index.html | status=modified | +1 -1\\n@@ -643,6 +643,6 @@ <h2>Spain 2027 Trip</h2>\\n       <button class=\\\"fab settings-fab\\\" type=\\\"button\\\" data-action=\\\"settings\\\" aria-label=\\\"Settings\\\" title=\\\"Settings\\\">&#9881;</button>\\n       <button class=\\\"fab\\\" type=\\\"button\\\" data-action=\\\"add-trip\\\">Add Trip</button>\\n     </div>\\n-    <script src=\\\"./travel-log.js?v=71\\\" defer></script>\\n+    <script src=\\\"./travel-log.js?v=72\\\" defer></script>\\n   </body>\\n </html>\"}, {\"kind\": \"edit\", \"path\": \"tests/add-trip.js\", \"diff\": \"tests/add-trip.js | status=modified | +34 -0\"}, {\"kind\": \"edit\", \"path\": \"travel-log.js\", \"diff\": \"travel-log.js | status=modified | +53 -3\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 6bd4a512aee7d43103d0a60d17ccb15404580482\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: Cursor Approval Agent: Pull Request Router | status=completed | conclusion=success\\nCheck run: Cursor Security Agent: Security Reviewer | status=completed | conclusion=success\"}]}\nFinal message:\n## Bug and impact\n\nAdd Trip saves a pasted itinerary immediately. A day with no year, such as `January 1`, kept the year of the previous date. After December 31, 2027, the January events were stored in January 2027, and every later event on that trip stayed in 2027.\n\nPasting this saved the celebration, the walking tour, and the flight home a year early, ahead of the December departure:\n\n```\nHoliday 2027 Trip\nDecember 31, 2027\n11:00 PM Depart Lisbon\nJanuary 1 at 1:00 AM celebrate in Madrid\n10:00 AM Walking tour of the center\nJanuary 3\n11:00 AM Fly home from Madrid\n```\n\nThe same thing happened on a slash-date import: `12/31/2027` followed by `1/1` and `1/3`.\n\n## Root cause\n\nA month and day with no year reused the running year. Nothing moved that year forward when the calendar wrapped from December to January.\n\n## Fix\n\nWhen a date omits the year and falls at least half a year before the previous date, it is stored in the next year. `January 1, 2027` still stays in 2027 because the year is written on the line. `May 8` after `June 4` stays in the same year.\n\n## Validation\n\n`node tests/add-trip.js`, `tests/clear-all.js`, `tests/group1-data-loss.js`, `tests/group3-dates.js`, and `tests/group4-import.js`.\n\nHeadless Chrome: opened Add Trip, pasted the list above, and saved. The trip shows Fri, Dec 31, 2027 for the Lisbon departure, Sat, Jan 1, 2028 for the celebration and the walking tour, and Mon, Jan 3, 2028 for the flight home. The sample Alaska and Spain trips were still there after reload.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-ec8f995e-b71c-4636-9b9b-beb2d903c3ec?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/49d84dcb-c004-11f1-bb68-864e54d14197)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Add Trip saves a pasted itinerary immediately.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"After December 31, 2027, the January events were stored in January 2027, and every later event on that trip stayed in 2027.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`January 1, 2027` still stays in 2027 because the year is written on the line.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`node tests/add-trip.js`, `tests/clear-all.js`, `tests/group1-data-loss.js`, `tests/group3-dates.js`, and `tests/group4-import.js`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Headless Chrome: opened Add Trip, pasted the list above, and saved.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The sample Alaska and Spain trips were still there after reload.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Add Trip saves a pasted itinerary immediately.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "After December 31, 2027, the January events were stored in January 2027, and every later event on that trip stayed in 2027.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`January 1, 2027` still stays in 2027 because the year is written on the line.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`node tests/add-trip.js`, `tests/clear-all.js`, `tests/group1-data-loss.js`, `tests/group3-dates.js`, and `tests/group4-import.js`.",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Headless Chrome: opened Add Trip, pasted the list above, and saved.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The sample Alaska and Spain trips were still there after reload.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

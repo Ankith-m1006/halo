@@ -1,0 +1,134 @@
+{
+  "url": "https://github.com/fazedordecodigo/bob/pull/318",
+  "repo": "fazedordecodigo/bob",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-10T02:37:06Z",
+  "head_sha": "a1fde3e9515d85bbfc250b09527387d899058dc4",
+  "description": "Contributor\n\n## Summary\n\nO laço que junta uma lista de `Text` com `msg(\"probe.joined\", ...)` estava copiado em seis lugares, e cada cópia tratava a lista vazia de um jeito diferente: `IndexError` em uns, `None` ou `tool.missing` em outros. Agora existe um helper só em `messages.py`, com contrato explícito:\n\n```\ndef joined(parts: Sequence[Text]) -> Text:\n    if not parts:\n        raise ValueError(\"joined() needs at least one part\")\n    # fold à esquerda: probe.joined(probe.joined(a, b), c)\n```\n\nLaços trocados por `joined(...)`:\n\n- `cognitive_gate._miss_reason`\n- `coverage_gate._skip_reason` e `coverage_gate._miss_reason`\n- `test_smells._join_details`\n- `dead_code._joined`, que foi removido\n- `security_gate._join`\n\nCada chamador continua com o próprio fallback para a lista vazia: `None` em `_skip_reason` e `_join_details`, `tool.missing` em `coverage_gate._miss_reason` e `security_gate._join`. Para listas não vazias, a saída é igual à de antes.\n\nAs junções de exatamente dois termos (`secrets_gate._reason`, `mutate_gate`, `crap_gate`, `deps_gate`, `coverage_gate._failed`) já são uma chamada única de `msg(\"probe.joined\", ...)`, sem laço, e não mudaram.\n\nOs testes novos em `tests/test_messages.py` cobrem uma parte só, o fold de três partes e a lista vazia.\n\nResultados:\n\n- `python -m pytest`: 5096 passed.\n- `bob check --base origin/main --gates crap,dry,deps,mutate`: os 4 gates passaram.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/bob_quality/cognitive_gate.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 5,
+      "changes": 7,
+      "patch": "@@ -12,7 +12,7 @@\n \n from bob_quality.config import Config, SourceLanguage\n from bob_quality.core import cognitive_verdict\n-from bob_quality.messages import Text, msg\n+from bob_quality.messages import Text, joined, msg\n from bob_quality.models import CognitiveFunction, GateResult\n from bob_quality.npm_tools import installed_npm_version, node_missing_message, npm_prefix\n from bob_quality.tools import ToolError\n@@ -63,10 +63,7 @@ def run_cognitive_gate(\n \n \n def _miss_reason(misses: list[_LanguageMiss]) -> Text:\n-    reason = misses[0].reason\n-    for miss in misses[1:]:\n-        reason = msg(\"probe.joined\", first=reason, second=miss.reason)\n-    return reason\n+    return joined([miss.reason for miss in misses])\n \n \n def _measure_python(cwd: Path, config: Config) -> _LanguageFunctions | _LanguageMiss:"
+    },
+    {
+      "filename": "src/bob_quality/coverage_gate.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 9,
+      "changes": 12,
+      "patch": "@@ -13,7 +13,7 @@\n from bob_quality.config import Config, SourceLanguage\n from bob_quality.core import below_floor\n from bob_quality.exit_codes import BASELINE_BROKEN, CONFIG_OR_TOOL, GATE_FAILED, PASSED\n-from bob_quality.messages import Text, msg, reason\n+from bob_quality.messages import Text, joined, msg, reason\n from bob_quality.models import DiffCoverage, DiffLine, GateResult, LanguageDiff\n from bob_quality.suite_memo import (\n     HoldBroken,\n@@ -294,19 +294,13 @@ def _skip_reason(misses: Sequence[LanguageMiss]) -> Text | None:\n     ]\n     if not notes:\n         return None\n-    joined: Text = notes[0]\n-    for note in notes[1:]:\n-        joined = msg(\"probe.joined\", first=joined, second=note)\n-    return joined\n+    return joined(notes)\n \n \n def _miss_reason(misses: Sequence[LanguageMiss]) -> Text:\n     if not misses:\n         return msg(\"tool.missing\", tool=\"diff-cover\")\n-    joined: Text = misses[0].reason\n-    for miss in misses[1:]:\n-        joined = msg(\"probe.joined\", first=joined, second=miss.reason)\n-    return joined\n+    return joined([miss.reason for miss in misses])\n \n \n def _coverage_drops(waivers: Sequence[Waiver]) -> tuple[Drop, ...]:"
+    },
+    {
+      "filename": "src/bob_quality/dead_code.py",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 11,
+      "changes": 15
+    },
+    {
+      "filename": "src/bob_quality/messages.py",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11,
+      "patch": "@@ -2,6 +2,7 @@\n \n from __future__ import annotations\n \n+from collections.abc import Sequence\n from dataclasses import dataclass\n from typing import Literal, Union\n \n@@ -37,6 +38,16 @@ def _rendered(value: object, lang: Language) -> object:\n     return value\n \n \n+def joined(parts: Sequence[Text]) -> Text:\n+    \"\"\"Junta os motivos com probe.joined. Lista vazia é erro: o fallback fica com quem chama.\"\"\"\n+    if not parts:\n+        raise ValueError(\"joined() needs at least one part\")\n+    folded = parts[0]\n+    for part in parts[1:]:\n+        folded = msg(\"probe.joined\", first=folded, second=part)\n+    return folded\n+\n+\n def t(lang: Language, key: str, /, **params: object) -> str:\n     return render(msg(key, **params), lang)\n "
+    },
+    {
+      "filename": "src/bob_quality/security_gate.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 5,
+      "changes": 7,
+      "patch": "@@ -13,7 +13,7 @@\n from bob_quality.config import Config\n from bob_quality.diff import function_is_changed\n from bob_quality.exit_codes import CONFIG_OR_TOOL, GATE_FAILED, PASSED\n-from bob_quality.messages import Text, msg, reason\n+from bob_quality.messages import Text, joined, msg, reason\n from bob_quality.models import (\n     Fail,\n     Finding,\n@@ -370,10 +370,7 @@ def _note_dropped(\n def _join(parts: list[Text]) -> Text:\n     if not parts:\n         return msg(\"tool.missing\", tool=\"security\")\n-    folded = parts[0]\n-    for part in parts[1:]:\n-        folded = msg(\"probe.joined\", first=folded, second=part)\n-    return folded\n+    return joined(parts)\n \n \n def _git(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:"
+    },
+    {
+      "filename": "src/bob_quality/test_smells.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 5,
+      "changes": 7,
+      "patch": "@@ -12,7 +12,7 @@\n \n from bob_quality.adapters.eslint_tests import EslintHit, EslintParseError, parse_eslint_json\n from bob_quality.config import Config, SourceLanguage\n-from bob_quality.messages import Text, msg\n+from bob_quality.messages import Text, joined, msg\n from bob_quality.models import GateResult, TestSmell\n from bob_quality.waivers import Waiver, load_waivers\n \n@@ -417,10 +417,7 @@ def _eslint_version(outcome: LanguageOutcome) -> str | None:\n def _join_details(details: tuple[Text, ...]) -> Text | None:\n     if not details:\n         return None\n-    joined = details[0]\n-    for detail in details[1:]:\n-        joined = msg(\"probe.joined\", first=joined, second=detail)\n-    return joined\n+    return joined(details)\n \n \n def _count_key(unwaived: int) -> str:"
+    },
+    {
+      "filename": "tests/test_messages.py",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 1,
+      "changes": 20,
+      "patch": "@@ -2,7 +2,9 @@\n \n from string import Formatter\n \n-from bob_quality.messages import CATALOG, msg, reason, render, t\n+import pytest\n+\n+from bob_quality.messages import CATALOG, joined, msg, reason, render, t\n \n \n def _fields(template: str) -> set[str]:\n@@ -72,3 +74,19 @@ def test_reason_keeps_the_message_an_exception_carries() -> None:\n def test_reason_falls_back_to_the_raw_exception_text() -> None:\n     assert reason(ValueError(\"raw stderr\")) == \"raw stderr\"\n     assert reason(ValueError()) == \"\"\n+\n+\n+def test_joined_returns_a_single_part_untouched() -> None:\n+    assert joined([\"raw\"]) == \"raw\"\n+\n+\n+def test_joined_folds_parts_left_to_right_with_probe_joined() -> None:\n+    parts = [msg(\"doctor.missing\"), \"b\", \"c\"]\n+    expected = msg(\"probe.joined\", first=msg(\"probe.joined\", first=parts[0], second=\"b\"), second=\"c\")\n+    assert joined(parts) == expected\n+    assert render(joined(parts), \"en\") == \"missing; b; c\"\n+\n+\n+def test_joined_rejects_an_empty_list() -> None:\n+    with pytest.raises(ValueError, match=r\"^joined\\(\\) needs at least one part$\"):\n+        joined([])"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "linux-x64",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1fde3e9515d85bbfc250b09527387d899058dc4",
+      "details_url": "https://github.com/fazedordecodigo/bob/actions/runs/48457931053/job/148850674577",
+      "started_at": "2026-12-10T03:18:23Z",
+      "completed_at": "2026-12-10T03:23:57Z",
+      "id": 148850674577
+    },
+    {
+      "name": "cold",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1fde3e9515d85bbfc250b09527387d899058dc4",
+      "details_url": "https://github.com/fazedordecodigo/bob/actions/runs/48457931079/job/148850674015",
+      "started_at": "2026-12-10T03:47:43Z",
+      "completed_at": "2026-12-10T03:48:46Z",
+      "id": 148850674015
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1fde3e9515d85bbfc250b09527387d899058dc4",
+      "details_url": "https://github.com/fazedordecodigo/bob/actions/runs/48457931079/job/148850673605",
+      "started_at": "2026-12-10T03:30:07Z",
+      "completed_at": "2026-12-10T03:48:41Z",
+      "id": 148850673605
+    },
+    {
+      "name": "pytest (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1fde3e9515d85bbfc250b09527387d899058dc4",
+      "details_url": "https://github.com/fazedordecodigo/bob/actions/runs/48457930988/job/148850673396",
+      "started_at": "2026-12-10T03:30:25Z",
+      "completed_at": "2026-12-10T03:53:38Z",
+      "id": 148850673396
+    },
+    {
+      "name": "pytest (3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1fde3e9515d85bbfc250b09527387d899058dc4",
+      "details_url": "https://github.com/fazedordecodigo/bob/actions/runs/48457930988/job/148850672950",
+      "started_at": "2026-12-10T03:13:42Z",
+      "completed_at": "2026-12-10T03:38:08Z",
+      "id": 148850672950
+    },
+    {
+      "name": "dist",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1fde3e9515d85bbfc250b09527387d899058dc4",
+      "details_url": "https://github.com/fazedordecodigo/bob/actions/runs/48457930861/job/148850672909",
+      "started_at": "2026-12-10T03:19:55Z",
+      "completed_at": "2026-12-10T03:20:58Z",
+      "id": 148850672909
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 43,
+  "deletions": 36
+}

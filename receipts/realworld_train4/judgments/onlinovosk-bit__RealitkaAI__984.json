@@ -1,0 +1,48 @@
+{
+  "url": "https://github.com/onlinovosk-bit/RealitkaAI/pull/984",
+  "stats": {
+    "rules": 0,
+    "pending": 1,
+    "pairs": 1,
+    "agreements": 1,
+    "kept_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/onlinovosk-bit/RealitkaAI/pull/984",
+    "repo": "onlinovosk-bit/RealitkaAI",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"onlinovosk-bit/RealitkaAI\", \"task\": \"Public pull request https://github.com/onlinovosk-bit/RealitkaAI/pull/984\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/crm/src/lib/__tests__/credits-billing.test.ts | status=modified | +5 -0\\napps/crm/src/lib/__tests__/grant-engine.test.ts | status=modified | +27 -0\\napps/crm/src/lib/credits-billing.ts | status=modified | +9 -0\\napps/crm/tests/verification/billing-credits.verification.test.ts | status=modified | +12 -0\\ndocs/reports/2026-12-07-critical-bug-legacy-seat-clears-v2-pricing.md | status=added | +38 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/crm/src/lib/__tests__/credits-billing.test.ts\", \"diff\": \"apps/crm/src/lib/__tests__/credits-billing.test.ts | status=modified | +5 -0\\n@@ -416,6 +416,11 @@ describe(\\\"credits-billing\\\", () => {\\n           cockpit_tier: \\\"owner\\\",\\n           stripe_customer_id: \\\"cus_1\\\",\\n           stripe_subscription_id: \\\"sub_1\\\",\\n+          // Prior Pricing v2 leftovers must not survive into legacy seat grants.\\n+          pricing_model: null,\\n+          pricing_band: null,\\n+          licensed_users: null,\\n+          pack_credits: 0,\\n         }),\\n         \\\"id\\\",\\n         \\\"agency-1\\\",\"}, {\"kind\": \"edit\", \"path\": \"apps/crm/src/lib/__tests__/grant-engine.test.ts\", \"diff\": \"apps/crm/src/lib/__tests__/grant-engine.test.ts | status=modified | +27 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/crm/src/lib/credits-billing.ts\", \"diff\": \"apps/crm/src/lib/credits-billing.ts | status=modified | +9 -0\\n@@ -244,6 +244,11 @@ export async function applySeatCheckoutEntitlements(input: {\\n   const accountTier = tierConfig.planKey;\\n   const cockpitTier = resolveCockpitTier(seats, input.ownerCockpit);\\n \\n+  // Legacy seat Checkout owns entitlements. A prior Pricing v2 cancel leaves\\n+  // `pricing_model`/`pricing_band`/`licensed_users` set while status is\\n+  // `canceled` (grants stay 0). Seat fulfill then flips status to `active`\\n+  // without clearing those fields → monthly-cycle uses the leftover v2 band\\n+  // (e.g. network 175) instead of the paid seat grant (team×3 = 75).\\n   const agencyUpdate: Record<string, unknown> = {\\n     seats,\\n     account_tier: accountTier,\\n@@ -252,6 +257,10 @@ export async function applySeatCheckoutEntitlements(input: {\\n     subscription_status: \\\"active\\\",\\n     billing_source: \\\"stripe\\\",\\n     billing_updated_at: new Date().toISOString(),\\n+    pricing_model: null,\\n+    pricing_band: null,\\n+    licensed_users: null,\\n+    pack_credits: 0,\\n   };\\n \\n   if (input.stripeCustomerId) {\"}, {\"kind\": \"edit\", \"path\": \"apps/crm/tests/verification/billing-credits.verification.test.ts\", \"diff\": \"apps/crm/tests/verification/billing-credits.verification.test.ts | status=modified | +12 -0\\n@@ -108,6 +108,18 @@ describe(\\\"billing credits panel verification\\\", () => {\\n     expect(checkoutRoute).toMatch(/409/);\\n   });\\n \\n+  it(\\\"legacy seat fulfill clears Pricing v2 leftovers (no band over-grant)\\\", () => {\\n+    const billing = fs.readFileSync(\\n+      path.join(CRM_ROOT, \\\"src/lib/credits-billing.ts\\\"),\\n+      \\\"utf8\\\",\\n+    );\\n+    expect(billing).toContain(\\\"applySeatCheckoutEntitlements\\\");\\n+    expect(billing).toMatch(/pricing_model:\\\\s*null/);\\n+    expect(billing).toMatch(/pricing_band:\\\\s*null/);\\n+    expect(billing).toMatch(/licensed_users:\\\\s*null/);\\n+    expect(billing).toMatch(/pack_credits:\\\\s*0/);\\n+  });\\n+\\n   it(\\\"top-up purchase cannot leave a ledger row without the balance\\\", () => {\\n     const billing = fs.readFileSync(\\n       path.join(CRM_ROOT, \\\"src/lib/credits-billing.ts\\\"),\"}, {\"kind\": \"edit\", \"path\": \"docs/reports/2026-12-07-critical-bug-legacy-seat-clears-v2-pricing.md\", \"diff\": \"docs/reports/2026-12-07-critical-bug-legacy-seat-clears-v2-pricing.md | status=added | +38 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 1545d8281fdbc87105550859d5aa9aedd244f75d\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Playwright smoke (Vercel Preview) | status=completed | conclusion=skipped\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: Security review | status=completed | conclusion=success\\nCheck run: Zmluva kódu (ratchet) | status=completed | conclusion=success\\nCheck run: Memory Engine checks and advisory audit | status=completed | conclusion=success\\nCheck run: Lint, test, build | status=completed | conclusion=success\\nCheck run: BUS (transport authority boundary) | status=completed | conclusion=success\\nCheck run: Control Contract (authority + closed loop) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Bug\n\nAfter Pricing v2 cancel, leftover `pricing_model` / `pricing_band` / `licensed_users` survived into legacy seat Checkout fulfill. Monthly credits then granted the old v2 band (e.g. network 175) instead of paid seat math (team×3 = 75).\n\n## Root cause\n\n`revokePricingV2Agency` keeps v2 identity fields while canceled (grants stay 0). `applySeatCheckoutEntitlements` flipped status to `active` without clearing those fields.\n\n## Fix\n\nSeat fulfill nulls `pricing_model`, `pricing_band`, `licensed_users` and zeroes `pack_credits`.\n\n## Validation\n\n`npx vitest run` credits-billing, grant-engine, billing-credits.verification → 66 passed.\n\nReport: `docs/reports/2026-12-07-critical-bug-legacy-seat-clears-v2-pricing.md`\n\nDistinct from open [#983](https://github.com/onlinovosk-bit/RealitkaAI/pull/983) (paused leftover; that PR scoped this out).\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-08eac58a-37e8-4941-aa24-a5a4db142aac?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/ae72f3a3-8f69-11f1-a7d1-d6b4613131ce)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`npx vitest run` credits-billing, grant-engine, billing-credits.verification → 66 passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`npx vitest run` credits-billing, grant-engine, billing-credits.verification → 66 passed.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

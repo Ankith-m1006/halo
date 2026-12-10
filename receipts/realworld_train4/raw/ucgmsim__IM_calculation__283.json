@@ -1,0 +1,115 @@
+{
+  "url": "https://github.com/ucgmsim/IM_calculation/pull/283",
+  "repo": "ucgmsim/IM_calculation",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-06T13:20:11Z",
+  "head_sha": "d02867b0d6700312098fbe3331b6337b06fc1f9c",
+  "description": "Contributor\n\nCloses [#282](https://github.com/ucgmsim/IM_calculation/issues/282)\n\n**What was wrong:**`IM` is a `StrEnum`, so `\"PGA\" == IM.PGA`. Passing a valid IM name as a string to `calculate_ims` took the matching branch, then crashed on `im.value` with `AttributeError: 'str' object has no attribute 'value'`.\n\n**Change:** each entry in `ims_list` is converted with `IM(im)` at the top of the loop. Unknown names still raise the same `ValueError(\"IM ... not recognized ...\")`. The docstring now says string names are accepted. Enum inputs compute exactly what they did before.\n\n**Tests:** new `test_string_im_names_match_enum` checks that `calculate_ims(..., [\"AI\", \"PGA\"])` equals the result for `[IM.AI, IM.PGA]`. It failed before the fix with the `AttributeError` from the issue and passes now. `test_unrecognised_im_raises` still passes. Full suite: 222 passed, 1 xfailed.\n\n**Worth checking:** the final `else: raise ValueError` branch can no longer be reached, since every entry is now a valid `IM`. I left it in to keep the diff small.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "IM/im_calculation.py",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7,
+      "patch": "@@ -196,6 +196,7 @@ def calculate_ims(\n         Sampling interval (dt) of the waveform.\n     ims_list : list of IM, optional\n         List of intensity measures (IMs) to calculate, e.g., [IM.PGA, IM.pSA, IM.CAV].\n+        IM names given as strings (e.g. \"PGA\") are also accepted.\n     periods : np.ndarray, optional\n         List of periods required for calculating the pseudo-spectral acceleration (pSA).\n     frequencies : np.ndarray, optional\n@@ -232,6 +233,12 @@ def calculate_ims(\n     pgv = functools.cache(lambda: ims.peak_ground_velocity(waveform, dt))\n     # Iterate through IMs and calculate them\n     for im in ims_list:\n+        try:\n+            im = IM(im)\n+        except ValueError:\n+            raise ValueError(\n+                f\"IM {im} not recognized. Available IMs are {IM.__members__.keys()}\"\n+            ) from None\n         if im == IM.PGA:\n             dataset = ims.peak_ground_acceleration(waveform)\n             result = _dataset_to_frame(dataset, [im.value])"
+    },
+    {
+      "filename": "tests/test_im_calculation.py",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 0,
+      "changes": 15,
+      "patch": "@@ -194,3 +194,18 @@ def test_dataset_to_frame_drops_non_dimension_coordinates() -> None:\n     assert list(frame.index) == [\"PGA\"]\n     assert frame.loc[\"PGA\", \"000\"] == 1.0\n     assert frame.loc[\"PGA\", \"090\"] == 2.0\n+\n+\n+def test_string_im_names_match_enum(\n+    station_waveform: npt.NDArray[np.float64],\n+) -> None:\n+    \"\"\"IM names passed as strings give the same result as `IM` members.\"\"\"\n+    from_strings = im_calculation.calculate_ims(\n+        station_waveform,\n+        DT,\n+        [\"AI\", \"PGA\"],  # ty: ignore[invalid-argument-type]  # deliberately strings\n+    )\n+    from_enum = im_calculation.calculate_ims(\n+        station_waveform, DT, [ims.IM.AI, ims.IM.PGA]\n+    )\n+    pd.testing.assert_frame_equal(from_strings, from_enum)"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "ci / deptry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d02867b0d6700312098fbe3331b6337b06fc1f9c",
+      "details_url": "https://github.com/ucgmsim/IM_calculation/actions/runs/47654376240/job/146097359892",
+      "started_at": "2026-12-06T13:20:23Z",
+      "completed_at": "2026-12-06T13:20:46Z",
+      "id": 146097359892
+    },
+    {
+      "name": "ci / pytest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d02867b0d6700312098fbe3331b6337b06fc1f9c",
+      "details_url": "https://github.com/ucgmsim/IM_calculation/actions/runs/47654376240/job/146097359822",
+      "started_at": "2026-12-06T13:20:22Z",
+      "completed_at": "2026-12-06T13:21:28Z",
+      "id": 146097359822
+    },
+    {
+      "name": "ci / rust",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d02867b0d6700312098fbe3331b6337b06fc1f9c",
+      "details_url": "https://github.com/ucgmsim/IM_calculation/actions/runs/47654376240/job/146097359812",
+      "started_at": "2026-12-06T13:20:22Z",
+      "completed_at": "2026-12-06T13:20:38Z",
+      "id": 146097359812
+    },
+    {
+      "name": "ci / typecheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d02867b0d6700312098fbe3331b6337b06fc1f9c",
+      "details_url": "https://github.com/ucgmsim/IM_calculation/actions/runs/47654376240/job/146097359702",
+      "started_at": "2026-12-06T13:20:22Z",
+      "completed_at": "2026-12-06T13:20:50Z",
+      "id": 146097359702
+    },
+    {
+      "name": "review / review",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "d02867b0d6700312098fbe3331b6337b06fc1f9c",
+      "details_url": "https://github.com/ucgmsim/IM_calculation/actions/runs/47654376310/job/146097331226",
+      "started_at": "2026-12-06T13:20:15Z",
+      "completed_at": "2026-12-06T13:20:14Z",
+      "id": 146097331226
+    },
+    {
+      "name": "ci / ruff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d02867b0d6700312098fbe3331b6337b06fc1f9c",
+      "details_url": "https://github.com/ucgmsim/IM_calculation/actions/runs/47654376240/job/146097328705",
+      "started_at": "2026-12-06T13:20:16Z",
+      "completed_at": "2026-12-06T13:20:21Z",
+      "id": 146097328705
+    },
+    {
+      "name": "ci / numpydoc-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d02867b0d6700312098fbe3331b6337b06fc1f9c",
+      "details_url": "https://github.com/ucgmsim/IM_calculation/actions/runs/47654376240/job/146097328602",
+      "started_at": "2026-12-06T13:20:16Z",
+      "completed_at": "2026-12-06T13:20:26Z",
+      "id": 146097328602
+    },
+    {
+      "name": "ci / detect",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d02867b0d6700312098fbe3331b6337b06fc1f9c",
+      "details_url": "https://github.com/ucgmsim/IM_calculation/actions/runs/47654376240/job/146097328296",
+      "started_at": "2026-12-06T13:20:16Z",
+      "completed_at": "2026-12-06T13:20:20Z",
+      "id": 146097328296
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 22,
+  "deletions": 0
+}

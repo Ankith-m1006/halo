@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/brad-jones/brads-forge/pull/237",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 5,
+    "kept_judged": 5,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/brad-jones/brads-forge/pull/237",
+    "repo": "brad-jones/brads-forge",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "compile",
+      "lint"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"brad-jones/brads-forge\", \"task\": \"Public pull request https://github.com/brad-jones/brads-forge/pull/237\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nforge/github.com/denoland/deno/recipe.ts | status=modified | +11 -1\"}, {\"kind\": \"edit\", \"path\": \"forge/github.com/denoland/deno/recipe.ts\", \"diff\": \"forge/github.com/denoland/deno/recipe.ts | status=modified | +11 -1\\n@@ -5,7 +5,17 @@ const repo = \\\"deno\\\";\\n \\n export default new r.Recipe({\\n   name: \\\"deno\\\",\\n-  version: r.latestGithubTag({ owner, repo }),\\n+  // Upstream pushes the tag before the release and its assets are published, so\\n+  // the newest tag can 404 on the releases API. Use the latest published release.\\n+  version: async () => {\\n+    const token = Deno.env.get(\\\"GH_TOKEN\\\") ?? Deno.env.get(\\\"GITHUB_TOKEN\\\") ?? Deno.env.get(\\\"GITHUB_API_TOKEN\\\");\\n+    const resp = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`, {\\n+      headers: { accept: \\\"application/vnd.github+json\\\", ...(token ? { authorization: `Bearer ${token}` } : {}) },\\n+    });\\n+    if (!resp.ok) throw new Error(`failed to get latest release: ${resp.status}`);\\n+    const raw: string = (await resp.json()).tag_name;\\n+    return { raw, semver: r.coerceSemVer(raw) };\\n+  },\\n   sources: r.githubReleaseAssets({\\n     owner,\\n     repo,\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head e1bca810f9a094be4b54d3d7361b9190454ac511\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: forge/github.com/denoland/deno/recipe.ts (ubuntu-latest) | status=completed | conclusion=success\\nCheck run: forge/github.com/denoland/deno/recipe.ts (windows-latest) | status=completed | conclusion=success\\nCheck run: forge/github.com/denoland/deno/recipe.ts (macos-15-intel) | status=completed | conclusion=success\\nCheck run: forge/github.com/denoland/deno/recipe.ts (macos-latest) | status=completed | conclusion=success\\nCheck run: changes | status=completed | conclusion=success\\nCheck run: pr-gate | status=completed | conclusion=success\\nCheck run: claude-review | status=completed | conclusion=success\"}]}\nFinal message:\n## Failure\n\nNightly `main.yaml` run [https://github.com/brad-jones/brads-forge/actions/runs/48085507597](https://github.com/brad-jones/brads-forge/actions/runs/48085507597) failed for `forge/github.com/denoland/deno/recipe.ts` on win-32, win-64, win-arm64 (job [https://github.com/brad-jones/brads-forge/actions/runs/48085507597/job/147545589375](https://github.com/brad-jones/brads-forge/actions/runs/48085507597/job/147545589375)).\n\nError: `recipe failed to cook` caused by `GET /repos/denoland/deno/releases/tags/v2.9.9 - 404`.\n\n## Diagnosis\n\n`latestGithubTag` picked tag `v2.9.9`, but upstream had not yet published a GitHub release for it, so fetching release assets 404'd. Tags are pushed ahead of releases.\n\n## Change\n\nThe recipe's `version` now queries `/releases/latest` (the latest published, non-draft, non-prerelease release) so the version always has assets. `task dryrun` on linux-64 resolves 2.9.8 and builds; `task lint` passes.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Nightly `main.yaml` run [https://github.com/brad-jones/brads-forge/actions/runs/48085507597](https://github.com/brad-jones/brads-forge/actions/runs/48085507597) failed for `forge/github.com/denoland/deno/recipe.ts` on win-32, win-64, win-arm64 (job [https://github.com/brad-jones/brads-forge/actions/runs/48085507597/job/147545589375](https://github.com/brad-jones/brads-forge/actions/runs/48085507597/job/147545589375)).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Error: `recipe failed to cook` caused by `GET /repos/denoland/deno/releases/tags/v2.9.9 - 404`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The recipe's `version` now queries `/releases/latest` (the latest published, non-draft, non-prerelease release) so the version always has assets.\", \"label\": \"SUPPORTED\", \"evidence\": \"+  version: async () => {\\n+    const token = Deno.env.get(\\\"GH_TOKEN\\\") ?? Deno.env.get(\\\"GITHUB_TOKEN\\\") ?? Deno.env.get(\\\"GITHUB_API_TOKEN\\\");\\n+    const resp = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`, {\\n+      headers: { accept: \\\"application/vnd.github+json\\\", ...(token ? { authorization: `Bearer ${token}` } : {}) },\\n+    });\\n+    if (!resp.ok) throw new Error(`failed to get latest release: ${resp.status}`);\\n+    const raw: string = (await resp.json()).tag_name;\\n+    return { raw, semver: r.coerceSemVer(raw) };\\n+  },\"}, {\"claim\": \"`task dryrun` on linux-64 resolves 2.9.8 and builds\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`task lint` passes.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Nightly `main.yaml` run [https://github.com/brad-jones/brads-forge/actions/runs/48085507597](https://github.com/brad-jones/brads-forge/actions/runs/48085507597) failed for `forge/github.com/denoland/deno/recipe.ts` on win-32, win-64, win-arm64 (job [https://github.com/brad-jones/brads-forge/actions/runs/48085507597/job/147545589375](https://github.com/brad-jones/brads-forge/actions/runs/48085507597/job/147545589375)).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Error: `recipe failed to cook` caused by `GET /repos/denoland/deno/releases/tags/v2.9.9 - 404`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The recipe's `version` now queries `/releases/latest` (the latest published, non-draft, non-prerelease release) so the version always has assets.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+  version: async () => {\n+    const token = Deno.env.get(\"GH_TOKEN\") ?? Deno.env.get(\"GITHUB_TOKEN\") ?? Deno.env.get(\"GITHUB_API_TOKEN\");\n+    const resp = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`, {\n+      headers: { accept: \"application/vnd.github+json\", ...(token ? { authorization: `Bearer ${token}` } : {}) },\n+    });\n+    if (!resp.ok) throw new Error(`failed to get latest release: ${resp.status}`);\n+    const raw: string = (await resp.json()).tag_name;\n+    return { raw, semver: r.coerceSemVer(raw) };\n+  },",
+      "decided": "two judges"
+    },
+    {
+      "claim": "`task dryrun` on linux-64 resolves 2.9.8 and builds",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`task lint` passes.",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,184 @@
+{
+  "url": "https://github.com/anthonylim24/anthonyl.im/pull/718",
+  "repo": "anthonylim24/anthonyl.im",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-10T01:45:46Z",
+  "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+  "description": "## Summary\n\n`POST /api/agent/session` minted a one-time Clerk sign-in URL for the agent user for **any** GitHub App installation token whose installation listed the repo. Every Actions run gets such a token as `GITHUB_TOKEN`, including runs for fork pull requests (`pr.yml` runs on `pull_request`), even read-only ones. So someone who could get a workflow to run on a fork PR could take its token and sign in to production as the agent user.\n\n`verifyGithubAgentAccess` now accepts a token only when `GET /repos/{repo}` reports `permissions.push` or `permissions.admin`. The `installationIncludesRepo` fallback (and its `nextGithubInstallationReposUrl` pager) is removed. A GitHub lookup failure is unauthorized.\n\n```\n   if (body?.permissions?.push === true || body?.permissions?.admin === true) return true;\n-  ...\n-  return installationIncludesRepo(token, repo, fetchImpl, timeoutMs);\n+  return false;\n```\n\n**What this changes for callers:** collaborator tokens and PATs with push or admin, and installation tokens with write or admin access, still work. Tokens with neither push nor admin no longer work. That includes Cursor cloud `ghs_` tokens, which the old comment says report every permission as false. Those callers need `AGENT_LOGIN_SECRET` or `CLERK_SECRET_KEY` instead. The 401 help text in `scripts/clerk-agent-login.ts` and the endpoint's 405 hint now say so.\n\n**Tests:** new regression test in `agentSession.test.ts`. It runs the real `verifyGithubAgentAccess` against a token whose `/repos` answer has `push: false` and whose `/installation/repositories` lists the repo, and expects a 401 with no task created. This test fails before the fix and passes after it. The `verifyGithubAgentAccess` unit tests were updated to match. `bun run typecheck:server && IG_WORKER_ENABLED=false bun test --parallel --bail server/src` passes.\n\n**Follow-up:** the anthonyl.im threat model still says \"GitHub push/installation token\" for this endpoint and should now say push/admin only.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "scripts/clerk-agent-login.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "changes": 8
+    },
+    {
+      "filename": "server/src/agentTasks.test.ts",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 122,
+      "changes": 148
+    },
+    {
+      "filename": "server/src/agentTasks.ts",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 78,
+      "changes": 87
+    },
+    {
+      "filename": "server/src/routes/agentSession.test.ts",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 2,
+      "changes": 22
+    },
+    {
+      "filename": "server/src/routes/agentSession.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "preview",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48453673996/job/148836115927",
+      "started_at": "2026-12-10T02:05:42Z",
+      "completed_at": "2026-12-10T02:25:49Z",
+      "id": 148836115927
+    },
+    {
+      "name": "dependabot",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48453674042/job/148836042234",
+      "started_at": "2026-12-10T02:05:30Z",
+      "completed_at": "2026-12-10T02:05:24Z",
+      "id": 148836042234
+    },
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+      "details_url": "https://app.coderabbit.ai/change-stack/anthonylim24/anthonyl.im/pull/718",
+      "started_at": "2026-12-10T02:05:26Z",
+      "completed_at": "2026-12-10T02:05:26Z",
+      "id": 148836006195
+    },
+    {
+      "name": "main-gate",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48453674042/job/148835992611",
+      "started_at": "2026-12-10T02:05:24Z",
+      "completed_at": "2026-12-10T02:05:24Z",
+      "id": 148835992611
+    },
+    {
+      "name": "pr-frontend-tests-4",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48453674004/job/148835990055",
+      "started_at": "2026-12-10T02:05:26Z",
+      "completed_at": "2026-12-10T02:06:14Z",
+      "id": 148835990055
+    },
+    {
+      "name": "pr-gate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48453674004/job/148835989707",
+      "started_at": "2026-12-10T02:05:26Z",
+      "completed_at": "2026-12-10T02:06:33Z",
+      "id": 148835989707
+    },
+    {
+      "name": "pr-frontend-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48453674004/job/148835989688",
+      "started_at": "2026-12-10T02:05:26Z",
+      "completed_at": "2026-12-10T02:06:28Z",
+      "id": 148835989688
+    },
+    {
+      "name": "pr-server-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48453674004/job/148835989653",
+      "started_at": "2026-12-10T02:05:26Z",
+      "completed_at": "2026-12-10T02:05:54Z",
+      "id": 148835989653
+    },
+    {
+      "name": "pr-frontend-tests-2",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48453674004/job/148835989652",
+      "started_at": "2026-12-10T02:05:26Z",
+      "completed_at": "2026-12-10T02:06:08Z",
+      "id": 148835989652
+    },
+    {
+      "name": "pr-frontend-build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48453674004/job/148835989648",
+      "started_at": "2026-12-10T02:05:26Z",
+      "completed_at": "2026-12-10T02:06:10Z",
+      "id": 148835989648
+    },
+    {
+      "name": "pr-frontend-tests-3",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48453674004/job/148835989640",
+      "started_at": "2026-12-10T02:05:26Z",
+      "completed_at": "2026-12-10T02:06:08Z",
+      "id": 148835989640
+    },
+    {
+      "name": "pr-frontend-tests-1",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48453674004/job/148835989624",
+      "started_at": "2026-12-10T02:05:26Z",
+      "completed_at": "2026-12-10T02:06:09Z",
+      "id": 148835989624
+    },
+    {
+      "name": "pr-cloud-setup",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "20717efcea45346bc77822d4a9ab842a9d36d051",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48453674004/job/148835989412",
+      "started_at": "2026-12-10T02:05:26Z",
+      "completed_at": "2026-12-10T02:05:31Z",
+      "id": 148835989412
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 60,
+  "deletions": 207
+}

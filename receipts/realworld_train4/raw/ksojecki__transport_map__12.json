@@ -1,0 +1,54 @@
+{
+  "url": "https://github.com/ksojecki/transport_map/pull/12",
+  "repo": "ksojecki/transport_map",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-09T11:16:50Z",
+  "head_sha": "0c3d68788f5ac77838f88028cd5f242c86f0f176",
+  "description": "Contributor\n\n## Summary\n\nFollow-up to [#10](https://github.com/ksojecki/transport_map/pull/10) (already merged). It fixes Devin Review findings `…_0002` and `…_0001` in `heat-map-data.yml`.\n\n**Address refresh (0002):** if `refresh_address_index` was the only input set, the `exists` step still skipped the build when `$IMAGE:$KEY` was already in GHCR. Either `force` or `refresh_address_index` now triggers a rebuild. `ADDRESS_REFRESH` is unchanged, so `force` alone keeps the cached OSM layer.\n\n**Lost release (0001):** the image push came first, then the changeset push to `main`. If `main` moved during the build, the changeset push failed. Later runs then saw the image and skipped both steps. Now the queue commit records the image digest (`Data image: sha256:…` in the commit body). The `exists` step outputs `build` and `queue` separately:\n\n```\nforce || refresh || image missing                     -> build=true,  queue=true\nimage exists, no commit on main with its digest       -> build=false, queue=true\notherwise                                             -> build=false, queue=false\n```\n\nThe checkout uses `fetch-depth: 0` so `git log --grep` can search the full history. The changeset push runs `git pull --rebase origin main` before `git push` and tries up to 3 times. After the rebase, the step compares the `server/src/routing`, `server/src/basemap` and `Dockerfile` tree hashes with the ones the data was built from. If they differ, it does not queue, so old data is not paired with new code. The next run builds data for the new key.\n\nNote: existing queue commits have no digest. The first routine run after this merges will queue one patch release for the current data image.\n\nEmpty changeset: nothing ships.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".changeset/address-refresh-rebuild.md",
+      "status": "added",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4,
+      "patch": "@@ -0,0 +1,4 @@\n+---\n+---\n+\n+Rebuild the data image when the address index refresh is requested, and queue the release for a data image whose earlier changeset push failed."
+    },
+    {
+      "filename": ".github/workflows/heat-map-data.yml",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 6,
+      "changes": 34
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Container image",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0c3d68788f5ac77838f88028cd5f242c86f0f176",
+      "details_url": "https://github.com/ksojecki/transport_map/actions/runs/48290571225/job/148256651914",
+      "started_at": "2026-12-09T11:21:40Z",
+      "completed_at": "2026-12-09T11:22:20Z",
+      "id": 148256651914
+    },
+    {
+      "name": "checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0c3d68788f5ac77838f88028cd5f242c86f0f176",
+      "details_url": "https://github.com/ksojecki/transport_map/actions/runs/48290571225/job/148256651425",
+      "started_at": "2026-12-09T11:21:40Z",
+      "completed_at": "2026-12-09T11:22:13Z",
+      "id": 148256651425
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 32,
+  "deletions": 6
+}

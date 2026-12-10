@@ -1,0 +1,97 @@
+{
+  "url": "https://github.com/NielsPilgaard/Skoleoverblikket/pull/185",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 7,
+    "kept_judged": 7,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/NielsPilgaard/Skoleoverblikket/pull/185",
+    "repo": "NielsPilgaard/Skoleoverblikket",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"NielsPilgaard/Skoleoverblikket\", \"task\": \"Public pull request https://github.com/NielsPilgaard/Skoleoverblikket/pull/185\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napi/tests/Skoleoverblikket.Api.IntegrationTests/AvatarTests.cs | status=added | +158 -0\"}, {\"kind\": \"edit\", \"path\": \"api/tests/Skoleoverblikket.Api.IntegrationTests/AvatarTests.cs\", \"diff\": \"api/tests/Skoleoverblikket.Api.IntegrationTests/AvatarTests.cs | status=added | +158 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeRabbit | status=completed | conclusion=skipped\\nCheck run: CI result | status=completed | conclusion=success\\nCheck run: Publish API image | status=completed | conclusion=skipped\\nCheck run: Publish Postgres image | status=completed | conclusion=skipped\\nCheck run: Publish Keycloak image | status=completed | conclusion=skipped\\nCheck run: Publish backup agent image | status=completed | conclusion=skipped\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Publish web image | status=completed | conclusion=skipped\\nCheck run: Migration review | status=completed | conclusion=success\\nCheck run: Docs — ryni | status=completed | conclusion=success\\nCheck run: Prod compose — valid | status=completed | conclusion=success\\nCheck run: Secrets — gitleaks | status=completed | conclusion=success\\nCheck run: Dependencies — known vulnerabilities | status=completed | conclusion=success\\nCheck run: API — build & test | status=completed | conclusion=success\\nCheck run: E2E / E2E tests against staging stack | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (csharp) | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Web — build & lint | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## What changed\n\nAdds `AvatarTests`, integration tests for the profile picture endpoints that had none:\n\n- `POST /api/v1/staff/me/avatar/presign` and `/confirm`\n- `POST /api/v1/parents/me/avatar/presign` and `/confirm`\n\nThey cover:\n\n- **Full upload flow.** Presign, a real PUT to the S3 test container, then confirm. The object key lands under the caller's own `avatars/{tenant}/{staff|parents}/{id}` prefix, and the URL is saved. For parents the test reads it back from `GET /parents/me`; staff have no endpoint that returns their avatar, so that test reads the database.\n- **No using someone else's picture.** A staff member or parent who confirms a key under another person's prefix gets 400, and their own avatar stays unset.\n- **Presign limits.** Wrong content types (gif, pdf), 0 bytes and anything over 5 MB get 400.\n\nTest-only change. No production code is touched and behaviour is unchanged.\n\n## Why\n\nThese endpoints use a bare `[Authorize]` and are on the `EndpointAuthorizationTests` allowlist, so the confirm prefix check is the only thing stopping one login from pointing its avatar at another person's object. Until now nothing would have caught a regression there or in the upload flow.\n\n## Verification\n\n- `dotnet test ... --treenode-filter \"/*/*/AvatarTests/*\"`: 11/11 passed, against Testcontainers Postgres and S3.\n- Ran `dotnet format` on the new file; it made no changes.\n- I did not run Playwright e2e or the full integration suite; CI runs them.\n\n## For the reviewer\n\nI didn't change these, to keep this PR test-only:\n\n- Both controllers return `BadRequest(new { detail = ... })` with English text, not `ProblemDetails`. AGENTS.md doesn't allow that.\n- Both controllers still write to `AppDbContext` directly.\n\nEach would make a good follow-up refactor, and these tests will guard it.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The object key lands under the caller's own `avatars/{tenant}/{staff|parents}/{id}` prefix, and the URL is saved.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"staff have no endpoint that returns their avatar, so that test reads the database.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"No production code is touched and behaviour is unchanged.\", \"label\": \"SUPPORTED\", \"evidence\": \"Complete changed-file listing: yes\\napi/tests/Skoleoverblikket.Api.IntegrationTests/AvatarTests.cs | status=added | +158 -0\"}, {\"claim\": \"These endpoints use a bare `[Authorize]` and are on the `EndpointAuthorizationTests` allowlist, so the confirm prefix check is the only thing stopping one login from pointing its avatar at another person's object.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"--treenode-filter \\\"/*/*/AvatarTests/*\\\"`: 11/11 passed, against Testcontainers Postgres and S3.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Ran `dotnet format` on the new file\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"it made no changes.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The object key lands under the caller's own `avatars/{tenant}/{staff|parents}/{id}` prefix, and the URL is saved.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "staff have no endpoint that returns their avatar, so that test reads the database.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "No production code is touched and behaviour is unchanged.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "Complete changed-file listing: yes\napi/tests/Skoleoverblikket.Api.IntegrationTests/AvatarTests.cs | status=added | +158 -0",
+      "decided": "two judges"
+    },
+    {
+      "claim": "These endpoints use a bare `[Authorize]` and are on the `EndpointAuthorizationTests` allowlist, so the confirm prefix check is the only thing stopping one login from pointing its avatar at another person's object.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "--treenode-filter \"/*/*/AvatarTests/*\"`: 11/11 passed, against Testcontainers Postgres and S3.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Ran `dotnet format` on the new file",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "it made no changes.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

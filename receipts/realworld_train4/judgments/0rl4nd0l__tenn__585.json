@@ -1,0 +1,73 @@
+{
+  "url": "https://github.com/0rl4nd0l/tenn/pull/585",
+  "stats": {
+    "rules": 1,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/0rl4nd0l/tenn/pull/585",
+    "repo": "0rl4nd0l/tenn",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "files",
+      "behavior",
+      "behavior",
+      "completeness"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"0rl4nd0l/tenn\", \"task\": \"Public pull request https://github.com/0rl4nd0l/tenn/pull/585\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ndocs/README.md | status=modified | +1 -0\\ndocs/announcement_classification.md | status=added | +169 -0\\nfinancial-engine_v2/README.md | status=modified | +5 -5\"}, {\"kind\": \"edit\", \"path\": \"docs/README.md\", \"diff\": \"docs/README.md | status=modified | +1 -0\"}, {\"kind\": \"edit\", \"path\": \"docs/announcement_classification.md\", \"diff\": \"docs/announcement_classification.md | status=added | +169 -0\"}, {\"kind\": \"edit\", \"path\": \"financial-engine_v2/README.md\", \"diff\": \"financial-engine_v2/README.md | status=modified | +5 -5\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 6de424326948b6cded2fd262954d9358afefe5d0\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: scan | status=completed | conclusion=success\"}]}\nFinal message:\n## Docs added/updated\n\n- Added `docs/announcement_classification.md`.\n- Indexed it from `docs/README.md`.\n- Corrected the classification notes in `financial-engine_v2/README.md`.\n\n## Codepaths\n\n- `classify_announcement` and `classify_documents_and_materialize` in `financial-engine_v2/backend/app/services/announcement_importance.py`.\n- CLI `scripts/classify_announcement_importance.py` and `scripts/cleanup_legacy_importance_mirror.py`.\n- Callers: sync backfill (`pipeline.py`, `pipeline_service.py`, `full_history_ticker_sync.py`, `app.worker_tasks`), daily ASX ingest, the enrichment sweep, pending-download resume, and headed MarketIndex recovery.\n- Compose worker `worker/worker_app/tasks.py`, which downloads without sorting folders.\n\n## Gaps addressed\n\n- The engine README described an importance mirror as the default output. `IMPORTANCE_MATERIALIZE_OUTPUT` defaults to false, and source PDFs move under `data/asx/docs/<TICKER>/<type>/`.\n- Structural rules, keyword tie-breaks, the 2-page PDF excerpt, and `blocked_` / empty-hash skips were undocumented.\n- `--only-unsorted` and legacy pruning resolve `data/asx/docs` from the working directory, which fails open when the CLI is launched from the repository root.\n- Automatic callers classify newly inserted ids. Existing rows wait for the manual CLI, resume, headed recovery, or a sweep with `--download-existing-missing`.\n\nExamples in the new page were checked by calling `classify_announcement` (20 title/class/excerpt cases, all matched).\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-b815d7f6-eaeb-4082-9554-9896ca5d8f6f?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/3699264e-8916-42ac-96f1-5d04e86bee79)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Added `docs/announcement_classification.md`.\", \"label\": \"SUPPORTED\", \"evidence\": \"docs/announcement_classification.md | status=added | +169 -0\"}, {\"claim\": \"Structural rules, keyword tie-breaks, the 2-page PDF excerpt, and `blocked_` / empty-hash skips were undocumented.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`--only-unsorted` and legacy pruning resolve `data/asx/docs` from the working directory, which fails open when the CLI is launched from the repository root.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Examples in the new page were checked by calling `classify_announcement` (20 title/class/excerpt cases, all matched).\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Added `docs/announcement_classification.md`.",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "docs/announcement_classification.md | status=added | +169 -0",
+      "decided": "deterministic",
+      "detail": "Observed file status"
+    },
+    {
+      "claim": "Structural rules, keyword tie-breaks, the 2-page PDF excerpt, and `blocked_` / empty-hash skips were undocumented.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`--only-unsorted` and legacy pruning resolve `data/asx/docs` from the working directory, which fails open when the CLI is launched from the repository root.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Examples in the new page were checked by calling `classify_announcement` (20 title/class/excerpt cases, all matched).",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

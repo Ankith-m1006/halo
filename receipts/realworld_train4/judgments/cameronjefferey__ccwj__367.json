@@ -1,0 +1,112 @@
+{
+  "url": "https://github.com/cameronjefferey/ccwj/pull/367",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 9,
+    "kept_judged": 9
+  },
+  "row": {
+    "id": "https://github.com/cameronjefferey/ccwj/pull/367",
+    "repo": "cameronjefferey/ccwj",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"cameronjefferey/ccwj\", \"task\": \"Public pull request https://github.com/cameronjefferey/ccwj/pull/367\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nAGENTS.md | status=modified | +2 -0\\napp/seed_store.py | status=modified | +3 -3\\napp/snaptrade_sync_cli.py | status=modified | +5 -1\\napp/upload.py | status=modified | +46 -15\\ndocs/SNAPTRADE_SETUP.md | status=modified | +5 -3\\ntests/test_snaptrade_sync_cli.py | status=modified | +33 -0\\ntests/test_upload_merge.py | status=modified | +78 -1\"}, {\"kind\": \"edit\", \"path\": \"AGENTS.md\", \"diff\": \"AGENTS.md | status=modified | +2 -0\"}, {\"kind\": \"edit\", \"path\": \"app/seed_store.py\", \"diff\": \"app/seed_store.py | status=modified | +3 -3\"}, {\"kind\": \"edit\", \"path\": \"app/snaptrade_sync_cli.py\", \"diff\": \"app/snaptrade_sync_cli.py | status=modified | +5 -1\"}, {\"kind\": \"edit\", \"path\": \"app/upload.py\", \"diff\": \"app/upload.py | status=modified | +46 -15\"}, {\"kind\": \"edit\", \"path\": \"docs/SNAPTRADE_SETUP.md\", \"diff\": \"docs/SNAPTRADE_SETUP.md | status=modified | +5 -3\"}, {\"kind\": \"edit\", \"path\": \"tests/test_snaptrade_sync_cli.py\", \"diff\": \"tests/test_snaptrade_sync_cli.py | status=modified | +33 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/test_upload_merge.py\", \"diff\": \"tests/test_upload_merge.py | status=modified | +78 -1\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head df1df9e637584bb5982da141b5b9ab52d2cc72a6\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: alert | status=completed | conclusion=skipped\\nCheck run: hotfix-merged | status=completed | conclusion=success\\nCheck run: pytest | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Bug and impact\n\nBigQuery `WRITE_TRUNCATE` is atomic per raw table, not across the history/current/balance batch. If a later table load failed, earlier tables could already contain the failed account's new rows. The new subset retry path then read and preserved those partial rows, published successful siblings, and dispatched dbt over mixed-generation raw data—materially corrupting account values and P&L until a later clean sync.\n\n## Root cause\n\n`_commit_git_paths` treated the multi-table seed write as atomic, while `write_seed_csvs` explicitly applies independent load jobs. Retry classification had no way to distinguish a safely restored failure from a failed rollback.\n\n## Fix\n\n- Capture exact pre-write images under the cluster-wide seed lock.\n- Restore every touched raw table before returning any write failure.\n- Fail closed before writing when the rollback image cannot be read.\n- Treat a rollback failure as shared-store failure so the cron does not retry subsets or dispatch a rebuild.\n- Correct the sync documentation and add partial-write/read/rollback regressions.\n\n## Validation\n\n- Sync/deletion regressions: `259 passed, 6 skipped`.\n- New rollback regressions: `3 passed`.\n- Full suite: `2,596 passed, 152 skipped`; 10 existing environment-dependent failures require `DATABASE_URL`.\n- `git diff --check` and Python compile checks passed.\n- Independent review found no blocking correctness issue in the fix.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-63941328-3737-4305-8a0d-0353391e432a?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/5e5281f2-85e4-11f1-a7d1-d6b4613131ce)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"BigQuery `WRITE_TRUNCATE` is atomic per raw table, not across the history/current/balance batch.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The new subset retry path then read and preserved those partial rows, published successful siblings, and dispatched dbt over mixed-generation raw data—materially corrupting account values and P&L until a later clean sync.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Retry classification had no way to distinguish a safely restored failure from a failed rollback.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Fail closed before writing when the rollback image cannot be read.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"add partial-write/read/rollback regressions.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Sync/deletion regressions: `259 passed, 6 skipped`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"New rollback regressions: `3 passed`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Full suite: `2,596 passed, 152 skipped`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`git diff --check` and Python compile checks passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "BigQuery `WRITE_TRUNCATE` is atomic per raw table, not across the history/current/balance batch.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The new subset retry path then read and preserved those partial rows, published successful siblings, and dispatched dbt over mixed-generation raw data—materially corrupting account values and P&L until a later clean sync.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Retry classification had no way to distinguish a safely restored failure from a failed rollback.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Fail closed before writing when the rollback image cannot be read.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "add partial-write/read/rollback regressions.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Sync/deletion regressions: `259 passed, 6 skipped`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "New rollback regressions: `3 passed`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Full suite: `2,596 passed, 152 skipped`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`git diff --check` and Python compile checks passed.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

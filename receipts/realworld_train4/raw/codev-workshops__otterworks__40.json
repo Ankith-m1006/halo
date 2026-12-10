@@ -1,0 +1,69 @@
+{
+  "url": "https://github.com/codev-workshops/otterworks/pull/40",
+  "repo": "codev-workshops/otterworks",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-12-09T05:51:58Z",
+  "head_sha": "2a6db6f44dddae18265e97255e118144ec99e65f",
+  "description": "Contributor\n\n## Summary\n\n\n- **Bounded log rotation** (`RequestLog` in `services/document-service/app/middleware/request_log.py`, configured via `DOC_SVC_REQUEST_LOG_MAX_BYTES=4 MiB` and `DOC_SVC_REQUEST_LOG_BACKUPS=2` in `app/config.py`): rotates `requests-<host>.jsonl` across at most 2 backups (<= 12 MiB total, staying under 25% of the 64 MiB volume) under a lock and rescans disk usage for `otterworks_request_log_bytes`.\n- **Non-fatal buffered write** (`_request_log` middleware): wraps `request_log.append(record)` on the buffered response path in `try / except OSError` and logs `request_log_append_failed`, matching the streaming path so a failed debug log write never returns 500 to callers.\n- **Tests**: added rotation-bound and failing-write regression tests in `tests/test_request_log.py`, and updated `test_failed_request_is_logged` in `tests/test_telemetry.py` to raise from `DocumentService.list_documents` instead of `request_log.append`.\n\n### Verification\n\n- `pytest -q tests/test_request_log.py tests/test_telemetry.py`: 12 passed.\n- `ruff check app/config.py app/middleware/request_log.py tests/test_request_log.py tests/test_telemetry.py`: passed.\n- Full `pytest -q`: 72 passed; 9 pre-existing 401 failures in `tests/test_documents_api.py` (unchanged from `develop-asiri`).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "services/document-service/app/config.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -23,6 +23,8 @@ class Settings(BaseSettings):\n     otel_enabled: bool = False\n \n     request_log_dir: str = \"/var/log/otterworks/document-service\"\n+    request_log_max_bytes: int = 4 * 1024 * 1024\n+    request_log_backups: int = 2\n \n     sentry_dsn: str = \"\"\n     sentry_environment: str = \"development\""
+    },
+    {
+      "filename": "services/document-service/app/middleware/request_log.py",
+      "status": "modified",
+      "additions": 53,
+      "deletions": 16,
+      "changes": 69
+    },
+    {
+      "filename": "services/document-service/tests/test_request_log.py",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 0,
+      "changes": 32
+    },
+    {
+      "filename": "services/document-service/tests/test_telemetry.py",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 7,
+      "changes": 13,
+      "patch": "@@ -56,15 +56,14 @@ async def test_failed_request_is_logged(\n     monkeypatch: pytest.MonkeyPatch,\n     capsys: pytest.CaptureFixture[str],\n ):\n-    from app.middleware import request_log\n+    from app.services.document_service import DocumentService\n \n-    def _full(record: dict) -> None:\n-        raise OSError(28, \"No space left on device\")\n+    async def _boom(self, *args, **kwargs):\n+        raise RuntimeError(\"boom\")\n \n-    monkeypatch.setattr(request_log, \"flag_active\", lambda key: True)\n-    monkeypatch.setattr(request_log.request_log, \"append\", _full)\n-    with pytest.raises(OSError):\n+    monkeypatch.setattr(DocumentService, \"list_documents\", _boom)\n+    with pytest.raises(RuntimeError, match=\"boom\"):\n         await client.get(\"/api/v1/documents/\", params={\"owner_id\": str(owner_id)})\n     out = capsys.readouterr().out\n     assert '\"event\": \"request_failed\"' in out\n-    assert \"No space left on device\" in out\n+    assert \"boom\" in out"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "equivalence",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2a6db6f44dddae18265e97255e118144ec99e65f",
+      "details_url": "https://github.com/codev-workshops/otterworks/actions/runs/48239272023/job/148082029058",
+      "started_at": "2026-12-09T05:52:04Z",
+      "completed_at": "2026-12-09T05:52:39Z",
+      "id": 148082029058
+    },
+    {
+      "name": "equivalence",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2a6db6f44dddae18265e97255e118144ec99e65f",
+      "details_url": "https://github.com/codev-workshops/otterworks/actions/runs/48239245667/job/148081938414",
+      "started_at": "2026-12-09T05:51:50Z",
+      "completed_at": "2026-12-09T05:52:17Z",
+      "id": 148081938414
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 93,
+  "deletions": 23
+}

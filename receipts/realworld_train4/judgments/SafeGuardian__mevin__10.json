@@ -1,0 +1,48 @@
+{
+  "url": "https://github.com/SafeGuardian/mevin/pull/10",
+  "stats": {
+    "rules": 0,
+    "pending": 1,
+    "pairs": 1,
+    "agreements": 1,
+    "kept_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/SafeGuardian/mevin/pull/10",
+    "repo": "SafeGuardian/mevin",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"SafeGuardian/mevin\", \"task\": \"Public pull request https://github.com/SafeGuardian/mevin/pull/10\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nmevin/agent.py | status=modified | +38 -12\\nmevin/images.py | status=added | +155 -0\\nmevin/main.py | status=modified | +17 -3\\nmevin/pc_agent/mevin_pc.py | status=modified | +18 -0\\nmevin/policy.py | status=modified | +1 -1\\nmevin/remote.py | status=modified | +4 -2\\nmevin/static_v2/app.js | status=modified | +36 -15\\nmevin/static_v2/index.html | status=modified | +2 -2\\nmevin/static_v2/style.css | status=modified | +5 -0\\nmevin/tools.py | status=modified | +1 -1\\ntests/test_images.py | status=added | +66 -0\"}, {\"kind\": \"edit\", \"path\": \"mevin/agent.py\", \"diff\": \"mevin/agent.py | status=modified | +38 -12\"}, {\"kind\": \"edit\", \"path\": \"mevin/images.py\", \"diff\": \"mevin/images.py | status=added | +155 -0\"}, {\"kind\": \"edit\", \"path\": \"mevin/main.py\", \"diff\": \"mevin/main.py | status=modified | +17 -3\"}, {\"kind\": \"edit\", \"path\": \"mevin/pc_agent/mevin_pc.py\", \"diff\": \"mevin/pc_agent/mevin_pc.py | status=modified | +18 -0\"}, {\"kind\": \"edit\", \"path\": \"mevin/policy.py\", \"diff\": \"mevin/policy.py | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"mevin/remote.py\", \"diff\": \"mevin/remote.py | status=modified | +4 -2\"}, {\"kind\": \"edit\", \"path\": \"mevin/static_v2/app.js\", \"diff\": \"mevin/static_v2/app.js | status=modified | +36 -15\"}, {\"kind\": \"edit\", \"path\": \"mevin/static_v2/index.html\", \"diff\": \"mevin/static_v2/index.html | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"mevin/static_v2/style.css\", \"diff\": \"mevin/static_v2/style.css | status=modified | +5 -0\"}, {\"kind\": \"edit\", \"path\": \"mevin/tools.py\", \"diff\": \"mevin/tools.py | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"tests/test_images.py\", \"diff\": \"tests/test_images.py | status=added | +66 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 6e7e8515588adb47c3510b2983ab60cff92d7326\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: tests (3.11) | status=completed | conclusion=success\\nCheck run: tests (3.13) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nАгент может смотреть изображения.\n\n- **`view_image(path | url, machine?, question?)`** (`mevin/images.py`) читает картинку и сохраняет её в `<data>/images`, дальше она идёт через существующий маркер `[[image:name]]`. Откуда берётся картинка:\n\n  - `workspace/…` или папка телефона: через ту же проверку путей, что у `fs_*`;\n  - `/workspace/…`: общая папка;\n  - другой абсолютный путь: rootfs VM (`vm_root`), выход за его пределы запрещён;\n  - `machine=server`: файлы сервера, только если `host_shell_ok` и уровень ниже «Усиленного»;\n  - `machine=<ПК>`: новый тип задания `file` в `mevin_pc.py`, файл передаётся в base64 до 10 МБ. Старый ПК-агент вернёт понятную ошибку.\n  - Субагент в worktree видит только свою папку. Проверяется сигнатура PNG, JPEG, GIF или WebP, размер до 10 МБ.\n- **Модель не видит изображения** (`!llm.has_vision(s)`): если задан `visionModel`, `images.describe()` описывает картинку текстом и кладёт описание в `imageText`. `history()` уже подставляет это поле, и для картинок из инструментов, и для загруженных пользователем. Если `visionModel` не задан, к результату добавляется явная пометка.\n- **Загрузка в чат:**`POST /api/images` (сырые байты), `/send` принимает `images`. В v2 появились кнопка прикрепления, вставка через Ctrl+V, превью до отправки и миниатюры в сообщении. Поле `visionModel` добавлено в настройки v2.\n- **`history()`:** последние 2 сообщения пользователя с картинками, если файлы есть на сервере, уходят vision-модели как `image_url`. MIME берётся по расширению, а не всегда jpeg.\n- **`view_image`** добавлен в `policy.KNOWN`.\n- **Субагент:** при ошибке показывает исходную причину через `root_error`, а не обёртку `unhandled errors in a TaskGroup`.\n\nТесты: `tests/test_images.py`. Полный прогон: 219 passed, 1 skipped."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Полный прогон: 219 passed, 1 skipped.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Полный прогон: 219 passed, 1 skipped.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

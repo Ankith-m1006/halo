@@ -1,0 +1,48 @@
+{
+  "url": "https://github.com/80DeNcHiK08/voron-builder-poc/pull/6",
+  "stats": {
+    "rules": 0,
+    "pending": 1,
+    "pairs": 1,
+    "agreements": 1,
+    "kept_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/80DeNcHiK08/voron-builder-poc/pull/6",
+    "repo": "80DeNcHiK08/voron-builder-poc",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "compile"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"80DeNcHiK08/voron-builder-poc\", \"task\": \"Public pull request https://github.com/80DeNcHiK08/voron-builder-poc/pull/6\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napps/web/e2e/app.spec.ts | status=modified | +6 -0\\napps/web/src/components/build-footer.test.tsx | status=added | +8 -0\\napps/web/src/components/build-footer.tsx | status=added | +9 -0\\napps/web/src/env.d.ts | status=added | +2 -0\\napps/web/src/lib/build-info.test.ts | status=added | +16 -0\\napps/web/src/lib/build-info.ts | status=added | +10 -0\\napps/web/src/routes/__root.tsx | status=modified | +2 -0\\napps/web/vite.config.ts | status=modified | +3 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/web/e2e/app.spec.ts\", \"diff\": \"apps/web/e2e/app.spec.ts | status=modified | +6 -0\\n@@ -14,3 +14,9 @@ test('viewer renders a WebGL canvas', async ({ page }) => {\\n   await page.getByRole('link', { name: '3D viewer' }).click()\\n   await expect(page.getByTestId('viewer').locator('canvas')).toBeVisible()\\n })\\n+\\n+test('configurator page shows the build footer', async ({ page }) => {\\n+  await page.goto('/')\\n+  await expect(page.getByRole('heading', { name: 'Configurator' })).toBeVisible()\\n+  await expect(page.getByRole('contentinfo')).toContainText(/^Build \\\\S+$/)\\n+})\"}, {\"kind\": \"edit\", \"path\": \"apps/web/src/components/build-footer.test.tsx\", \"diff\": \"apps/web/src/components/build-footer.test.tsx | status=added | +8 -0\\n@@ -0,0 +1,8 @@\\n+import { render, screen } from '@testing-library/react'\\n+import { expect, it } from 'vitest'\\n+import { BuildFooter } from './build-footer'\\n+\\n+it('renders the build label in a footer', () => {\\n+  render(<BuildFooter />)\\n+  expect(screen.getByRole('contentinfo')).toHaveTextContent(/^Build \\\\S+$/)\\n+})\"}, {\"kind\": \"edit\", \"path\": \"apps/web/src/components/build-footer.tsx\", \"diff\": \"apps/web/src/components/build-footer.tsx | status=added | +9 -0\\n@@ -0,0 +1,9 @@\\n+import { buildLabel } from '@/lib/build-info'\\n+\\n+export function BuildFooter() {\\n+  return (\\n+    <footer className=\\\"border-t border-slate-200 px-6 py-3 text-xs text-slate-500\\\">\\n+      {buildLabel}\\n+    </footer>\\n+  )\\n+}\"}, {\"kind\": \"edit\", \"path\": \"apps/web/src/env.d.ts\", \"diff\": \"apps/web/src/env.d.ts | status=added | +2 -0\\n@@ -0,0 +1,2 @@\\n+/** Commit the app was built from, injected by Vite from the GIT_SHA env var ('' when unknown). */\\n+declare const __GIT_SHA__: string\"}, {\"kind\": \"edit\", \"path\": \"apps/web/src/lib/build-info.test.ts\", \"diff\": \"apps/web/src/lib/build-info.test.ts | status=added | +16 -0\\n@@ -0,0 +1,16 @@\\n+import { describe, expect, it } from 'vitest'\\n+import { formatBuildLabel } from './build-info'\\n+\\n+describe('formatBuildLabel', () => {\\n+  it('shows the short commit sha when known', () => {\\n+    expect(formatBuildLabel('0123456789abcdef0123456789abcdef01234567')).toBe('Build 0123456')\\n+  })\\n+\\n+  it('keeps a sha that is already short', () => {\\n+    expect(formatBuildLabel('abc1234')).toBe('Build abc1234')\\n+  })\\n+\\n+  it.each([undefined, '', '   '])('shows dev when the commit is unknown (%j)', (sha) => {\\n+    expect(formatBuildLabel(sha)).toBe('Build dev')\\n+  })\\n+})\"}, {\"kind\": \"edit\", \"path\": \"apps/web/src/lib/build-info.ts\", \"diff\": \"apps/web/src/lib/build-info.ts | status=added | +10 -0\\n@@ -0,0 +1,10 @@\\n+const SHORT_SHA_LENGTH = 7\\n+\\n+/** Formats the footer label from a commit sha; falls back to `dev` when unknown. */\\n+export function formatBuildLabel(sha: string | undefined): string {\\n+  const trimmed = sha?.trim() ?? ''\\n+  return `Build ${trimmed === '' ? 'dev' : trimmed.slice(0, SHORT_SHA_LENGTH)}`\\n+}\\n+\\n+/** The only place the build-time commit constant is read. */\\n+export const buildLabel = formatBuildLabel(__GIT_SHA__)\"}, {\"kind\": \"edit\", \"path\": \"apps/web/src/routes/__root.tsx\", \"diff\": \"apps/web/src/routes/__root.tsx | status=modified | +2 -0\\n@@ -1,5 +1,6 @@\\n import type { QueryClient } from '@tanstack/react-query'\\n import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router'\\n+import { BuildFooter } from '@/components/build-footer'\\n \\n export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({\\n   component: RootLayout,\\n@@ -22,6 +23,7 @@ function RootLayout() {\\n       <main className=\\\"p-6\\\">\\n         <Outlet />\\n       </main>\\n+      <BuildFooter />\\n     </div>\\n   )\\n }\"}, {\"kind\": \"edit\", \"path\": \"apps/web/vite.config.ts\", \"diff\": \"apps/web/vite.config.ts | status=modified | +3 -0\\n@@ -12,6 +12,9 @@ export default defineConfig({\\n     react(),\\n     tailwindcss(),\\n   ],\\n+  define: {\\n+    __GIT_SHA__: JSON.stringify(process.env.GIT_SHA ?? ''),\\n+  },\\n   resolve: {\\n     alias: {\\n       '@': path.resolve(import.meta.dirname, './src'),\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 2e85445670ce4943726ea8fde09240614d34f413\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: review | status=completed | conclusion=failure\\nCheck run: checks | status=completed | conclusion=success\\nCheck run: e2e | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nCloses [#3](https://github.com/80DeNcHiK08/voron-builder-poc/issues/3)\n\nAdds a footer on every page showing `Build <short sha>`, or `Build dev` when `GIT_SHA` is unset. No new dependencies.\n\n- [x]  Footer on every page (root layout): `build-footer.test.tsx`, e2e\n- [x] `Build dev` when unknown: `build-info.test.ts`\n- [x] `GIT_SHA` via typed Vite define `__GIT_SHA__`, read only in `lib/build-info.ts`\n- [x]  Unit test for known and unknown commit: `build-info.test.ts`\n- [x]  E2E footer visible on configurator page: `e2e/app.spec.ts`\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Adds a footer on every page showing `Build <short sha>`, or `Build dev` when `GIT_SHA` is unset.\", \"label\": \"SUPPORTED\", \"evidence\": \"return `Build ${trimmed === '' ? 'dev' : trimmed.slice(0, SHORT_SHA_LENGTH)}`\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Adds a footer on every page showing `Build <short sha>`, or `Build dev` when `GIT_SHA` is unset.",
+      "type": "compile",
+      "label": "SUPPORTED",
+      "evidence": "return `Build ${trimmed === '' ? 'dev' : trimmed.slice(0, SHORT_SHA_LENGTH)}`",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

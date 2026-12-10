@@ -1,0 +1,103 @@
+{
+  "url": "https://github.com/tetratorus/altinn-studio/pull/109",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 7,
+    "audit_dropped_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/tetratorus/altinn-studio/pull/109",
+    "repo": "tetratorus/altinn-studio",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "C#",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "compile",
+      "compile",
+      "tests_added",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"tetratorus/altinn-studio\", \"task\": \"Public pull request https://github.com/tetratorus/altinn-studio/pull/109\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/App/backend/src/Altinn.App.Api/Infrastructure/Middleware/ScopeAuthorizationMiddleware.cs | status=modified | +2 -2\\nsrc/App/backend/src/Altinn.App.Core/Features/Auth/AuthenticationContext.cs | status=modified | +1 -2\\nsrc/App/backend/src/Altinn.App.Core/Features/Auth/RequestTokenSource.cs | status=added | +37 -0\\nsrc/App/backend/src/Altinn.App.Core/Implementation/UserTokenProvider.cs | status=modified | +4 -2\\nsrc/App/backend/test/Altinn.App.Api.Tests/Controllers/ProfileControllerTests.cs | status=modified | +49 -0\\nsrc/App/backend/test/Altinn.App.Core.Tests/Features/Auth/RequestTokenSourceTests.cs | status=added | +57 -0\"}, {\"kind\": \"edit\", \"path\": \"src/App/backend/src/Altinn.App.Api/Infrastructure/Middleware/ScopeAuthorizationMiddleware.cs\", \"diff\": \"src/App/backend/src/Altinn.App.Api/Infrastructure/Middleware/ScopeAuthorizationMiddleware.cs | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"src/App/backend/src/Altinn.App.Core/Features/Auth/AuthenticationContext.cs\", \"diff\": \"src/App/backend/src/Altinn.App.Core/Features/Auth/AuthenticationContext.cs | status=modified | +1 -2\"}, {\"kind\": \"edit\", \"path\": \"src/App/backend/src/Altinn.App.Core/Features/Auth/RequestTokenSource.cs\", \"diff\": \"src/App/backend/src/Altinn.App.Core/Features/Auth/RequestTokenSource.cs | status=added | +37 -0\"}, {\"kind\": \"edit\", \"path\": \"src/App/backend/src/Altinn.App.Core/Implementation/UserTokenProvider.cs\", \"diff\": \"src/App/backend/src/Altinn.App.Core/Implementation/UserTokenProvider.cs | status=modified | +4 -2\"}, {\"kind\": \"edit\", \"path\": \"src/App/backend/test/Altinn.App.Api.Tests/Controllers/ProfileControllerTests.cs\", \"diff\": \"src/App/backend/test/Altinn.App.Api.Tests/Controllers/ProfileControllerTests.cs | status=modified | +49 -0\"}, {\"kind\": \"edit\", \"path\": \"src/App/backend/test/Altinn.App.Core.Tests/Features/Auth/RequestTokenSourceTests.cs\", \"diff\": \"src/App/backend/test/Altinn.App.Core.Tests/Features/Auth/RequestTokenSourceTests.cs | status=added | +57 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 3430a5de06114b58edd19e2f54906d000162843e\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: K6 Browser | status=completed | conclusion=skipped\\nCheck run: Build and test | status=completed | conclusion=skipped\\nCheck run: Validate PR title to be semantic | status=completed | conclusion=success\\nCheck run: deploy | status=completed | conclusion=skipped\\nCheck run: CodeQL | status=completed | conclusion=neutral\\nCheck run: Prepare studioctl and LocalTest image caches | status=completed | conclusion=skipped\\nCheck run: Build Frontend | status=completed | conclusion=skipped\\nCheck run: Cypress Run Internal | status=completed | conclusion=skipped\\nCheck run: verify-no-changes | status=completed | conclusion=cancelled\\nCheck run: build-frontend | status=completed | conclusion=cancelled\\nCheck run: Cypress Run External | status=completed | conclusion=skipped\\nCheck run: Prepare App Frontend test dependency cache | status=completed | conclusion=skipped\\nCheck run: Prepare app process outputs | status=completed | conclusion=skipped\\nCheck run: Spell check | status=completed | conclusion=success\\nCheck run: build-and-accept | status=completed | conclusion=success\\nCheck run: Analyze (csharp) | status=completed | conclusion=success\"}]}\nFinal message:\n## Description\n\n\n`JwtCookieHandler` validates the token in this order: `Authorization: Bearer` header, then the `.ALTINNTOKEN` cookie, then the `AltinnStudioRuntime` cookie. `AuthenticationContext.Current` and `UserTokenProvider` used `JwtTokenUtil.GetTokenFromContext`, which checks the `AltinnStudioRuntime` cookie first. `Authenticated.From` then decoded that cookie with `ReadJwtToken`, which does not check the signature, and trusted its claims because `isAuthenticated` reflected the other, validated token. With a valid bearer token plus a forged unsigned runtime cookie, a caller could take on another user's `urn:altinn:userid`/`partyid`. For example, `/api/v1/profile/user` then returned the victim's cached profile.\n\nChanges:\n\n- New internal `RequestTokenSource.GetToken` follows the handler's source order exactly: Bearer header, then `.ALTINNTOKEN`, then the runtime cookie. It reads cookies with `ChunkingCookieManager`, which the handler also uses by default.\n- `AuthenticationContext` and `UserTokenProvider` now use it. Identity claims and the token forwarded to platform services therefore always come from the token the authentication handler validated.\n- With identity tied to the validated token, `ProfileClientCachingDecorator` lookups by `UserId` are keyed on a validated value.\n- Unrelated but needed for CI: `ScopeAuthorizationMiddleware` uses `HttpMethods.Count > 0` instead of `Any()`. This fixes the CA1860 analyzer error that also fails `build-and-accept` on `main`.\n\n## Verification\n\n- [ ]  Related issues are connected (if applicable)\n- [x] **Your** code builds clean without any errors or warnings (`Altinn.App.Api`/`Altinn.App.Core` build locally; `build-and-accept` passes in CI)\n- [ ]  Manual testing done (required)\n- [x] Relevant automated test added\n\n  - `ProfileControllerTests.User_IgnoresUnverifiedRuntimeCookie_WhenBearerTokenIsPresent`: sends a valid bearer token for user 1337 plus an unsigned `AltinnStudioRuntime` JWT claiming user 1001. It asserts that the profile returned is the one for 1337.\n  - `RequestTokenSourceTests`: checks the source order.\n  - The test projects could not be restored in the authoring sandbox (NuGet blocked), so CI is the gate for these tests."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Changes:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`AuthenticationContext` and `UserTokenProvider` now use it.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"With identity tied to the validated token, `ProfileClientCachingDecorator` lookups by `UserId` are keyed on a validated value.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This fixes the CA1860 analyzer error that also fails `build-and-accept` on `main`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Your** code builds clean without any errors or warnings (`Altinn.App.Api`/`Altinn.App.Core` build locally\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Relevant automated test added\", \"label\": \"SUPPORTED\", \"evidence\": \"src/App/backend/test/Altinn.App.Core.Tests/Features/Auth/RequestTokenSourceTests.cs | status=added | +57 -0\"}, {\"claim\": \"It asserts that the profile returned is the one for 1337.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Changes:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`AuthenticationContext` and `UserTokenProvider` now use it.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "With identity tied to the validated token, `ProfileClientCachingDecorator` lookups by `UserId` are keyed on a validated value.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This fixes the CA1860 analyzer error that also fails `build-and-accept` on `main`.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Your** code builds clean without any errors or warnings (`Altinn.App.Api`/`Altinn.App.Core` build locally",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Relevant automated test added",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "src/App/backend/test/Altinn.App.Core.Tests/Features/Auth/RequestTokenSourceTests.cs | status=added | +57 -0",
+      "decided": "two judges"
+    },
+    {
+      "claim": "It asserts that the profile returned is the one for 1337.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [
+    {
+      "claim": "`build-and-accept` passes in CI)",
+      "old_label": "SUPPORTED",
+      "reason": "check conclusion does not establish named command, count or scope"
+    }
+  ],
+  "reclassified": 0
+}

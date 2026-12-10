@@ -1,0 +1,107 @@
+{
+  "url": "https://github.com/ramsaijanapana/cricket_scoring/pull/24",
+  "repo": "ramsaijanapana/cricket_scoring",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-08T11:11:37Z",
+  "head_sha": "bf97fe151fa6ca3736e7153396171933e0201a14",
+  "description": "A deactivated account could keep signing in, and a password reset did not sign other sessions out. The reset token was also written to the application log.\n\n## Bug and impact\n\n`POST /api/v1/auth/refresh` trusted the Redis session blob and minted a new access token without checking `app_user.is_active`. Deleting an account (or any deactivation) only set `isActive` to false, which `POST /login` honors. A refresh token issued before that still worked for the rest of its 7-day TTL.\n\n`POST /api/v1/auth/reset-password` replaced the password hash and deleted the reset token, but left every `refresh:*` session in place. Someone who already had a refresh token kept access after the password change. The forgot-password handler also logged the raw reset token at info level, so anyone who can read application logs could take over the account.\n\n## Root cause\n\nRefresh treated the Redis payload as sufficient proof of an active account. Password reset never walked `sessions:{userId}`. The reset log line included the secret itself.\n\n## Fix\n\n- Refresh loads the account and returns 401 when it is missing or inactive, and deletes that user's refresh sessions.\n- Password reset revokes every refresh session for the user, and rejects a new password shorter than 8 characters (the same minimum as registration).\n- The reset token is no longer written to the log.\n\nAccess tokens already issued stay valid until they expire (up to 1 hour). There is no server-side denylist for them.\n\n## Validation\n\n`npx vitest run` in `apps/api`: 174 passed, including new cases for a deactivated refresh token, session revocation on reset, and the short-password rejection.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-3fd3997a-fe3b-4c79-87c7-5d55d2912d78?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/92f75da2-d97b-11f1-ba91-f63b1661ac50)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".agent-context/state.json",
+      "status": "modified",
+      "additions": 31,
+      "deletions": 293,
+      "changes": 324
+    },
+    {
+      "filename": "AGENT_HANDOFF.md",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 37,
+      "changes": 55
+    },
+    {
+      "filename": "apps/api/src/routes/auth.integration.test.ts",
+      "status": "modified",
+      "additions": 103,
+      "deletions": 2,
+      "changes": 105
+    },
+    {
+      "filename": "apps/api/src/routes/auth.ts",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 2,
+      "changes": 34
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bf97fe151fa6ca3736e7153396171933e0201a14",
+      "details_url": "https://github.com/ramsaijanapana/cricket_scoring/actions/runs/48047321492/job/147412822693",
+      "started_at": "2026-12-08T11:13:37Z",
+      "completed_at": "2026-12-08T11:13:37Z",
+      "id": 147412822693
+    },
+    {
+      "name": "Playwright",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bf97fe151fa6ca3736e7153396171933e0201a14",
+      "details_url": "https://github.com/ramsaijanapana/cricket_scoring/actions/runs/48047321492/job/147412822577",
+      "started_at": "2026-12-08T11:13:37Z",
+      "completed_at": "2026-12-08T11:13:37Z",
+      "id": 147412822577
+    },
+    {
+      "name": "Test",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bf97fe151fa6ca3736e7153396171933e0201a14",
+      "details_url": "https://github.com/ramsaijanapana/cricket_scoring/actions/runs/48047321492/job/147412822151",
+      "started_at": "2026-12-08T11:13:37Z",
+      "completed_at": "2026-12-08T11:13:37Z",
+      "id": 147412822151
+    },
+    {
+      "name": "E2E",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "bf97fe151fa6ca3736e7153396171933e0201a14",
+      "details_url": "https://github.com/ramsaijanapana/cricket_scoring/actions/runs/48047321492/job/147412821968",
+      "started_at": "2026-12-08T11:13:37Z",
+      "completed_at": "2026-12-08T11:13:37Z",
+      "id": 147412821968
+    },
+    {
+      "name": "Typecheck",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "bf97fe151fa6ca3736e7153396171933e0201a14",
+      "details_url": "https://github.com/ramsaijanapana/cricket_scoring/actions/runs/48047321492/job/147411722138",
+      "started_at": "2026-12-08T11:11:44Z",
+      "completed_at": "2026-12-08T11:13:37Z",
+      "id": 147411722138
+    },
+    {
+      "name": "Lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "bf97fe151fa6ca3736e7153396171933e0201a14",
+      "details_url": "https://github.com/ramsaijanapana/cricket_scoring/actions/runs/48047321492/job/147411721691",
+      "started_at": "2026-12-08T11:11:44Z",
+      "completed_at": "2026-12-08T11:13:10Z",
+      "id": 147411721691
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 184,
+  "deletions": 334
+}

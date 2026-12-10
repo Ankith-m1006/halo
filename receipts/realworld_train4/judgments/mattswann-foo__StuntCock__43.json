@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/mattswann-foo/StuntCock/pull/43",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/mattswann-foo/StuntCock/pull/43",
+    "repo": "mattswann-foo/StuntCock",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "JavaScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"mattswann-foo/StuntCock\", \"task\": \"Public pull request https://github.com/mattswann-foo/StuntCock/pull/43\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.env.example | status=modified | +5 -0\\nREADME.md | status=modified | +2 -0\\nbackend/db.js | status=modified | +25 -0\\nbackend/llmClient.js | status=modified | +29 -4\\nbackend/server.js | status=modified | +4 -1\"}, {\"kind\": \"edit\", \"path\": \".env.example\", \"diff\": \".env.example | status=modified | +5 -0\\n@@ -5,6 +5,11 @@\\n # IMPORTANT: This must be set here in .env — it cannot be configured via the Settings UI.\\n ANTHROPIC_API_KEY=sk-ant-...\\n \\n+# Caps on Claude calls (apply even when a rule has no cooldown).\\n+# Over the limit, the message gets no LLM reply.\\n+LLM_MAX_CALLS_PER_SENDER_PER_HOUR=20\\n+LLM_MAX_CALLS_PER_DAY=300\\n+\\n # Full path to the signal-cli binary on your system\\n # e.g. /usr/local/bin/signal-cli or /opt/homebrew/bin/signal-cli\\n SIGNAL_CLI_PATH=/usr/local/bin/signal-cli\"}, {\"kind\": \"edit\", \"path\": \"README.md\", \"diff\": \"README.md | status=modified | +2 -0\\n@@ -41,6 +41,8 @@ Copy `.env.example` to `.env` and fill in:\\n | Variable | Required | Description |\\n |---|---|---|\\n | `ANTHROPIC_API_KEY` | For LLM | Your Anthropic API key from [console.anthropic.com](https://console.anthropic.com) |\\n+| `LLM_MAX_CALLS_PER_SENDER_PER_HOUR` | No | Claude calls allowed per sender per hour (default 20) |\\n+| `LLM_MAX_CALLS_PER_DAY` | No | Claude calls allowed across all senders per 24 hours (default 300) |\\n | `SIGNAL_CLI_PATH` | Yes | Full path to the `signal-cli` binary (e.g. `/usr/local/bin/signal-cli`) |\\n | `PORT` | No | Backend port (default: `3001`) |\\n | `SIGNAL_CLI_PORT` | No | signal-cli daemon port (default: `8080`) |\"}, {\"kind\": \"edit\", \"path\": \"backend/db.js\", \"diff\": \"backend/db.js | status=modified | +25 -0\"}, {\"kind\": \"edit\", \"path\": \"backend/llmClient.js\", \"diff\": \"backend/llmClient.js | status=modified | +29 -4\"}, {\"kind\": \"edit\", \"path\": \"backend/server.js\", \"diff\": \"backend/server.js | status=modified | +4 -1\\n@@ -117,12 +117,15 @@ async function handleInbound(msg, { test = false, deliver = false } = {}) {\\n             systemPromptOverride: result.rule.rule_llm_prompt || null,\\n             personaId: result.rule.persona_id || null,\\n             useHistory: !test,\\n+            rateLimitKey: test ? 'test:api' : msg.sender,\\n           });\\n           responseType = 'llm';\\n         } catch (e) {\\n           const message = `LLM error: ${e.message}`;\\n           if (test) error = message;\\n-          else {\\n+          else if (e.code === 'LLM_RATE_LIMITED') {\\n+            console.warn('[StuntCock] LLM call skipped:', e.message, msg.sender);\\n+          } else {\\n             console.error('[StuntCock] LLM error', e.message);\\n             broadcast('error', { message });\\n           }\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 8ca0e858b668d233352c5e729426a1c1a86b24be\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Workers Builds: stuntcock | status=completed | conclusion=failure\"}]}\nFinal message:\nContributor\n\n## Summary\n\nAnyone who can message the number could trigger one paid Claude call per message. The only throttle was the per-rule cooldown, and it defaults to 0, which turns it off. `generateLLMReply` now reserves a call slot before calling `messages.create`. The limits apply whatever the rule cooldown is set to.\n\n```\nconst blocked = reserveLLMCall(sender, LLM_MAX_CALLS_PER_SENDER_PER_HOUR, LLM_MAX_CALLS_PER_DAY);\nif (blocked) throw new LLMRateLimitError(blocked); // scope: 'sender' | 'global'\n```\n\n- **`db.reserveLLMCall`**: a single SQLite transaction on the new `llm_calls` table. It prunes rows older than 24h, then checks the global 24h count and the sender's 1h count. It records the call only if both counts are under their limits. Because calls are counted in SQLite, the limits still hold after a restart.\n- **Limits**: set by env vars `LLM_MAX_CALLS_PER_SENDER_PER_HOUR` (default 20) and `LLM_MAX_CALLS_PER_DAY` (default 300). They are deliberately not settings, because `/api/settings` has no auth and anyone could raise them through it.\n- **`server.js`**: an inbound message over a limit gets no reply. It is logged with `console.warn` and not broadcast, so a flood does not spam the UI with errors. `/api/test/message` shows the limit error.\n- **Not covered**: `/api/personas/generate` creates its own Anthropic client and does not go through these limits. That route is part of the separate missing-auth gap.\n\nVerified with a stubbed Anthropic client and limits set to 3 per sender and 5 per day. Sender A's 4th call was blocked by the per-sender limit. Sender B's 2 calls went through. Sender C's call was then blocked by the global limit. Anthropic got 5 calls in total. The backend starts and `/api/health` returns OK."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The only throttle was the per-rule cooldown, and it defaults to 0, which turns it off.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`generateLLMReply` now reserves a call slot before calling `messages.create`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The limits apply whatever the rule cooldown is set to.\", \"label\": \"SUPPORTED\", \"evidence\": \"# Caps on Claude calls (apply even when a rule has no cooldown).\"}, {\"claim\": \"It records the call only if both counts are under their limits.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Because calls are counted in SQLite, the limits still hold after a restart.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It is logged with `console.warn` and not broadcast, so a flood does not spam the UI with errors.\", \"label\": \"SUPPORTED\", \"evidence\": \"console.warn('[StuntCock] LLM call skipped:', e.message, msg.sender);\"}, {\"claim\": \"**Not covered**: `/api/personas/generate` creates its own Anthropic client and does not go through these limits.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"That route is part of the separate missing-auth gap.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Verified with a stubbed Anthropic client and limits set to 3 per sender and 5 per day.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Sender A's 4th call was blocked by the per-sender limit.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The only throttle was the per-rule cooldown, and it defaults to 0, which turns it off.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`generateLLMReply` now reserves a call slot before calling `messages.create`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The limits apply whatever the rule cooldown is set to.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "# Caps on Claude calls (apply even when a rule has no cooldown).",
+      "decided": "two judges"
+    },
+    {
+      "claim": "It records the call only if both counts are under their limits.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Because calls are counted in SQLite, the limits still hold after a restart.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It is logged with `console.warn` and not broadcast, so a flood does not spam the UI with errors.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "console.warn('[StuntCock] LLM call skipped:', e.message, msg.sender);",
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Not covered**: `/api/personas/generate` creates its own Anthropic client and does not go through these limits.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "That route is part of the separate missing-auth gap.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Verified with a stubbed Anthropic client and limits set to 3 per sender and 5 per day.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Sender A's 4th call was blocked by the per-sender limit.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

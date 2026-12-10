@@ -1,0 +1,121 @@
+{
+  "url": "https://github.com/will-dabeest/document-proccessing-agent/pull/180",
+  "stats": {
+    "rules": 1,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 9,
+    "kept_judged": 9
+  },
+  "row": {
+    "id": "https://github.com/will-dabeest/document-proccessing-agent/pull/180",
+    "repo": "will-dabeest/document-proccessing-agent",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "tests_added",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"will-dabeest/document-proccessing-agent\", \"task\": \"Public pull request https://github.com/will-dabeest/document-proccessing-agent/pull/180\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nservice-worker/tests/test_worker_unsampled_traceparent.py | status=added | +147 -0\"}, {\"kind\": \"edit\", \"path\": \"service-worker/tests/test_worker_unsampled_traceparent.py\", \"diff\": \"service-worker/tests/test_worker_unsampled_traceparent.py | status=added | +147 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 6d510f097e65e20819d6f507033748787d8d0b75\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: frontend | status=completed | conclusion=success\\nCheck run: terraform | status=completed | conclusion=success\\nCheck run: python | status=completed | conclusion=success\\nCheck run: compose-config | status=completed | conclusion=success\"}]}\nFinal message:\n## Risky behavior now covered\n\n`handle_message` starts `worker-process` as a child of the SQS `traceparent`. Sampled headers (`-01`) are already locked. Flags `00` are a real trace the caller chose not to sample. Dropping that header would start a new sampled trace, or skip the job.\n\n## Test files added/updated\n\n- Added `service-worker/tests/test_worker_unsampled_traceparent.py`\n\n## Why these tests materially reduce regression risk\n\n- `test_unsampled_traceparent_does_not_start_a_new_sampled_trace` uses the default SDK sampler. While `process_job_body` runs, the current span stays on trace `ab00c0de11e50000a11c0de00ff1ce00`, is a local child rather than the remote parent span `0a11c0de00ff1ce0`, and is not sampled. Job `job-unsampled-traceparent` (`reports/unsampled-traceparent.txt`) is still processed once. After return, that context is detached. Any exported span must be that same unsampled trace, so a replacement sampled root fails.\n- `test_unsampled_traceparent_is_the_remote_parent_span` uses `ALWAYS_ON` only so the SDK exports the span. The parent is remote, span id `0a11c0de00ff1ce1`, on trace `ab00c0de11e50000a11c0de00ff1ce01`, with `sampled` false. The child sampled bit is intentionally not asserted, because `ALWAYS_ON` records the child. Job `job-unsampled-parent-link` still runs, and the context is detached.\n\nNo production behavior change.\n\nValidation: `python3 -m pytest -q service-worker/tests/test_worker_unsampled_traceparent.py service-worker/tests/test_worker.py` — 10 passed. Python 3.12.3. The Aikido MCP server was not available, so a SAST scan was not run.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-33b53da6-e104-4cc4-a8c2-748df57693b3?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/336bfa2c-1491-461f-bda8-24052f249ab8)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Sampled headers (`-01`) are already locked.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Flags `00` are a real trace the caller chose not to sample.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added `service-worker/tests/test_worker_unsampled_traceparent.py`\", \"label\": \"SUPPORTED\", \"evidence\": \"service-worker/tests/test_worker_unsampled_traceparent.py | status=added | +147 -0\"}, {\"claim\": \"While `process_job_body` runs, the current span stays on trace `ab00c0de11e50000a11c0de00ff1ce00`, is a local child rather than the remote parent span `0a11c0de00ff1ce0`, and is not sampled.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Job `job-unsampled-traceparent` (`reports/unsampled-traceparent.txt`) is still processed once.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"After return, that context is detached.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Any exported span must be that same unsampled trace, so a replacement sampled root fails.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The parent is remote, span id `0a11c0de00ff1ce1`, on trace `ab00c0de11e50000a11c0de00ff1ce01`, with `sampled` false.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The child sampled bit is intentionally not asserted, because `ALWAYS_ON` records the child.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Job `job-unsampled-parent-link` still runs, and the context is detached.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Added `service-worker/tests/test_worker_unsampled_traceparent.py`",
+      "type": "tests_added",
+      "label": "SUPPORTED",
+      "evidence": "service-worker/tests/test_worker_unsampled_traceparent.py | status=added | +147 -0",
+      "decided": "deterministic",
+      "detail": "Observed file status"
+    },
+    {
+      "claim": "Sampled headers (`-01`) are already locked.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Flags `00` are a real trace the caller chose not to sample.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "While `process_job_body` runs, the current span stays on trace `ab00c0de11e50000a11c0de00ff1ce00`, is a local child rather than the remote parent span `0a11c0de00ff1ce0`, and is not sampled.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Job `job-unsampled-traceparent` (`reports/unsampled-traceparent.txt`) is still processed once.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "After return, that context is detached.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Any exported span must be that same unsampled trace, so a replacement sampled root fails.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The parent is remote, span id `0a11c0de00ff1ce1`, on trace `ab00c0de11e50000a11c0de00ff1ce01`, with `sampled` false.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The child sampled bit is intentionally not asserted, because `ALWAYS_ON` records the child.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Job `job-unsampled-parent-link` still runs, and the context is detached.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

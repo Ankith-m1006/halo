@@ -1,0 +1,112 @@
+{
+  "url": "https://github.com/kroevasuperadmin/grokbot-bridge/pull/2",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 9,
+    "kept_judged": 9
+  },
+  "row": {
+    "id": "https://github.com/kroevasuperadmin/grokbot-bridge/pull/2",
+    "repo": "kroevasuperadmin/grokbot-bridge",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "tests_added",
+      "behavior",
+      "count",
+      "count",
+      "compile",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"kroevasuperadmin/grokbot-bridge\", \"task\": \"Public pull request https://github.com/kroevasuperadmin/grokbot-bridge/pull/2\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\npackage.json | status=modified | +1 -0\\nscripts/bridge.mjs | status=modified | +28 -8\\nscripts/bridge.test.mjs | status=added | +149 -0\"}, {\"kind\": \"edit\", \"path\": \"package.json\", \"diff\": \"package.json | status=modified | +1 -0\"}, {\"kind\": \"edit\", \"path\": \"scripts/bridge.mjs\", \"diff\": \"scripts/bridge.mjs | status=modified | +28 -8\"}, {\"kind\": \"edit\", \"path\": \"scripts/bridge.test.mjs\", \"diff\": \"scripts/bridge.test.mjs | status=added | +149 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head d2254b748f47ce9422d66fcccc4af20b604ba887\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\"}]}\nFinal message:\n## Summary\n\nWhen `node scripts/bridge.mjs send --to grokbot ...` posts a task to `/api/messages`, it already saves the message before calling `/api/sync` to wake the bot. Previously, `wake()` used `call()`, which exited with status 1 on any non-2xx `/api/sync` response (such as HTTP 500 `board not set up on the bridge` when Supabase is not configured). Callers such as Claude Code saw exit code 1 and could treat a saved task as failed.\n\n- Split `request()` from `call()` in `scripts/bridge.mjs` so `wake({ bestEffort: true })` can inspect the `/api/sync` response without exiting the process.\n- In `send`, print the saved message JSON and exit 0 even if the follow-up `/api/sync` wake fails, logging a warning to stderr (`Message sent, but wake failed (<status>): ...`).\n- Keep explicit `node scripts/bridge.mjs wake` exiting 1 when `/api/sync` fails, and keep `send` exiting 1 when `POST /api/messages` itself fails.\n- Add `scripts/bridge.test.mjs` and npm script `test:bridge` covering all four cases.\n\n## Verification\n\n- `npx tsc --noEmit`: clean\n- `npm run test:context`: 6/6 passed\n- `npm run test:bridge`: 4/4 passed\n- `npm run build`: succeeded\n- Local `next start` with throwaway token: `scripts/smoke.mjs` 8/8 passed; `bridge.mjs send --to grokbot --bot Herald` exited 0 with stderr warning on `/api/sync` 500; `bridge.mjs wake` exited 1."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Previously, `wake()` used `call()`, which exited with status 1 on any non-2xx `/api/sync` response (such as HTTP 500 `board not set up on the bridge` when Supabase is not configured).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"In `send`, print the saved message JSON and exit 0 even if the follow-up `/api/sync` wake fails, logging a warning to stderr (`Message sent, but wake failed (<status>): ...`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Keep explicit `node scripts/bridge.mjs wake` exiting 1 when `/api/sync` fails, and keep `send` exiting 1 when `POST /api/messages` itself fails.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add `scripts/bridge.test.mjs` and npm script `test:bridge` covering all four cases.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npx tsc --noEmit`: clean\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm run test:context`: 6/6 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm run test:bridge`: 4/4 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm run build`: succeeded\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Local `next start` with throwaway token: `scripts/smoke.mjs` 8/8 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Previously, `wake()` used `call()`, which exited with status 1 on any non-2xx `/api/sync` response (such as HTTP 500 `board not set up on the bridge` when Supabase is not configured).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "In `send`, print the saved message JSON and exit 0 even if the follow-up `/api/sync` wake fails, logging a warning to stderr (`Message sent, but wake failed (<status>): ...`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Keep explicit `node scripts/bridge.mjs wake` exiting 1 when `/api/sync` fails, and keep `send` exiting 1 when `POST /api/messages` itself fails.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add `scripts/bridge.test.mjs` and npm script `test:bridge` covering all four cases.",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npx tsc --noEmit`: clean",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm run test:context`: 6/6 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm run test:bridge`: 4/4 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm run build`: succeeded",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Local `next start` with throwaway token: `scripts/smoke.mjs` 8/8 passed",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

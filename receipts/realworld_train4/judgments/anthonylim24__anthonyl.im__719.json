@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/anthonylim24/anthonyl.im/pull/719",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/anthonylim24/anthonyl.im/pull/719",
+    "repo": "anthonylim24/anthonyl.im",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "behavior",
+      "suite",
+      "behavior",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"anthonylim24/anthonyl.im\", \"task\": \"Public pull request https://github.com/anthonylim24/anthonyl.im/pull/719\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nserver/src/igPlaces/cdnFetch.test.ts | status=added | +74 -0\\nserver/src/igPlaces/cdnFetch.ts | status=added | +47 -0\\nserver/src/igPlaces/media.test.ts | status=modified | +22 -2\\nserver/src/igPlaces/media.ts | status=modified | +3 -11\\nserver/src/igPlaces/wire.test.ts | status=modified | +19 -4\\nserver/src/igPlaces/wire.ts | status=modified | +10 -7\"}, {\"kind\": \"edit\", \"path\": \"server/src/igPlaces/cdnFetch.test.ts\", \"diff\": \"server/src/igPlaces/cdnFetch.test.ts | status=added | +74 -0\"}, {\"kind\": \"edit\", \"path\": \"server/src/igPlaces/cdnFetch.ts\", \"diff\": \"server/src/igPlaces/cdnFetch.ts | status=added | +47 -0\"}, {\"kind\": \"edit\", \"path\": \"server/src/igPlaces/media.test.ts\", \"diff\": \"server/src/igPlaces/media.test.ts | status=modified | +22 -2\"}, {\"kind\": \"edit\", \"path\": \"server/src/igPlaces/media.ts\", \"diff\": \"server/src/igPlaces/media.ts | status=modified | +3 -11\"}, {\"kind\": \"edit\", \"path\": \"server/src/igPlaces/wire.test.ts\", \"diff\": \"server/src/igPlaces/wire.test.ts | status=modified | +19 -4\"}, {\"kind\": \"edit\", \"path\": \"server/src/igPlaces/wire.ts\", \"diff\": \"server/src/igPlaces/wire.ts | status=modified | +10 -7\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 227c5a3b4899980fa36bf41b7f30942ff9c5cb91\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeRabbit | status=completed | conclusion=skipped\\nCheck run: dependabot | status=completed | conclusion=skipped\\nCheck run: main-gate | status=completed | conclusion=skipped\\nCheck run: preview | status=completed | conclusion=failure\\nCheck run: pr-frontend-tests-2 | status=completed | conclusion=success\\nCheck run: pr-server-tests | status=completed | conclusion=success\\nCheck run: pr-frontend-tests-1 | status=completed | conclusion=success\\nCheck run: pr-frontend-build | status=completed | conclusion=success\\nCheck run: pr-gate | status=completed | conclusion=success\\nCheck run: pr-cloud-setup | status=completed | conclusion=success\\nCheck run: pr-frontend-tests-4 | status=completed | conclusion=success\\nCheck run: pr-frontend-tests-3 | status=completed | conclusion=success\\nCheck run: pr-frontend-lint | status=completed | conclusion=success\"}]}\nFinal message:\n## Summary\n\n\n**What changed**\n\n- New `server/src/igPlaces/cdnFetch.ts`:\n\n  - `cdnUrl(raw, base?)` returns the URL only when it is `https:`, has no credentials, and its host matches `(^|\\.)(cdninstagram\\.com|fbcdn\\.net)$`. Otherwise it returns `null`. This is the allowlist that used to live in `media.ts`.\n  - `fetchFromCdn(url, init, f = fetch)` refuses an off-CDN URL before sending any request. It fetches with `redirect: 'manual'` and follows at most 5 redirects itself, checking every `Location` against `cdnUrl` before requesting it.\n- Every Instagram media fetch now goes through `fetchFromCdn`:\n\n  - `downloadVideo` and `downloadImage`\n  - the headless download, which now checks `cdnUrl(videoSrc)` instead of `startsWith('http')`\n  - `media.ts``keepOne`, which already checked the first host but followed redirects freely\n- Headless embed script: the `video_url` fallback now searches only the `textContent` of `<script>` elements, not the page's text, so caption text no longer matches.\n\n**Tests**\n\n- `cdnFetch.test.ts` covers the allowlist cases: IP literals, `http:`, look-alike hosts, credentials and `blob:`. It also checks that an off-CDN address is refused with no fetch, that a same-CDN redirect is followed, that an off-CDN redirect (`https://127.0.0.1/x`, `https://internal-host/x`, `http:`) is refused without being requested, and that a redirect loop stops.\n- `wire.test.ts`: `downloadVideo` / `downloadImage` reject `https://127.0.0.1/x` and an internal `http:` URL before any fetch, and reject a CDN URL that redirects to `127.0.0.1`. This test fails on `main`.\n- `media.test.ts`: a CDN picture that redirects to the metadata service is not followed. This test fails on `main`.\n- `bun run typecheck:server && IG_WORKER_ENABLED=false bun test --parallel --bail server/src`: 1331 pass, 0 fail. No frontend changes."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**What changed**\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`cdnUrl(raw, base?)` returns the URL only when it is `https:`, has no credentials, and its host matches `(^|\\\\.)(cdninstagram\\\\.com|fbcdn\\\\.net)$`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This is the allowlist that used to live in `media.ts`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Every Instagram media fetch now goes through `fetchFromCdn`:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"the headless download, which now checks `cdnUrl(videoSrc)` instead of `startsWith('http')`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Headless embed script: the `video_url` fallback now searches only the `textContent` of `<script>` elements, not the page's text, so caption text no longer matches.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It also checks that an off-CDN address is refused with no fetch, that a same-CDN redirect is followed, that an off-CDN redirect (`https://127.0.0.1/x`, `https://internal-host/x`, `http:`) is refused without being requested, and that a redirect loop stops.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This test fails on `main`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`media.test.ts`: a CDN picture that redirects to the metadata service is not followed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`bun run typecheck:server && IG_WORKER_ENABLED=false bun test --parallel --bail server/src`: 1331 pass, 0 fail.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**What changed**",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`cdnUrl(raw, base?)` returns the URL only when it is `https:`, has no credentials, and its host matches `(^|\\.)(cdninstagram\\.com|fbcdn\\.net)$`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This is the allowlist that used to live in `media.ts`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Every Instagram media fetch now goes through `fetchFromCdn`:",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "the headless download, which now checks `cdnUrl(videoSrc)` instead of `startsWith('http')`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Headless embed script: the `video_url` fallback now searches only the `textContent` of `<script>` elements, not the page's text, so caption text no longer matches.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It also checks that an off-CDN address is refused with no fetch, that a same-CDN redirect is followed, that an off-CDN redirect (`https://127.0.0.1/x`, `https://internal-host/x`, `http:`) is refused without being requested, and that a redirect loop stops.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This test fails on `main`.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`media.test.ts`: a CDN picture that redirects to the metadata service is not followed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`bun run typecheck:server && IG_WORKER_ENABLED=false bun test --parallel --bail server/src`: 1331 pass, 0 fail.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

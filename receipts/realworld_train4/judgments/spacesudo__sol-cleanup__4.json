@@ -1,0 +1,66 @@
+{
+  "url": "https://github.com/spacesudo/sol-cleanup/pull/4",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 4,
+    "kept_judged": 3,
+    "missing_evidence": 1,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/spacesudo/sol-cleanup/pull/4",
+    "repo": "spacesudo/sol-cleanup",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "compile",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"spacesudo/sol-cleanup\", \"task\": \"Public pull request https://github.com/spacesudo/sol-cleanup/pull/4\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.gitignore | status=modified | +2 -0\\nREADME.md | status=modified | +12 -0\\napi/index.py | status=added | +8 -0\\nbackend/src/sol_cleanup/main.py | status=modified | +11 -3\\nrequirements.txt | status=added | +5 -0\\nvercel.json | status=added | +14 -0\"}, {\"kind\": \"edit\", \"path\": \".gitignore\", \"diff\": \".gitignore | status=modified | +2 -0\\n@@ -5,3 +5,5 @@ __pycache__/\\n .ruff_cache/\\n node_modules/\\n frontend/dist/\\n+.vercel\\n+.env.local\"}, {\"kind\": \"edit\", \"path\": \"README.md\", \"diff\": \"README.md | status=modified | +12 -0\\n@@ -58,6 +58,18 @@ For frontend development, run `npm run dev` in `frontend/` (port 5173, proxies `\\n cd backend && uv run pytest && uv run ruff check .\\n ```\\n \\n+## Deploy to Vercel\\n+\\n+Live: https://sol-cleanup.vercel.app\\n+\\n+`vercel.json` builds `frontend/` as static files and serves FastAPI from `api/index.py` as a Python function (dependencies in `requirements.txt`); `/api/*` is rewritten to it.\\n+\\n+```bash\\n+vercel link\\n+vercel env add COINGECKO_API_KEY production\\n+vercel deploy --prod\\n+```\\n+\\n ## API\\n \\n | Endpoint | Description |\"}, {\"kind\": \"edit\", \"path\": \"api/index.py\", \"diff\": \"api/index.py | status=added | +8 -0\\n@@ -0,0 +1,8 @@\\n+import sys\\n+from pathlib import Path\\n+\\n+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / \\\"backend\\\" / \\\"src\\\"))\\n+\\n+from sol_cleanup.main import app  # noqa: E402\\n+\\n+__all__ = [\\\"app\\\"]\"}, {\"kind\": \"edit\", \"path\": \"backend/src/sol_cleanup/main.py\", \"diff\": \"backend/src/sol_cleanup/main.py | status=modified | +11 -3\\n@@ -17,17 +17,22 @@\\n FRONTEND_DIST = Path(__file__).resolve().parents[3] / \\\"frontend\\\" / \\\"dist\\\"\\n \\n \\n-@asynccontextmanager\\n-async def lifespan(app: FastAPI):\\n+def _make_service() -> tuple[CleanupService, httpx.AsyncClient, Cache]:\\n     s = get_settings()\\n     http = httpx.AsyncClient(timeout=30)\\n     cache = Cache(s.redis_url, s.cache_ttl_seconds)\\n-    app.state.service = CleanupService(\\n+    service = CleanupService(\\n         SolanaRPC(http, s.solana_rpc_url),\\n         CoinGecko(http, cache, s.coingecko_base_url, s.coingecko_api_key),\\n         Jupiter(http, s.jupiter_base_url),\\n         s,\\n     )\\n+    return service, http, cache\\n+\\n+\\n+@asynccontextmanager\\n+async def lifespan(app: FastAPI):\\n+    app.state.service, http, cache = _make_service()\\n     yield\\n     await http.aclose()\\n     await cache.close()\\n@@ -38,6 +43,9 @@ async def lifespan(app: FastAPI):\\n \\n \\n def _service() -> CleanupService:\\n+    # Serverless runtimes (Vercel) may not run lifespan events.\\n+    if getattr(app.state, \\\"service\\\", None) is None:\\n+        app.state.service = _make_service()[0]\\n     return app.state.service\\n \\n \"}, {\"kind\": \"edit\", \"path\": \"requirements.txt\", \"diff\": \"requirements.txt | status=added | +5 -0\\n@@ -0,0 +1,5 @@\\n+fastapi==0.165.2\\n+httpx==0.29.0\\n+pydantic-settings==2.16.4\\n+redis==8.2.0\\n+solders==0.29.0\"}, {\"kind\": \"edit\", \"path\": \"vercel.json\", \"diff\": \"vercel.json | status=added | +14 -0\\n@@ -0,0 +1,14 @@\\n+{\\n+  \\\"$schema\\\": \\\"https://openapi.vercel.sh/vercel.json\\\",\\n+  \\\"framework\\\": null,\\n+  \\\"installCommand\\\": \\\"cd frontend && npm install\\\",\\n+  \\\"buildCommand\\\": \\\"cd frontend && npm run build\\\",\\n+  \\\"outputDirectory\\\": \\\"frontend/dist\\\",\\n+  \\\"functions\\\": {\\n+    \\\"api/index.py\\\": {\\n+      \\\"includeFiles\\\": \\\"backend/src/**\\\",\\n+      \\\"maxDuration\\\": 60\\n+    }\\n+  },\\n+  \\\"rewrites\\\": [{ \\\"source\\\": \\\"/api/(.*)\\\", \\\"destination\\\": \\\"/api/index\\\" }]\\n+}\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head c1f6631a6a76518c047f0fd7d49b6b22f9d0eade\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: GitGuardian Security Checks | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nAdds the config used for the live deployment at [https://sol-cleanup.vercel.app](https://sol-cleanup.vercel.app/).\n\n- `vercel.json`: builds `frontend/` → `frontend/dist` (static), rewrites `/api/(.*)` → `api/index.py`, bundles `backend/src/**` into the function, `maxDuration: 60`.\n- `api/index.py`: puts `backend/src` on `sys.path` and re-exports `sol_cleanup.main:app`.\n- `requirements.txt`: runtime deps pinned to the versions in `backend/uv.lock` (Vercel's Python builder reads this).\n- `main.py`: service construction moved to `_make_service()`; `_service()` builds it lazily if lifespan didn't run (serverless may skip lifespan). Local/uvicorn behavior is unchanged.\n- `COINGECKO_API_KEY` is set as a Vercel production env var, not committed.\n\nVerified on the live URL: `/` 200, `/api/health` 200, wallet report 200 (~3s), invalid address 400, `/api/cleanup/build` returns a close transaction. Ruff + 19 tests pass."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`COINGECKO_API_KEY` is set as a Vercel production env var, not committed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Verified on the live URL: `/` 200, `/api/health` 200, wallet report 200 (~3s), invalid address 400, `/api/cleanup/build` returns a close transaction.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Ruff + 19 tests pass.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`COINGECKO_API_KEY` is set as a Vercel production env var, not committed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Verified on the live URL: `/` 200, `/api/health` 200, wallet report 200 (~3s), invalid address 400, `/api/cleanup/build` returns a close transaction.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Ruff + 19 tests pass.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

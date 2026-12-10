@@ -1,0 +1,70 @@
+{
+  "url": "https://github.com/researchxxl/syncthing-android/pull/477",
+  "repo": "researchxxl/syncthing-android",
+  "author": "Copilot",
+  "language": "Java",
+  "state": "open",
+  "created_at": "2026-12-09T16:16:28Z",
+  "head_sha": "dbf939c96ff70d0478a33124b0558390a7abb703",
+  "description": "Contributor\n\n# Description\n\nOffline config handling used Java `float`, limiting range and precision compared with Syncthing’s Go `float64`, and serialized whole values such as `10` as `10.0`.\n\n# Changes\n\n- Use `double` for folder timing and disk-size values.\n- Parse and serialize finite numeric values with float64 precision; write whole values without a decimal suffix.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "app/src/main/java/com/nutomic/syncthingandroid/model/Folder.java",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "changes": 8,
+      "patch": "@@ -26,8 +26,8 @@ public class Folder {\n     public String path;\n     public String type = Constants.FOLDER_TYPE_SEND_RECEIVE;\n     public boolean fsWatcherEnabled = true;\n-    public float fsWatcherDelayS = 10;\n-    public float fsWatcherTimeoutS = 0;\n+    public double fsWatcherDelayS = 10;\n+    public double fsWatcherTimeoutS = 0;\n     private List<SharedWithDevice> devices = new ArrayList<>();\n     /**\n      * Folder rescan interval defaults to 3600s as it is the default in\n@@ -45,7 +45,7 @@ public class Folder {\n     public boolean ignoreDelete = false;\n     public int scanProgressIntervalS = 0;\n     public int pullerPauseS = 0;\n-    public float pullerDelayS = 1;\n+    public double pullerDelayS = 1;\n     public int maxConflicts = 10;\n     public boolean disableSparseFiles = false;\n     public boolean paused = false;\n@@ -99,7 +99,7 @@ public static class Versioning implements Serializable {\n     }\n \n     public static class MinDiskFree {\n-        public float value = 1;\n+        public double value = 1;\n         public String unit = \"%\";\n     }\n "
+    },
+    {
+      "filename": "app/src/main/java/com/nutomic/syncthingandroid/model/Options.java",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -89,7 +89,7 @@ public class Options {\n      * crAutoEnabled                   (crash reporting after upgrade to v1.2.0)\n      */\n     public static class MinHomeDiskFree {\n-        public float value = 1;\n+        public double value = 1;\n         public String unit = \"%\";\n     }\n "
+    },
+    {
+      "filename": "app/src/main/java/com/nutomic/syncthingandroid/util/ConfigXml.java",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 17,
+      "changes": 37
+    },
+    {
+      "filename": "app/src/main/java/com/nutomic/syncthingandroid/util/ConfigXmlNumber.java",
+      "status": "added",
+      "additions": 26,
+      "deletions": 0,
+      "changes": 26,
+      "patch": "@@ -0,0 +1,26 @@\n+package com.nutomic.syncthingandroid.util;\n+\n+import java.math.BigDecimal;\n+\n+final class ConfigXmlNumber {\n+    private ConfigXmlNumber() {\n+    }\n+\n+    static double parse(String value) {\n+        double parsed = Double.parseDouble(value);\n+        if (Double.isNaN(parsed) || Double.isInfinite(parsed)) {\n+            throw new NumberFormatException(\"Non-finite config value: \" + value);\n+        }\n+        return parsed;\n+    }\n+\n+    static String format(double value) {\n+        if (Double.isNaN(value) || Double.isInfinite(value)) {\n+            throw new IllegalArgumentException(\"Non-finite config value: \" + value);\n+        }\n+        if (Double.doubleToRawLongBits(value) == Double.doubleToRawLongBits(-0.0d)) {\n+            return \"-0\";\n+        }\n+        return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();\n+    }\n+}"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Sign / Sign debug",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dbf939c96ff70d0478a33124b0558390a7abb703",
+      "details_url": "https://github.com/researchxxl/syncthing-android/actions/runs/48347153748/job/148460129653",
+      "started_at": "2026-12-09T16:21:19Z",
+      "completed_at": "2026-12-09T16:21:42Z",
+      "id": 148460129653
+    },
+    {
+      "name": "Build / Build Debug",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dbf939c96ff70d0478a33124b0558390a7abb703",
+      "details_url": "https://github.com/researchxxl/syncthing-android/actions/runs/48347153748/job/148457293225",
+      "started_at": "2026-12-09T16:17:39Z",
+      "completed_at": "2026-12-09T16:21:17Z",
+      "id": 148457293225
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 51,
+  "deletions": 22
+}

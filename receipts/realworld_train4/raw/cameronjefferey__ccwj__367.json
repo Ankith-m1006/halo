@@ -1,0 +1,98 @@
+{
+  "url": "https://github.com/cameronjefferey/ccwj/pull/367",
+  "repo": "cameronjefferey/ccwj",
+  "author": "cursor[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-08T11:15:33Z",
+  "head_sha": "df1df9e637584bb5982da141b5b9ab52d2cc72a6",
+  "description": "Contributor\n\n## Bug and impact\n\nBigQuery `WRITE_TRUNCATE` is atomic per raw table, not across the history/current/balance batch. If a later table load failed, earlier tables could already contain the failed account's new rows. The new subset retry path then read and preserved those partial rows, published successful siblings, and dispatched dbt over mixed-generation raw data—materially corrupting account values and P&L until a later clean sync.\n\n## Root cause\n\n`_commit_git_paths` treated the multi-table seed write as atomic, while `write_seed_csvs` explicitly applies independent load jobs. Retry classification had no way to distinguish a safely restored failure from a failed rollback.\n\n## Fix\n\n- Capture exact pre-write images under the cluster-wide seed lock.\n- Restore every touched raw table before returning any write failure.\n- Fail closed before writing when the rollback image cannot be read.\n- Treat a rollback failure as shared-store failure so the cron does not retry subsets or dispatch a rebuild.\n- Correct the sync documentation and add partial-write/read/rollback regressions.\n\n## Validation\n\n- Sync/deletion regressions: `259 passed, 6 skipped`.\n- New rollback regressions: `3 passed`.\n- Full suite: `2,596 passed, 152 skipped`; 10 existing environment-dependent failures require `DATABASE_URL`.\n- `git diff --check` and Python compile checks passed.\n- Independent review found no blocking correctness issue in the fix.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-63941328-3737-4305-8a0d-0353391e432a?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/5e5281f2-85e4-11f1-a7d1-d6b4613131ce)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "AGENTS.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "app/seed_store.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6
+    },
+    {
+      "filename": "app/snaptrade_sync_cli.py",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6
+    },
+    {
+      "filename": "app/upload.py",
+      "status": "modified",
+      "additions": 46,
+      "deletions": 15,
+      "changes": 61
+    },
+    {
+      "filename": "docs/SNAPTRADE_SETUP.md",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 3,
+      "changes": 8
+    },
+    {
+      "filename": "tests/test_snaptrade_sync_cli.py",
+      "status": "modified",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33
+    },
+    {
+      "filename": "tests/test_upload_merge.py",
+      "status": "modified",
+      "additions": 78,
+      "deletions": 1,
+      "changes": 79
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "alert",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "df1df9e637584bb5982da141b5b9ab52d2cc72a6",
+      "details_url": "https://github.com/cameronjefferey/ccwj/actions/runs/48231215435/job/148055230140",
+      "started_at": "2026-12-09T04:48:14Z",
+      "completed_at": "2026-12-09T04:48:13Z",
+      "id": 148055230140
+    },
+    {
+      "name": "hotfix-merged",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "df1df9e637584bb5982da141b5b9ab52d2cc72a6",
+      "details_url": "https://github.com/cameronjefferey/ccwj/actions/runs/48231215435/job/148055228273",
+      "started_at": "2026-12-09T04:48:15Z",
+      "completed_at": "2026-12-09T04:48:20Z",
+      "id": 148055228273
+    },
+    {
+      "name": "pytest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "df1df9e637584bb5982da141b5b9ab52d2cc72a6",
+      "details_url": "https://github.com/cameronjefferey/ccwj/actions/runs/48047981168/job/147413989582",
+      "started_at": "2026-12-08T11:15:39Z",
+      "completed_at": "2026-12-08T11:18:26Z",
+      "id": 147413989582
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 172,
+  "deletions": 23
+}

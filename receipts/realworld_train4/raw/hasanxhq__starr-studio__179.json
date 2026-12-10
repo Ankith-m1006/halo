@@ -1,0 +1,73 @@
+{
+  "url": "https://github.com/hasanxhq/starr-studio/pull/179",
+  "repo": "hasanxhq/starr-studio",
+  "author": "cursor[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-07T03:43:35Z",
+  "head_sha": "a024871b7d28558be61440deeebdda3e33c11b81",
+  "description": "Contributor\n\nApplying or restoring posters during a switch back to Kometa puts Starr Studio's overlay back on, and Kometa then refuses to draw.\n\n## Bug and impact\n\nSwitching from Starr Studio to Kometa restores every Studio poster, then queues an overlays-only Kometa run. While that restore is still walking the library, the engine is still Starr Studio and the library is still marked drawn. An import (the Radarr/Sonarr poll, every two minutes), the nightly check, or Apply / Restore on the overlays page can upload Studio's poster again onto a title the switch already put back.\n\nThe switch then finishes and reports that Kometa draws. Kometa's overlay run is held, because Studio's poster is on a title again. The Overlays page is now Kometa's, which has no restore for those posters, so Kometa keeps waiting.\n\n## Root cause\n\n`Passes.request` and `POST /overlay-engine/apply` / `restore` did not look at `switching_to`. The switch only refuses to start while a pass is already running or waiting, so a pass or a direct apply can begin after the switch has started.\n\n## Fix\n\nWhile a switch is in progress, queueing a pass and the apply and restore routes answer that it has to finish first. Imports and the nightly check already ignore a pass that cannot be queued.\n\n## Validation\n\n`python -m pytest`: 1094 passed, 7 skipped. New tests: a pass is not queued (and the library is not marked drawn) while `switching_to` is set, and apply, restore, and redraw all return 409.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-d5853ed7-b6ca-4329-a4a8-c1eb886020e4?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/6e60475a-cd96-11f1-89ee-7aa6f0729b11)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "AGENTS.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "CHANGELOG.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "starr_studio/overlay_engine/passes.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4,
+      "patch": "@@ -32,7 +32,7 @@\n from .originals import OriginalsStore\n from .style import Style, StyleError\n from .styles_store import StyleStore, library_style\n-from .switch import engine\n+from .switch import engine, switching_message\n from .titles import library_titles\n \n log = logging.getLogger(__name__)\n@@ -146,6 +146,8 @@ def status(self) -> dict[str, Any]:\n \n     def request(self, library: str, action: Action = \"apply\", rating_keys: list[str] | None = None, reason: str = \"\") -> Pass:\n         \"\"\"Queue a pass (or merge it into one that waits for this library and action). Raises ValueError when it can't run.\"\"\"\n+        if message := switching_message(self.db):\n+            raise ValueError(message)  # a pass uploads posters; the switch is already doing that\n         if action != \"restore\" and engine(self.db) != \"studio\":\n             raise ValueError(\"Kometa draws overlays. Switch to Starr Studio in Settings → General first.\")\n         library_style_for(self.settings, self.db, library)  # a missing or broken style says so now"
+    },
+    {
+      "filename": "starr_studio/overlay_engine/switch.py",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13,
+      "patch": "@@ -53,6 +53,19 @@ def engine(db: sqlite3.Connection) -> Engine:\n     return state(db)[\"engine\"]\n \n \n+SWITCHING = \"An overlay engine switch is in progress. Wait for it to finish.\"\n+\n+\n+def switching_message(db: sqlite3.Connection) -> str | None:\n+    \"\"\"Why poster changes must wait, or None when no switch is going.\n+\n+    Restoring and a pass (or Apply / Restore) both upload posters. An import or the nightly check can queue a pass\n+    while the restore is still walking the library, so Studio's overlay goes back up on titles the switch already put\n+    back. The switch then says Kometa draws, and Kometa's overlay run waits because those posters are Studio's again.\n+    \"\"\"\n+    return SWITCHING if state(db)[\"switching_to\"] else None\n+\n+\n def _save(db: sqlite3.Connection, **changes: Any) -> dict[str, Any]:\n     current = state(db) | changes\n     set_setting(db, SETTING, current)"
+    },
+    {
+      "filename": "starr_studio/overlay_engine_routes.py",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7
+    },
+    {
+      "filename": "tests/test_overlay_passes.py",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 0,
+      "changes": 24
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a024871b7d28558be61440deeebdda3e33c11b81",
+      "details_url": "https://github.com/hasanxhq/starr-studio/actions/runs/47744358617/job/146382641070",
+      "started_at": "2026-12-07T03:43:41Z",
+      "completed_at": "2026-12-07T03:46:57Z",
+      "id": 146382641070
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 49,
+  "deletions": 2
+}

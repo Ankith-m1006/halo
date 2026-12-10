@@ -1,0 +1,186 @@
+{
+  "url": "https://github.com/EntasisLabs/grapheme-ui/pull/34",
+  "repo": "EntasisLabs/grapheme-ui",
+  "author": "devin-ai-integration[bot]",
+  "language": "Rust",
+  "state": "merged",
+  "created_at": "2026-12-07T23:23:33Z",
+  "head_sha": "58bb2f39af96977423744b795fced482a4a676c7",
+  "description": "Contributor\n\n## Summary\n\nHandoff item 5. `GraphemeSurface::drive` and `GuestHandle::drive` used to keep separate world locals (`InstalledSurface`, `ParkedGuests`), each with its own Update system and restore guard. Both now push onto one list in the new `drive` module:\n\n```\npub(crate) trait Driven: Any { fn drain(&mut self, world: &mut World); }\nstruct DriveList(Vec<Box<dyn Driven>>);\npub fn drain_driven(world: &mut World)               // one Update system, park order\npub(crate) fn with_driven::<T>(world, pick, f)       // downcast lookup, panic-safe restore\n```\n\nPolicy stays where it was. `GuestHandle::drain` still applies budgets, the action log and derived edges, and `GraphemeSurface::drain` still writes `DrainStatus`. Only the parking, taking out and restoring are shared.\n\nBehavior notes:\n\n- There is still one plain surface per world. `DrainStatus` and `with_driven_surface` address it without a key, so lifting that limit is a separate API change. Guests don't count toward it.\n- `with_driven_surface` and `with_guest` now take the whole list out during `f`, not just their own kind. Items parked during `f` are appended after the list is put back.\n- `drain_installed` and `guest::drain_guests` are kept as deprecated aliases of `drain_driven`.\n\nNew test `a_surface_and_a_guest_drain_from_one_drive_list`: one surface and one guest are parked side by side. A click on each lands in the right store, a second plain surface is still refused, and the guest stays parked.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "CHANGELOG.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "DESIGN.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "crates/grapheme-ui/src/drive.rs",
+      "status": "added",
+      "additions": 110,
+      "deletions": 0,
+      "changes": 110
+    },
+    {
+      "filename": "crates/grapheme-ui/src/guest/mod.rs",
+      "status": "modified",
+      "additions": 30,
+      "deletions": 76,
+      "changes": 106
+    },
+    {
+      "filename": "crates/grapheme-ui/src/lib.rs",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 2,
+      "changes": 8
+    },
+    {
+      "filename": "crates/grapheme-ui/src/surface.rs",
+      "status": "modified",
+      "additions": 22,
+      "deletions": 67,
+      "changes": 89
+    },
+    {
+      "filename": "crates/grapheme-ui/src/testing.rs",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "crates/grapheme-ui/tests/drain.rs",
+      "status": "modified",
+      "additions": 68,
+      "deletions": 0,
+      "changes": 68
+    },
+    {
+      "filename": "examples/counter-desktop/src/main.rs",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "examples/embed/src/lib.rs",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "58bb2f39af96977423744b795fced482a4a676c7",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/runs/147064499167",
+      "started_at": "2026-12-07T23:24:03Z",
+      "completed_at": "2026-12-07T23:24:05Z",
+      "id": 147064499167
+    },
+    {
+      "name": "macos-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "58bb2f39af96977423744b795fced482a4a676c7",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943912956/job/147064259562",
+      "started_at": "2026-12-07T23:23:39Z",
+      "completed_at": "2026-12-07T23:24:15Z",
+      "id": 147064259562
+    },
+    {
+      "name": "ubuntu-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "58bb2f39af96977423744b795fced482a4a676c7",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943912956/job/147064259421",
+      "started_at": "2026-12-07T23:23:39Z",
+      "completed_at": "2026-12-07T23:24:08Z",
+      "id": 147064259421
+    },
+    {
+      "name": "windows-latest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "58bb2f39af96977423744b795fced482a4a676c7",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943912956/job/147064259272",
+      "started_at": "2026-12-07T23:23:39Z",
+      "completed_at": "2026-12-07T23:25:04Z",
+      "id": 147064259272
+    },
+    {
+      "name": "png-goldens-linux",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "58bb2f39af96977423744b795fced482a4a676c7",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943912956/job/147064259254",
+      "started_at": "2026-12-07T23:23:39Z",
+      "completed_at": "2026-12-07T23:24:37Z",
+      "id": 147064259254
+    },
+    {
+      "name": "desktop-linux",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "58bb2f39af96977423744b795fced482a4a676c7",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943912956/job/147064259206",
+      "started_at": "2026-12-07T23:23:39Z",
+      "completed_at": "2026-12-07T23:24:18Z",
+      "id": 147064259206
+    },
+    {
+      "name": "msrv-1.95",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "58bb2f39af96977423744b795fced482a4a676c7",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943912956/job/147064258703",
+      "started_at": "2026-12-07T23:23:39Z",
+      "completed_at": "2026-12-07T23:24:22Z",
+      "id": 147064258703
+    },
+    {
+      "name": "Analyze (rust)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "58bb2f39af96977423744b795fced482a4a676c7",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943908828/job/147064251504",
+      "started_at": "2026-12-07T23:23:39Z",
+      "completed_at": "2026-12-07T23:29:16Z",
+      "id": 147064251504
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "58bb2f39af96977423744b795fced482a4a676c7",
+      "details_url": "https://github.com/EntasisLabs/grapheme-ui/actions/runs/47943908828/job/147064251058",
+      "started_at": "2026-12-07T23:23:38Z",
+      "completed_at": "2026-12-07T23:24:11Z",
+      "id": 147064251058
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 243,
+  "deletions": 151
+}

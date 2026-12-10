@@ -1,0 +1,97 @@
+{
+  "url": "https://github.com/Opsis-CX/command-center/pull/138",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 7,
+    "kept_judged": 7,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/Opsis-CX/command-center/pull/138",
+    "repo": "Opsis-CX/command-center",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "JavaScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "files",
+      "files",
+      "behavior",
+      "compile",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Opsis-CX/command-center\", \"task\": \"Public pull request https://github.com/Opsis-CX/command-center/pull/138\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/modules/CallQA.jsx | status=modified | +21 -15\\nsupabase/functions/callqa-cc-eligibility/index.ts | status=added | +101 -0\\nsupabase/migrations/20261208_callqa_cc_skip.sql | status=added | +55 -0\\nsupabase/migrations/20261208_callqa_cc_skip_report.sql | status=added | +42 -0\"}, {\"kind\": \"edit\", \"path\": \"src/modules/CallQA.jsx\", \"diff\": \"src/modules/CallQA.jsx | status=modified | +21 -15\"}, {\"kind\": \"edit\", \"path\": \"supabase/functions/callqa-cc-eligibility/index.ts\", \"diff\": \"supabase/functions/callqa-cc-eligibility/index.ts | status=added | +101 -0\"}, {\"kind\": \"edit\", \"path\": \"supabase/migrations/20261208_callqa_cc_skip.sql\", \"diff\": \"supabase/migrations/20261208_callqa_cc_skip.sql | status=added | +55 -0\"}, {\"kind\": \"edit\", \"path\": \"supabase/migrations/20261208_callqa_cc_skip_report.sql\", \"diff\": \"supabase/migrations/20261208_callqa_cc_skip_report.sql | status=added | +42 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head bc7950f97cb79f6b3b7ebdf71e90a1dd30f3ba4a\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: notify | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n\n**What changes:** booked calls that are warranty work, a follow-up about a technician's visit, or a commercial account no longer count against a CSR's card ask rate or capture rate.\n\n- **AI check** — new edge function `callqa-cc-eligibility` reads each booked call and tags it `warranty`, `tech_followup`, `commercial`, or nothing, plus a one-line reason. It runs every 5 minutes from cron, starting with the newest calls and working back to Nov 1. It's a separate step because `callqa-score` isn't in this repo.\n- **Database** (`supabase/migrations/20261208_callqa_cc_skip.sql`) — adds `cc_skip_reason`, `cc_skip_note` and `cc_checked_at` to `ai_qa_reviews`, a view `callqa_cc_reviews` (reviews that still count), and the cron job.\n- **Report** (`supabase/migrations/20261208_callqa_cc_skip_report.sql`) — points `callqa_cc_capture_report()` at that view, which also changes the 7 AM client email. The function's SQL isn't in this repo, so this takes the live definition and swaps the table name. If that isn't possible, it stops with an error and changes nothing.\n- **App** (`CallQA.jsx`) — on Bookings & Card, flagged calls show a grey \"Not counted · Warranty / Tech follow-up / Commercial\" tag. A flagged call's detail page explains why. Brand and CSR card rates in the app leave these calls out too.\n\n### ⚠️ Still to deploy (in this order)\n\n1. Run `20261208_callqa_cc_skip.sql`. **Do this before the app goes out**: the app now asks for `cc_skip_reason`, and the call list will fail to load if that column doesn't exist yet.\n2. Deploy the edge function `callqa-cc-eligibility`.\n3. Run `20261208_callqa_cc_skip_report.sql`.\n\n### Not tested\n\n- The live report and scoring code weren't available, so none of this has been run against the real database or function. It has only passed the app build.\n- `npm ci` doesn't work because the repo has no `package-lock.json`. I used `npm install && npx vite build` instead, and it built.\n- Other database functions that work out card rates on their own (for example the `qa_card_call` cache and the portal's per-CSR `card_asked`) aren't covered. They need the same `cc_skip_reason is null` filter if they don't go through `callqa_cc_capture_report`.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**What changes:** booked calls that are warranty work, a follow-up about a technician's visit, or a commercial account no longer count against a CSR's card ask rate or capture rate.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Database** (`supabase/migrations/20261208_callqa_cc_skip.sql`) — adds `cc_skip_reason`, `cc_skip_note` and `cc_checked_at` to `ai_qa_reviews`, a view `callqa_cc_reviews` (reviews that still count), and the cron job.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Report** (`supabase/migrations/20261208_callqa_cc_skip_report.sql`) — points `callqa_cc_capture_report()` at that view, which also changes the 7 AM client email.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The live report and scoring code weren't available, so none of this has been run against the real database or function.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It has only passed the app build.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm ci` doesn't work because the repo has no `package-lock.json`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"They need the same `cc_skip_reason is null` filter if they don't go through `callqa_cc_capture_report`.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**What changes:** booked calls that are warranty work, a follow-up about a technician's visit, or a commercial account no longer count against a CSR's card ask rate or capture rate.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Database** (`supabase/migrations/20261208_callqa_cc_skip.sql`) — adds `cc_skip_reason`, `cc_skip_note` and `cc_checked_at` to `ai_qa_reviews`, a view `callqa_cc_reviews` (reviews that still count), and the cron job.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Report** (`supabase/migrations/20261208_callqa_cc_skip_report.sql`) — points `callqa_cc_capture_report()` at that view, which also changes the 7 AM client email.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The live report and scoring code weren't available, so none of this has been run against the real database or function.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It has only passed the app build.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm ci` doesn't work because the repo has no `package-lock.json`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "They need the same `cc_skip_reason is null` filter if they don't go through `callqa_cc_capture_report`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,135 @@
+{
+  "url": "https://github.com/ucgmsim/rupture_generator/pull/77",
+  "repo": "ucgmsim/rupture_generator",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-06T13:22:19Z",
+  "head_sha": "76459cd1fdc9adfc1dda683b09cdc23975172aee",
+  "description": "Contributor\n\nCloses [#76](https://github.com/ucgmsim/rupture_generator/issues/76)\n\n**What was wrong:**`_positions_km` in `rupture_generator/view.py` centred its azimuthal-equidistant frame on the arithmetic mean longitude. For a rupture across the antimeridian (longitudes near +180 and −180) that mean lands near 0, so the fault was drawn ~10,000 km from the frame's origin and distorted, and the strike convergence correction was meaningless.\n\n**Change:** the frame's `lon_0` is now the circular mean longitude, matching `geometry/crs.py:_utm_zone` ( [#61](https://github.com/ucgmsim/rupture_generator/pull/61)). Only the viewer's display is affected; no scientific output changes. For ruptures away from 180 the circular and arithmetic means agree to well within display precision.\n\n**Test:**`test_a_rupture_across_the_antimeridian_is_drawn_as_it_is_elsewhere` takes the test SRF, moves it so it straddles 180 (wrapped into \\[−180, 180\\]), and checks `_positions_km` gives the same corners as the original to 1 m. Before the fix it failed with corners ~10,000 km off; it passes now, along with the full suite (549 passed).\n\n**Reviewer note:** the test compares corners exactly (not up to a shift), relying on the AEQD frame being invariant under a rigid longitude shift when its centre shifts with it.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "rupture_generator/view.py",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "changes": 6,
+      "patch": "@@ -154,11 +154,13 @@ def _histogram(values: np.ndarray, low: float, high: float) -> \"rr.BarChart\":\n \n def _positions_km(rupture: RupturePoints) -> tuple[np.ndarray, np.ndarray | None]:\n     \"\"\"Each point's cell, ``(points, 4, 3)``, and the hypocentre, in the viewer's frame.\"\"\"\n+    # The circular mean, so ruptures across the antimeridian centre near 180, not 0.\n+    lon_rad = np.radians(rupture.lon_deg)\n+    lon_0 = np.degrees(np.arctan2(np.sin(lon_rad).mean(), np.cos(lon_rad).mean()))\n     frame = pyproj.Transformer.from_crs(\n         \"EPSG:4326\",\n         pyproj.CRS.from_proj4(\n-            f\"+proj=aeqd +lat_0={rupture.lat_deg.mean()} \"\n-            f\"+lon_0={rupture.lon_deg.mean()} +datum=WGS84\"\n+            f\"+proj=aeqd +lat_0={rupture.lat_deg.mean()} +lon_0={lon_0} +datum=WGS84\"\n         ),\n         always_xy=True,\n     )"
+    },
+    {
+      "filename": "tests/test_view.py",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11,
+      "patch": "@@ -257,3 +257,14 @@ def test_an_unreadable_fields_file_exits_with_two(tmp_path, capsys):\n     assert main([str(garbage), \"--save\", str(tmp_path / \"y.rrd\")]) == 2\n     assert capsys.readouterr().err.startswith(\"rupture-view: \")\n     assert not (tmp_path / \"y.rrd\").exists()\n+\n+\n+def test_a_rupture_across_the_antimeridian_is_drawn_as_it_is_elsewhere(rupture):\n+    \"\"\"Moved across 180, a rupture keeps its shape and stays at the frame's origin.\"\"\"\n+    lon = rupture.lon_deg.astype(np.float64)\n+    shift = 180.0 - 0.5 * (lon.min() + lon.max())\n+    moved = dataclasses.replace(rupture, lon_deg=(lon + shift + 180.0) % 360.0 - 180.0)\n+    assert (moved.lon_deg > 0).any() and (moved.lon_deg < 0).any()\n+    corners, _ = _positions_km(dataclasses.replace(rupture, lon_deg=lon))\n+    moved_corners, _ = _positions_km(moved)\n+    np.testing.assert_allclose(moved_corners, corners, atol=1e-3)"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "ci / pytest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "76459cd1fdc9adfc1dda683b09cdc23975172aee",
+      "details_url": "https://github.com/ucgmsim/rupture_generator/actions/runs/47654595429/job/146098032167",
+      "started_at": "2026-12-06T13:22:33Z",
+      "completed_at": "2026-12-06T13:23:37Z",
+      "id": 146098032167
+    },
+    {
+      "name": "ci / rust",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "76459cd1fdc9adfc1dda683b09cdc23975172aee",
+      "details_url": "https://github.com/ucgmsim/rupture_generator/actions/runs/47654595429/job/146098032161",
+      "started_at": "2026-12-06T13:22:33Z",
+      "completed_at": "2026-12-06T13:23:00Z",
+      "id": 146098032161
+    },
+    {
+      "name": "ci / typecheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "76459cd1fdc9adfc1dda683b09cdc23975172aee",
+      "details_url": "https://github.com/ucgmsim/rupture_generator/actions/runs/47654595429/job/146098032151",
+      "started_at": "2026-12-06T13:22:33Z",
+      "completed_at": "2026-12-06T13:23:00Z",
+      "id": 146098032151
+    },
+    {
+      "name": "ci / deptry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "76459cd1fdc9adfc1dda683b09cdc23975172aee",
+      "details_url": "https://github.com/ucgmsim/rupture_generator/actions/runs/47654595429/job/146098032111",
+      "started_at": "2026-12-06T13:22:33Z",
+      "completed_at": "2026-12-06T13:23:13Z",
+      "id": 146098032111
+    },
+    {
+      "name": "review / review",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "76459cd1fdc9adfc1dda683b09cdc23975172aee",
+      "details_url": "https://github.com/ucgmsim/rupture_generator/actions/runs/47654595465/job/146097997597",
+      "started_at": "2026-12-06T13:22:25Z",
+      "completed_at": "2026-12-06T13:22:24Z",
+      "id": 146097997597
+    },
+    {
+      "name": "ci / ruff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "76459cd1fdc9adfc1dda683b09cdc23975172aee",
+      "details_url": "https://github.com/ucgmsim/rupture_generator/actions/runs/47654595429/job/146097996658",
+      "started_at": "2026-12-06T13:22:27Z",
+      "completed_at": "2026-12-06T13:22:37Z",
+      "id": 146097996658
+    },
+    {
+      "name": "ci / detect",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "76459cd1fdc9adfc1dda683b09cdc23975172aee",
+      "details_url": "https://github.com/ucgmsim/rupture_generator/actions/runs/47654595429/job/146097996534",
+      "started_at": "2026-12-06T13:22:26Z",
+      "completed_at": "2026-12-06T13:22:31Z",
+      "id": 146097996534
+    },
+    {
+      "name": "ci / numpydoc-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "76459cd1fdc9adfc1dda683b09cdc23975172aee",
+      "details_url": "https://github.com/ucgmsim/rupture_generator/actions/runs/47654595429/job/146097996510",
+      "started_at": "2026-12-06T13:22:26Z",
+      "completed_at": "2026-12-06T13:22:42Z",
+      "id": 146097996510
+    },
+    {
+      "name": "pytest-minimum-python",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "76459cd1fdc9adfc1dda683b09cdc23975172aee",
+      "details_url": "https://github.com/ucgmsim/rupture_generator/actions/runs/47654595429/job/146097996291",
+      "started_at": "2026-12-06T13:22:26Z",
+      "completed_at": "2026-12-06T13:23:17Z",
+      "id": 146097996291
+    },
+    {
+      "name": "Kernels and end to end",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "76459cd1fdc9adfc1dda683b09cdc23975172aee",
+      "details_url": "https://github.com/ucgmsim/rupture_generator/actions/runs/47654594605/job/146097992984",
+      "started_at": "2026-12-06T13:22:25Z",
+      "completed_at": "2026-12-06T13:28:37Z",
+      "id": 146097992984
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 15,
+  "deletions": 2
+}

@@ -1,0 +1,381 @@
+{
+  "url": "https://github.com/sageox/ox/pull/2195",
+  "repo": "sageox/ox",
+  "author": "devin-ai-integration[bot]",
+  "language": "Go",
+  "state": "closed",
+  "created_at": "2026-12-07T07:31:35Z",
+  "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+  "description": "Contributor\n\n## Summary\n\n\nA session summary that mentions an already-redacted secret, such as ```POSTGRES_PASSWORD=[REDACTED_SECRET]```, now scans clean, so `summary.md` publishes again. A real value in the same shape is still a finding.\n\n### What broke\n\n- `directEnv` captures the value up to whitespace, so in markdown it keeps the closing backtick, a table's `|`, or `**`: the captured value is ``[REDACTED_SECRET]```.\n- `masked()` only trimmed quotes before matching `redactionMarker`, so the marker no longer looked like a marker.\n- The scanner flagged its own marker as `sensitive-env-value`. The pre-push scan and `ox session audit` refused the summary.\n\nRender\n\nbefore\n\nafter\n\n\\| \\`POSTGRES\\_PASSWORD=\\[REDACTED\\_SECRET\\]\\` \\|\n\ndirectEnv value: \\[REDACTED\\_SECRET\\]\\`\n\nmasked(): no match → sensitive-env-value\n\nunwrapped(): \\[REDACTED\\_SECRET\\] → marker, no finding\n\nLoading\n\n```\nflowchart LR\n  A[\"| `POSTGRES_PASSWORD=[REDACTED_SECRET]` |\"] --> B[\"directEnv value: [REDACTED_SECRET]`\"]\n  B -->|before| C[\"masked(): no match → sensitive-env-value\"]\n  B -->|after| D[\"unwrapped(): [REDACTED_SECRET] → marker, no finding\"]\n```\n\n## What this PR ships\n\n- **`unwrapped()`** in `internal/secretguard/guard.go`: strips quotes and markdown wrappers (``` * _ ~ | ( ) .``) from the captured value.\n- **Used only to recognize markers and placeholders** (`masked`, `unassigned`). Detection and redaction of real values are unchanged, so wrapped real values are still findings.\n\n## Test Plan\n\nBoth new tests failed before the fix and pass after it.\n\n- `TestMarkerInMarkdownIsNotACredential` (`internal/secretguard`): 8 shapes (table cell, inline code mid-sentence and before a period, parentheses, bold, bare `|`, trailing period). Each shape with the marker gives no finding; the same shape with a real value is still `sensitive-env-value`.\n- `TestRunRedactHistoryWorkflow_MarkerInMarkdownSummaryIsClean` (`cmd/ox`): runs the `ox session audit` workflow on a Ledger with a marker summary and a leaky summary. Before: `sessions/marked/summary.md:3 sensitive-env-value`. After: only the leaky summary is reported.\n- `make lint`, `make test`, `go vet -tags slow ./cmd/ox/`, `go vet -tags integration ./cmd/ox/`: pass.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "cmd/ox/session_redact_history_test.go",
+      "status": "modified",
+      "additions": 27,
+      "deletions": 0,
+      "changes": 27
+    },
+    {
+      "filename": "internal/secretguard/guard.go",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 1,
+      "changes": 9,
+      "patch": "@@ -326,7 +326,14 @@ func expressionKeywords(expression *regexp.Regexp) []string {\n \n var redactionMarker = regexp.MustCompile(`^\\[REDACTED(?:_[A-Z0-9_-]+)?\\]$`)\n \n-func masked(v string) bool { return v == \"\" || redactionMarker.MatchString(strings.Trim(v, \"\\\"'\")) }\n+func masked(v string) bool { return v == \"\" || redactionMarker.MatchString(unwrapped(v)) }\n+\n+// unwrapped strips the quotes and the markdown that directEnv's value capture\n+// keeps around a value, such as the closing backtick of `NAME=[REDACTED_SECRET]`\n+// or a table's \"|\". Only marker recognition uses it: a value like `$secret.`\n+// can be a literal password, so placeholders are matched after quote trimming\n+// alone (sageox/ox#2190).\n+func unwrapped(v string) string { return strings.Trim(v, \"\\\"'`*_~|().\") }\n \n // envPlaceholder matches values that name where a credential goes and hold\n // none: a words-only <slot>, or a ${NAME} / $NAME reference (unbraced only in"
+    },
+    {
+      "filename": "internal/secretguard/guard_test.go",
+      "status": "modified",
+      "additions": 40,
+      "deletions": 0,
+      "changes": 40
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47775094307/job/146480365329",
+      "started_at": "2026-12-07T07:50:20Z",
+      "completed_at": "2026-12-07T07:50:22Z",
+      "id": 146480365329
+    },
+    {
+      "name": "Proof",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://dashboardbackend.blacksmith.sh/track/run-proof?expires=1799221159&installation_model_id=433550&pr_number=2195&ref=codesmith_check&repository=sageox%2Fox&return_to=https%3A%2F%2Fgithub.com%2Fsageox%2Fox%2Fpull%2F2195&utm_campaign=sageox%2Fox&utm_source=codesmith-check&variant=check&signature=b410d6536cd3295049b151537efb54340bfbfd44da3bd4792568b129b8999cc7",
+      "started_at": "2026-12-07T07:39:19Z",
+      "completed_at": "2026-12-07T07:39:19Z",
+      "id": 146475434984
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47773198974/job/146474219318",
+      "started_at": "2026-12-07T07:36:36Z",
+      "completed_at": "2026-12-07T07:36:38Z",
+      "id": 146474219318
+    },
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146474014799",
+      "started_at": "2026-12-07T07:36:13Z",
+      "completed_at": "2026-12-07T07:36:19Z",
+      "id": 146474014799
+    },
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://app.coderabbit.ai/change-stack/sageox/ox/pull/2195?scope=ghh_OusAJGA4HG8ljoOV0wJvVx8NmnZIjc2DdjmxOu0xZWA",
+      "started_at": "2026-12-07T07:35:21Z",
+      "completed_at": "2026-12-07T07:41:16Z",
+      "id": 146473678446
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47773019006/job/146473638629",
+      "started_at": "2026-12-07T07:35:18Z",
+      "completed_at": "2026-12-07T07:35:20Z",
+      "id": 146473638629
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/runs/146473450514",
+      "started_at": "2026-12-07T07:34:51Z",
+      "completed_at": "2026-12-07T07:34:54Z",
+      "id": 146473450514
+    },
+    {
+      "name": "security-fast",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894442/job/146473367998",
+      "started_at": "2026-12-07T07:34:40Z",
+      "completed_at": "2026-12-07T07:34:39Z",
+      "id": 146473367998
+    },
+    {
+      "name": "pipeline-tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894442/job/146473367453",
+      "started_at": "2026-12-07T07:34:39Z",
+      "completed_at": "2026-12-07T07:34:39Z",
+      "id": 146473367453
+    },
+    {
+      "name": "acceptance",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473362198",
+      "started_at": "2026-12-07T07:34:39Z",
+      "completed_at": "2026-12-07T07:34:38Z",
+      "id": 146473362198
+    },
+    {
+      "name": "plan-review",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473362194",
+      "started_at": "2026-12-07T07:34:39Z",
+      "completed_at": "2026-12-07T07:34:38Z",
+      "id": 146473362194
+    },
+    {
+      "name": "twins",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473361665",
+      "started_at": "2026-12-07T07:34:39Z",
+      "completed_at": "2026-12-07T07:34:38Z",
+      "id": 146473361665
+    },
+    {
+      "name": "skills-windows",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473361330",
+      "started_at": "2026-12-07T07:34:39Z",
+      "completed_at": "2026-12-07T07:34:38Z",
+      "id": 146473361330
+    },
+    {
+      "name": "Veria AI - PR Review",
+      "status": "completed",
+      "conclusion": "neutral",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://verialabs.com",
+      "started_at": "2026-12-07T07:34:30Z",
+      "completed_at": "2026-12-07T07:38:42Z",
+      "id": 146473306655
+    },
+    {
+      "name": "Socket Security: Pull Request Alerts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://socket.dev",
+      "started_at": "2026-12-07T07:34:25Z",
+      "completed_at": "2026-12-07T07:34:26Z",
+      "id": 146473270507
+    },
+    {
+      "name": "main",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473249718",
+      "started_at": "2026-12-07T07:34:23Z",
+      "completed_at": "2026-12-07T07:34:23Z",
+      "id": 146473249718
+    },
+    {
+      "name": "unit (daemon-2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473248711",
+      "started_at": "2026-12-07T07:34:30Z",
+      "completed_at": "2026-12-07T07:35:32Z",
+      "id": 146473248711
+    },
+    {
+      "name": "unit (heavy)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473248604",
+      "started_at": "2026-12-07T07:34:31Z",
+      "completed_at": "2026-12-07T07:35:46Z",
+      "id": 146473248604
+    },
+    {
+      "name": "unit (daemon-1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473248562",
+      "started_at": "2026-12-07T07:34:30Z",
+      "completed_at": "2026-12-07T07:35:31Z",
+      "id": 146473248562
+    },
+    {
+      "name": "unit (ox-1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473248549",
+      "started_at": "2026-12-07T07:34:30Z",
+      "completed_at": "2026-12-07T07:36:05Z",
+      "id": 146473248549
+    },
+    {
+      "name": "unit (ox-4)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473248538",
+      "started_at": "2026-12-07T07:34:30Z",
+      "completed_at": "2026-12-07T07:35:54Z",
+      "id": 146473248538
+    },
+    {
+      "name": "unit (ox-3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473248525",
+      "started_at": "2026-12-07T07:34:29Z",
+      "completed_at": "2026-12-07T07:35:54Z",
+      "id": 146473248525
+    },
+    {
+      "name": "unit (ox-2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473248473",
+      "started_at": "2026-12-07T07:34:30Z",
+      "completed_at": "2026-12-07T07:36:06Z",
+      "id": 146473248473
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473248460",
+      "started_at": "2026-12-07T07:34:29Z",
+      "completed_at": "2026-12-07T07:34:38Z",
+      "id": 146473248460
+    },
+    {
+      "name": "unit (rest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473248446",
+      "started_at": "2026-12-07T07:34:30Z",
+      "completed_at": "2026-12-07T07:35:54Z",
+      "id": 146473248446
+    },
+    {
+      "name": "unit (ox-5)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473248380",
+      "started_at": "2026-12-07T07:34:30Z",
+      "completed_at": "2026-12-07T07:35:54Z",
+      "id": 146473248380
+    },
+    {
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894442/job/146473248098",
+      "started_at": "2026-12-07T07:34:30Z",
+      "completed_at": "2026-12-07T07:34:39Z",
+      "id": 146473248098
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894374/job/146473248047",
+      "started_at": "2026-12-07T07:34:29Z",
+      "completed_at": "2026-12-07T07:35:37Z",
+      "id": 146473248047
+    },
+    {
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772894410/job/146473247999",
+      "started_at": "2026-12-07T07:34:25Z",
+      "completed_at": "2026-12-07T07:34:29Z",
+      "id": 146473247999
+    },
+    {
+      "name": "Socket Security: Project Report",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://socket.dev/dashboard/org/sageox/sbom/d61f6687-e292-49ab-8935-f9fcf3d4f993",
+      "started_at": "2026-12-07T07:34:22Z",
+      "completed_at": "2026-12-07T07:34:24Z",
+      "id": 146473246966
+    },
+    {
+      "name": "Analyze (go)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772887976/job/146473231236",
+      "started_at": "2026-12-07T07:34:27Z",
+      "completed_at": "2026-12-07T07:36:26Z",
+      "id": 146473231236
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772887976/job/146473231105",
+      "started_at": "2026-12-07T07:34:26Z",
+      "completed_at": "2026-12-07T07:35:01Z",
+      "id": 146473231105
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772887976/job/146473231035",
+      "started_at": "2026-12-07T07:34:26Z",
+      "completed_at": "2026-12-07T07:35:05Z",
+      "id": 146473231035
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0aa24917af02dd79f905abff30af08caf6e0289d",
+      "details_url": "https://github.com/sageox/ox/actions/runs/47772887976/job/146473230261",
+      "started_at": "2026-12-07T07:34:26Z",
+      "completed_at": "2026-12-07T07:35:10Z",
+      "id": 146473230261
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 75,
+  "deletions": 1
+}

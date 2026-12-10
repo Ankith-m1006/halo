@@ -1,0 +1,60 @@
+{
+  "url": "https://github.com/unlovedproductions/mission-control/pull/8",
+  "repo": "unlovedproductions/mission-control",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-09T11:03:22Z",
+  "head_sha": "a72cc622a4e25d4d01e4c8858e29d4733e2cc1fc",
+  "description": "## Bug and impact\n\nWhen ShadowCast `/api/status` reported `complete` but `/api/results/{id}` returned non-200 (transient 5xx, restart, blip), `run_video_job` coerced the body to `{}` and still marked the Mission Control job `completed` with empty `short_form_path` / `long_form_path`.\n\nOperators see a successful job with no downloads. Real ShadowCast outputs are orphaned from Mission Control.\n\nSame false-success path if results returns 200 with an empty `results` map.\n\n## Root cause\n\n```\nresult = r.json() if r.status_code == 200 else {}\n# ... then always UPDATE status='completed'\n```\n\n## Fix\n\n- Non-200 or unparseable results: keep polling instead of completing empty\n- Complete with zero extractable video paths: fail the job with a clear error\n\n## Trigger scenario\n\n1. Start a video job; ShadowCast finishes and status becomes `complete`\n2. The next `/api/results` call fails (503) or returns empty hooks\n3. Before: MC job → `completed`, blank paths\n4. After: retry until paths appear, or fail with `returned no video paths`\n\n## Validation\n\n```\npython3 -m unittest test_results_false_success.py -v\n```\n\n2 tests passed.\n\n## Note\n\nDistinct from open PR [#5](https://github.com/unlovedproductions/mission-control/pull/5) (`partial` terminal status). This path is the false-success on results fetch after `complete`.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-850cd409-bb61-4fa8-ae9a-03c6576a8cdd?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/72b0f1d3-8f05-11f1-a7d1-d6b4613131ce)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "backend/main.py",
+      "status": "modified",
+      "additions": 89,
+      "deletions": 19,
+      "changes": 108
+    },
+    {
+      "filename": "backend/test_product_info_and_config_safety.py",
+      "status": "added",
+      "additions": 95,
+      "deletions": 0,
+      "changes": 95
+    },
+    {
+      "filename": "backend/test_results_false_success.py",
+      "status": "added",
+      "additions": 168,
+      "deletions": 0,
+      "changes": 168
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a72cc622a4e25d4d01e4c8858e29d4733e2cc1fc",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-09T11:07:29Z",
+      "completed_at": "2026-12-09T11:07:29Z",
+      "id": 148248270029
+    },
+    {
+      "name": "Cursor Security Agent: Security Reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a72cc622a4e25d4d01e4c8858e29d4733e2cc1fc",
+      "details_url": "https://cursor.com/agents/bc-a8cad207-d179-4d5e-bc97-a8284ffdd54e",
+      "started_at": "2026-12-09T11:07:09Z",
+      "completed_at": "2026-12-09T11:11:47Z",
+      "id": 148248072630
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 352,
+  "deletions": 19
+}

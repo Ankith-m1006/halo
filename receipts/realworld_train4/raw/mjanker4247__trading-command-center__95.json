@@ -1,0 +1,95 @@
+{
+  "url": "https://github.com/mjanker4247/trading-command-center/pull/95",
+  "repo": "mjanker4247/trading-command-center",
+  "author": "cursor[bot]",
+  "language": "JavaScript",
+  "state": "open",
+  "created_at": "2026-12-07T11:08:36Z",
+  "head_sha": "43146cc78b62feaf033bae27897caece59a66df0",
+  "description": "## Bug and impact\n\nTanStack Query data was cached under shared, non-user-scoped keys and was not cleared when the signed-in user changed. In a shared browser session, user A could sign out and user B could sign in without a hard reload, allowing B to briefly see or reuse A's cached portfolio data.\n\n## Root cause\n\nThe frontend session did not expose a stable user id to client code, the root provider did not clear QueryClient state on principal changes, and in-flight portfolio prefetches could repopulate the cache after a logout/account switch.\n\n## Fix\n\n- Carry the backend user id into the NextAuth JWT/session.\n- Add a central user-scoped reset that clears QueryClient data, selected portfolio localStorage, and portfolio prefetch generations.\n- Run app warmup once per authenticated user instead of once per provider mount.\n- Guard portfolio prefetch query functions so stale in-flight requests cannot cache data after an account switch.\n- Clear sensitive client state immediately from sign-out controls.\n\n## Validation\n\n- `npm exec --package=tsx -- tsx --test lib/userScopedClientState.test.ts`\n- `npx tsc -p tsconfig.touched.json --noEmit --pretty false` (temporary config removed afterward)\n- `npx eslint app/providers.tsx components/layout/AppDataWarmup.tsx components/layout/TopNav.tsx lib/auth.ts lib/portfolioSelection.ts lib/prefetchPortfolioData.ts lib/userScopedClientState.ts lib/userScopedClientState.test.ts` (passes with pre-existing TopNav warnings only)\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-74c2d926-14b9-4275-b21d-01b9e8c702bb?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/fefa419a-45ba-42a8-9055-edc93d99af47)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "frontend/app/providers.tsx",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 3,
+      "changes": 29
+    },
+    {
+      "filename": "frontend/components/layout/AppDataWarmup.tsx",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 5,
+      "changes": 12
+    },
+    {
+      "filename": "frontend/components/layout/TopNav.tsx",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 2,
+      "changes": 11
+    },
+    {
+      "filename": "frontend/lib/auth.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6
+    },
+    {
+      "filename": "frontend/lib/portfolioSelection.ts",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9
+    },
+    {
+      "filename": "frontend/lib/prefetchPortfolioData.ts",
+      "status": "modified",
+      "additions": 44,
+      "deletions": 15,
+      "changes": 59
+    },
+    {
+      "filename": "frontend/lib/userScopedClientState.test.ts",
+      "status": "added",
+      "additions": 63,
+      "deletions": 0,
+      "changes": 63
+    },
+    {
+      "filename": "frontend/lib/userScopedClientState.ts",
+      "status": "added",
+      "additions": 21,
+      "deletions": 0,
+      "changes": 21
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "frontend",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "43146cc78b62feaf033bae27897caece59a66df0",
+      "details_url": "https://github.com/mjanker4247/trading-command-center/actions/runs/47807104147/job/146587764100",
+      "started_at": "2026-12-07T11:08:43Z",
+      "completed_at": "2026-12-07T11:10:11Z",
+      "id": 146587764100
+    },
+    {
+      "name": "backend",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "43146cc78b62feaf033bae27897caece59a66df0",
+      "details_url": "https://github.com/mjanker4247/trading-command-center/actions/runs/47807104147/job/146587763624",
+      "started_at": "2026-12-07T11:08:42Z",
+      "completed_at": "2026-12-07T11:10:44Z",
+      "id": 146587763624
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 184,
+  "deletions": 26
+}

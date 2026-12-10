@@ -1,0 +1,163 @@
+{
+  "url": "https://github.com/BrendanH18/VoxelCraft/pull/158",
+  "repo": "BrendanH18/VoxelCraft",
+  "author": "devin-ai-integration[bot]",
+  "language": "Rust",
+  "state": "open",
+  "created_at": "2026-12-09T06:08:12Z",
+  "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+  "description": "Contributor\n\n## What changes?\n\n`CommandFunction::instantiate` substituted and re-parsed every `$` line of a macro function on every call, so a macro called from a tick function (e.g. once per entity) re-ran the command parser for each `$` line, 20 times a second, even when the arguments never changed.\n\n`CommandFunction` now keeps an LRU of its 8 most recent instantiations (`MOST_CACHED`), keyed by the stringified argument values. A hit moves the entry to the end and returns the cached `Lines` (one `Arc` clone). A miss builds the lines as before, evicts the least recently used entry when full, and stores the result. Errors (missing arguments, failed substitution or parse) are not cached, so their messages are unchanged. `compile` is pure, so a cached result is identical to a fresh one. `Clone` is now a manual impl because `Mutex` isn't `Clone`; it copies the cache's contents.\n\n## Java reference\n\nJava 26.3 `MacroFunction`: `MAX_CACHE_ENTRIES = 8`, an `Object2ObjectLinkedOpenHashMap<List<String>, InstantiatedFunction>` keyed by the stringified arguments, `getAndMoveToLast` on a hit and `removeFirst` before inserting when full. Same policy here.\n\n## Checks\n\n- [x] `cargo fmt --check`\n- [x] `cargo clippy --profile ci --locked --no-default-features --lib -- -D warnings`\n- [x] `cargo test --profile ci --locked --no-default-features --lib commands::function`: 10 passed. The new `macro_instantiations_are_cached` covers hits (`Arc::ptr_eq`), different arguments, LRU eviction order, uncached errors, and plain functions. Run locally rather than on Boat (no `boat` CLI on this machine); CI runs the full suite.\n- [ ]  Played the change in game: not applicable (no visible change)\n- [ ]  Saved and reloaded a world: not applicable\n- [ ]  Updated the affected docs: none affected\n\n## Screenshots or numbers\n\nNot benchmarked. Expected effect: a repeat call with the same arguments costs one lock, a linear scan of at most 8 keys and an `Arc` clone, instead of one `Template::substitute` plus a full `compile` (parse and allocation) for each `$` line.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/commands/function/library.rs",
+      "status": "modified",
+      "additions": 41,
+      "deletions": 4,
+      "changes": 45
+    },
+    {
+      "filename": "src/commands/function/tests.rs",
+      "status": "modified",
+      "additions": 52,
+      "deletions": 1,
+      "changes": 53
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/runs/148089514751",
+      "started_at": "2026-12-09T06:09:41Z",
+      "completed_at": "2026-12-09T06:09:43Z",
+      "id": 148089514751
+    },
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+      "details_url": "https://app.coderabbit.ai/change-stack/BrendanH18/VoxelCraft/pull/158",
+      "started_at": "2026-12-09T06:08:20Z",
+      "completed_at": "2026-12-09T06:08:19Z",
+      "id": 148088929765
+    },
+    {
+      "name": "Sourcery review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/pull/158#pullrequestreview-6255038671",
+      "started_at": "2026-12-09T06:08:18Z",
+      "completed_at": "2026-12-09T06:11:29Z",
+      "id": 148088916446
+    },
+    {
+      "name": "clippy + test (windows)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241346212/job/148088902209",
+      "started_at": "2026-12-09T06:11:35Z",
+      "completed_at": "2026-12-09T07:05:22Z",
+      "id": 148088902209
+    },
+    {
+      "name": "clippy + test (macos)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241346212/job/148088902175",
+      "started_at": "2026-12-09T06:08:25Z",
+      "completed_at": "2026-12-09T07:25:29Z",
+      "id": 148088902175
+    },
+    {
+      "name": "ruff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241346212/job/148088902012",
+      "started_at": "2026-12-09T06:08:39Z",
+      "completed_at": "2026-12-09T06:08:48Z",
+      "id": 148088902012
+    },
+    {
+      "name": "clippy + test (linux)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241346212/job/148088902003",
+      "started_at": "2026-12-09T06:10:57Z",
+      "completed_at": "2026-12-09T06:42:41Z",
+      "id": 148088902003
+    },
+    {
+      "name": "simulation without client dependencies",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241346212/job/148088901899",
+      "started_at": "2026-12-09T06:08:29Z",
+      "completed_at": "2026-12-09T06:38:12Z",
+      "id": 148088901899
+    },
+    {
+      "name": "rustfmt",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241346212/job/148088901741",
+      "started_at": "2026-12-09T06:08:45Z",
+      "completed_at": "2026-12-09T06:09:09Z",
+      "id": 148088901741
+    },
+    {
+      "name": "Analyze (java-kotlin)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241345982/job/148088901699",
+      "started_at": "2026-12-09T06:10:36Z",
+      "completed_at": "2026-12-09T06:12:55Z",
+      "id": 148088901699
+    },
+    {
+      "name": "Analyze (rust)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241345982/job/148088901356",
+      "started_at": "2026-12-09T06:09:12Z",
+      "completed_at": "2026-12-09T06:20:43Z",
+      "id": 148088901356
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241345982/job/148088901329",
+      "started_at": "2026-12-09T06:09:12Z",
+      "completed_at": "2026-12-09T06:09:49Z",
+      "id": 148088901329
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7fe9f84838610c6c340fa570036248f715dd5e8",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241345982/job/148088901046",
+      "started_at": "2026-12-09T06:08:59Z",
+      "completed_at": "2026-12-09T06:09:56Z",
+      "id": 148088901046
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 93,
+  "deletions": 5
+}

@@ -1,0 +1,46 @@
+{
+  "url": "https://github.com/starburstdata/jjuicy/pull/43",
+  "repo": "starburstdata/jjuicy",
+  "author": "claude[bot]",
+  "language": "Rust",
+  "state": "merged",
+  "created_at": "2026-12-08T18:21:06Z",
+  "head_sha": "a044b5b990fc8e7573ff3f79eb4a5b057cfb6318",
+  "description": "## Problem\n\nWhen pushing a bookmark that doesn't exist on the remote yet, the pre-push check (no description / missing author or committer / conflicts) walked from the new head all the way back to the root commit. `old_heads` only held the remote's position for the bookmark being pushed, which is empty for a new bookmark, so the code fell back to `root_commit_id()`.\n\nIn a large repo this checks all upstream history, and the push fails on commits already on the remote. Reported case: pushing a new bookmark in a Trino checkout failed on an upstream commit (`92d93ae2`, already on `origin/master`) with a missing author email, while `jj git push --dry-run` passed.\n\n## Fix\n\nMirror `jj git push` (`validate_commits_ready_to_push` in jj-cli 0.39): for each target remote, exclude everything reachable from **all** of that remote's bookmarks, not just the one being pushed. The root commit is always added to the excluded set, which covers remotes with no bookmarks at all and has no effect otherwise.\n\nThe `remote_bookmark_refs` value that each refspec arm returned only existed to build `old_heads`. It is now covered by `View::remote_bookmarks(remote)`, so this PR removes it.\n\n## Testing\n\n- New test `push_new_bookmark_skips_commits_already_on_remote`: points `origin` at a local bare repo and moves `main@origin` onto an undescribed commit. It then pushes a new bookmark on top of that commit, and the push succeeds. Pushing a new bookmark whose own commit has no description is still rejected. The test fails on `master`.\n- `cargo test`: 221 passed\n- `cargo clippy --all-targets`: no new warnings\n- `cargo fmt --check`: clean",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/worker/mutations/mod.rs",
+      "status": "modified",
+      "additions": 108,
+      "deletions": 37,
+      "changes": 145
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a044b5b990fc8e7573ff3f79eb4a5b057cfb6318",
+      "details_url": "https://app.coderabbit.ai/change-stack/starburstdata/jjuicy/pull/43",
+      "started_at": "2026-12-08T21:18:16Z",
+      "completed_at": "2026-12-08T21:18:15Z",
+      "id": 147822497644
+    },
+    {
+      "name": "build-check-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a044b5b990fc8e7573ff3f79eb4a5b057cfb6318",
+      "details_url": "https://github.com/starburstdata/jjuicy/actions/runs/48163213433/job/147821000153",
+      "started_at": "2026-12-08T21:16:05Z",
+      "completed_at": "2026-12-08T21:18:19Z",
+      "id": 147821000153
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 108,
+  "deletions": 37
+}

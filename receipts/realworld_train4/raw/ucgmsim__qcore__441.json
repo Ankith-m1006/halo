@@ -1,0 +1,125 @@
+{
+  "url": "https://github.com/ucgmsim/qcore/pull/441",
+  "repo": "ucgmsim/qcore",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-06T13:20:21Z",
+  "head_sha": "54744db2e792ed953d740722a901b8091b969656",
+  "description": "Contributor\n\nCloses [#438](https://github.com/ucgmsim/qcore/issues/438)\n\n## What was wrong\n\n`SphericalProjection.inverse` copied `x`/`y` with `np.asarray(x).copy()` and then divided in place by the radius. For integer inputs (`inverse(0, 0)` or integer arrays) NumPy cannot store the float result in an int array, so it raised `UFuncTypeError`.\n\n## What changed\n\nThe inputs are now converted to float64 before dividing by the radius: `np.asarray(x, dtype=np.float64) / self.radius`. The division returns a new array, so the explicit copy is gone. Float results are unchanged.\n\n## Tests\n\nI added `test_spherical_inverse_integer_inputs`. It checks that `inverse(0, 0)` returns `[mlat, mlon]`, and that integer arrays give the same result as the matching float arrays. Before the fix it failed with the `UFuncTypeError` from the issue. With the fix, the full test suite passes (199 tests), and ruff check and ruff format report nothing on the changed files.\n\n## Worth checking\n\nThis only changes how the inputs are converted. The numerical path is the same.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "qcore/coordinates.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 4,
+      "changes": 6,
+      "patch": "@@ -418,10 +418,8 @@ def inverse(\n             If the input was a single float, the output is a 1D array (2,).\n         \"\"\"\n \n-        x = np.asarray(x).copy()\n-        y = np.asarray(y).copy()\n-        x /= self.radius\n-        y /= self.radius\n+        x = np.asarray(x, dtype=np.float64) / self.radius\n+        y = np.asarray(y, dtype=np.float64) / self.radius\n         tan_x = np.tan(x)\n         tan_y = np.tan(y)\n         w = 1 / np.sqrt(1 + tan_x**2 + tan_y**2)"
+    },
+    {
+      "filename": "tests/test_coordinates.py",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10,
+      "patch": "@@ -302,3 +302,13 @@ def test_geod_agrees_with_projection_custom_radius(lat: float, lon: float) -> No\n     geod_dist = proj.geod.inv(mlon, mlat, lon, lat)[2] / 1000.0\n     proj_dist = np.hypot(*proj.project(lat, lon))\n     assert geod_dist == pytest.approx(proj_dist, rel=1e-4)\n+\n+\n+def test_spherical_inverse_integer_inputs() -> None:\n+    \"\"\"Integer x/y inputs to inverse should behave like their float equivalents.\"\"\"\n+    proj = SphericalProjection(172.0, -43.0, 0.0)\n+    assert np.allclose(proj.inverse(0, 0), [-43.0, 172.0])\n+    assert np.allclose(\n+        proj.inverse(np.array([0, 10]), np.array([0, 5])),\n+        proj.inverse(np.array([0.0, 10.0]), np.array([0.0, 5.0])),\n+    )"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "ci / rust",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "54744db2e792ed953d740722a901b8091b969656",
+      "details_url": "https://github.com/ucgmsim/qcore/actions/runs/47654395758/job/146097430172",
+      "started_at": "2026-12-06T13:20:34Z",
+      "completed_at": "2026-12-06T13:20:34Z",
+      "id": 146097430172
+    },
+    {
+      "name": "ci / typecheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "54744db2e792ed953d740722a901b8091b969656",
+      "details_url": "https://github.com/ucgmsim/qcore/actions/runs/47654395758/job/146097428408",
+      "started_at": "2026-12-06T13:20:35Z",
+      "completed_at": "2026-12-06T13:20:45Z",
+      "id": 146097428408
+    },
+    {
+      "name": "ci / deptry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "54744db2e792ed953d740722a901b8091b969656",
+      "details_url": "https://github.com/ucgmsim/qcore/actions/runs/47654395758/job/146097428402",
+      "started_at": "2026-12-06T13:20:36Z",
+      "completed_at": "2026-12-06T13:20:51Z",
+      "id": 146097428402
+    },
+    {
+      "name": "ci / pytest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "54744db2e792ed953d740722a901b8091b969656",
+      "details_url": "https://github.com/ucgmsim/qcore/actions/runs/47654395758/job/146097428400",
+      "started_at": "2026-12-06T13:20:36Z",
+      "completed_at": "2026-12-06T13:21:06Z",
+      "id": 146097428400
+    },
+    {
+      "name": "review / review",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "54744db2e792ed953d740722a901b8091b969656",
+      "details_url": "https://github.com/ucgmsim/qcore/actions/runs/47654395599/job/146097386858",
+      "started_at": "2026-12-06T13:20:25Z",
+      "completed_at": "2026-12-06T13:20:25Z",
+      "id": 146097386858
+    },
+    {
+      "name": "ci / detect",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "54744db2e792ed953d740722a901b8091b969656",
+      "details_url": "https://github.com/ucgmsim/qcore/actions/runs/47654395758/job/146097386023",
+      "started_at": "2026-12-06T13:20:27Z",
+      "completed_at": "2026-12-06T13:20:33Z",
+      "id": 146097386023
+    },
+    {
+      "name": "ci / ruff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "54744db2e792ed953d740722a901b8091b969656",
+      "details_url": "https://github.com/ucgmsim/qcore/actions/runs/47654395758/job/146097386018",
+      "started_at": "2026-12-06T13:20:27Z",
+      "completed_at": "2026-12-06T13:20:33Z",
+      "id": 146097386018
+    },
+    {
+      "name": "ci / numpydoc-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "54744db2e792ed953d740722a901b8091b969656",
+      "details_url": "https://github.com/ucgmsim/qcore/actions/runs/47654395758/job/146097385862",
+      "started_at": "2026-12-06T13:20:27Z",
+      "completed_at": "2026-12-06T13:20:34Z",
+      "id": 146097385862
+    },
+    {
+      "name": "check-git-deps",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "54744db2e792ed953d740722a901b8091b969656",
+      "details_url": "https://github.com/ucgmsim/qcore/actions/runs/47654394972/job/146097383284",
+      "started_at": "2026-12-06T13:20:26Z",
+      "completed_at": "2026-12-06T13:20:33Z",
+      "id": 146097383284
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 12,
+  "deletions": 4
+}

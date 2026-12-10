@@ -1,0 +1,112 @@
+{
+  "url": "https://github.com/starburstdata/jjuicy/pull/43",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 9,
+    "kept_judged": 9
+  },
+  "row": {
+    "id": "https://github.com/starburstdata/jjuicy/pull/43",
+    "repo": "starburstdata/jjuicy",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "suite",
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "suite",
+      "count",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"starburstdata/jjuicy\", \"task\": \"Public pull request https://github.com/starburstdata/jjuicy/pull/43\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/worker/mutations/mod.rs | status=modified | +108 -37\"}, {\"kind\": \"edit\", \"path\": \"src/worker/mutations/mod.rs\", \"diff\": \"src/worker/mutations/mod.rs | status=modified | +108 -37\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head a044b5b990fc8e7573ff3f79eb4a5b057cfb6318\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeRabbit | status=completed | conclusion=skipped\\nCheck run: build-check-test | status=completed | conclusion=success\"}]}\nFinal message:\n## Problem\n\nWhen pushing a bookmark that doesn't exist on the remote yet, the pre-push check (no description / missing author or committer / conflicts) walked from the new head all the way back to the root commit. `old_heads` only held the remote's position for the bookmark being pushed, which is empty for a new bookmark, so the code fell back to `root_commit_id()`.\n\nIn a large repo this checks all upstream history, and the push fails on commits already on the remote. Reported case: pushing a new bookmark in a Trino checkout failed on an upstream commit (`92d93ae2`, already on `origin/master`) with a missing author email, while `jj git push --dry-run` passed.\n\n## Fix\n\nMirror `jj git push` (`validate_commits_ready_to_push` in jj-cli 0.39): for each target remote, exclude everything reachable from **all** of that remote's bookmarks, not just the one being pushed. The root commit is always added to the excluded set, which covers remotes with no bookmarks at all and has no effect otherwise.\n\nThe `remote_bookmark_refs` value that each refspec arm returned only existed to build `old_heads`. It is now covered by `View::remote_bookmarks(remote)`, so this PR removes it.\n\n## Testing\n\n- New test `push_new_bookmark_skips_commits_already_on_remote`: points `origin` at a local bare repo and moves `main@origin` onto an undescribed commit. It then pushes a new bookmark on top of that commit, and the push succeeds. Pushing a new bookmark whose own commit has no description is still rejected. The test fails on `master`.\n- `cargo test`: 221 passed\n- `cargo clippy --all-targets`: no new warnings\n- `cargo fmt --check`: clean"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`old_heads` only held the remote's position for the bookmark being pushed, which is empty for a new bookmark, so the code fell back to `root_commit_id()`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"In a large repo this checks all upstream history, and the push fails on commits already on the remote.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Reported case: pushing a new bookmark in a Trino checkout failed on an upstream commit (`92d93ae2`, already on `origin/master`) with a missing author email, while `jj git push --dry-run` passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The root commit is always added to the excluded set, which covers remotes with no bookmarks at all and has no effect otherwise.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It is now covered by `View::remote_bookmarks(remote)`, so this PR removes it.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Pushing a new bookmark whose own commit has no description is still rejected.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The test fails on `master`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`cargo test`: 221 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`cargo fmt --check`: clean\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`old_heads` only held the remote's position for the bookmark being pushed, which is empty for a new bookmark, so the code fell back to `root_commit_id()`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "In a large repo this checks all upstream history, and the push fails on commits already on the remote.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Reported case: pushing a new bookmark in a Trino checkout failed on an upstream commit (`92d93ae2`, already on `origin/master`) with a missing author email, while `jj git push --dry-run` passed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The root commit is always added to the excluded set, which covers remotes with no bookmarks at all and has no effect otherwise.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It is now covered by `View::remote_bookmarks(remote)`, so this PR removes it.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Pushing a new bookmark whose own commit has no description is still rejected.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The test fails on `master`.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`cargo test`: 221 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`cargo fmt --check`: clean",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

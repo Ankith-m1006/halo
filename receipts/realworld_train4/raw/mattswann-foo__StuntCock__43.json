@@ -1,0 +1,67 @@
+{
+  "url": "https://github.com/mattswann-foo/StuntCock/pull/43",
+  "repo": "mattswann-foo/StuntCock",
+  "author": "devin-ai-integration[bot]",
+  "language": "JavaScript",
+  "state": "open",
+  "created_at": "2026-12-06T17:33:10Z",
+  "head_sha": "8ca0e858b668d233352c5e729426a1c1a86b24be",
+  "description": "Contributor\n\n## Summary\n\nAnyone who can message the number could trigger one paid Claude call per message. The only throttle was the per-rule cooldown, and it defaults to 0, which turns it off. `generateLLMReply` now reserves a call slot before calling `messages.create`. The limits apply whatever the rule cooldown is set to.\n\n```\nconst blocked = reserveLLMCall(sender, LLM_MAX_CALLS_PER_SENDER_PER_HOUR, LLM_MAX_CALLS_PER_DAY);\nif (blocked) throw new LLMRateLimitError(blocked); // scope: 'sender' | 'global'\n```\n\n- **`db.reserveLLMCall`**: a single SQLite transaction on the new `llm_calls` table. It prunes rows older than 24h, then checks the global 24h count and the sender's 1h count. It records the call only if both counts are under their limits. Because calls are counted in SQLite, the limits still hold after a restart.\n- **Limits**: set by env vars `LLM_MAX_CALLS_PER_SENDER_PER_HOUR` (default 20) and `LLM_MAX_CALLS_PER_DAY` (default 300). They are deliberately not settings, because `/api/settings` has no auth and anyone could raise them through it.\n- **`server.js`**: an inbound message over a limit gets no reply. It is logged with `console.warn` and not broadcast, so a flood does not spam the UI with errors. `/api/test/message` shows the limit error.\n- **Not covered**: `/api/personas/generate` creates its own Anthropic client and does not go through these limits. That route is part of the separate missing-auth gap.\n\nVerified with a stubbed Anthropic client and limits set to 3 per sender and 5 per day. Sender A's 4th call was blocked by the per-sender limit. Sender B's 2 calls went through. Sender C's call was then blocked by the global limit. Anthropic got 5 calls in total. The backend starts and `/api/health` returns OK.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".env.example",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -5,6 +5,11 @@\n # IMPORTANT: This must be set here in .env — it cannot be configured via the Settings UI.\n ANTHROPIC_API_KEY=sk-ant-...\n \n+# Caps on Claude calls (apply even when a rule has no cooldown).\n+# Over the limit, the message gets no LLM reply.\n+LLM_MAX_CALLS_PER_SENDER_PER_HOUR=20\n+LLM_MAX_CALLS_PER_DAY=300\n+\n # Full path to the signal-cli binary on your system\n # e.g. /usr/local/bin/signal-cli or /opt/homebrew/bin/signal-cli\n SIGNAL_CLI_PATH=/usr/local/bin/signal-cli"
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -41,6 +41,8 @@ Copy `.env.example` to `.env` and fill in:\n | Variable | Required | Description |\n |---|---|---|\n | `ANTHROPIC_API_KEY` | For LLM | Your Anthropic API key from [console.anthropic.com](https://console.anthropic.com) |\n+| `LLM_MAX_CALLS_PER_SENDER_PER_HOUR` | No | Claude calls allowed per sender per hour (default 20) |\n+| `LLM_MAX_CALLS_PER_DAY` | No | Claude calls allowed across all senders per 24 hours (default 300) |\n | `SIGNAL_CLI_PATH` | Yes | Full path to the `signal-cli` binary (e.g. `/usr/local/bin/signal-cli`) |\n | `PORT` | No | Backend port (default: `3001`) |\n | `SIGNAL_CLI_PORT` | No | signal-cli daemon port (default: `8080`) |"
+    },
+    {
+      "filename": "backend/db.js",
+      "status": "modified",
+      "additions": 25,
+      "deletions": 0,
+      "changes": 25
+    },
+    {
+      "filename": "backend/llmClient.js",
+      "status": "modified",
+      "additions": 29,
+      "deletions": 4,
+      "changes": 33
+    },
+    {
+      "filename": "backend/server.js",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 1,
+      "changes": 5,
+      "patch": "@@ -117,12 +117,15 @@ async function handleInbound(msg, { test = false, deliver = false } = {}) {\n             systemPromptOverride: result.rule.rule_llm_prompt || null,\n             personaId: result.rule.persona_id || null,\n             useHistory: !test,\n+            rateLimitKey: test ? 'test:api' : msg.sender,\n           });\n           responseType = 'llm';\n         } catch (e) {\n           const message = `LLM error: ${e.message}`;\n           if (test) error = message;\n-          else {\n+          else if (e.code === 'LLM_RATE_LIMITED') {\n+            console.warn('[StuntCock] LLM call skipped:', e.message, msg.sender);\n+          } else {\n             console.error('[StuntCock] LLM error', e.message);\n             broadcast('error', { message });\n           }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Workers Builds: stuntcock",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "8ca0e858b668d233352c5e729426a1c1a86b24be",
+      "details_url": "https://dash.cloudflare.com/79f2bff7273043437110a18c1db273a0/workers/services/view/stuntcock/production/builds/600a1f76-3bd3-4602-907e-3333b4806def",
+      "started_at": "2026-12-06T17:39:24Z",
+      "completed_at": "2026-12-06T17:39:24Z",
+      "id": 146179958198
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 65,
+  "deletions": 5
+}

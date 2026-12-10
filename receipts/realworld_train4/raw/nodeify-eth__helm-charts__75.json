@@ -1,0 +1,116 @@
+{
+  "url": "https://github.com/nodeify-eth/helm-charts/pull/75",
+  "repo": "nodeify-eth/helm-charts",
+  "author": "cursor[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-08T21:16:52Z",
+  "head_sha": "0fe1f9700e5ca15a4de698747964dbe778ab6d04",
+  "description": "A rolling restart of the Horcrux signer deleted each cosigner's Raft log, and the cluster could drop below quorum and stop signing.\n\n## Bug and impact\n\nThreshold Horcrux keeps the high-watermark consensus in `$HOME/raft`. The chart put that directory on an emptyDir. `podManagementPolicy` is `OrderedReady`, and the pod template carries a config checksum, so a config change or eviction restarts pods one at a time.\n\nThe readiness probe is `GET /health` on the debug port. It does not wait for Raft. After the first pod restarts, the other two still have their logs and can sign (threshold 2 of 3). That pod becomes Ready, and the rollout continues. The second restart deletes another log. A 3-node Raft group needs two members that still have the log; one remaining member cannot commit. Signing stops until an operator stops every cosigner and deletes `raft` on all of them together, which is the only recovery Horcrux documents. The sign-state files on the PVC are not enough to rebuild that quorum.\n\n## Root cause\n\n`/horcrux/raft` was an emptyDir. The durable claim was mounted only at `/horcrux/state`.\n\n## Fix\n\nThe init container creates `raft` on the existing state volume and symlinks `$HOME/raft` to it. The sign-state path is unchanged, and the StatefulSet does not gain a volume claim template (those cannot be added on upgrade). Chart version is 1.0.10.\n\n## Validation\n\n- `python3 -m unittest discover -s tests` (60 passed), including `tests.test_horcrux_persistence`: the Raft path is not an emptyDir, the init script symlinks it onto the state volume, and both signing modes still mount that volume at `/horcrux/state`\n- `helm lint charts/horcrux` with Helm 4.3.1\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-37518605-c097-4aaa-b773-5fc0988dcd42?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/8b4d5b19-d88e-11f1-ba91-f63b1661ac50)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "charts/horcrux/Chart.yaml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -2,7 +2,7 @@ apiVersion: v2\n name: horcrux\n description: A production-grade Helm chart for deploying Horcrux remote signer for Cosmos chains\n type: application\n-version: 1.0.9\n+version: 1.0.10\n appVersion: \"v3.3.2\"\n keywords:\n   - cosmos"
+    },
+    {
+      "filename": "charts/horcrux/README.md",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "changes": 8
+    },
+    {
+      "filename": "charts/horcrux/templates/statefulset.yaml",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 8,
+      "changes": 18
+    },
+    {
+      "filename": "charts/horcrux/values.yaml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -188,9 +188,9 @@ updateStrategy:\n   type: RollingUpdate\n   rollingUpdate: {}\n \n-# -- Persistent volume configuration for state storage\n+# -- Persistent volume configuration for signing state and the Raft log\n persistence:\n-  # -- Enable persistent storage for validator state\n+  # -- Enable persistent storage for validator state and the Raft log\n   enabled: true\n   # -- Storage class name (use \"-\" for default, \"\" for no storage class)\n   storageClassName: \"\""
+    },
+    {
+      "filename": "tests/test_horcrux_persistence.py",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "changes": 11
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Validate Bumped Charts",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0fe1f9700e5ca15a4de698747964dbe778ab6d04",
+      "details_url": "https://github.com/nodeify-eth/helm-charts/actions/runs/48163386277/job/147822018591",
+      "started_at": "2026-12-08T21:17:34Z",
+      "completed_at": "2026-12-08T21:17:34Z",
+      "id": 147822018591
+    },
+    {
+      "name": "Cursor Approval Agent: Pull Request Router and Approver",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0fe1f9700e5ca15a4de698747964dbe778ab6d04",
+      "details_url": "https://cursor.com/agents/bc-f86a70ef-2e3c-416b-80e5-886b0a23fa0d",
+      "started_at": "2026-12-08T21:16:58Z",
+      "completed_at": "2026-12-08T21:21:30Z",
+      "id": 147821610685
+    },
+    {
+      "name": "Release Charts",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0fe1f9700e5ca15a4de698747964dbe778ab6d04",
+      "details_url": "https://github.com/nodeify-eth/helm-charts/actions/runs/48163386277/job/147821601563",
+      "started_at": "2026-12-08T21:16:57Z",
+      "completed_at": "2026-12-08T21:16:57Z",
+      "id": 147821601563
+    },
+    {
+      "name": "Validate Charts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0fe1f9700e5ca15a4de698747964dbe778ab6d04",
+      "details_url": "https://github.com/nodeify-eth/helm-charts/actions/runs/48163386525/job/147821600042",
+      "started_at": "2026-12-08T21:17:00Z",
+      "completed_at": "2026-12-08T21:17:49Z",
+      "id": 147821600042
+    },
+    {
+      "name": "Bump Chart Version",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0fe1f9700e5ca15a4de698747964dbe778ab6d04",
+      "details_url": "https://github.com/nodeify-eth/helm-charts/actions/runs/48163386277/job/147821599214",
+      "started_at": "2026-12-08T21:17:00Z",
+      "completed_at": "2026-12-08T21:17:34Z",
+      "id": 147821599214
+    },
+    {
+      "name": "Cursor Security Agent: Security Reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0fe1f9700e5ca15a4de698747964dbe778ab6d04",
+      "details_url": "https://cursor.com/agents/bc-3feee41a-bd50-4333-816f-75ea5e56d375",
+      "started_at": "2026-12-08T21:16:56Z",
+      "completed_at": "2026-12-08T21:19:37Z",
+      "id": 147821593063
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 28,
+  "deletions": 15
+}

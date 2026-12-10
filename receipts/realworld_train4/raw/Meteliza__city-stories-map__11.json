@@ -1,0 +1,53 @@
+{
+  "url": "https://github.com/Meteliza/city-stories-map/pull/11",
+  "repo": "Meteliza/city-stories-map",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-09T10:51:46Z",
+  "head_sha": "43ad8778b1702215dc46e2834c3193a04105b780",
+  "description": "Contributor\n\n## Summary\n\n[PR #10](https://github.com/Meteliza/city-stories-map/pull/10) 部署后，10:30 UTC 那一轮定时刷新仍然以 `exceededResources` 结束（CPU 2,050 ms）。三座法国城市都写进了 KV，`news:berlin` 还是没有。\n\n重新在冷启动进程里测量，发现真正的开销在 **正则编译**：每个地标都要编译一条带 `\\p{L}\\p{N}` 的 `/u` 正则。PR [#10](https://github.com/Meteliza/city-stories-map/pull/10) 之前的 harness 是预热后再测的，V8 的正则编译缓存把这部分开销藏起来了。Cloudflare 每次 cron 都是新的 isolate，Berlin 约 3,000 个地标每次都要从头编译一遍。\n\n改法：`hasWholeWord` 和地标匹配改用 `indexOf`，再按码点检查前后边界，全模块只用一条预先编译好的 `/^[\\p{L}\\p{N}]$/u`。边界语义和原来的 `(^|[^\\p{L}\\p{N}])word(?=$|[^\\p{L}\\p{N}])` 相同，代理对（astral 字符）单独处理。PR [#10](https://github.com/Meteliza/city-stories-map/pull/10) 的词表预筛保留。\n\n冷启动、不预热，每座城市单独一个 Node 进程，测量 `extractLocation` 的 CPU：\n\n| 城市 | 条数 | main | 本 PR |\n| --- | --: | --: | --: |\n| Orléans | 155 | 532 ms | 103 ms |\n| Tours | 161 | 508 ms | 110 ms |\n| Blois | 114 | 425 ms | 133 ms |\n| Berlin | 382 | 1,358 ms | 134 ms |\n| 四城市同一进程顺序跑 | 812 | 2,961 ms | 428 ms |\n\n所有条目的定位结果与改动前一致。新增边界测试，覆盖开头、结尾、字母或数字相邻、重音字母、后面才出现的独立匹配、emoji 和 astral 字母相邻、弯撇号。测试总数 124 个。\n\n唯一的行为差异：空字符串现在一律不匹配。原来的正则在某些输入下会匹配空串，但所有调用方都不会传空串。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "tests/news.test.ts",
+      "status": "modified",
+      "additions": 42,
+      "deletions": 0,
+      "changes": 42
+    },
+    {
+      "filename": "worker/news.ts",
+      "status": "modified",
+      "additions": 53,
+      "deletions": 12,
+      "changes": 65
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "43ad8778b1702215dc46e2834c3193a04105b780",
+      "details_url": "https://github.com/Meteliza/city-stories-map/actions/runs/48285483144/job/148238885037",
+      "started_at": "2026-12-09T10:51:54Z",
+      "completed_at": "2026-12-09T10:52:15Z",
+      "id": 148238885037
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "43ad8778b1702215dc46e2834c3193a04105b780",
+      "details_url": "https://github.com/Meteliza/city-stories-map/actions/runs/48285259820/job/148238092718",
+      "started_at": "2026-12-09T10:50:35Z",
+      "completed_at": "2026-12-09T10:50:57Z",
+      "id": 148238092718
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 95,
+  "deletions": 12
+}

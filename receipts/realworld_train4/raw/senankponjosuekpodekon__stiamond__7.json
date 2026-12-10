@@ -1,0 +1,83 @@
+{
+  "url": "https://github.com/senankponjosuekpodekon/stiamond/pull/7",
+  "repo": "senankponjosuekpodekon/stiamond",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-08T07:10:45Z",
+  "head_sha": "45bb434a8b8c0d48f7fecc7eb7a189954713d306",
+  "description": "Contributor\n\n## Summary\n\nAprès connexion, un admin atterrissait parfois sur `/app/dashboard` au lieu de `/admin`, alors que son rôle en base est bien `admin`. Cause : la lecture du rôle en DB échoue parfois (connexion Neon froide juste après le login) et le `catch { isAdmin = false }` du layout admin traitait cette erreur comme « pas admin » → redirection silencieuse, sans log.\n\nCorrectif :\n\n- Nouveau `getCurrentUserWithStatus()` dans `src/lib/authz.ts` : lookup centralisé avec un retry, qui distingue `dbError` (lecture échouée) de « utilisateur non admin ». L'échec est logué dans `/admin/logs`.\n- Layout admin : sur `dbError`, page « service temporairement indisponible » au lieu de rediriger l'admin vers le dashboard client ; la redirection vers `/app/dashboard` n'arrive plus que pour un vrai non-admin.\n- `requireAdminPage` : throw explicite sur `dbError` au lieu d'une redirection trompeuse.\n\nToujours fail-closed : aucun accès admin n'est accordé quand la lecture échoue — on arrête seulement de traiter un admin comme un client.\n\nVérifications : type-check OK, lint OK, 14/14 tests unitaires.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/app/(admin)/admin/layout.tsx",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 17,
+      "changes": 34
+    },
+    {
+      "filename": "src/lib/authz.ts",
+      "status": "modified",
+      "additions": 34,
+      "deletions": 12,
+      "changes": 46
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Deploy to Cloudflare",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "45bb434a8b8c0d48f7fecc7eb7a189954713d306",
+      "details_url": "https://github.com/senankponjosuekpodekon/stiamond/actions/runs/48008393566/job/147281092644",
+      "started_at": "2026-12-08T07:12:59Z",
+      "completed_at": "2026-12-08T07:12:59Z",
+      "id": 147281092644
+    },
+    {
+      "name": "Worker smoke test (wrangler dev)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45bb434a8b8c0d48f7fecc7eb7a189954713d306",
+      "details_url": "https://github.com/senankponjosuekpodekon/stiamond/actions/runs/48008393566/job/147280516862",
+      "started_at": "2026-12-08T07:11:47Z",
+      "completed_at": "2026-12-08T07:12:57Z",
+      "id": 147280516862
+    },
+    {
+      "name": "E2E (Playwright)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45bb434a8b8c0d48f7fecc7eb7a189954713d306",
+      "details_url": "https://github.com/senankponjosuekpodekon/stiamond/actions/runs/48008393566/job/147280516857",
+      "started_at": "2026-12-08T07:11:47Z",
+      "completed_at": "2026-12-08T07:12:58Z",
+      "id": 147280516857
+    },
+    {
+      "name": "Tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45bb434a8b8c0d48f7fecc7eb7a189954713d306",
+      "details_url": "https://github.com/senankponjosuekpodekon/stiamond/actions/runs/48008393566/job/147280516834",
+      "started_at": "2026-12-08T07:11:48Z",
+      "completed_at": "2026-12-08T07:12:23Z",
+      "id": 147280516834
+    },
+    {
+      "name": "Build & Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "45bb434a8b8c0d48f7fecc7eb7a189954713d306",
+      "details_url": "https://github.com/senankponjosuekpodekon/stiamond/actions/runs/48008393566/job/147280081118",
+      "started_at": "2026-12-08T07:10:51Z",
+      "completed_at": "2026-12-08T07:11:44Z",
+      "id": 147280081118
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 51,
+  "deletions": 29
+}

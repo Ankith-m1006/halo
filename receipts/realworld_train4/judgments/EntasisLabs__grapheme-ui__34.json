@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/EntasisLabs/grapheme-ui/pull/34",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/EntasisLabs/grapheme-ui/pull/34",
+    "repo": "EntasisLabs/grapheme-ui",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"EntasisLabs/grapheme-ui\", \"task\": \"Public pull request https://github.com/EntasisLabs/grapheme-ui/pull/34\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nCHANGELOG.md | status=modified | +1 -0\\nDESIGN.md | status=modified | +1 -1\\nREADME.md | status=modified | +1 -1\\ncrates/grapheme-ui/src/drive.rs | status=added | +110 -0\\ncrates/grapheme-ui/src/guest/mod.rs | status=modified | +30 -76\\ncrates/grapheme-ui/src/lib.rs | status=modified | +6 -2\\ncrates/grapheme-ui/src/surface.rs | status=modified | +22 -67\\ncrates/grapheme-ui/src/testing.rs | status=modified | +1 -1\\ncrates/grapheme-ui/tests/drain.rs | status=modified | +68 -0\\nexamples/counter-desktop/src/main.rs | status=modified | +1 -1\\nexamples/embed/src/lib.rs | status=modified | +2 -2\"}, {\"kind\": \"edit\", \"path\": \"CHANGELOG.md\", \"diff\": \"CHANGELOG.md | status=modified | +1 -0\"}, {\"kind\": \"edit\", \"path\": \"DESIGN.md\", \"diff\": \"DESIGN.md | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"README.md\", \"diff\": \"README.md | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"crates/grapheme-ui/src/drive.rs\", \"diff\": \"crates/grapheme-ui/src/drive.rs | status=added | +110 -0\"}, {\"kind\": \"edit\", \"path\": \"crates/grapheme-ui/src/guest/mod.rs\", \"diff\": \"crates/grapheme-ui/src/guest/mod.rs | status=modified | +30 -76\"}, {\"kind\": \"edit\", \"path\": \"crates/grapheme-ui/src/lib.rs\", \"diff\": \"crates/grapheme-ui/src/lib.rs | status=modified | +6 -2\"}, {\"kind\": \"edit\", \"path\": \"crates/grapheme-ui/src/surface.rs\", \"diff\": \"crates/grapheme-ui/src/surface.rs | status=modified | +22 -67\"}, {\"kind\": \"edit\", \"path\": \"crates/grapheme-ui/src/testing.rs\", \"diff\": \"crates/grapheme-ui/src/testing.rs | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"crates/grapheme-ui/tests/drain.rs\", \"diff\": \"crates/grapheme-ui/tests/drain.rs | status=modified | +68 -0\"}, {\"kind\": \"edit\", \"path\": \"examples/counter-desktop/src/main.rs\", \"diff\": \"examples/counter-desktop/src/main.rs | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"examples/embed/src/lib.rs\", \"diff\": \"examples/embed/src/lib.rs | status=modified | +2 -2\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 58bb2f39af96977423744b795fced482a4a676c7\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: macos-latest | status=completed | conclusion=success\\nCheck run: ubuntu-latest | status=completed | conclusion=success\\nCheck run: windows-latest | status=completed | conclusion=success\\nCheck run: png-goldens-linux | status=completed | conclusion=success\\nCheck run: desktop-linux | status=completed | conclusion=success\\nCheck run: msrv-1.95 | status=completed | conclusion=success\\nCheck run: Analyze (rust) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nHandoff item 5. `GraphemeSurface::drive` and `GuestHandle::drive` used to keep separate world locals (`InstalledSurface`, `ParkedGuests`), each with its own Update system and restore guard. Both now push onto one list in the new `drive` module:\n\n```\npub(crate) trait Driven: Any { fn drain(&mut self, world: &mut World); }\nstruct DriveList(Vec<Box<dyn Driven>>);\npub fn drain_driven(world: &mut World)               // one Update system, park order\npub(crate) fn with_driven::<T>(world, pick, f)       // downcast lookup, panic-safe restore\n```\n\nPolicy stays where it was. `GuestHandle::drain` still applies budgets, the action log and derived edges, and `GraphemeSurface::drain` still writes `DrainStatus`. Only the parking, taking out and restoring are shared.\n\nBehavior notes:\n\n- There is still one plain surface per world. `DrainStatus` and `with_driven_surface` address it without a key, so lifting that limit is a separate API change. Guests don't count toward it.\n- `with_driven_surface` and `with_guest` now take the whole list out during `f`, not just their own kind. Items parked during `f` are appended after the list is put back.\n- `drain_installed` and `guest::drain_guests` are kept as deprecated aliases of `drain_driven`.\n\nNew test `a_surface_and_a_guest_drain_from_one_drive_list`: one surface and one guest are parked side by side. A click on each lands in the right store, a second plain surface is still refused, and the guest stays parked."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Both now push onto one list in the new `drive` module:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Policy stays where it was.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Only the parking, taking out and restoring are shared.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"There is still one plain surface per world.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`DrainStatus` and `with_driven_surface` address it without a key, so lifting that limit is a separate API change.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`with_driven_surface` and `with_guest` now take the whole list out during `f`, not just their own kind.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Items parked during `f` are appended after the list is put back.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`drain_installed` and `guest::drain_guests` are kept as deprecated aliases of `drain_driven`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"New test `a_surface_and_a_guest_drain_from_one_drive_list`: one surface and one guest are parked side by side.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"A click on each lands in the right store, a second plain surface is still refused, and the guest stays parked.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Both now push onto one list in the new `drive` module:",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Policy stays where it was.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Only the parking, taking out and restoring are shared.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "There is still one plain surface per world.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`DrainStatus` and `with_driven_surface` address it without a key, so lifting that limit is a separate API change.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`with_driven_surface` and `with_guest` now take the whole list out during `f`, not just their own kind.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Items parked during `f` are appended after the list is put back.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`drain_installed` and `guest::drain_guests` are kept as deprecated aliases of `drain_driven`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "New test `a_surface_and_a_guest_drain_from_one_drive_list`: one surface and one guest are parked side by side.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "A click on each lands in the right store, a second plain surface is still refused, and the guest stays parked.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

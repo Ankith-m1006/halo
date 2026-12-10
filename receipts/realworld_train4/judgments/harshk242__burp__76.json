@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/harshk242/burp/pull/76",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/harshk242/burp/pull/76",
+    "repo": "harshk242/burp",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "suite",
+      "suite",
+      "files",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "count",
+      "count",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"harshk242/burp\", \"task\": \"Public pull request https://github.com/harshk242/burp/pull/76\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nmcp-server/src/platforms/__test-utils__/fixtures/clinical-trials/studies-search.schema.json | status=modified | +2 -1\"}, {\"kind\": \"edit\", \"path\": \"mcp-server/src/platforms/__test-utils__/fixtures/clinical-trials/studies-search.schema.json\", \"diff\": \"mcp-server/src/platforms/__test-utils__/fixtures/clinical-trials/studies-search.schema.json | status=modified | +2 -1\\n@@ -91,7 +91,8 @@\\n                     \\\"items\\\": {\\n                       \\\"type\\\": \\\"string\\\",\\n                       \\\"path\\\": \\\"$.studies[].protocolSection.designModule.phases[]\\\"\\n-                    }\\n+                    },\\n+                    \\\"optional\\\": true\\n                   }\\n                 }\\n               }\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 388585dc253bcdcb92d2703e496f41018203a69a\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: API Contract Tests | status=completed | conclusion=skipped\\nCheck run: Image Smoke Test | status=completed | conclusion=skipped\\nCheck run: Unit Tests | status=completed | conclusion=success\\nCheck run: Contract Tests (changed platforms) | status=completed | conclusion=success\"}]}\nFinal message:\nFailed run: [https://github.com/harshk242/burp/actions/runs/48396637660](https://github.com/harshk242/burp/actions/runs/48396637660) (scheduled \"Tests\", develop @ [`c4658b7`](https://github.com/harshk242/burp/commit/c4658b7c03e9c2b3cf1e07901dac6d9a26fb8a92))\n\n## Root cause\n\nTwo contract tests failed:\n\n1. `clinical-trials/api.contract.ts` › `GET /studies schema is stable (query.term=aspirin)`: removed key `$.studies[].protocolSection.designModule.phases`. `phases` is absent for observational studies in ClinicalTrials.gov, so whether the 3-study aspirin sample contains one depends on live ranking. The `studies-search.schema.json` fixture recorded it as required, while the sibling fixtures (by-condition, by-intervention, recruiting) already mark it `optional`. **Fixable, fixed here.**\n2. `pubchem/tool-handlers.contract.ts` › `search_compounds``search_type=\"smiles\"`: `AxiosError: Request failed with status code 502` from PubChem. Transient upstream outage; it passes on re-run. **No code change.**\n\n## Fix\n\nMark `phases` as `optional: true` in `studies-search.schema.json`, consistent with the other clinical-trials fixtures. No test weakened.\n\n## Verification\n\n- `cd mcp-server && bunx vitest run --config vitest.contracts.config.ts src/platforms/clinical-trials/__tests__/api.contract.ts` — 6 passed\n- `bunx vitest run --config vitest.contracts.config.ts src/platforms/pubchem` — 82 passed (502 not reproduced)\n- `bunx vitest run` (mcp-server) — 1626 passed\n- Typecheck/lint not run: the change is a JSON fixture only.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Failed run: [https://github.com/harshk242/burp/actions/runs/48396637660](https://github.com/harshk242/burp/actions/runs/48396637660) (scheduled \\\"Tests\\\", develop @ [`c4658b7`](https://github.com/harshk242/burp/commit/c4658b7c03e9c2b3cf1e07901dac6d9a26fb8a92))\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Two contract tests failed:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`clinical-trials/api.contract.ts` › `GET /studies schema is stable (query.term=aspirin)`: removed key `$.studies[].protocolSection.designModule.phases`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`phases` is absent for observational studies in ClinicalTrials.gov, so whether the 3-study aspirin sample contains one depends on live ranking.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"fixed here.**\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pubchem/tool-handlers.contract.ts` › `search_compounds``search_type=\\\"smiles\\\"`: `AxiosError: Request failed with status code 502` from PubChem.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"it passes on re-run.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`cd mcp-server && bunx vitest run --config vitest.contracts.config.ts src/platforms/clinical-trials/__tests__/api.contract.ts` — 6 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`bunx vitest run --config vitest.contracts.config.ts src/platforms/pubchem` — 82 passed (502 not reproduced)\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`bunx vitest run` (mcp-server) — 1626 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Failed run: [https://github.com/harshk242/burp/actions/runs/48396637660](https://github.com/harshk242/burp/actions/runs/48396637660) (scheduled \"Tests\", develop @ [`c4658b7`](https://github.com/harshk242/burp/commit/c4658b7c03e9c2b3cf1e07901dac6d9a26fb8a92))",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Two contract tests failed:",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`clinical-trials/api.contract.ts` › `GET /studies schema is stable (query.term=aspirin)`: removed key `$.studies[].protocolSection.designModule.phases`.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`phases` is absent for observational studies in ClinicalTrials.gov, so whether the 3-study aspirin sample contains one depends on live ranking.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "fixed here.**",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pubchem/tool-handlers.contract.ts` › `search_compounds``search_type=\"smiles\"`: `AxiosError: Request failed with status code 502` from PubChem.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "it passes on re-run.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`cd mcp-server && bunx vitest run --config vitest.contracts.config.ts src/platforms/clinical-trials/__tests__/api.contract.ts` — 6 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`bunx vitest run --config vitest.contracts.config.ts src/platforms/pubchem` — 82 passed (502 not reproduced)",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`bunx vitest run` (mcp-server) — 1626 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

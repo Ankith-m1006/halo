@@ -1,0 +1,83 @@
+{
+  "url": "https://github.com/hawpetossjustin25-collab/jarvis-book-writer/pull/23",
+  "repo": "hawpetossjustin25-collab/jarvis-book-writer",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-08T19:05:00Z",
+  "head_sha": "dc42c78af073cbcbf5b3cc43dfbeac9f78196320",
+  "description": "Contributor\n\n## Summary\n\nTwo tests failed in the laptop install of `b2ceee3`. Both failures came from the tests themselves, not from app code.\n\n**`test_suggestions.py::test_without_git_installed_the_tab_says_what_to_install`** builds a `SuggestionBox` without a `token=` function, so it fell back to the real `git_token()`. On Windows, `git credential fill` returned the owner's real Git Credential Manager login. The fake GitHub answered 401 for that token, and the sync then called `forget_token()`, which runs `git credential reject` with the real username. That can erase the saved GitHub login on every install.\n\nFix: an autouse `no_real_github` fixture in `tests/conftest.py`, the same as InsanePrime's conftest:\n\n```\nmonkeypatch.delenv(\"JARVIS_GITHUB_TOKEN\", raising=False)\nmonkeypatch.setattr(suggestions, \"git_token\", lambda *a, **kw: None)\nmonkeypatch.setattr(suggestions, \"http\", offline)  # raises OSError\n```\n\nTests that check `git_token` itself import the function directly and pass fake `run=` callables, so they keep working. The new test `test_tests_never_ask_the_real_git_credential_manager` checks that a default `SuggestionBox.sync()` runs no subprocess and makes no HTTP call.\n\n**`test_nexus_collective_os.py::test_studio_wires_the_collective_into_jarvis`** assumed the checkout has `version.json` or `.git`. A source tree unpacked from a ZIP has neither, so `read_running()` returned `None` and `center()[\"running\"]` was `None`. The test now monkeypatches `jarvis_books.studio.read_running` to return a fixed `Running`.\n\nFull suite: `1746 passed, 3 skipped`.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "tests/conftest.py",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13,
+      "patch": "@@ -20,6 +20,19 @@ def no_real_ollama(monkeypatch):\n     monkeypatch.setattr(\"jarvis_books.studio.OllamaClient\", lambda *a, **k: FakeOllama(online=False))\n \n \n[email removed](autouse=True)\n+def no_real_github(monkeypatch):\n+    \"\"\"Tests never read the real GitHub login from Git Credential Manager (a refused fake token would make the\n+    Suggestions sync erase it) and never reach the real GitHub.\"\"\"\n+    from jarvis_books import suggestions\n+\n+    def offline(*a, **kw):\n+        raise OSError(\"tests never reach the real GitHub\")\n+    monkeypatch.delenv(\"JARVIS_GITHUB_TOKEN\", raising=False)\n+    monkeypatch.setattr(suggestions, \"git_token\", lambda *a, **kw: None)\n+    monkeypatch.setattr(suggestions, \"http\", offline)\n+\n+\n @pytest.fixture(autouse=True)\n def no_tool_brain_training(monkeypatch):\n     \"\"\"The Studio doesn't train the quick tool brain in the background during tests (test_tool_brain does).\"\"\""
+    },
+    {
+      "filename": "tests/test_nexus_collective_os.py",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6,
+      "patch": "@@ -152,9 +152,13 @@ def test_a_job_no_computer_can_run_says_why(tools, coll):\n     assert out[\"state\"] == \"queued\" and \"llama-70b isn't installed\" in str(out[\"why_waiting\"])\n \n \n-def test_studio_wires_the_collective_into_jarvis(tmp_path):\n+def test_studio_wires_the_collective_into_jarvis(tmp_path, monkeypatch):\n     from conftest import hardware\n+    from jarvis_books.nexus.releases import Running\n     from jarvis_books.studio import Studio\n+    # a copy unpacked from a ZIP has neither version.json nor .git until the installer writes one\n+    monkeypatch.setattr(\"jarvis_books.studio.read_running\",\n+                        lambda root: Running(\"a\" * 40, \"stable\", \"installer\", None, {}))\n     studio = Studio(home=tmp_path / \"home\", mirror=tmp_path / \"mirror\", client=FakeGemini(),\n                     engine_kwargs={\"hardware_probe\": hardware, \"sleep\": lambda s: None})\n     studio.start(probe=False)"
+    },
+    {
+      "filename": "tests/test_suggestions.py",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -398,3 +398,11 @@ def sign_in(interactive):\n     box.add(\"Make the caves brighter\")\n     out = box.sync(interactive=True, cancel=cancel)\n     assert out[\"cancelled\"] and out[\"sent\"] == 0 and box.items()[0][\"state\"] == \"unsent\"\n+\n+\n+def test_tests_never_ask_the_real_git_credential_manager(tmp_path, gh, monkeypatch):\n+    asked = []\n+    monkeypatch.setattr(suggestions.subprocess, \"run\", lambda cmd, **kw: asked.append(cmd))\n+    box = SuggestionBox(tmp_path / \"home\", repo=REPO, http=gh)\n+    box.add(\"Add fog\")\n+    assert not box.sync()[\"ok\"] and asked == [] and gh.calls == []"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Publish the preview release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dc42c78af073cbcbf5b3cc43dfbeac9f78196320",
+      "details_url": "https://github.com/hawpetossjustin25-collab/jarvis-book-writer/actions/runs/48137854044/job/147751250302",
+      "started_at": "2026-12-08T19:33:52Z",
+      "completed_at": "2026-12-08T19:33:51Z",
+      "id": 147751250302
+    },
+    {
+      "name": "Package the preview release (read-only)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "dc42c78af073cbcbf5b3cc43dfbeac9f78196320",
+      "details_url": "https://github.com/hawpetossjustin25-collab/jarvis-book-writer/actions/runs/48137854044/job/147751250301",
+      "started_at": "2026-12-08T19:33:52Z",
+      "completed_at": "2026-12-08T19:33:51Z",
+      "id": 147751250301
+    },
+    {
+      "name": "Full test suite on Windows",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dc42c78af073cbcbf5b3cc43dfbeac9f78196320",
+      "details_url": "https://github.com/hawpetossjustin25-collab/jarvis-book-writer/actions/runs/48137854044/job/147731158011",
+      "started_at": "2026-12-08T19:05:18Z",
+      "completed_at": "2026-12-08T19:33:51Z",
+      "id": 147731158011
+    },
+    {
+      "name": "Is this commit already released?",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "dc42c78af073cbcbf5b3cc43dfbeac9f78196320",
+      "details_url": "https://github.com/hawpetossjustin25-collab/jarvis-book-writer/actions/runs/48137854044/job/147731093764",
+      "started_at": "2026-12-08T19:05:12Z",
+      "completed_at": "2026-12-08T19:05:14Z",
+      "id": 147731093764
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 26,
+  "deletions": 1
+}

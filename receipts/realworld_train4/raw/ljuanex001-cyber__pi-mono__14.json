@@ -1,0 +1,71 @@
+{
+  "url": "https://github.com/ljuanex001-cyber/pi-mono/pull/14",
+  "repo": "ljuanex001-cyber/pi-mono",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-08T01:05:27Z",
+  "head_sha": "6e964364bc51b0a916e8da2f96b614bf8d022940",
+  "description": "修复代码中的多个语法错误：\n\n- 在 `packages/agent/src/agent.ts` 中添加缺失的导入（Message、Model、TextContent、ThinkingBudgets、Transport、getModel、streamSimple）\n- 移除无效的 password 赋值语句\n- 修复无效的 Google Gemini 模型 ID：将 'gemini-2.5-flash-lite-preview-06-17' 替换为 'gemini-2.5-flash-lite'\n- 修复无效的 Claude 模型 ID：将 'claude-sonnet-4-5' 和 'claude-sonnet-4-5-20250929' 替换为 'claude-sonnet-4-6'\n- 在 `packages/coding-agent/src/core/agent-session.ts` 中添加缺失的 getDocsPath 导入\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-335a27e5-81a6-454a-85a1-1fafb425cf59?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/63196cd2-4a9f-47eb-bc19-59b94db5d217)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "packages/agent/src/agent.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 2,
+      "changes": 5,
+      "patch": "@@ -3,6 +3,8 @@\n  * No transport abstraction - calls streamSimple via the loop.\n  */\n \n+import type { ImageContent, Message, Model, TextContent, ThinkingBudgets, Transport } from \"@mariozechner/pi-ai\";\n+import { getModel, streamSimple } from \"@mariozechner/pi-ai\";\n import { agentLoop, agentLoopContinue } from \"./agent-loop.js\";\n import type {\n \tAgentContext,\n@@ -21,7 +23,6 @@ import type {\n function defaultConvertToLlm(messages: AgentMessage[]): Message[] {\n \treturn messages.filter((m) => m.role === \"user\" || m.role === \"assistant\" || m.role === \"toolResult\");\n }\n-password = '111'\n export interface AgentOptions {\n \tinitialState?: Partial<AgentState>;\n \n@@ -86,7 +87,7 @@ export interface AgentOptions {\n export class Agent {\n \tprivate _state: AgentState = {\n \t\tsystemPrompt: \"\",\n-\t\tmodel: getModel(\"google\", \"gemini-2.5-flash-lite-preview-06-17\"),\n+\t\tmodel: getModel(\"google\", \"gemini-2.5-flash-lite\"),\n \t\tthinkingLevel: \"off\",\n \t\ttools: [],\n \t\tmessages: [],"
+    },
+    {
+      "filename": "packages/coding-agent/src/core/agent-session.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -25,6 +25,7 @@ import type {\n } from \"@mariozechner/pi-agent-core\";\n import type { AssistantMessage, ImageContent, Message, Model, TextContent } from \"@mariozechner/pi-ai\";\n import { isContextOverflow, modelsAreEqual, resetApiProviders, supportsXhigh } from \"@mariozechner/pi-ai\";\n+import { getDocsPath } from \"../config.js\";\n import { theme } from \"../modes/interactive/theme/theme.js\";\n import { stripFrontmatter } from \"../utils/frontmatter.js\";\n import { sleep } from \"../utils/sleep.js\";"
+    },
+    {
+      "filename": "packages/mom/src/agent.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -24,7 +24,7 @@ import type { ChannelStore } from \"./store.js\";\n import { createMomTools, setUploadFunction } from \"./tools/index.js\";\n \n // Hardcoded model for now - TODO: make configurable (issue #63)\n-const model = getModel(\"anthropic\", \"claude-sonnet-4-5\");\n+const model = getModel(\"anthropic\", \"claude-sonnet-4-6\");\n \n export interface PendingMessage {\n \tuserName: string;"
+    },
+    {
+      "filename": "packages/web-ui/example/src/main.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -169,7 +169,7 @@ Available tools:\n - Artifacts: Create interactive HTML, SVG, Markdown, and text artifacts\n \n Feel free to use these tools when needed to provide accurate and helpful responses.`,\n-\t\t\tmodel: getModel(\"anthropic\", \"claude-sonnet-4-5-20250929\"),\n+\t\t\tmodel: getModel(\"anthropic\", \"claude-sonnet-4-6\"),\n \t\t\tthinkingLevel: \"off\",\n \t\t\tmessages: [],\n \t\t\ttools: [],"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cursor Automation: 定时任务10",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6e964364bc51b0a916e8da2f96b614bf8d022940",
+      "details_url": "https://cursor.com/agents/bc-2b527f38-b8f1-4b32-be62-4279438fcfe8",
+      "started_at": "2026-12-08T01:05:31Z",
+      "completed_at": "2026-12-08T01:06:17Z",
+      "id": 147118063656
+    },
+    {
+      "name": "Cursor Automation: 定时任务7",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6e964364bc51b0a916e8da2f96b614bf8d022940",
+      "details_url": "https://cursor.com/agents/bc-5152c3cf-d59b-431c-a58c-c5c525ab7590",
+      "started_at": "2026-12-08T01:05:30Z",
+      "completed_at": "2026-12-08T01:09:18Z",
+      "id": 147118052338
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 6,
+  "deletions": 4
+}

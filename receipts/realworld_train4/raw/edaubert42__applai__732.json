@@ -1,0 +1,122 @@
+{
+  "url": "https://github.com/edaubert42/applai/pull/732",
+  "repo": "edaubert42/applai",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-08T22:53:58Z",
+  "head_sha": "98fcb61ae36fd5d3670e89a931a2b19134f81aa3",
+  "description": "Contributor\n\nCloses [#722](https://github.com/edaubert42/applai/issues/722)\n\n## What\n\nWith no question and no letter field, a second file field naming another document (portfolio, diploma, transcript, relevé de notes) no longer takes the cover letter. The fill plan attaches the CV only. « Autre document » and « Pièce jointe » still take it.\n\n## Choices made\n\n- Also matched: « diploma » and « transcript », the English forms of the issue's labels.\n- The check also applies to the fallback where no file is labeled CV.\n\n## How to test\n\n`uv run pytest -q tests/test_filling.py tests/test_drafting.py -k \"second_file\"`\n\n## Bench impact\n\nNone.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/applai/drafting.py",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 1,
+      "changes": 7
+    },
+    {
+      "filename": "tests/test_drafting.py",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14,
+      "patch": "@@ -670,6 +670,20 @@ def test_a_form_with_a_slot_for_a_letter_gets_a_cover_letter(\n     assert _get(engine, application_id).state == \"drafted\"\n \n \n[email removed](\"label\", [\"Autre document\", \"Pièce jointe\"])\n+def test_a_second_file_field_with_a_generic_label_still_takes_the_cover_letter(\n+    engine: Engine, profile: Profile, label: str\n+):\n+    fields = [_field(\"CV\", \"file\"), _field(label, \"file\")]\n+    application_id = _application(engine, fields)\n+\n+    draft_application(AgentRunner(FakeBackend([LETTER])), engine, application_id, profile)\n+\n+    assert drafted_fields(fields) == ([], 1)\n+    [answer] = _answers(engine)\n+    assert (answer.kind, answer.field_index, answer.label) == (\"cover_letter\", 1, label)\n+\n+\n def test_a_letter_asked_as_a_textarea_and_as_a_file_is_drafted_for_the_file(\n     engine: Engine, profile: Profile\n ):"
+    },
+    {
+      "filename": "tests/test_filling.py",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 0,
+      "changes": 18,
+      "patch": "@@ -180,6 +180,24 @@ def test_a_question_on_where_the_offer_was_found_is_not_drafted_and_filled_with_\n     assert (planned[6], planned[7]) == ((\"fill\", \"JobTeaser\"), (\"fill\", \"JobTeaser\"))\n \n \n[email removed](\n+    \"label\",\n+    [\"Ton portfolio (facultatif)\", \"Portfolio\", \"Diplôme\", \"Relevé de notes\", \"Transcript\"],\n+)\n+def test_a_second_file_field_asking_for_another_document_takes_no_cover_letter(\n+    data_dir: Path, engine: Engine, label: str\n+):\n+    fields = [_field(\"Ton CV\", \"file\"), {**_field(label, \"file\"), \"required\": False}]\n+    application_id = _application(engine, fields)\n+    no_run = FakeBackend([])\n+\n+    plan_fill(AgentRunner(no_run), engine, data_dir, application_id, load_profile(data_dir))\n+\n+    assert drafted_fields(fields) == ([], None)\n+    assert no_run.specs == []\n+    assert _planned(engine, application_id) == {0: (\"attach\", \"cv\")}\n+\n+\n @pytest.mark.parametrize(\"label\", [\"Lettre de motivation\", \"Message au recruteur\"])\n def test_a_drafted_letter_is_planned_for_its_textarea_with_its_blank_lines(\n     data_dir: Path, engine: Engine, label: str"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "open",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "98fcb61ae36fd5d3670e89a931a2b19134f81aa3",
+      "details_url": "https://github.com/edaubert42/applai/actions/runs/48181670592/job/147886041310",
+      "started_at": "2026-12-08T22:56:47Z",
+      "completed_at": "2026-12-08T22:56:54Z",
+      "id": 147886041310
+    },
+    {
+      "name": "learn",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "98fcb61ae36fd5d3670e89a931a2b19134f81aa3",
+      "details_url": "https://github.com/edaubert42/applai/actions/runs/48181670592/job/147885961861",
+      "started_at": "2026-12-08T22:56:39Z",
+      "completed_at": "2026-12-08T22:56:45Z",
+      "id": 147885961861
+    },
+    {
+      "name": "description",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "98fcb61ae36fd5d3670e89a931a2b19134f81aa3",
+      "details_url": "https://github.com/edaubert42/applai/actions/runs/48181234328/job/147884423659",
+      "started_at": "2026-12-08T22:54:04Z",
+      "completed_at": "2026-12-08T22:54:09Z",
+      "id": 147884423659
+    },
+    {
+      "name": "review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "98fcb61ae36fd5d3670e89a931a2b19134f81aa3",
+      "details_url": "https://github.com/edaubert42/applai/actions/runs/48181234336/job/147884423639",
+      "started_at": "2026-12-08T22:54:04Z",
+      "completed_at": "2026-12-08T22:54:53Z",
+      "id": 147884423639
+    },
+    {
+      "name": "privacy",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "98fcb61ae36fd5d3670e89a931a2b19134f81aa3",
+      "details_url": "https://github.com/edaubert42/applai/actions/runs/48181234217/job/147884423197",
+      "started_at": "2026-12-08T22:54:03Z",
+      "completed_at": "2026-12-08T22:54:13Z",
+      "id": 147884423197
+    },
+    {
+      "name": "checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "98fcb61ae36fd5d3670e89a931a2b19134f81aa3",
+      "details_url": "https://github.com/edaubert42/applai/actions/runs/48181234217/job/147884423180",
+      "started_at": "2026-12-08T22:54:04Z",
+      "completed_at": "2026-12-08T22:56:23Z",
+      "id": 147884423180
+    },
+    {
+      "name": "frontend",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "98fcb61ae36fd5d3670e89a931a2b19134f81aa3",
+      "details_url": "https://github.com/edaubert42/applai/actions/runs/48181234174/job/147884422839",
+      "started_at": "2026-12-08T22:54:04Z",
+      "completed_at": "2026-12-08T22:54:44Z",
+      "id": 147884422839
+    },
+    {
+      "name": "size",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "98fcb61ae36fd5d3670e89a931a2b19134f81aa3",
+      "details_url": "https://github.com/edaubert42/applai/actions/runs/48181234217/job/147884422574",
+      "started_at": "2026-12-08T22:54:03Z",
+      "completed_at": "2026-12-08T22:54:09Z",
+      "id": 147884422574
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 38,
+  "deletions": 1
+}

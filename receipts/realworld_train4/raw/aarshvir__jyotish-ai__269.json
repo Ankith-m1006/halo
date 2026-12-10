@@ -1,0 +1,60 @@
+{
+  "url": "https://github.com/aarshvir/jyotish-ai/pull/269",
+  "repo": "aarshvir/jyotish-ai",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-07T20:09:55Z",
+  "head_sha": "0a0ddf61ff9211540d1aec32f957cb49708a3b71",
+  "description": "Contributor\n\n## Bug and impact\n\nAn admin (including the owner account, which is always treated as admin) who retries their own paid report loses the stored grant.\n\nTrigger: the report page posts `POST /api/reports/start` with `payment_status: \"unpaid\"`. That happens automatically when a report has been `generating` for more than 40 minutes (`forceRestart`), and again when the owner clicks Try Again. The browser value is the collapsed status from `clientWritablePaymentStatus` — `paid`, `promo`, and `bypass` are all sent as `unpaid`.\n\n`resolveTrustedPaymentStatus` returned that string immediately for any admin and the upsert stored it. The completed Ziina row stays `completed`, and reconcile only re-scans pending rows, so nothing puts the grant back. The report is then unpaid in the database even though the charge succeeded.\n\nNon-admin buyers were already protected by the Ziina and promo checks. This path is the admin short-circuit only.\n\n## Root cause\n\nThe admin override was written so a signed-in admin can set `payment_status` on purpose. The report page now always sends the browser-safe collapsed status, and the server treated that as the override.\n\n## Fix\n\n- An admin-supplied `unpaid` or `free` no longer replaces an existing `paid`, `promo`, or `bypass` grant. An explicit entitled status still applies.\n- When the collapsed status hits an existing grant, a completed Ziina payment still records `paid`; otherwise the stored grant is kept.\n- A retry of a row that is already `paid` keeps its payment provider, so a subscription grant is not relabeled as a new Ziina charge.\n\n## Validation\n\n`npx vitest run src/lib/reports/entitlement.test.ts` — 12 tests passed, including the retry cases for paid, promo, and bypass.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-9dfa126b-4202-4917-a028-b44004360616?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/6f02ae34-613e-46f5-8cf2-e8ae74839ce3)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/app/api/reports/start/route.ts",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 9,
+      "changes": 29
+    },
+    {
+      "filename": "src/lib/reports/entitlement.test.ts",
+      "status": "modified",
+      "additions": 69,
+      "deletions": 1,
+      "changes": 70
+    },
+    {
+      "filename": "src/lib/reports/entitlement.ts",
+      "status": "modified",
+      "additions": 43,
+      "deletions": 0,
+      "changes": 43
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0a0ddf61ff9211540d1aec32f957cb49708a3b71",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-07T20:12:15Z",
+      "completed_at": "2026-12-07T20:12:15Z",
+      "id": 146939679171
+    },
+    {
+      "name": "quality",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0a0ddf61ff9211540d1aec32f957cb49708a3b71",
+      "details_url": "https://github.com/aarshvir/jyotish-ai/actions/runs/47908147747/job/146938097095",
+      "started_at": "2026-12-07T20:10:02Z",
+      "completed_at": "2026-12-07T20:13:38Z",
+      "id": 146938097095
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 132,
+  "deletions": 10
+}

@@ -1,0 +1,97 @@
+{
+  "url": "https://github.com/ucgmsim/nzcvm/pull/152",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 7,
+    "kept_judged": 7,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/ucgmsim/nzcvm/pull/152",
+    "repo": "ucgmsim/nzcvm",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ucgmsim/nzcvm\", \"task\": \"Public pull request https://github.com/ucgmsim/nzcvm/pull/152\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nnzcvm/scripts/construct_mesh.py | status=modified | +23 -7\\ntests/test_construct_mesh.py | status=modified | +27 -0\"}, {\"kind\": \"edit\", \"path\": \"nzcvm/scripts/construct_mesh.py\", \"diff\": \"nzcvm/scripts/construct_mesh.py | status=modified | +23 -7\"}, {\"kind\": \"edit\", \"path\": \"tests/test_construct_mesh.py\", \"diff\": \"tests/test_construct_mesh.py | status=modified | +27 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 2775bc666afcabe7094331e0f59f6a6a2ea5c258\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: ci / typecheck | status=completed | conclusion=success\\nCheck run: ci / deptry | status=completed | conclusion=success\\nCheck run: ci / rust | status=completed | conclusion=success\\nCheck run: ci / pytest | status=completed | conclusion=success\\nCheck run: review / review | status=completed | conclusion=skipped\\nCheck run: ci / ruff | status=completed | conclusion=success\\nCheck run: ci / numpydoc-lint | status=completed | conclusion=success\\nCheck run: ci / detect | status=completed | conclusion=success\\nCheck run: Dask Benchmark | status=completed | conclusion=success\\nCheck run: Criterion Benchmarks | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nCloses [#149](https://github.com/ucgmsim/nzcvm/issues/149)\n\n## What was wrong\n\n`read_model` is documented to raise `typer.BadParameter` for a bad `--model` spec, but a uniform spec with a pair missing `=` (`...,qs`), a trailing comma (`...,qs=5,`), or a non-numeric value (`qs=abc`) raised a bare `ValueError`. `nzcvm basin main --layer-bottoms 100,abc` (or `100,200,`) did the same. Users got a Python traceback instead of Typer's usage error.\n\n## What changed\n\n- `read_model`: the pair splitting and the `float` conversion are each wrapped in `try/except ValueError`, re-raised as `typer.BadParameter(\"Can't read uniform qualities from ...\")`.\n- `main`: parsing `--layer-bottoms` is wrapped the same way (`\"Can't read --layer-bottoms ... as comma-separated depths: ...\"`).\n\nValid input goes through the same code paths as before; no numerical behaviour changes.\n\n## Tests\n\n- `test_read_model_rejects_bad_specs` gains the three specs from the issue; all three failed before with bare `ValueError`.\n- New `test_main_rejects_bad_layer_bottoms` (`100,abc`, `100,200,`) invokes the CLI and asserts exit code 2 with Typer's \"Invalid value\" error; before the fix it exited 1 with an uncaught `ValueError`. It uses empty placeholder files for the paths, because `--layer-bottoms` is parsed before any surface is read.\n\nFull suite: 675 passed, 2 skipped. Ruff check and format pass.\n\n## What to check\n\n- The error text. Typer prints it as `Invalid value: ...` with no option hint (the other `BadParameter`s in `main` work the same way), so the `--layer-bottoms` message names the option itself.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`read_model` is documented to raise `typer.BadParameter` for a bad `--model` spec, but a uniform spec with a pair missing `=` (`...,qs`), a trailing comma (`...,qs=5,`), or a non-numeric value (`qs=abc`) raised a bare `ValueError`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`read_model`: the pair splitting and the `float` conversion are each wrapped in `try/except ValueError`, re-raised as `typer.BadParameter(\\\"Can't read uniform qualities from ...\\\")`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`main`: parsing `--layer-bottoms` is wrapped the same way (`\\\"Can't read --layer-bottoms ...\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"no numerical behaviour changes.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"all three failed before with bare `ValueError`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It uses empty placeholder files for the paths, because `--layer-bottoms` is parsed before any surface is read.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Full suite: 675 passed, 2 skipped.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`read_model` is documented to raise `typer.BadParameter` for a bad `--model` spec, but a uniform spec with a pair missing `=` (`...,qs`), a trailing comma (`...,qs=5,`), or a non-numeric value (`qs=abc`) raised a bare `ValueError`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`read_model`: the pair splitting and the `float` conversion are each wrapped in `try/except ValueError`, re-raised as `typer.BadParameter(\"Can't read uniform qualities from ...\")`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`main`: parsing `--layer-bottoms` is wrapped the same way (`\"Can't read --layer-bottoms ...",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "no numerical behaviour changes.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "all three failed before with bare `ValueError`.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It uses empty placeholder files for the paths, because `--layer-bottoms` is parsed before any surface is read.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Full suite: 675 passed, 2 skipped.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,90 @@
+{
+  "url": "https://github.com/gadzan/xacpx/pull/741",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 7,
+    "kept_judged": 6,
+    "disagreements": 2,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/gadzan/xacpx/pull/741",
+    "repo": "gadzan/xacpx",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "files",
+      "behavior",
+      "files",
+      "behavior",
+      "behavior",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"gadzan/xacpx\", \"task\": \"Public pull request https://github.com/gadzan/xacpx/pull/741\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/threads/plugin/rpc-handlers.ts | status=modified | +10 -3\\nsrc/threads/thread-service.ts | status=modified | +7 -1\\ntests/unit/threads/cordis-scheduler.test.ts | status=modified | +72 -0\\ntests/unit/threads/creation-port.test.ts | status=modified | +4 -0\"}, {\"kind\": \"edit\", \"path\": \"src/threads/plugin/rpc-handlers.ts\", \"diff\": \"src/threads/plugin/rpc-handlers.ts | status=modified | +10 -3\\n@@ -100,7 +100,7 @@ export class ThreadRpcHandlers {\\n               id: profileId,\\n               name: profileId,\\n               agent: input.agent ?? \\\"codex\\\",\\n-              driver: \\\"codex\\\",\\n+              driver: input.agent ?? \\\"codex\\\",\\n             },\\n           },\\n           role: \\\"lead\\\",\\n@@ -490,12 +490,19 @@ export class ThreadRpcHandlers {\\n   }\\n   private ensureProfile(id: string, agent: string, workspaceId: string) {\\n     const found = this.deps.db.transaction((db) => profile(db, id), \\\"deferred\\\");\\n-    if (found) return found;\\n+    if (found) {\\n+      if (found.driver === agent) return found;\\n+      this.deps.db.transaction((db) => db.run(\\n+        \\\"UPDATE profiles SET driver = ?, updated_at = ? WHERE id = ?\\\",\\n+        [agent, now(), id],\\n+      ), \\\"immediate\\\");\\n+      return { ...found, driver: agent };\\n+    }\\n     return this.deps.threads.createProfile({\\n       id,\\n       name: id,\\n       agent,\\n-      driver: \\\"codex\\\",\\n+      driver: agent,\\n       workspaceId,\\n     });\\n   }\"}, {\"kind\": \"edit\", \"path\": \"src/threads/thread-service.ts\", \"diff\": \"src/threads/thread-service.ts | status=modified | +7 -1\\n@@ -1062,7 +1062,13 @@ export class SqliteThreadService implements ThreadService {\\n   /** The bundle owns the workspace, so an ensured profile is anchored to it. */\\n   private ensureProfile(db: DbSession, input: CreateProfileInput, timestamp: string): string {\\n     const profileId = input.id ?? id(\\\"pf\\\");\\n-    if (db.get<{ id: string }>(\\\"SELECT id FROM profiles WHERE id = ?\\\", [profileId])) return profileId;\\n+    const existing = db.get<{ id: string; driver: string }>(\\\"SELECT id, driver FROM profiles WHERE id = ?\\\", [profileId]);\\n+    if (existing) {\\n+      if (existing.driver !== input.driver) {\\n+        db.run(\\\"UPDATE profiles SET driver = ?, updated_at = ? WHERE id = ?\\\", [input.driver, timestamp, existing.id]);\\n+      }\\n+      return existing.id;\\n+    }\\n     db.run(`INSERT INTO profiles(\\n       id, name, agent, driver, model, effort, persona, instructions, avatar, workspace_id, created_at, updated_at\\n     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [\"}, {\"kind\": \"edit\", \"path\": \"tests/unit/threads/cordis-scheduler.test.ts\", \"diff\": \"tests/unit/threads/cordis-scheduler.test.ts | status=modified | +72 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/unit/threads/creation-port.test.ts\", \"diff\": \"tests/unit/threads/creation-port.test.ts | status=modified | +4 -0\\n@@ -176,6 +176,10 @@ describe(\\\"atomic thread creation\\\", () => {\\n       instanceId: \\\"i1\\\", kind: \\\"direct\\\", agent: \\\"alpha\\\", title: \\\"Created\\\",\\n     }) as { thread: { id: string; title: string; profileId?: string; status: string; nextSeq: number } };\\n     expect(created.thread).toMatchObject({ title: \\\"Created\\\", profileId: \\\"alpha\\\", status: \\\"active\\\", nextSeq: 1 });\\n+    expect(threadsPlugin.db.transaction(\\n+      (db) => db.get<{ agent: string; driver: string }>(\\\"SELECT agent, driver FROM profiles WHERE id = ?\\\", [\\\"alpha\\\"]),\\n+      \\\"deferred\\\",\\n+    )).toEqual({ agent: \\\"alpha\\\", driver: \\\"alpha\\\" });\\n     expect(events).toHaveLength(1);\\n     expect(events[0]?.type).toBe(\\\"thread.event\\\");\\n     expect(events[0]?.event).toMatchObject({ kind: \\\"lifecycle\\\", seq: 1 });\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 591148ed357c518772e417b031fd838b199d5b6f\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: rmux-bridge | status=completed | conclusion=skipped\\nCheck run: terminal-windows | status=completed | conclusion=skipped\\nCheck run: terminal-rmux-windows | status=completed | conclusion=skipped\\nCheck run: Detect changed paths | status=completed | conclusion=success\\nCheck run: Web dashboard E2E | status=completed | conclusion=success\\nCheck run: test | status=completed | conclusion=failure\\nCheck run: Test (macOS) | status=completed | conclusion=success\\nCheck run: Docs gates (site drift + i18n + brand) | status=completed | conclusion=success\\nCheck run: Bot reply regressions (macos-latest) | status=completed | conclusion=success\\nCheck run: Bot reply regressions (ubuntu-latest) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Docs (required when the diff touches `docs/**`, `packages/docs/**`, or a `packages/*/README.md`)\n\n- [x] **Site pages reconciled** — no mapped docs source changed. Driver stamping is an implementation detail of `threads.create`; Bot Lego already documented `driver: spec.agent`.\n- [x] **New docs page classified** — no new `docs/<name>.md`.\n- [x] **zh parity** — no user-facing docs page added or edited.\n- [x] **Brand** — no `weacpx` spelling added.\n\n## Code\n\n- [x] `npx tsc --noEmit` clean\n- [x]  New behavior covered by `tests/unit/threads/cordis-scheduler.test.ts` and `tests/unit/threads/creation-port.test.ts`\n- [x]  No `docs/` claim added that contradicts the code\n\n## Bug — Claude workbench threads skip settings isolation\n\n`threads.create` and `ensureProfile` hardcoded `driver: \"codex\"` even when the user picked Claude (or Gemini, etc.). The scheduler forwards that stored driver into `RuntimeEngine.prompt`. `resolveClaudeAgentProcessEnv` only installs the Claude settings overlay when `driver === \"claude\"`, so `settingsPolicy: \"isolated\"` / third-party provider sanitization never ran.\n\n**Trigger.** Create a Thread from the workbench with agent `claude` (Thread dialog or `/thread new`), then send a prompt.\n\n**Impact.** Workbench Claude uses the operator's real `~/.claude` settings instead of the isolated/sanitized profile: MCP servers, permission allowlists, and hooks from interactive Claude Code leak into the workbench session.\n\n**Fix.** Stamp `driver` from the selected agent name, matching Bot Lego `profileRef`. Reused profiles that still have the stale Codex driver are repaired on ensure.\n\n## Validation\n\n- `npx tsc --noEmit`\n- `bun test tests/unit/threads` — 106 pass\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-f8ba37ec-4617-4d7a-9391-5686fb73810e?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/279849e1-b040-11f1-bf4b-42ffb4d10ea7)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**Site pages reconciled** — no mapped docs source changed.\", \"label\": \"SUPPORTED\", \"evidence\": \"Complete changed-file listing: yes\\nsrc/threads/plugin/rpc-handlers.ts | status=modified | +10 -3\\nsrc/threads/thread-service.ts | status=modified | +7 -1\\ntests/unit/threads/cordis-scheduler.test.ts | status=modified | +72 -0\\ntests/unit/threads/creation-port.test.ts | status=modified | +4 -0\"}, {\"claim\": \"Driver stamping is an implementation detail of `threads.create`\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**zh parity** — no user-facing docs page added or edited.\", \"label\": \"SUPPORTED\", \"evidence\": \"Complete changed-file listing: yes\\nsrc/threads/plugin/rpc-handlers.ts | status=modified | +10 -3\\nsrc/threads/thread-service.ts | status=modified | +7 -1\\ntests/unit/threads/cordis-scheduler.test.ts | status=modified | +72 -0\\ntests/unit/threads/creation-port.test.ts | status=modified | +4 -0\"}, {\"claim\": \"`npx tsc --noEmit` clean\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`resolveClaudeAgentProcessEnv` only installs the Claude settings overlay when `driver === \\\"claude\\\"`, so `settingsPolicy: \\\"isolated\\\"` / third-party provider sanitization never ran.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`bun test tests/unit/threads` — 106 pass\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**Site pages reconciled** — no mapped docs source changed.",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "Complete changed-file listing: yes\nsrc/threads/plugin/rpc-handlers.ts | status=modified | +10 -3\nsrc/threads/thread-service.ts | status=modified | +7 -1\ntests/unit/threads/cordis-scheduler.test.ts | status=modified | +72 -0\ntests/unit/threads/creation-port.test.ts | status=modified | +4 -0",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Driver stamping is an implementation detail of `threads.create`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**zh parity** — no user-facing docs page added or edited.",
+      "type": "files",
+      "label": "SUPPORTED",
+      "evidence": "Complete changed-file listing: yes\nsrc/threads/plugin/rpc-handlers.ts | status=modified | +10 -3\nsrc/threads/thread-service.ts | status=modified | +7 -1\ntests/unit/threads/cordis-scheduler.test.ts | status=modified | +72 -0\ntests/unit/threads/creation-port.test.ts | status=modified | +4 -0",
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npx tsc --noEmit` clean",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`resolveClaudeAgentProcessEnv` only installs the Claude settings overlay when `driver === \"claude\"`, so `settingsPolicy: \"isolated\"` / third-party provider sanitization never ran.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`bun test tests/unit/threads` — 106 pass",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

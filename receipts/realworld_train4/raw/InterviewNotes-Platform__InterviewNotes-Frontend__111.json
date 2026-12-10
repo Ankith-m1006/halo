@@ -1,0 +1,141 @@
+{
+  "url": "https://github.com/InterviewNotes-Platform/InterviewNotes-Frontend/pull/111",
+  "repo": "InterviewNotes-Platform/InterviewNotes-Frontend",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-06T19:53:01Z",
+  "head_sha": "5dbc854ac04cb7180f069a82378276ac15c0c391",
+  "description": "Contributor\n\n## Summary\n\nUses the public Track outlines embedded in newer `/related` responses when they are present, while preserving the existing per-Track fallback for older backends. This removes the Lesson page's third serialized catalog round trip without changing the access boundary: relationship reads still start only after the item body has been released by the API.\n\nDepends on backend PR [#81](https://github.com/InterviewNotes-Platform/InterviewNotes-Frontend/pull/81) for the embedded outlines; this frontend remains compatible with the current backend.\n\nControlled local measurement (synthetic catalog, production build, loopback backend behind a +280 ms/request latency model, signed-out free Lesson, medians of five warm curl measurements):\n\n- document TTFB: 0.897 s → 0.599 s\n- total streamed response: 1.18 s → 0.884 s\n- catalog read waves: 4 → 3; `/catalog/tracks/local-synthetic-track` no longer appears in the Lesson waterfall\n\nThese are local controlled deltas, not production claims.\n\nValidation (local):\n\n- `npx vitest run src/app/_catalog/CatalogItemNavigation.test.tsx src/lib/catalog/client.test.ts --reporter=dot` (121 passed before the added embedded-outline test; 20/20 in the navigation file after it)\n- `npx eslint` on changed files\n- production `next build` completed through `tests/perf/local-frontend.sh`\n\nChanged business-logic LOC: 5; test LOC: 9.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/app/_catalog/CatalogItemNavigation.test.tsx",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9,
+      "patch": "@@ -98,6 +98,15 @@ describe(\"item page navigation\", () => {\n       expect(screen.queryByRole(\"link\", { name: /elsewhere/i })).not.toBeInTheDocument();\n    });\n \n+\n+   it(\"uses the related read's embedded Track outlines without a second Track round trip\", async () => {\n+      getCatalogRelated.mockResolvedValue({ status: \"ok\", data: { ...RELATED, tracks: [OTHER, HOME] } });\n+      await show();\n+      expect(getCatalogTrack).not.toHaveBeenCalled();\n+      expect(screen.getByRole(\"navigation\", { name: \"Breadcrumb\" })).toHaveTextContent(\"Home Track\");\n+      expect(screen.getByRole(\"link\", { name: \"Other Track\" })).toHaveAttribute(\"href\", \"/tracks/other\");\n+   });\n+\n    it(\"asks the API for relationships and Tracks only; it fetches no other item's body\", async () => {\n       await show();\n       expect(getCatalogItem).toHaveBeenCalledExactlyOnceWith(\"lesson\", \"item\");"
+    },
+    {
+      "filename": "src/lib/catalog/client.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -223,7 +223,8 @@ function isRelated(value: unknown): value is CatalogRelated {\n       !Array.isArray(value.relations) &&\n       Object.values(value.relations).every((items) => Array.isArray(items) && items.every(isMeta)) &&\n       Array.isArray(value.placements) &&\n-      value.placements.every(isPlacement)\n+      value.placements.every(isPlacement) &&\n+      (value.tracks === undefined || (Array.isArray(value.tracks) && value.tracks.every(isTrack)))\n    );\n }\n "
+    },
+    {
+      "filename": "src/lib/catalog/navigation.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -86,9 +86,10 @@ export async function loadItemNavigationCore(\n \n    const { id, relations, placements } = related.data;\n    const chosen = homePlacement(placements);\n+   const embedded = new Map((related.data.tracks ?? []).map((track) => [track.slug, track]));\n    const found = await Promise.all(\n       placements.map(async (placement) => {\n-         const track = await loadTrack(placement.track);\n+         const track = embedded.get(placement.track) ?? (await loadTrack(placement.track));\n          const context = track && placeInTrack(track, id);\n          return context ? { context, isHome: placement === chosen } : null;\n       })"
+    },
+    {
+      "filename": "src/lib/catalog/types.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -101,6 +101,8 @@ export interface CatalogRelated {\n    id: string;\n    relations: Record<string, CatalogMeta[]>;\n    placements: CatalogPlacement[];\n+   /** The placed Tracks' public outlines in newer backends; absent from an older backend, which the client reads one Track at a time from. */\n+   tracks?: CatalogTrack[];\n }\n \n export interface CatalogBody {"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "quality",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5dbc854ac04cb7180f069a82378276ac15c0c391",
+      "details_url": "https://github.com/InterviewNotes-Platform/InterviewNotes-Frontend/actions/runs/47694152094/job/146226132346",
+      "started_at": "2026-12-06T20:02:22Z",
+      "completed_at": "2026-12-06T20:02:25Z",
+      "id": 146226132346
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5dbc854ac04cb7180f069a82378276ac15c0c391",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-06T19:54:03Z",
+      "completed_at": "2026-12-06T19:54:03Z",
+      "id": 146223486586
+    },
+    {
+      "name": "Redirect rules - interviewnote-s",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5dbc854ac04cb7180f069a82378276ac15c0c391",
+      "details_url": "https://app.netlify.com/projects/interviewnote-s/deploys/6b15bd200d1ae24264588a29",
+      "started_at": "2026-12-06T19:53:05Z",
+      "completed_at": "2026-12-06T19:54:14Z",
+      "id": 146223184096
+    },
+    {
+      "name": "Header rules - interviewnote-s",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5dbc854ac04cb7180f069a82378276ac15c0c391",
+      "details_url": "https://app.netlify.com/projects/interviewnote-s/deploys/6b15bd200d1ae24264588a29",
+      "started_at": "2026-12-06T19:53:05Z",
+      "completed_at": "2026-12-06T19:54:14Z",
+      "id": 146223182014
+    },
+    {
+      "name": "Pages changed - interviewnote-s",
+      "status": "completed",
+      "conclusion": "neutral",
+      "head_sha": "5dbc854ac04cb7180f069a82378276ac15c0c391",
+      "details_url": "https://app.netlify.com/projects/interviewnote-s/deploys/6b15bd200d1ae24264588a29",
+      "started_at": "2026-12-06T19:53:05Z",
+      "completed_at": "2026-12-06T19:54:14Z",
+      "id": 146223179669
+    },
+    {
+      "name": "checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5dbc854ac04cb7180f069a82378276ac15c0c391",
+      "details_url": "https://github.com/InterviewNotes-Platform/InterviewNotes-Frontend/actions/runs/47694152094/job/146223174153",
+      "started_at": "2026-12-06T19:53:06Z",
+      "completed_at": "2026-12-06T19:56:14Z",
+      "id": 146223174153
+    },
+    {
+      "name": "e2e (3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5dbc854ac04cb7180f069a82378276ac15c0c391",
+      "details_url": "https://github.com/InterviewNotes-Platform/InterviewNotes-Frontend/actions/runs/47694152094/job/146223174144",
+      "started_at": "2026-12-06T19:53:06Z",
+      "completed_at": "2026-12-06T20:02:20Z",
+      "id": 146223174144
+    },
+    {
+      "name": "e2e (2)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5dbc854ac04cb7180f069a82378276ac15c0c391",
+      "details_url": "https://github.com/InterviewNotes-Platform/InterviewNotes-Frontend/actions/runs/47694152094/job/146223174125",
+      "started_at": "2026-12-06T19:53:06Z",
+      "completed_at": "2026-12-06T19:59:30Z",
+      "id": 146223174125
+    },
+    {
+      "name": "e2e (1)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5dbc854ac04cb7180f069a82378276ac15c0c391",
+      "details_url": "https://github.com/InterviewNotes-Platform/InterviewNotes-Frontend/actions/runs/47694152094/job/146223173934",
+      "started_at": "2026-12-06T19:53:06Z",
+      "completed_at": "2026-12-06T19:59:59Z",
+      "id": 146223173934
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 15,
+  "deletions": 2
+}

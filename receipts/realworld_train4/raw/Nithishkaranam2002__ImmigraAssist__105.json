@@ -1,0 +1,53 @@
+{
+  "url": "https://github.com/Nithishkaranam2002/ImmigraAssist/pull/105",
+  "repo": "Nithishkaranam2002/ImmigraAssist",
+  "author": "cursor[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-06T11:06:51Z",
+  "head_sha": "5a3553a30d17c9e66e09eb2d5246ed5418c63cde",
+  "description": "## Bug and impact\n\n`ContentModerator` returns HTTP 400 on `POST /api/v1/chat/query` and `POST /api/v1/chat/doc-query` when a question is longer than six words, the immigration keyword score is 0, and no topic pattern matches.\n\nA question such as \"What is a waiver under 212(d)(3)(B) and who can apply for one?\" is INA 212(d)(3)(B) research. It does not say visa, form, or case, so the scope gate rejected it before retrieval. The spaced citation \"212 (d) (3) (B)\" was rejected the same way.\n\n## Root cause\n\nKeyword scoring looks for visa, form, and case, not this citation. Unmerged patterns admit citation-first \"212(d)(3)(B) waiver\" and \"waiver under 212(d)(3)(A)\" only. Nothing admitted waiver first, the preposition \"under\", and subparagraph (B).\n\n## Fix\n\nAdmit \"waiver under 212(d)(3)(B)\", including a hyphen, a newline, double spaces, the plural, and spaces inside parentheses. Hearsay, malpractice, apology, rules of evidence, and unanticipated outcome stay out. Bare waiver, \"waiver of\", \"waiver under 212(d)(3)(A)\", citation-first \"212(d)(3)(B) waiver\", and 212(d)(3) without (B) stay out. Terrorist and murder stay hard-blocked.\n\n## Validation\n\nFrom `backend/`: `python3 -m pytest tests/test_moderator_waiver_under_212d3b_scope.py` — 465 passed.\n\nConfirmed on main before the fix: the canonical question is 12 words, keyword score 0, topic match false, and blocked.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-60caa8ba-f983-4d28-88d4-2800a08526ff?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/29337a9f-e6a4-4290-ad60-d94480015f28)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "backend/app/guardrails/content_moderator.py",
+      "status": "modified",
+      "additions": 29,
+      "deletions": 0,
+      "changes": 29
+    },
+    {
+      "filename": "backend/tests/test_moderator_waiver_under_212d3b_scope.py",
+      "status": "added",
+      "additions": 567,
+      "deletions": 0,
+      "changes": 567
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "frontend",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5a3553a30d17c9e66e09eb2d5246ed5418c63cde",
+      "details_url": "https://github.com/Nithishkaranam2002/ImmigraAssist/actions/runs/47642046401/job/146058402425",
+      "started_at": "2026-12-06T11:06:58Z",
+      "completed_at": "2026-12-06T11:08:06Z",
+      "id": 146058402425
+    },
+    {
+      "name": "backend",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5a3553a30d17c9e66e09eb2d5246ed5418c63cde",
+      "details_url": "https://github.com/Nithishkaranam2002/ImmigraAssist/actions/runs/47642046401/job/146058402217",
+      "started_at": "2026-12-06T11:06:57Z",
+      "completed_at": "2026-12-06T11:09:08Z",
+      "id": 146058402217
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 596,
+  "deletions": 0
+}

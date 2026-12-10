@@ -1,0 +1,282 @@
+{
+  "url": "https://github.com/jihan-socool/FTbot/pull/29",
+  "repo": "jihan-socool/FTbot",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-09T22:50:58Z",
+  "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+  "description": "Contributor\n\n## What changed\n\n修了 iPhone App 里 `main` 上已有的 3 个同步问题。这 3 个问题是自动审查在 [#20](https://github.com/jihan-socool/FTbot/pull/20) 上报出来的，但不属于 [#20](https://github.com/jihan-socool/FTbot/pull/20) 的改动：\n\n- **崩溃**（`apps/mobile/src/state/ftbot.tsx`）：电脑把一个聊天切到另一个分支时，如果手机还没加载这个聊天，以前会先读 `messages[0]` 再检查 `messages` 存不存在，App 会崩溃。现在没加载的聊天直接跳过。\n- **切回分支不加载**（同一文件）：`fetchedLeaves` 记下的请求键以前永远不清除。在 A→B→A→B 这样来回切换时，第二次切到 B 遇到同样的键，就不再加载，手机停在另一个分支上。现在，当前分支的末尾一旦已经加载，就清掉这个聊天的键。拿不到末尾的请求仍然只发一次，不会反复重试。\n- **重新同步后缺消息**（`apps/mobile/src/lib/model.ts`，`fleet`）：断线期间新消息超过一页时，以前会把新的最新一页直接接在旧缓存后面，中间缺的消息无法补齐。现在如果最新一页和已加载的消息没有交集，就用最新一页替换，并按 `hasMore` 设置「更早的消息」，往上翻页会从缺口开始补。例外：如果已加载的消息里有当前分支的末尾（`activeLeafId`），而最新一页里没有，就保留已加载的消息，这样正在显示的旧分支不会被丢掉。\n\n## Why\n\n在 [#20](https://github.com/jihan-socool/FTbot/pull/20) 上审查报出的 iPhone 问题（`BUG_pr-review-job-a6930e37c39142ab97d12c75372f95d5_0001`–`0003`）。\n\n## How it was verified\n\n- 在 `apps/mobile` 里：`vitest run` 173 个通过；`tsc -p tsconfig.json` 和 `tsc -p tsconfig.app.json` 通过。\n- 新增测试：最新一页和已加载的消息没有交集时会替换旧消息、`more` 为 true；当前分支的末尾只在已加载的消息里时，会保留这些消息。\n- 没在模拟器上试过，分支切换这两处没有自动测试（它们在 React 的 effect 里）。\n\n## Screenshots (UI changes)\n\n无。\n\n## Checklist\n\n- [x] `pnpm typecheck` and `pnpm test` pass locally（手机 App 部分）\n- [x]  Server behavior changes come with tests（没有服务端改动）\n- [x]  No `dist-server/` edits (it's build output)\n- [x]  macOS-only code is platform-gated; no `shell: true` / cmd.exe string-building\n- [x]  No secrets in logs, responses, events, or argv",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/mobile/src/lib/model.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 2,
+      "changes": 7,
+      "patch": "@@ -79,9 +79,12 @@ export function reduce(model: Model, action: Action): Model {\n           const loaded = threads[bot.threadId];\n           // Keep older pages the phone already read; the fleet carries only the newest.\n           const fresh = new Set(messages.map((message) => message.id));\n-          const older = loaded ? loaded.filter((message) => !fresh.has(message.id)) : [];\n+          const leaf = leaves[bot.threadId];\n+          const leafLoaded = leaf != null && !fresh.has(leaf) && loaded?.some((message) => message.id === leaf) === true;\n+          const joins = loaded !== undefined && (messages.length === 0 || leafLoaded || loaded.some((message) => fresh.has(message.id)));\n+          const older = joins ? loaded.filter((message) => !fresh.has(message.id)) : [];\n           threads[bot.threadId] = [...older, ...messages];\n-          if (!loaded) more[bot.threadId] = hasMore === true;\n+          if (!joins) more[bot.threadId] = hasMore === true;\n         }\n         return bot as WireBot;\n       });"
+    },
+    {
+      "filename": "apps/mobile/src/state/ftbot.tsx",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 1,
+      "changes": 7,
+      "patch": "@@ -176,8 +176,13 @@ export function FtbotProvider({ children }: { children: ReactNode }) {\n     if (!client) return;\n     for (const [threadId, leaf] of Object.entries(model.leaves)) {\n       const messages = model.threads[threadId];\n+      if (!leaf || !messages) continue;\n+      if (messages.some((message) => message.id === leaf)) {\n+        for (const key of fetchedLeaves.current) if (key.startsWith(`${threadId}:`)) fetchedLeaves.current.delete(key);\n+        continue;\n+      }\n       const key = `${threadId}:${leaf}:${messages[0]?.id}:${messages.at(-1)?.id}`;\n-      if (!leaf || !messages || messages.some((message) => message.id === leaf) || fetchedLeaves.current.has(key)) continue;\n+      if (fetchedLeaves.current.has(key)) continue;\n       fetchedLeaves.current.add(key);\n       client.api<{ messages: WireMessage[]; hasMore?: boolean; activeLeafId?: string | null }>(\n         \"GET\", `/api/threads/${encodeURIComponent(threadId)}/messages?limit=${PAGE}&around=${encodeURIComponent(leaf)}`)"
+    },
+    {
+      "filename": "apps/mobile/test/app-model.test.ts",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148748887238",
+      "started_at": "2026-12-09T23:17:38Z",
+      "completed_at": "2026-12-09T23:17:41Z",
+      "id": 148748887238
+    },
+    {
+      "name": "deploy composio broker (Cloudflare Worker)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148739773119",
+      "started_at": "2026-12-09T22:59:58Z",
+      "completed_at": "2026-12-09T22:59:58Z",
+      "id": 148739773119
+    },
+    {
+      "name": "Windows CUA host smoke",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737002018",
+      "started_at": "2026-12-09T22:55:15Z",
+      "completed_at": "2026-12-09T22:55:15Z",
+      "id": 148737002018
+    },
+    {
+      "name": "vitest (ubuntu-latest, shard 2/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000538",
+      "started_at": "2026-12-09T22:59:59Z",
+      "completed_at": "2026-12-09T23:15:11Z",
+      "id": 148737000538
+    },
+    {
+      "name": "vitest (ubuntu-latest, shard 4/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000537",
+      "started_at": "2026-12-09T22:58:28Z",
+      "completed_at": "2026-12-09T23:13:18Z",
+      "id": 148737000537
+    },
+    {
+      "name": "vitest (ubuntu-latest, shard 5/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000535",
+      "started_at": "2026-12-09T22:59:03Z",
+      "completed_at": "2026-12-09T23:14:42Z",
+      "id": 148737000535
+    },
+    {
+      "name": "vitest (ubuntu-latest, shard 7/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000529",
+      "started_at": "2026-12-09T22:58:44Z",
+      "completed_at": "2026-12-09T23:10:21Z",
+      "id": 148737000529
+    },
+    {
+      "name": "vitest (ubuntu-latest, shard 8/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000507",
+      "started_at": "2026-12-09T22:58:00Z",
+      "completed_at": "2026-12-09T23:08:51Z",
+      "id": 148737000507
+    },
+    {
+      "name": "vitest (ubuntu-latest, shard 3/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000494",
+      "started_at": "2026-12-09T22:58:47Z",
+      "completed_at": "2026-12-09T23:10:47Z",
+      "id": 148737000494
+    },
+    {
+      "name": "vitest (ubuntu-latest, shard 6/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000490",
+      "started_at": "2026-12-09T22:56:42Z",
+      "completed_at": "2026-12-09T23:06:22Z",
+      "id": 148737000490
+    },
+    {
+      "name": "vitest (ubuntu-latest, shard 1/8)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000443",
+      "started_at": "2026-12-09T22:58:00Z",
+      "completed_at": "2026-12-09T23:11:46Z",
+      "id": 148737000443
+    },
+    {
+      "name": "renderer smoke (control-omb ui, Ubuntu 24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000354",
+      "started_at": "2026-12-09T22:57:42Z",
+      "completed_at": "2026-12-09T23:03:50Z",
+      "id": 148737000354
+    },
+    {
+      "name": "package + smoke (Ubuntu 24.04 x64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000328",
+      "started_at": "2026-12-09T22:56:41Z",
+      "completed_at": "2026-12-09T23:07:27Z",
+      "id": 148737000328
+    },
+    {
+      "name": "relay typecheck + tests + fuzz + audit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000291",
+      "started_at": "2026-12-09T22:59:42Z",
+      "completed_at": "2026-12-09T23:01:09Z",
+      "id": 148737000291
+    },
+    {
+      "name": "control-plane check + workerd tests + dry run",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000281",
+      "started_at": "2026-12-09T22:59:04Z",
+      "completed_at": "2026-12-09T22:59:57Z",
+      "id": 148737000281
+    },
+    {
+      "name": "behavior evals (offline tiers 1-3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000200",
+      "started_at": "2026-12-09T22:57:38Z",
+      "completed_at": "2026-12-09T23:01:58Z",
+      "id": 148737000200
+    },
+    {
+      "name": "browser driver S4 (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000195",
+      "started_at": "2026-12-09T22:57:38Z",
+      "completed_at": "2026-12-09T23:03:38Z",
+      "id": 148737000195
+    },
+    {
+      "name": "cloudflared installer (Linux ARM64)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000167",
+      "started_at": "2026-12-09T22:57:22Z",
+      "completed_at": "2026-12-09T22:57:35Z",
+      "id": 148737000167
+    },
+    {
+      "name": "browser identity (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000140",
+      "started_at": "2026-12-09T22:56:50Z",
+      "completed_at": "2026-12-09T22:57:40Z",
+      "id": 148737000140
+    },
+    {
+      "name": "open-source edition builds without enterprise/",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148737000123",
+      "started_at": "2026-12-09T22:56:50Z",
+      "completed_at": "2026-12-09T22:57:54Z",
+      "id": 148737000123
+    },
+    {
+      "name": "macOS smokes (packaged server + Electron)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148736999900",
+      "started_at": "2026-12-09T22:55:50Z",
+      "completed_at": "2026-12-09T22:58:05Z",
+      "id": 148736999900
+    },
+    {
+      "name": "typecheck + build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148736999855",
+      "started_at": "2026-12-09T22:56:32Z",
+      "completed_at": "2026-12-09T22:58:38Z",
+      "id": 148736999855
+    },
+    {
+      "name": "packaged server smoke (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148736999817",
+      "started_at": "2026-12-09T22:55:17Z",
+      "completed_at": "2026-12-09T22:56:30Z",
+      "id": 148736999817
+    },
+    {
+      "name": "preflight",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5afae5371b7b2994bb5bdb1166069b2355b703e6",
+      "details_url": "https://github.com/jihan-socool/FTbot/actions/runs/48424964294/job/148736142155",
+      "started_at": "2026-12-09T22:53:51Z",
+      "completed_at": "2026-12-09T22:55:15Z",
+      "id": 148736142155
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 24,
+  "deletions": 3
+}

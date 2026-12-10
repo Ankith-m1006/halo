@@ -1,0 +1,59 @@
+{
+  "url": "https://github.com/mattswann-foo/StuntCock/pull/42",
+  "repo": "mattswann-foo/StuntCock",
+  "author": "devin-ai-integration[bot]",
+  "language": "JavaScript",
+  "state": "open",
+  "created_at": "2026-12-06T17:32:24Z",
+  "head_sha": "6254fe649d69338ae53e2ddc2c54430d9d0f9000",
+  "description": "Contributor\n\n## Summary\n\n\nNow both sides go through `normalizeSender` (new `backend/senderId.js`) and must be equal:\n\n- `[email removed]` / `[email removed]` → `+12065551234`\n- `+1 (206) 555-1234`, `12065551234` → `+12065551234` (bare digits are read as already including the country code, like WhatsApp JIDs)\n- anything else (Signal UUIDs, unresolved `@lid` JIDs) → compared as the trimmed string\n\nThe suffix comparison is removed. `all`, `unknown` and `group:` filters are unchanged.\n\n**Behavior change:** a filter saved without a country code (e.g. `2065551234`) no longer matches `+12065551234`; re-save it with the full number.\n\nAdded `npm test` (`node --test backend/*.test.js`) with cases for the above, including `+442065551234` not matching `+12065551234`. Also checked `matchMessage` with a stubbed DB: `+12065551234` and its WhatsApp JID match; the `+44` number and its JID do not.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "backend/ruleEngine.js",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 17,
+      "changes": 19
+    },
+    {
+      "filename": "backend/senderId.js",
+      "status": "added",
+      "additions": 28,
+      "deletions": 0,
+      "changes": 28,
+      "patch": "@@ -0,0 +1,28 @@\n+// StuntCock — Sender identity normalization\n+// Rule sender filters must identify one person exactly, so phone numbers are\n+// compared as full E.164 strings and never by a trailing-digit suffix.\n+\n+const WA_USER_JID = /^(\\d+)(?::\\d+)?@s\\.whatsapp\\.net$/i;\n+const PHONE_FORMATTING = /[\\s().-]/g;\n+\n+/**\n+ * Normalizes a sender or sender filter to a comparable identity.\n+ * Phone numbers and WhatsApp user JIDs become \"+<country code><number>\";\n+ * other identifiers (Signal UUIDs, unresolved @lid JIDs) are returned trimmed.\n+ */\n+function normalizeSender(value) {\n+  const s = String(value ?? '').trim();\n+  if (!s) return '';\n+  const jid = s.match(WA_USER_JID);\n+  if (jid) return `+${jid[1]}`;\n+  const compact = s.replace(PHONE_FORMATTING, '');\n+  if (/^\\+?\\d+$/.test(compact)) return `+${compact.replace(/^\\+/, '')}`;\n+  return s;\n+}\n+\n+function sameSender(a, b) {\n+  const na = normalizeSender(a);\n+  return na !== '' && na === normalizeSender(b);\n+}\n+\n+module.exports = { normalizeSender, sameSender };"
+    },
+    {
+      "filename": "backend/senderId.test.js",
+      "status": "added",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33
+    },
+    {
+      "filename": "package.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -8,6 +8,7 @@\n     \"frontend\": \"cd frontend && npm run dev\",\n     \"preflight\": \"node scripts/preflight.js\",\n     \"seed\": \"node scripts/seed.js\",\n+    \"test\": \"node --test backend/*.test.js\",\n     \"install:all\": \"npm install && cd frontend && npm install\",\n     \"build\": \"cd frontend && npm run build\",\n     \"deploy\": \"npm run build && firebase deploy --only hosting\""
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Workers Builds: stuntcock",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "6254fe649d69338ae53e2ddc2c54430d9d0f9000",
+      "details_url": "https://dash.cloudflare.com/79f2bff7273043437110a18c1db273a0/workers/services/view/stuntcock/production/builds/9fc8680e-28a3-476b-b4df-79c7fdd4b708",
+      "started_at": "2026-12-06T17:32:54Z",
+      "completed_at": "2026-12-06T17:32:54Z",
+      "id": 146177853423
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 64,
+  "deletions": 17
+}

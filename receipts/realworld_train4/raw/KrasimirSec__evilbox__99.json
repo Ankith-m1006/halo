@@ -1,0 +1,54 @@
+{
+  "url": "https://github.com/KrasimirSec/evilbox/pull/99",
+  "repo": "KrasimirSec/evilbox",
+  "author": "cursor[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-08T11:08:36Z",
+  "head_sha": "7ab98db526ab09be3c820cf146c1b6fc4993082a",
+  "description": "A short or empty `str_replace` / `str_ireplace` replacement array was folded by reusing its last element.\n\n`str_replace(array('#', 'X'), array('eval'), '#X')` became `evaleval`, so the variable call never turned into the `eval` PHP runs. An empty replacement array raised `IndexError` and aborted the decode.\n\nPHP reuses a string replacement for every search, and uses `\"\"` once a replacement array runs out. The folder now follows that, including for `str_ireplace`. A string replacement applied to every search is unchanged.\n\nValidated with the new cases in `tests/test_complex_unpack.py` and the full suite (222 passed, 1 skipped).\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-107d595d-9c21-496b-a2b1-dcf242bfe706?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/12e28b7b-b6c0-11f1-bb68-864e54d14197)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "evilbox/php/passes.py",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 1,
+      "changes": 11,
+      "patch": "@@ -1611,10 +1611,19 @@ def as_list(val: Value) -> list[str] | None:\n         repls = as_list(values[1])\n         if searches is None or repls is None:\n             return None\n+        # A string replacement is reused for every search. A replacement array\n+        # that runs out of elements replaces the rest with \"\", including when\n+        # the array is empty. Reusing the last element splices a different call.\n+        replace_is_array = isinstance(values[1].py, list)\n         out = subject\n         flags = re.I if name == \"str_ireplace\" else 0\n         for index, search in enumerate(searches):\n-            repl = repls[index] if index < len(repls) else repls[-1]\n+            if index < len(repls):\n+                repl = repls[index]\n+            elif not replace_is_array and repls:\n+                repl = repls[0]\n+            else:\n+                repl = \"\"\n             if name == \"str_ireplace\":\n                 out = re.compile(re.escape(search), flags).sub(lambda _m, r=repl: r, out)\n             else:"
+    },
+    {
+      "filename": "tests/test_complex_unpack.py",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 0,
+      "changes": 28
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "pytest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7ab98db526ab09be3c820cf146c1b6fc4993082a",
+      "details_url": "https://github.com/KrasimirSec/evilbox/actions/runs/48046814043/job/147409990562",
+      "started_at": "2026-12-08T11:08:45Z",
+      "completed_at": "2026-12-08T11:09:34Z",
+      "id": 147409990562
+    },
+    {
+      "name": "pytest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7ab98db526ab09be3c820cf146c1b6fc4993082a",
+      "details_url": "https://github.com/KrasimirSec/evilbox/actions/runs/48046790651/job/147409912819",
+      "started_at": "2026-12-08T11:08:36Z",
+      "completed_at": "2026-12-08T11:09:19Z",
+      "id": 147409912819
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 38,
+  "deletions": 1
+}

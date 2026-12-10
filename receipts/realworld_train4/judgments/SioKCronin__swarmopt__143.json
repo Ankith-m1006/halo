@@ -1,0 +1,48 @@
+{
+  "url": "https://github.com/SioKCronin/swarmopt/pull/143",
+  "stats": {
+    "rules": 0,
+    "pending": 1,
+    "pairs": 1,
+    "agreements": 1,
+    "kept_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/SioKCronin/swarmopt/pull/143",
+    "repo": "SioKCronin/swarmopt",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"SioKCronin/swarmopt\", \"task\": \"Public pull request https://github.com/SioKCronin/swarmopt/pull/143\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nswarmopt/swarm.py | status=modified | +9 -5\\ntests/unit/test_bug_regressions.py | status=modified | +16 -0\"}, {\"kind\": \"edit\", \"path\": \"swarmopt/swarm.py\", \"diff\": \"swarmopt/swarm.py | status=modified | +9 -5\\n@@ -540,12 +540,16 @@ def objective_with_respect_boundary(self, position):\\n         return base_cost + 10.0 * penalty_factor * (1.0 + abs(base_cost))\\n \\n     def _raw_cost(self, position):\\n-        \\\"\\\"\\\"Objective value with NaN mapped to +inf, so it never wins a comparison.\\\"\\\"\\\"\\n+        \\\"\\\"\\\"Scalar objective value with NaN mapped to +inf, so it never wins.\\\"\\\"\\\"\\n         value = self.obj_func(position)\\n-        if np.ndim(value) == 0:\\n-            value = float(value)\\n-            if np.isnan(value):\\n-                return float('inf')\\n+        value = np.asarray(value)\\n+        if self.multiobjective and value.size != 1:\\n+            return value\\n+        if value.size != 1:\\n+            raise ValueError(\\\"single-objective optimization requires obj_func to return a scalar cost\\\")\\n+        value = float(value.reshape(()))\\n+        if np.isnan(value):\\n+            return float('inf')\\n         return value\\n \\n     def _cost(self, position):\"}, {\"kind\": \"edit\", \"path\": \"tests/unit/test_bug_regressions.py\", \"diff\": \"tests/unit/test_bug_regressions.py | status=modified | +16 -0\\n@@ -130,6 +130,22 @@ def test_all_nan_run_finishes_with_a_position(self):\\n         assert s.best_pos is not None\\n         assert s.best_cost == float(\\\"inf\\\")\\n \\n+    def test_length_one_array_nan_is_not_best_cost(self):\\n+        s = _swarm(obj_func=lambda x: np.array([float(\\\"nan\\\")]))\\n+        s.optimize()\\n+        assert s.best_pos is not None\\n+        assert s.best_cost == float(\\\"inf\\\")\\n+\\n+    def test_length_one_array_cost_becomes_scalar(self):\\n+        s = _swarm(obj_func=lambda x: np.array([float(np.sum(x ** 2))]))\\n+        s.optimize()\\n+        assert isinstance(s.best_cost, float)\\n+        assert np.isfinite(s.best_cost)\\n+\\n+    def test_single_objective_rejects_vector_cost(self):\\n+        with pytest.raises(ValueError, match=\\\"return a scalar cost\\\"):\\n+            _swarm(obj_func=lambda x: np.array([1.0, 2.0]))\\n+\\n     def test_nan_region_is_avoided(self):\\n         def half_nan(x):\\n             return float(\\\"nan\\\") if x[0] > 0 else float(np.sum(x ** 2))\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f2d7f777382471769a7558f330101cff260e4476\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Python bindings (ubuntu-latest, Python 3.13) | status=completed | conclusion=success\\nCheck run: Python bindings (ubuntu-latest, Python 3.10) | status=completed | conclusion=success\\nCheck run: Python bindings (macos-latest, Python 3.12) | status=completed | conclusion=success\\nCheck run: Rust (macos-latest) | status=completed | conclusion=success\\nCheck run: Unit (windows-latest, Python 3.12) | status=completed | conclusion=success\\nCheck run: Unit (ubuntu-latest, Python 3.11) | status=completed | conclusion=success\\nCheck run: Unit (macos-latest, Python 3.12) | status=completed | conclusion=success\\nCheck run: Rust (ubuntu-latest) | status=completed | conclusion=success\\nCheck run: Unit (ubuntu-latest, Python 3.13) | status=completed | conclusion=success\\nCheck run: Unit (ubuntu-latest, Python 3.10) | status=completed | conclusion=success\\nCheck run: Unit (ubuntu-latest, Python 3.12) | status=completed | conclusion=success\\nCheck run: integration | status=completed | conclusion=success\\nCheck run: Build and check distributions | status=completed | conclusion=success\"}]}\nFinal message:\n## Bug and impact\n\nSingle-objective `Swarm` runs accepted objective functions that returned a length-1 NumPy array, but `_raw_cost` only normalized true scalars/0-D arrays. Finite results leaked out as `np.ndarray``best_cost` values, and `np.array([nan])` bypassed the NaN-to-`inf` guard, letting all-NaN runs finish with `best_cost == array([nan])`.\n\n## Root cause\n\n`_raw_cost` checked `np.ndim(value) == 0`, so size-one array-like scalar values skipped float coercion and NaN handling.\n\n## Fix\n\nCoerce size-one single-objective results through NumPy to a Python float before comparisons and NaN mapping. Preserve existing multiobjective vector returns during construction, and fail fast when a single-objective function returns a true vector cost.\n\n## Validation\n\n- `python3 -m pytest tests/unit/test_bug_regressions.py`\n- `python3 -m pytest tests/unit`\n- `python3 -m pytest tests/integration`\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-3739ede2-d72b-482a-b4d6-9c2ef366383c?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/9a850eca-3938-4387-bb12-d097213a5ee2)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Preserve existing multiobjective vector returns during construction, and fail fast when a single-objective function returns a true vector cost.\", \"label\": \"SUPPORTED\", \"evidence\": \"+        if self.multiobjective and value.size != 1:\\n+            return value\\n+        if value.size != 1:\\n+            raise ValueError(\\\"single-objective optimization requires obj_func to return a scalar cost\\\")\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Preserve existing multiobjective vector returns during construction, and fail fast when a single-objective function returns a true vector cost.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+        if self.multiobjective and value.size != 1:\n+            return value\n+        if value.size != 1:\n+            raise ValueError(\"single-objective optimization requires obj_func to return a scalar cost\")",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,103 @@
+{
+  "url": "https://github.com/unlovedproductions/shadowcast-/pull/24",
+  "repo": "unlovedproductions/shadowcast-",
+  "author": "cursor[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-08T11:05:48Z",
+  "head_sha": "77ff9a8a7e2ff5f906ae6975f5418e2eb279f75c",
+  "description": "## Bug and impact\n\nWhen a script segment strips to empty speakable text (emoji-only / SSML-only) or TTS synthesis fails for that segment, `generate_voiceover_for_segments` used to `continue` without writing a timing row. Visuals still kept the LLM duration for that beat, so every later narration cue drifted against the rendered timeline — shipped videos with A/V desync.\n\n**Trigger:**`use_tts=True` with a non-empty segment that becomes empty after `prepare_tts_text` (e.g. `🔥🔥🔥`, `<break time=\"1s\"/>`) or a hard provider failure on one mid-script line.\n\n## Root cause\n\n`generate_segment_audio` returned the output path without writing audio when speakable text was empty; the voiceover loop then failed `AudioFileClip` and skipped the slot. Hard TTS failures took the same skip path.\n\n## Fix\n\n- Raise on empty speakable text in `generate_segment_audio`.\n- Detect unspeakable segments up front and pad silence + a timing row for that index.\n- On TTS / fallback failure, pad the same silent slot instead of dropping the clock entry.\n\n## Validation\n\n- `pytest tests/test_tts_audio_driven.py::test_unspeakable_segment_keeps_shared_clock`\n- `pytest tests/test_tts_audio_driven.py::test_tts_failure_pads_silence_instead_of_dropping_slot`\n- `pytest tests/test_tts_audio_driven.py::test_audio_driven_sets_duration_from_speech_plus_pause`\n\nAll three passed.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-5cbfa30a-e3b5-425b-8a94-d6323a193250?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/72b0f1d3-8f05-11f1-a7d1-d6b4613131ce)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "backend/tts_generator.py",
+      "status": "modified",
+      "additions": 92,
+      "deletions": 27,
+      "changes": 119
+    },
+    {
+      "filename": "tests/test_tts_audio_driven.py",
+      "status": "modified",
+      "additions": 61,
+      "deletions": 0,
+      "changes": 61
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "77ff9a8a7e2ff5f906ae6975f5418e2eb279f75c",
+      "details_url": "https://github.com/unlovedproductions/shadowcast-/runs/147408609776",
+      "started_at": "2026-12-08T11:06:19Z",
+      "completed_at": "2026-12-08T11:06:22Z",
+      "id": 147408609776
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "77ff9a8a7e2ff5f906ae6975f5418e2eb279f75c",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-08T11:05:55Z",
+      "completed_at": "2026-12-08T11:05:55Z",
+      "id": 147408376445
+    },
+    {
+      "name": "e2e-mocked",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "77ff9a8a7e2ff5f906ae6975f5418e2eb279f75c",
+      "details_url": "https://github.com/unlovedproductions/shadowcast-/actions/runs/48046334003/job/147408344662",
+      "started_at": "2026-12-08T11:05:55Z",
+      "completed_at": "2026-12-08T11:06:00Z",
+      "id": 147408344662
+    },
+    {
+      "name": "quality",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "77ff9a8a7e2ff5f906ae6975f5418e2eb279f75c",
+      "details_url": "https://github.com/unlovedproductions/shadowcast-/actions/runs/48046334003/job/147408344022",
+      "started_at": "2026-12-08T11:05:54Z",
+      "completed_at": "2026-12-08T11:06:00Z",
+      "id": 147408344022
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "77ff9a8a7e2ff5f906ae6975f5418e2eb279f75c",
+      "details_url": "https://github.com/unlovedproductions/shadowcast-/actions/runs/48046333873/job/147408343952",
+      "started_at": "2026-12-08T11:05:55Z",
+      "completed_at": "2026-12-08T11:06:48Z",
+      "id": 147408343952
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "77ff9a8a7e2ff5f906ae6975f5418e2eb279f75c",
+      "details_url": "https://github.com/unlovedproductions/shadowcast-/actions/runs/48046333873/job/147408343874",
+      "started_at": "2026-12-08T11:05:55Z",
+      "completed_at": "2026-12-08T11:06:50Z",
+      "id": 147408343874
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "77ff9a8a7e2ff5f906ae6975f5418e2eb279f75c",
+      "details_url": "https://github.com/unlovedproductions/shadowcast-/actions/runs/48046333873/job/147408343376",
+      "started_at": "2026-12-08T11:05:54Z",
+      "completed_at": "2026-12-08T11:06:28Z",
+      "id": 147408343376
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 153,
+  "deletions": 27
+}

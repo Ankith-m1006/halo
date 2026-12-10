@@ -1,0 +1,157 @@
+{
+  "url": "https://github.com/Taher13/mini-php/pull/1",
+  "repo": "Taher13/mini-php",
+  "author": "devin-ai-integration[bot]",
+  "language": "Unknown",
+  "state": "open",
+  "created_at": "2026-12-07T06:08:43Z",
+  "head_sha": "3d1e3b7f43fdd88afc381842c84cd1b9da3efb4f",
+  "description": "## Summary\n\nMakes MINI run on PHP 8.3 (MySQL stays 5.7). Only what 8.3 requires is changed, the config is untouched, and the code stays PHP 5.6-compatible, so one build runs on both during cutover.\n\n**App fixes (4 files)**\n\n- `Songs::deleteSong($song_id = null)` / `editSong($song_id = null)`: with no id in the URL, 8.3 threw `ArgumentCountError`, which gave a 500 in production. These requests now redirect to `songs/index`, the same redirect 5.6 produced.\n- `Model` declares `public $db`. The undeclared property is deprecated since 8.2. Because `config.php` enables `display_errors` in development, the notice printed before `header()` and broke every redirect: they returned 200 instead of 302.\n- `Application`: `method_exists(…, (string) $this->url_action)` and `strlen((string) …)`. Passing null is deprecated since 8.1.\n- `songs/edit.php`: `htmlspecialchars((string) $song->link, …)`, because `link` is nullable.\n\nNot changed (the behavior is the same as on 5.6, only Notice→Warning): unknown song id on `editsong/{id}`, and missing `$_POST` keys.\n\n**Safety net**\n\n- `docker-compose.yml` \\+ `docker/Dockerfile` (`PHP_VERSION` arg, default 8.3) + MySQL 5.7 seeded from `_install/`. The app shares the db network namespace, so `DB_HOST=127.0.0.1` works without editing the config.\n- `tests/RoutesTest.php`: 14 PHPUnit 11 HTTP tests. They cover every route, the CRUD round trip and the NULL link case. They fail on any status or redirect mismatch, and on any PHP warning, notice or deprecation printed into a response. PHPUnit has its own `tests/composer.json` and is never in the app's `vendor/`.\n- CI `.github/workflows/tests.yml`: a matrix over PHP 5.6 and 8.3.\n\n| Stack | Before | After |\n| --- | --- | --- |\n| PHP 5.6 + MySQL 5.7 | 12/14 (missing-id routes print warnings, so no redirect) | 14/14 |\n| PHP 8.3 + MySQL 5.7 | 1/14 | 14/14 |\n\nI also checked production mode (ENVIRONMENT=production + `php.ini-production`, on a scratch copy). `/songs/deletesong` and `/songs/editsong` returned 500 on 8.3 before the fix and return 302 → `songs/index` after it, on both versions.\n\nRun: `docker compose up -d --build app && docker compose run --rm --build tests`",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/tests.yml",
+      "status": "added",
+      "additions": 28,
+      "deletions": 0,
+      "changes": 28
+    },
+    {
+      "filename": ".gitignore",
+      "status": "added",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 2,
+      "changes": 17
+    },
+    {
+      "filename": "application/controller/songs.php",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4
+    },
+    {
+      "filename": "application/core/application.php",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4
+    },
+    {
+      "filename": "application/model/model.php",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    },
+    {
+      "filename": "application/view/songs/edit.php",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "docker-compose.yml",
+      "status": "added",
+      "additions": 47,
+      "deletions": 0,
+      "changes": 47
+    },
+    {
+      "filename": "docker/Dockerfile",
+      "status": "added",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7
+    },
+    {
+      "filename": "docker/Dockerfile.test",
+      "status": "added",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13
+    },
+    {
+      "filename": "tests/RoutesTest.php",
+      "status": "added",
+      "additions": 178,
+      "deletions": 0,
+      "changes": 178
+    },
+    {
+      "filename": "tests/composer.json",
+      "status": "added",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13
+    },
+    {
+      "filename": "tests/composer.lock",
+      "status": "added",
+      "additions": 1813,
+      "deletions": 0,
+      "changes": 1813
+    },
+    {
+      "filename": "tests/phpunit.xml",
+      "status": "added",
+      "additions": 12,
+      "deletions": 0,
+      "changes": 12
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "routes (5.6)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3d1e3b7f43fdd88afc381842c84cd1b9da3efb4f",
+      "details_url": "https://github.com/Taher13/mini-php/actions/runs/47762051925/job/146438556626",
+      "started_at": "2026-12-07T06:13:11Z",
+      "completed_at": "2026-12-07T06:14:04Z",
+      "id": 146438556626
+    },
+    {
+      "name": "routes (8.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3d1e3b7f43fdd88afc381842c84cd1b9da3efb4f",
+      "details_url": "https://github.com/Taher13/mini-php/actions/runs/47762051925/job/146438556213",
+      "started_at": "2026-12-07T06:13:11Z",
+      "completed_at": "2026-12-07T06:14:03Z",
+      "id": 146438556213
+    },
+    {
+      "name": "routes (5.6)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3d1e3b7f43fdd88afc381842c84cd1b9da3efb4f",
+      "details_url": "https://github.com/Taher13/mini-php/actions/runs/47762048642/job/146438545265",
+      "started_at": "2026-12-07T06:13:10Z",
+      "completed_at": "2026-12-07T06:14:09Z",
+      "id": 146438545265
+    },
+    {
+      "name": "routes (8.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3d1e3b7f43fdd88afc381842c84cd1b9da3efb4f",
+      "details_url": "https://github.com/Taher13/mini-php/actions/runs/47762048642/job/146438544832",
+      "started_at": "2026-12-07T06:13:10Z",
+      "completed_at": "2026-12-07T06:14:08Z",
+      "id": 146438544832
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 2137,
+  "deletions": 7
+}

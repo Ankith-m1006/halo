@@ -1,0 +1,184 @@
+{
+  "url": "https://github.com/anthonylim24/anthonyl.im/pull/720",
+  "repo": "anthonylim24/anthonyl.im",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-10T01:47:42Z",
+  "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+  "description": "## Summary\n\n`supabase/schema.sql` is the full schema, but it never revoked EXECUTE on the `ig_*` SECURITY DEFINER functions. Only `20261114_lock_down_security_definer_functions.sql` did. A database built from `schema.sql` alone left `ig_claim_job`, `ig_retry_job`, `ig_set_place_days` and the rest callable with the public anon key at `/rest/v1/rpc`. These functions run with their owner's rights and trust `p_user_id`, so an anonymous caller could claim other users' queued jobs or change other users' imports.\n\n- **`supabase/schema.sql`**: a new lock-down block at the end now matches the migration. For each `ig_*` function, including both `ig_enqueue_job` overloads, it runs `revoke execute ... from public, anon, authenticated` and `grant execute ... to service_role`. It also pins `search_path` on the five functions that had none. The file header now says the file mirrors every migration, revokes and grants included.\n\n- **`server/src/supabaseSchema.test.ts`** (new): parses `schema.sql` and lists every SECURITY DEFINER function that still has one of these gaps:\n\n\n  - no revoke from `public`, `anon` or `authenticated` after its last definition\n  - a later grant back to one of those roles\n  - an unpinned `search_path`\n\nOn `main` the test fails with 11 functions listed. With this change it passes.\n\n- **503 hint** (`trips_not_provisioned` in `server/src/routes/trips.ts`) and **`deploy/README.md`**: both now say that a new database needs only `schema.sql`, and an existing one gets each migration it lacks. The README also gives the `has_function_privilege('anon', …)` query for checking a live database.\n\n\n**Verification:** I applied `schema.sql` to an empty PostgreSQL 14 database with Supabase role and schema stubs. On `main`, all 11 `ig_*` functions were executable by `anon` and `authenticated`. With this branch, all 21 SECURITY DEFINER functions return `false` for both roles, and the `ig_*` ones are executable by `service_role` with `search_path=public, extensions, pg_temp`. `bun run typecheck:server` and `IG_WORKER_ENABLED=false bun test --parallel --bail server/src` pass.\n\n**Production:** this change does not touch the production database. Production appears to have the lock-down migration applied already; the README query confirms it.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "deploy/README.md",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 1,
+      "changes": 8
+    },
+    {
+      "filename": "server/src/routes/trips.test.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3
+    },
+    {
+      "filename": "server/src/routes/trips.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 4,
+      "changes": 9
+    },
+    {
+      "filename": "server/src/supabaseSchema.test.ts",
+      "status": "added",
+      "additions": 113,
+      "deletions": 0,
+      "changes": 113
+    },
+    {
+      "filename": "supabase/schema.sql",
+      "status": "modified",
+      "additions": 41,
+      "deletions": 0,
+      "changes": 41
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+      "details_url": "https://app.coderabbit.ai/change-stack/anthonylim24/anthonyl.im/pull/720",
+      "started_at": "2026-12-10T01:49:59Z",
+      "completed_at": "2026-12-10T01:49:58Z",
+      "id": 148828943314
+    },
+    {
+      "name": "dependabot",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48451309603/job/148828015670",
+      "started_at": "2026-12-10T01:47:57Z",
+      "completed_at": "2026-12-10T01:47:46Z",
+      "id": 148828015670
+    },
+    {
+      "name": "main-gate",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48451309603/job/148827996459",
+      "started_at": "2026-12-10T01:47:54Z",
+      "completed_at": "2026-12-10T01:47:46Z",
+      "id": 148827996459
+    },
+    {
+      "name": "pr-frontend-tests-2",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48451309522/job/148827938556",
+      "started_at": "2026-12-10T01:47:49Z",
+      "completed_at": "2026-12-10T01:48:30Z",
+      "id": 148827938556
+    },
+    {
+      "name": "pr-frontend-build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48451309522/job/148827938439",
+      "started_at": "2026-12-10T01:47:49Z",
+      "completed_at": "2026-12-10T01:48:27Z",
+      "id": 148827938439
+    },
+    {
+      "name": "pr-frontend-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48451309522/job/148827938299",
+      "started_at": "2026-12-10T01:47:49Z",
+      "completed_at": "2026-12-10T01:48:45Z",
+      "id": 148827938299
+    },
+    {
+      "name": "pr-frontend-tests-4",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48451309522/job/148827938235",
+      "started_at": "2026-12-10T01:47:48Z",
+      "completed_at": "2026-12-10T01:48:24Z",
+      "id": 148827938235
+    },
+    {
+      "name": "pr-gate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48451309522/job/148827938220",
+      "started_at": "2026-12-10T01:47:49Z",
+      "completed_at": "2026-12-10T01:48:50Z",
+      "id": 148827938220
+    },
+    {
+      "name": "pr-server-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48451309522/job/148827938186",
+      "started_at": "2026-12-10T01:47:48Z",
+      "completed_at": "2026-12-10T01:48:14Z",
+      "id": 148827938186
+    },
+    {
+      "name": "pr-frontend-tests-1",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48451309522/job/148827938163",
+      "started_at": "2026-12-10T01:47:49Z",
+      "completed_at": "2026-12-10T01:48:40Z",
+      "id": 148827938163
+    },
+    {
+      "name": "pr-frontend-tests-3",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48451309522/job/148827938158",
+      "started_at": "2026-12-10T01:47:49Z",
+      "completed_at": "2026-12-10T01:48:27Z",
+      "id": 148827938158
+    },
+    {
+      "name": "pr-cloud-setup",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48451309522/job/148827937843",
+      "started_at": "2026-12-10T01:47:48Z",
+      "completed_at": "2026-12-10T01:47:53Z",
+      "id": 148827937843
+    },
+    {
+      "name": "preview",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "0cf9175271c2150e5927b675796ce884fc1584d5",
+      "details_url": "https://github.com/anthonylim24/anthonyl.im/actions/runs/48451309350/job/148827937105",
+      "started_at": "2026-12-10T01:47:48Z",
+      "completed_at": "2026-12-10T02:07:52Z",
+      "id": 148827937105
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 168,
+  "deletions": 6
+}

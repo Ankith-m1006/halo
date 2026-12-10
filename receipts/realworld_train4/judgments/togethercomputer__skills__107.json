@@ -1,0 +1,48 @@
+{
+  "url": "https://github.com/togethercomputer/skills/pull/107",
+  "stats": {
+    "rules": 0,
+    "pending": 1,
+    "pairs": 1,
+    "agreements": 1,
+    "kept_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/togethercomputer/skills/pull/107",
+    "repo": "togethercomputer/skills",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"togethercomputer/skills\", \"task\": \"Public pull request https://github.com/togethercomputer/skills/pull/107\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nskills/together-ai/domains/dedicated-model-inference.md | status=modified | +15 -2\\nskills/together-ai/references/dedicated-model-inference/api-reference.md | status=modified | +11 -0\\nskills/together-ai/references/dedicated-model-inference/cli-reference.md | status=modified | +1 -1\\nskills/together-ai/references/dedicated-model-inference/models-and-configs.md | status=modified | +6 -1\"}, {\"kind\": \"edit\", \"path\": \"skills/together-ai/domains/dedicated-model-inference.md\", \"diff\": \"skills/together-ai/domains/dedicated-model-inference.md | status=modified | +15 -2\"}, {\"kind\": \"edit\", \"path\": \"skills/together-ai/references/dedicated-model-inference/api-reference.md\", \"diff\": \"skills/together-ai/references/dedicated-model-inference/api-reference.md | status=modified | +11 -0\"}, {\"kind\": \"edit\", \"path\": \"skills/together-ai/references/dedicated-model-inference/cli-reference.md\", \"diff\": \"skills/together-ai/references/dedicated-model-inference/cli-reference.md | status=modified | +1 -1\\n@@ -87,7 +87,7 @@ name/ID (adds a deployment to it).\\n | `--placement` | — | Placement profile ID to use. |\\n | `--placement.regions` | — | Comma-separated inline placement regions (mutually exclusive with `--placement`). |\\n | `--placement.constraint` | — | `required` or `preferred` — how strictly to enforce inline placement regions. |\\n-| `--placement.hipaa` | off | Require HIPAA-eligible placement. |\\n+| `--placement.hipaa` | off | Create a HIPAA-eligible deployment: runs only on HIPAA-eligible clusters and applies zero data retention to its requests. Org needs a signed BAA and enablement first; immutable after create. See the HIPAA rule in `domains/dedicated-model-inference.md`. |\\n | `--inactive-timeout` | off | Minutes without requests before the deployment stops itself: `0` (off) or `30` to `1440`. |\\n | `--max-concurrent-requests-per-replica` | platform default | Maximum in-flight inference requests per replica. `0` means unlimited when the config limit is 1 or less. |\\n | `--traffic-weight` | — | Capacity weight for this deployment in the endpoint's traffic split, set at deploy time. Other deployments keep their weights. `0` deploys it with no live traffic. |\"}, {\"kind\": \"edit\", \"path\": \"skills/together-ai/references/dedicated-model-inference/models-and-configs.md\", \"diff\": \"skills/together-ai/references/dedicated-model-inference/models-and-configs.md | status=modified | +6 -1\\n@@ -200,9 +200,14 @@ curl -s -H \\\"Authorization: Bearer $TOGETHER_API_KEY\\\" \\\\\\n \\n Each instance type lists its `regions`, and each region reports `headroom` — a best-effort\\n hint of how many more replicas currently fit. A headroom of N with `RELATION_GTE` means at\\n-least N units are free (the true number may be higher). Use it to pick a region with capacity\\n+least N more replicas fit (the true number may be higher). Use it to pick a region with capacity\\n before you deploy.\\n \\n+In a region with HIPAA-eligible clusters, the `compliance` array includes an entry whose\\n+`policy` sets `hipaa` to `true`. That entry's `headroom` counts only capacity available to\\n+HIPAA-eligible deployments — use it instead of the region's top-level `headroom` when placing\\n+one. Region-level `headroom` spans every cluster in the region, attested or not.\\n+\\n DMI vs serverless rule of thumb: DMI wins when a replica stays busy most of the day (fixed\\n cost spread over high throughput, plus reserved capacity and predictable latency); serverless\\n wins for low or bursty traffic where a dedicated replica would idle.\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 5ddba6e2184bab4828122eba756d467a4a65d1c8\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Broly | status=completed | conclusion=success\\nCheck run: validate | status=completed | conclusion=success\\nCheck run: Broly Security Scan | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nSyncs [togethercomputer/mintlify-docs#1829](https://github.com/togethercomputer/mintlify-docs/pull/1829) (HIPAA-eligible deployments for dedicated model inference) into the `together-ai` skill.\n\n**Triggering docs files**\n\n- `docs/dedicated-endpoints/manage.mdx`\n- `docs/dedicated-endpoints/configs.mdx`\n- `docs/dedicated-endpoints/scaling.mdx`\n\n(Unmapped in this PR, not used as triggers: `docs/changelog.mdx`, `reference/cli/endpoints.mdx`, `.vale/styles/Together/HeadingSentenceCase.yml`)\n\n**Skill changes**\n\n- Domain guide: HIPAA-eligible deployment rule (BAA/org enablement, per-deployment ZDR, immutable flag, multi-deployment traffic warning, scaling/placement failure modes, HTTP 403)\n- CLI reference: expand `--placement.hipaa` description\n- Models/configs: instance-type region `compliance` HIPAA headroom vs top-level `headroom`\n- API reference: `placement` create field, HIPAA autoscaling capacity note, troubleshooting for unplaceable HIPAA and org-not-enabled 403\n\nGenerated by the Sync Skills Cursor Automation. Please review before merging.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-fa3755d4-4320-4c26-b7e3-7a9c51426544?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/dafe47ca-d321-408b-a3e3-54752b6394e1)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**Skill changes**\", \"label\": \"SUPPORTED\", \"evidence\": \"skills/together-ai/domains/dedicated-model-inference.md | status=modified | +15 -2\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**Skill changes**",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "skills/together-ai/domains/dedicated-model-inference.md | status=modified | +15 -2",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

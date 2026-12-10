@@ -1,0 +1,106 @@
+{
+  "url": "https://github.com/Taher13/telemetry-modernization/pull/8",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 9,
+    "kept_judged": 8,
+    "missing_evidence": 1,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/Taher13/telemetry-modernization/pull/8",
+    "repo": "Taher13/telemetry-modernization",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "tests_added",
+      "behavior",
+      "suite",
+      "suite",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Taher13/telemetry-modernization\", \"task\": \"Public pull request https://github.com/Taher13/telemetry-modernization/pull/8\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.agents/skills/port-spark-job/SKILL.md | status=modified | +5 -0\\ndocker-compose.yml | status=modified | +17 -0\\ndocs/recording.md | status=added | +54 -0\\ntools/crash_test/__main__.py | status=modified | +1 -0\"}, {\"kind\": \"edit\", \"path\": \".agents/skills/port-spark-job/SKILL.md\", \"diff\": \".agents/skills/port-spark-job/SKILL.md | status=modified | +5 -0\\n@@ -40,6 +40,10 @@ do not invent a new one.\\n 6. Unit tests for every edge case below, plus an ignored integration test like `tests/integration.rs`.\\n 7. Run `make rust-lint rust-test` then `make demo-check JOB=<job>`. Iterate on the Rust code until all three\\n    checks pass. Do not commit `reports/`; CI regenerates them.\\n+8. **Proof recording.** After `make demo-check JOB=<job>` passes, record the five-step proof described in\\n+   [`docs/recording.md`](../../../docs/recording.md), using this job's name and output topic, and attach the video to\\n+   the PR. Record again after any later code change. If the recording fails, say so on the PR and say why.\\n+   Never block the port on it, and never edit outputs or re-stage a step for the video.\\n \\n ## Spark to Rust mapping\\n \\n@@ -76,6 +80,7 @@ do not invent a new one.\\n - `PARITY_REPORT.md`: 0 differences against Spark;\\n - `CRASH_TEST.md`: 5 kills with open transactions, 0 duplicates, 0 missing;\\n - `PRIVACY_DIFF.md`: no new personal field, no transformation change, no raw VIN or precise coordinate.\\n+- Proof recording (step 8) attached to the PR, or a note on the PR explaining why it could not be made.\\n \\n ## PR description template\\n \"}, {\"kind\": \"edit\", \"path\": \"docker-compose.yml\", \"diff\": \"docker-compose.yml | status=modified | +17 -0\\n@@ -25,3 +25,20 @@ services:\\n       interval: 2s\\n       timeout: 5s\\n       retries: 60\\n+\\n+  # Optional Kafka web UI for demos and proof recordings: `docker compose --profile ui up -d`, then\\n+  # http://127.0.0.1:8080. Not started by `make up` or the harness. See docs/recording.md.\\n+  kafka-ui:\\n+    profiles: [\\\"ui\\\"]\\n+    image: ${KAFKA_UI_IMAGE:-ghcr.io/kafbat/kafka-ui:v1.4.2}\\n+    container_name: telemetry-kafka-ui\\n+    depends_on:\\n+      redpanda:\\n+        condition: service_healthy\\n+    environment:\\n+      KAFKA_CLUSTERS_0_NAME: telemetry-local\\n+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: redpanda:9092\\n+      DYNAMIC_CONFIG_ENABLED: \\\"false\\\"\\n+    ports:\\n+      - \\\"127.0.0.1:8080:8080\\\"  # local machine only\\n+    restart: unless-stopped\"}, {\"kind\": \"edit\", \"path\": \"docs/recording.md\", \"diff\": \"docs/recording.md | status=added | +54 -0\"}, {\"kind\": \"edit\", \"path\": \"tools/crash_test/__main__.py\", \"diff\": \"tools/crash_test/__main__.py | status=modified | +1 -0\\n@@ -135,6 +135,7 @@ def by_unit(rows):\\n         \\\"they do not count here.\\\", \\\"\\\",\\n         f\\\"Logs: `.run/{job.name}/crash-{run_id}/`. Total time {time.time() - t0:.0f} s.\\\", \\\"\\\",\\n     ]\\n+    job.report_dir.mkdir(parents=True, exist_ok=True)\\n     report.write_text(\\\"\\\\n\\\".join(lines))\\n     write_result(job, \\\"crash_test\\\", {\\\"check\\\": \\\"crash_test\\\", \\\"passed\\\": passed, \\\"kills\\\": kills, \\\"duplicates\\\": n_dup,\\n                                      \\\"missing\\\": n_missing, \\\"clean_records\\\": len(clean),\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head bdfb8f158c0a9b871459450c3481bbab17e223fb\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: evidence (${{ matrix.job }}) | status=completed | conclusion=skipped\\nCheck run: privacy | status=completed | conclusion=success\\nCheck run: test | status=completed | conclusion=success\\nCheck run: detect ported jobs | status=completed | conclusion=success\\nCheck run: build | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nEvery port PR should come with a short screen recording that shows the proof (raw input, Rust output, crash test, parity, privacy) running for real. This PR adds what that needs. Related: [#7](https://github.com/Taher13/telemetry-modernization/issues/7) (TEL-141).\n\n- `docker-compose.yml`: new `kafka-ui` service (kafbat `ghcr.io/kafbat/kafka-ui:v1.4.2`, pinned) under `profiles: [\"ui\"]` on `127.0.0.1:8080`. `make up` and the harness never start it. The harness's `docker compose down -v` removes only the broker, and the UI reconnects when the broker comes back.\n- `docs/recording.md`: how to set up and record the 5 steps for any job. Location wording depends on the job: `ota-status`, `dtc-enrichment` and `battery-health` write no location, and `charging-sessions` writes only `geohash5`. The parity report compares record contents, not partitions.\n- `.agents/skills/port-spark-job/SKILL.md`: new step 8. After `make demo-check JOB=<job>` passes, record the proof per `docs/recording.md` and attach it to the PR. If recording fails, say so on the PR. It never blocks the port.\n- `tools/crash_test/__main__.py`: fixes a bug found during recording. `make crash-test` crashed with `FileNotFoundError` when `reports/<job>/` didn't exist yet, because only parity and privacy created it. It now runs `job.report_dir.mkdir(parents=True, exist_ok=True)` before writing `CRASH_TEST.md`. No checks, kill points or thresholds changed. `make py-test` passes.\n\nRecorded with this branch for `ota-status`: crash test 0 duplicates and 0 missing after 5 kills, parity 0 differences (1157 vs 1157), privacy PASS. The video is in the Devin session."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"This PR adds what that needs.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The harness's `docker compose down -v` removes only the broker, and the UI reconnects when the broker comes back.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`tools/crash_test/__main__.py`: fixes a bug found during recording.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`make crash-test` crashed with `FileNotFoundError` when `reports/<job>/` didn't exist yet, because only parity and privacy created it.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It now runs `job.report_dir.mkdir(parents=True, exist_ok=True)` before writing `CRASH_TEST.md`.\", \"label\": \"SUPPORTED\", \"evidence\": \"+    job.report_dir.mkdir(parents=True, exist_ok=True)\\n     report.write_text(\\\"\\\\n\\\".join(lines))\"}, {\"claim\": \"`make py-test` passes.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Recorded with this branch for `ota-status`: crash test 0 duplicates and 0 missing after 5 kills, parity 0 differences (1157 vs 1157), privacy PASS.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The video is in the Devin session.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "This PR adds what that needs.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The harness's `docker compose down -v` removes only the broker, and the UI reconnects when the broker comes back.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`tools/crash_test/__main__.py`: fixes a bug found during recording.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`make crash-test` crashed with `FileNotFoundError` when `reports/<job>/` didn't exist yet, because only parity and privacy created it.",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It now runs `job.report_dir.mkdir(parents=True, exist_ok=True)` before writing `CRASH_TEST.md`.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+    job.report_dir.mkdir(parents=True, exist_ok=True)\n     report.write_text(\"\\n\".join(lines))",
+      "decided": "two judges"
+    },
+    {
+      "claim": "`make py-test` passes.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Recorded with this branch for `ota-status`: crash test 0 duplicates and 0 missing after 5 kills, parity 0 differences (1157 vs 1157), privacy PASS.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The video is in the Devin session.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

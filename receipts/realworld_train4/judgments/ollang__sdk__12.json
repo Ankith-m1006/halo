@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/ollang/sdk/pull/12",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2
+  },
+  "row": {
+    "id": "https://github.com/ollang/sdk/pull/12",
+    "repo": "ollang/sdk",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "compile",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ollang/sdk\", \"task\": \"Public pull request https://github.com/ollang/sdk/pull/12\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\njava/src/main/java/com/ollang/sdk/resources/Orders.java | status=modified | +2 -0\\njava/src/test/java/com/ollang/sdk/OllangClientTest.java | status=modified | +2 -1\\npython/src/ollang/resources/orders.py | status=modified | +5 -0\\npython/tests/test_client.py | status=modified | +13 -0\\nsrc/types/index.ts | status=modified | +2 -0\\ntests/resources.test.ts | status=modified | +8 -0\"}, {\"kind\": \"edit\", \"path\": \"java/src/main/java/com/ollang/sdk/resources/Orders.java\", \"diff\": \"java/src/main/java/com/ollang/sdk/resources/Orders.java | status=modified | +2 -0\\n@@ -27,6 +27,8 @@ public Orders(OllangClient client) {\\n    * {@code other}, {@code revision}), {@code level}, {@code projectId},\\n    * {@code targetLanguageConfigs} ({@code [{\\\"language\\\": \\\"fr\\\", \\\"isRush\\\": false}]}), and optional\\n    * fields such as {@code sourceLanguage}, {@code orderSubType} or {@code dubbingStyle}.\\n+   * For AI dubbing of video, set {@code isLipsyncNewEnabled} to {@code true} to request LipSync.\\n+   * Videos over 10 minutes require this explicit opt-in.\\n    *\\n    * @return the raw API response: an array of {@code {\\\"orderId\\\": ..., \\\"orderType\\\": ...}} entries\\n    *     (some order types create more than one order)\"}, {\"kind\": \"edit\", \"path\": \"java/src/test/java/com/ollang/sdk/OllangClientTest.java\", \"diff\": \"java/src/test/java/com/ollang/sdk/OllangClientTest.java | status=modified | +2 -1\\n@@ -113,8 +113,9 @@ void ordersCreatePostsJsonBody() {\\n     nextBody = \\\"[{\\\\\\\"orderId\\\\\\\":\\\\\\\"o1\\\\\\\"}]\\\";\\n \\n     JsonObject params = new JsonObject();\\n-    params.addProperty(\\\"orderType\\\", \\\"cc\\\");\\n+    params.addProperty(\\\"orderType\\\", \\\"aiDubbing\\\");\\n     params.addProperty(\\\"level\\\", 1);\\n+    params.addProperty(\\\"isLipsyncNewEnabled\\\", true);\\n     JsonObject result = ollang.orders().create(params).getAsJsonArray().get(0).getAsJsonObject();\\n     assertEquals(\\\"o1\\\", result.get(\\\"orderId\\\").getAsString());\\n \"}, {\"kind\": \"edit\", \"path\": \"python/src/ollang/resources/orders.py\", \"diff\": \"python/src/ollang/resources/orders.py | status=modified | +5 -0\"}, {\"kind\": \"edit\", \"path\": \"python/tests/test_client.py\", \"diff\": \"python/tests/test_client.py | status=modified | +13 -0\\n@@ -90,6 +90,19 @@ def test_orders_create_body(self):\\n         )\\n         self.assertEqual(result, [{\\\"orderId\\\": \\\"o1\\\"}])\\n \\n+    def test_orders_create_forwards_explicit_lipsync(self):\\n+        self.session.next_response = FakeResponse(200, [{\\\"orderId\\\": \\\"o1\\\"}])\\n+        for enabled in (True, False):\\n+            with self.subTest(enabled=enabled):\\n+                self.ollang.orders.create(\\n+                    order_type=\\\"aiDubbing\\\",\\n+                    level=0,\\n+                    project_id=\\\"p1\\\",\\n+                    target_language_configs=[{\\\"language\\\": \\\"fr\\\", \\\"isRush\\\": False}],\\n+                    is_lipsync_new_enabled=enabled,\\n+                )\\n+                self.assertIs(self.session.calls[-1][\\\"json\\\"][\\\"isLipsyncNewEnabled\\\"], enabled)\\n+\\n     def test_orders_rerun_body(self):\\n         self.ollang.orders.rerun(\\\"o1\\\")\\n         self.assertIsNone(self.session.calls[0][\\\"json\\\"])\"}, {\"kind\": \"edit\", \"path\": \"src/types/index.ts\", \"diff\": \"src/types/index.ts | status=modified | +2 -0\\n@@ -41,6 +41,8 @@ export interface CreateOrderParams {\\n   orderType: OrderType;\\n   orderSubType?: OrderSubType;\\n   dubbingStyle?: DubbingStyle;\\n+  /** Enables LipSync for AI dubbing of video. Required for videos over 10 minutes. */\\n+  isLipsyncNewEnabled?: boolean;\\n   level: number;\\n   projectId?: string;\\n   sourceLanguage?: string;\"}, {\"kind\": \"edit\", \"path\": \"tests/resources.test.ts\", \"diff\": \"tests/resources.test.ts | status=modified | +8 -0\\n@@ -189,6 +189,14 @@ describe('order creation', () => {\\n     });\\n   });\\n \\n+  it.each([true, false])('sends an explicit LipSync selection of %s', async (enabled) => {\\n+    const { ollang, calls } = makeClient(created);\\n+\\n+    await ollang.orders.createAll({ ...params, isLipsyncNewEnabled: enabled });\\n+\\n+    expect(calls[0].data).toEqual({ ...params, isLipsyncNewEnabled: enabled });\\n+  });\\n+\\n   it('create still returns one order of the requested type', async () => {\\n     const { ollang, calls } = makeClient(created);\\n \"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 5428f4931ec335ce89825a12ab052fcf6cc1a6a7\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: node | status=completed | conclusion=success\\nCheck run: java | status=completed | conclusion=success\\nCheck run: python | status=completed | conclusion=success\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (java-kotlin) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\"}]}\nFinal message:\n## Summary\n\nExpose `isLipsyncNewEnabled` in the TypeScript request type and `is_lipsync_new_enabled` in Python. Java already forwards the JSON body verbatim. All three tests exercise the same API field used to opt into LipSync on videos over 10 minutes.\n\nThe TypeScript typecheck and 31 Node tests passed. All 30 Python tests passed. Java verification runs in SDK CI.\n\n[API gateway #343](https://github.com/ollang/finance-order-microservices/pull/343) · [Backend #3929](https://github.com/ollang/ollang-v3/pull/3929)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The TypeScript typecheck and 31 Node tests passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"All 30 Python tests passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The TypeScript typecheck and 31 Node tests passed.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "All 30 Python tests passed.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

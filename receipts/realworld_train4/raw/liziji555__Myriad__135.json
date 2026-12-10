@@ -1,0 +1,67 @@
+{
+  "url": "https://github.com/liziji555/Myriad/pull/135",
+  "repo": "liziji555/Myriad",
+  "author": "devin-ai-integration[bot]",
+  "language": "Rust",
+  "state": "open",
+  "created_at": "2026-12-10T05:40:32Z",
+  "head_sha": "52a2a4cbb865e1f9d9bda06120230d506aa8f7c4",
+  "description": "Contributor\n\n## Summary\n\n回路一（ [03](https://github.com/liziji555/Myriad/pull/docs/%E6%A1%86%E6%9E%B6/03-%E8%87%AA%E8%BF%9B%E5%8C%96.md) 第 2 节）：节点客观失败后，主控先查经验库，再决定怎么换做法；重试结果写回这条经验的成绩。叠在 [#133](https://github.com/liziji555/Myriad/pull/133) 上。\n\n**`handle_failed_task_node`**\n\n```\nexperiences = engine.experiences_for_failure(sig.code, sig.detail_hash, FAILURE_EXPERIENCE_LIMIT)  // 精确签名优先，再同代码；只取 active\nbrief = build_situation_brief(..., lessons = experiences 的正文)                                    // 写进局面\nplanned = prefer_experience(pick_next_action(...), &experiences, ...)\n```\n\n- `prefer_experience`：只在 `pick_next_action` 已决定 `Retry` 时生效，把第一条还没试过的经验换成重试做法（`SwitchStrategy`，`what_changed = \"按经验换做法：<正文>\"`），排在步骤兜底、换 Bot、换档位之前。`GiveUp` / `Hold`（预算、401、用户打回、次数上限）不变。\n- 做法标识 = `canonical_approach_key(bot, tier, body) + \"|exp=<id>\"`，所以同一条经验在一步里只会用一次，原有去重和重试上限照旧。\n- 用到经验时轨迹里记一条 `experience` 事件。\n\n**计分 `score_experience`**（`work.rs` 提交运行结果后调用，停止、取消、中断的不算）：节点有 `retry_of` 时，找触发它的那条 `Retry` 决策，从做法标识里取出经验编号，`record_experience_use(id, verdict == Success)`。不改协议、不加表。\n\n**没做**\n\n- 候选状态的经验（模型提炼的）不会被用到，要等 P5-4 / P7 验证转正。\n- 首次派活前就注入相关经验（「第一次出现就避免」）留到后面。\n\n**测试**（MockProvider）\n\n- `failure_experience_goes_before_default_retries_and_is_not_reused`：第 1 次重试用经验，第 2 次换回步骤兜底，第 3 次放弃。\n- `failed_step_retries_with_the_experience_for_its_signature_and_scores_it`：首次验收失败（`F-TEST`）→ 按经验重试 → 通过，经验 `uses=1, wins=1`，重试输入里有这条经验。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "crates/sa-orchestrator/src/master.rs",
+      "status": "modified",
+      "additions": 256,
+      "deletions": 6,
+      "changes": 262
+    },
+    {
+      "filename": "crates/sa-orchestrator/src/work.rs",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9
+    },
+    {
+      "filename": "crates/sa-orchestrator/tests/master.rs",
+      "status": "modified",
+      "additions": 124,
+      "deletions": 2,
+      "changes": 126
+    },
+    {
+      "filename": "docs/框架/07-路线图与验收.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "check (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "52a2a4cbb865e1f9d9bda06120230d506aa8f7c4",
+      "details_url": "https://github.com/liziji555/Myriad/actions/runs/48488373239/job/148952846213",
+      "started_at": "2026-12-10T06:33:55Z",
+      "completed_at": "2026-12-10T06:39:41Z",
+      "id": 148952846213
+    },
+    {
+      "name": "check (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "52a2a4cbb865e1f9d9bda06120230d506aa8f7c4",
+      "details_url": "https://github.com/liziji555/Myriad/actions/runs/48488373239/job/148952845804",
+      "started_at": "2026-12-10T06:33:55Z",
+      "completed_at": "2026-12-10T06:37:15Z",
+      "id": 148952845804
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 390,
+  "deletions": 9
+}

@@ -1,0 +1,164 @@
+{
+  "url": "https://github.com/age533174851-sudo/auto-platform/pull/984",
+  "repo": "age533174851-sudo/auto-platform",
+  "author": "claude[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-06T19:25:26Z",
+  "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+  "description": "Contributor\n\n## 문제\n\n`equityPerformanceOf`(`src/lib/portfolio/performance.ts`)가 **시각(`takenAt`)을 못 읽은 스냅샷을 걸러낸 뒤에** 그 목록으로 `cashFlowOf`를 불렀습니다.\n\n- 시각을 못 읽은 행을 곡선에서 빼는 것은 맞습니다.\n- 하지만 그 행의 입금·출금까지 같이 버려졌습니다. 남은 행만 보면 입출금이 모두 읽혀 있으니 `complete: true`가 되고, 순입출금은 **확정된 숫자처럼** 나옵니다.\n- 그래서 버려진 입금이 통째로 `tradingPnl`(매매 손익)로 들어갔습니다. 바로 위 `CashFlow.complete` 주석이 막겠다고 적어 둔 실패(\"못 읽은 입금이 전부 수익으로 둔갑한다\")가 이 경로로 다시 열려 있었습니다.\n\n예: 1000 → 2000, 그 사이 시각을 못 읽은 행에 입금 900\n\n- 예전: 순입출금 0(완전) · 매매 손익 **+1000**\n- 이제: 순입출금 900 · 매매 손익 **+100**\n- 그 행의 입출금 자체를 못 읽었으면 → `complete: false` · 매매 손익 `null`\n\n## 변경 (2개 파일)\n\n- `src/lib/portfolio/performance.ts` — 입출금은 시각을 못 읽은 행까지 포함한 원본 행으로 셉니다. 곡선·시작/현재 자산·낙폭은 그대로 시각을 읽은 행만 씁니다.\n- `src/lib/portfolio/performance.test.ts` — 재현 테스트 2건 추가\n\n이 파일은 열린 PR이 건드리지 않습니다(`gh pr list --state open --json files`로 확인). 호출하는 쪽은 `src/app/api/wallets/overview/route.ts` 하나이며, 이 PR은 그 파일을 바꾸지 않습니다.\n\n## 검증 (실제로 돌린 것)\n\n- 고치기 전 `npm test`: 9146 통과 / **2 실패**(새로 쓴 2건, RED 확인)\n- 고친 뒤 `npm test`: 9148 통과 / 0 실패\n- `npx tsc --noEmit`: 52건(기준선과 같음). 바꾼 파일에서 나온 오류는 없음\n- `npm run build`: 성공\n- `check-get-writes` · `check-ledger-ingest` · `check-mock-single-source` · `check-paper-account-identity` · `check-paper-authority` · `check-paper-wiring` · `check-test-registry` · `check-wiring` · `check-autodev-safety`(커밋 뒤): 전부 통과\n\n## 남은 위험\n\n- 실제 DB의 `taken_at`은 비어 있을 수 없어서, 운영에서 이 경로가 실제로 탄 적은 아마 드뭅니다. 다만 매핑(`Date.parse`)이 실패하는 순간 수익이 조용히 부풀려지는 구조여서 고쳤습니다.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/lib/portfolio/performance.test.ts",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 0,
+      "changes": 24
+    },
+    {
+      "filename": "src/lib/portfolio/performance.ts",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 3,
+      "changes": 10,
+      "patch": "@@ -177,10 +177,14 @@ const EMPTY = (code: PerfCode, note: string, cash: CashFlow): EquityPerformance\n  * 스냅샷이 없으면 아무 숫자도 만들지 않는다 — 그게 정직한 상태다.\n  */\n export function equityPerformanceOf(snaps: EquitySnapshot[]): EquityPerformance {\n-  const all = (Array.isArray(snaps) ? snaps : [])\n-    .filter(s => num(s?.takenAt) != null)\n+  const rows = (Array.isArray(snaps) ? snaps : []).filter(s => s != null);\n+  const all = rows\n+    .filter(s => num(s.takenAt) != null)\n     .sort((a, b) => Number(a.takenAt) - Number(b.takenAt));\n-  const cash = cashFlowOf(all);\n+  // 입출금은 **시각을 못 읽은 행까지** 센다. 시각이 없으면 곡선에는 못\n+  // 올리지만, 그 행의 입금을 버리면 순입출금이 '완전한' 숫자처럼 나오고\n+  // 버린 입금이 그대로 매매 수익으로 둔갑한다.\n+  const cash = cashFlowOf(rows);\n \n   if (all.length === 0) {\n     return EMPTY('NO_SNAPSHOTS',"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "100X 전수 합산 · 누락 0 증명",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/47691359048/job/146254955685",
+      "started_at": "2026-12-06T21:29:39Z",
+      "completed_at": "2026-12-06T21:29:42Z",
+      "id": 146254955685
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-06T19:27:08Z",
+      "completed_at": "2026-12-06T19:27:08Z",
+      "id": 146214875589
+    },
+    {
+      "name": "Supabase Preview",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+      "details_url": "https://vercel.com/api/marketplace/sso?product_id=supabase&integrationConfigurationId=icfg_wRsuUAKDr9vbv7rInfITpbDZ&resource_id=sgbysrvvxlluzffmgcho&integration_settings=true",
+      "started_at": "2026-12-06T19:25:43Z",
+      "completed_at": "2026-12-06T19:25:43Z",
+      "id": 146214427689
+    },
+    {
+      "name": "100X 전수 변이 shard 0/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/47691359048/job/146214344798",
+      "started_at": "2026-12-06T19:25:33Z",
+      "completed_at": "2026-12-06T20:03:20Z",
+      "id": 146214344798
+    },
+    {
+      "name": "100X 전수 변이 shard 5/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/47691359048/job/146214344655",
+      "started_at": "2026-12-06T20:32:27Z",
+      "completed_at": "2026-12-06T21:01:02Z",
+      "id": 146214344655
+    },
+    {
+      "name": "100X 전수 변이 shard 3/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/47691359048/job/146214344646",
+      "started_at": "2026-12-06T20:03:40Z",
+      "completed_at": "2026-12-06T20:32:24Z",
+      "id": 146214344646
+    },
+    {
+      "name": "100X 전수 변이 shard 7/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/47691359048/job/146214344639",
+      "started_at": "2026-12-06T21:01:05Z",
+      "completed_at": "2026-12-06T21:29:36Z",
+      "id": 146214344639
+    },
+    {
+      "name": "auto-merge-gate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/47691359198/job/146214344616",
+      "started_at": "2026-12-06T19:25:33Z",
+      "completed_at": "2026-12-06T19:26:58Z",
+      "id": 146214344616
+    },
+    {
+      "name": "100X 전수 변이 shard 2/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/47691359048/job/146214344595",
+      "started_at": "2026-12-06T20:03:24Z",
+      "completed_at": "2026-12-06T20:29:25Z",
+      "id": 146214344595
+    },
+    {
+      "name": "100X 전수 변이 shard 6/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/47691359048/job/146214344522",
+      "started_at": "2026-12-06T20:58:20Z",
+      "completed_at": "2026-12-06T21:23:21Z",
+      "id": 146214344522
+    },
+    {
+      "name": "100X 전수 변이 shard 1/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/47691359048/job/146214344500",
+      "started_at": "2026-12-06T19:25:33Z",
+      "completed_at": "2026-12-06T20:03:38Z",
+      "id": 146214344500
+    },
+    {
+      "name": "100X 전수 변이 shard 4/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/47691359048/job/146214344380",
+      "started_at": "2026-12-06T20:29:54Z",
+      "completed_at": "2026-12-06T20:58:18Z",
+      "id": 146214344380
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5ab9300a1a5d7a3bf636a1bd2f327ff043c572fa",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/47691359077/job/146214344349",
+      "started_at": "2026-12-06T19:25:33Z",
+      "completed_at": "2026-12-06T19:40:00Z",
+      "id": 146214344349
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 31,
+  "deletions": 3
+}

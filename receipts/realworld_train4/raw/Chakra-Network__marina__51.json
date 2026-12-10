@@ -1,0 +1,171 @@
+{
+  "url": "https://github.com/Chakra-Network/marina/pull/51",
+  "repo": "Chakra-Network/marina",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-08T21:57:28Z",
+  "head_sha": "b7fbef2380b9582a203cae0d2a6eaa3e22411204",
+  "description": "_Requested by **Alex Fung, Ella Malysa** · [Slack thread](https://chakralabs.slack.com/archives/C07KCLNH0R4/p1796763370453669?thread_ts=1796763370.453669&cid=C07KCLNH0R4)_\n\n**Before:** A Daytona sandbox build that failed with `SandboxState.BUILD_FAILED ... failed to get tar from storage with hash <hash>: failed to read object data: Access Denied` (Daytona could not read the uploaded build context from its own storage, so the Dockerfile never ran) raised `SandboxBuildFailedError` on the first try. In-place Daytona retries skipped every build failure. At the separate verifier sandbox (`<trial>__verifier__trial`) this came after a full agent rollout, and `--max-retries` could only rerun the whole trial, rollout included. 41 of 206 RAI/WASABI tasks on fjord failed this way.\n\n**After:** Sandbox creation retries this storage failure in place, 4 attempts with 10/20/40s backoff, for both the agent and verifier sandboxes, so a finished rollout is kept when a later attempt builds. Real Dockerfile build failures still fail on the first attempt. If all attempts fail, the error is still `SandboxBuildFailedError`, which `--max-retries` retries by default (whole-trial rerun).\n\n**How:**`is_transient_sandbox_build_failure` in `environments/daytona/utils.py` matches build failures that mention `failed to get tar from storage` / `failed to read object data`. `SANDBOX_RETRY`/`SANDBOX_WAIT` (used only by `_create_sandbox`) opt in. Snapshot retry callbacks are unchanged. Tests use a mocked Daytona client for the agent and verifier session ids, the exhausted case and the Dockerfile-failure case, plus a trial-level test showing a verifier sandbox build failure is recorded as a retryable `SandboxBuildFailedError`.\n\nEach failed attempt leaves a BUILD\\_FAILED sandbox on Daytona, labelled with the trial's session id, as single failures already did.\n\nShips at once: fjord installs marina unpinned from git HEAD on every job (dojo `go-server/internal/fjord/eval_runner/eval_runner.go:49`), so merging this reaches fjord with no dojo deploy.\n\nFor trials that already failed at the verifier sandbox, `marina jobs regrade <job_dir> -p <tasks> -e daytona` reruns only the verifier from the collected artifacts.\n\nNot verified: no live Daytona run. Unit tests only.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/harbor/environments/base.py",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "changes": 6
+    },
+    {
+      "filename": "src/harbor/environments/daytona/environment.py",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 0,
+      "changes": 21
+    },
+    {
+      "filename": "src/harbor/environments/daytona/utils.py",
+      "status": "modified",
+      "additions": 60,
+      "deletions": 3,
+      "changes": 63
+    },
+    {
+      "filename": "tests/unit/environments/test_daytona.py",
+      "status": "modified",
+      "additions": 109,
+      "deletions": 0,
+      "changes": 109
+    },
+    {
+      "filename": "tests/unit/environments/test_daytona_utils.py",
+      "status": "modified",
+      "additions": 53,
+      "deletions": 0,
+      "changes": 53
+    },
+    {
+      "filename": "tests/unit/test_trial_verifier_separate.py",
+      "status": "modified",
+      "additions": 36,
+      "deletions": 0,
+      "changes": 36
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test (windows-2025)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b7fbef2380b9582a203cae0d2a6eaa3e22411204",
+      "details_url": "https://github.com/Chakra-Network/marina/actions/runs/48242786404/job/148098482108",
+      "started_at": "2026-12-09T06:29:55Z",
+      "completed_at": "2026-12-09T06:29:57Z",
+      "id": 148098482108
+    },
+    {
+      "name": "test (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b7fbef2380b9582a203cae0d2a6eaa3e22411204",
+      "details_url": "https://github.com/Chakra-Network/marina/actions/runs/48242786404/job/148097240127",
+      "started_at": "2026-12-09T06:27:04Z",
+      "completed_at": "2026-12-09T06:27:06Z",
+      "id": 148097240127
+    },
+    {
+      "name": "Non-runtime (ubuntu-26.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b7fbef2380b9582a203cae0d2a6eaa3e22411204",
+      "details_url": "https://github.com/Chakra-Network/marina/actions/runs/48242786404/job/148093930850",
+      "started_at": "2026-12-09T06:19:36Z",
+      "completed_at": "2026-12-09T06:26:43Z",
+      "id": 148093930850
+    },
+    {
+      "name": "Non-runtime (windows-2025)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b7fbef2380b9582a203cae0d2a6eaa3e22411204",
+      "details_url": "https://github.com/Chakra-Network/marina/actions/runs/48242786404/job/148093930751",
+      "started_at": "2026-12-09T06:19:36Z",
+      "completed_at": "2026-12-09T06:29:53Z",
+      "id": 148093930751
+    },
+    {
+      "name": "openhands-sdk-vision",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b7fbef2380b9582a203cae0d2a6eaa3e22411204",
+      "details_url": "https://github.com/Chakra-Network/marina/actions/runs/48242786404/job/148093930688",
+      "started_at": "2026-12-09T06:19:36Z",
+      "completed_at": "2026-12-09T06:20:34Z",
+      "id": 148093930688
+    },
+    {
+      "name": "Windows containers",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b7fbef2380b9582a203cae0d2a6eaa3e22411204",
+      "details_url": "https://github.com/Chakra-Network/marina/actions/runs/48242786404/job/148093930588",
+      "started_at": "2026-12-09T06:19:36Z",
+      "completed_at": "2026-12-09T06:24:29Z",
+      "id": 148093930588
+    },
+    {
+      "name": "Runtime (agents)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b7fbef2380b9582a203cae0d2a6eaa3e22411204",
+      "details_url": "https://github.com/Chakra-Network/marina/actions/runs/48242786404/job/148093930586",
+      "started_at": "2026-12-09T06:19:36Z",
+      "completed_at": "2026-12-09T06:27:02Z",
+      "id": 148093930586
+    },
+    {
+      "name": "Runtime (podman-network)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b7fbef2380b9582a203cae0d2a6eaa3e22411204",
+      "details_url": "https://github.com/Chakra-Network/marina/actions/runs/48242786404/job/148093930565",
+      "started_at": "2026-12-09T06:19:36Z",
+      "completed_at": "2026-12-09T06:24:28Z",
+      "id": 148093930565
+    },
+    {
+      "name": "Runtime (docker-network)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b7fbef2380b9582a203cae0d2a6eaa3e22411204",
+      "details_url": "https://github.com/Chakra-Network/marina/actions/runs/48242786404/job/148093930337",
+      "started_at": "2026-12-09T06:19:36Z",
+      "completed_at": "2026-12-09T06:24:08Z",
+      "id": 148093930337
+    },
+    {
+      "name": "type-check",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b7fbef2380b9582a203cae0d2a6eaa3e22411204",
+      "details_url": "https://github.com/Chakra-Network/marina/actions/runs/48242786521/job/148093737551",
+      "started_at": "2026-12-09T06:19:10Z",
+      "completed_at": "2026-12-09T06:20:35Z",
+      "id": 148093737551
+    },
+    {
+      "name": "lint-and-format",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b7fbef2380b9582a203cae0d2a6eaa3e22411204",
+      "details_url": "https://github.com/Chakra-Network/marina/actions/runs/48242786457/job/148093737260",
+      "started_at": "2026-12-09T06:19:10Z",
+      "completed_at": "2026-12-09T06:19:25Z",
+      "id": 148093737260
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 283,
+  "deletions": 5
+}

@@ -1,0 +1,70 @@
+{
+  "url": "https://github.com/spacesudo/sol-cleanup/pull/5",
+  "repo": "spacesudo/sol-cleanup",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-08T07:49:58Z",
+  "head_sha": "a4eda556cb7f9f42c7fab7d7df6fb87dfbfa0047",
+  "description": "Contributor\n\n## Summary\n\nSwapping on [https://sol-cleanup.vercel.app](https://sol-cleanup.vercel.app/) failed with `403 Access forbidden` because the frontend sent signed transactions straight to `api.mainnet-beta.solana.com`, which rejects browser requests.\n\n- New `POST /api/rpc`: forwards JSON-RPC (single or batch) to `SOLANA_RPC_URL` via `SolanaRPC.forward()`. Only `RPC_PROXY_METHODS` (`sendTransaction`, `getSignatureStatuses`, `getLatestBlockhash`, …) are allowed; anything else → 403, so it isn't an open RPC relay.\n- Frontend `ConnectionProvider` endpoint defaults to `${window.location.origin}/api/rpc` (still overridable with `VITE_SOLANA_RPC_URL`). Confirmation already polls `getSignatureStatuses`, so no websocket is needed.\n- 2 new tests (21 total pass).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "backend/src/sol_cleanup/main.py",
+      "status": "modified",
+      "additions": 31,
+      "deletions": 1,
+      "changes": 32
+    },
+    {
+      "filename": "backend/src/sol_cleanup/solana_rpc.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -14,6 +14,9 @@ def __init__(self, http: httpx.AsyncClient, url: str):\n         self.http = http\n         self.url = url\n \n+    async def forward(self, payload: Any) -> httpx.Response:\n+        return await self.http.post(self.url, json=payload)\n+\n     async def _call(self, method: str, params: list[Any]) -> Any:\n         payload = {\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": method, \"params\": params}\n         for delay in (1, 2, 4, None):"
+    },
+    {
+      "filename": "backend/tests/test_api.py",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 0,
+      "changes": 20,
+      "patch": "@@ -134,3 +134,23 @@ def test_build_skips_swap_when_quote_is_far_below_coingecko(client, respx_mock):\n \n def test_invalid_address(client):\n     assert client.get(\"/api/wallet/not-an-address/report\").status_code == 400\n+\n+\n[email removed](assert_all_mocked=True)\n+def test_rpc_proxy_forwards_allowed_methods(client, respx_mock):\n+    respx_mock.post(RPC).respond(json={\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": \"sig\"})\n+    body = {\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"sendTransaction\", \"params\": [\"AQ==\"]}\n+    resp = client.post(\"/api/rpc\", json=body)\n+    assert resp.status_code == 200\n+    assert resp.json()[\"result\"] == \"sig\"\n+\n+\n+def test_rpc_proxy_rejects_other_methods(client):\n+    body = {\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"getProgramAccounts\", \"params\": []}\n+    assert client.post(\"/api/rpc\", json=body).status_code == 403\n+    assert client.post(\"/api/rpc\", json=[body]).status_code == 403\n+\n+\n+def test_rpc_proxy_caps_batch_size(client):\n+    body = {\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"getBalance\", \"params\": []}\n+    assert client.post(\"/api/rpc\", json=[body] * 21).status_code == 400"
+    },
+    {
+      "filename": "frontend/src/main.tsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -6,7 +6,8 @@ import '@solana/wallet-adapter-react-ui/styles.css'\n import './index.css'\n import App from './App.tsx'\n \n-const RPC_URL = import.meta.env.VITE_SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com'\n+// Same-origin proxy: public RPCs reject sendTransaction from browsers.\n+const RPC_URL = import.meta.env.VITE_SOLANA_RPC_URL || `${window.location.origin}/api/rpc`\n \n createRoot(document.getElementById('root')!).render(\n   <StrictMode>"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4eda556cb7f9f42c7fab7d7df6fb87dfbfa0047",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-08T07:51:59Z",
+      "completed_at": "2026-12-08T07:51:59Z",
+      "id": 147299578878
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4eda556cb7f9f42c7fab7d7df6fb87dfbfa0047",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-12-08T07:51:43Z",
+      "completed_at": "2026-12-08T07:51:46Z",
+      "id": 147299455463
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 56,
+  "deletions": 2
+}

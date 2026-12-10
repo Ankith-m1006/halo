@@ -1,0 +1,72 @@
+{
+  "url": "https://github.com/unlovedproductions/APF/pull/8",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 4
+  },
+  "row": {
+    "id": "https://github.com/unlovedproductions/APF/pull/8",
+    "repo": "unlovedproductions/APF",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"unlovedproductions/APF\", \"task\": \"Public pull request https://github.com/unlovedproductions/APF/pull/8\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nscripts/digistore24-vendor-materials.mjs | status=modified | +47 -4\\nscripts/enrichment-page-fetch.mjs | status=modified | +90 -56\\nserver/digistore24-vendor-materials.test.ts | status=modified | +34 -0\\nserver/enrichment-page-fetch.test.ts | status=modified | +31 -0\"}, {\"kind\": \"edit\", \"path\": \"scripts/digistore24-vendor-materials.mjs\", \"diff\": \"scripts/digistore24-vendor-materials.mjs | status=modified | +47 -4\"}, {\"kind\": \"edit\", \"path\": \"scripts/enrichment-page-fetch.mjs\", \"diff\": \"scripts/enrichment-page-fetch.mjs | status=modified | +90 -56\"}, {\"kind\": \"edit\", \"path\": \"server/digistore24-vendor-materials.test.ts\", \"diff\": \"server/digistore24-vendor-materials.test.ts | status=modified | +34 -0\"}, {\"kind\": \"edit\", \"path\": \"server/enrichment-page-fetch.test.ts\", \"diff\": \"server/enrichment-page-fetch.test.ts | status=modified | +31 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head accd94abf975fa9817947887f622a32ea81ab867\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: check | status=completed | conclusion=failure\\nCheck run: Analyze (actions) | status=completed | conclusion=success\\nCheck run: Cursor Security Agent: Security Reviewer | status=completed | conclusion=success\"}]}\nFinal message:\n## Bugs and impact\n\n1. **`enrichSourceContent`**: TTL/backfill refresh accepted any ≥80-char extract (and SERP snippet fallback on errors), overwriting multi-KB review `content_text` with teaser/bot shells and stamping `fetched_at` fresh.\n2. **`upsertVendorMaterial`**: Digistore browser re-capture always wrote `content_text=VALUES(content_text)`, so login/challenge/empty HTML wiped prior offer/sales extracts used for name/category/price/claim seeding.\n\n## Root cause\n\nNo “keep richer prior” gate once incoming text cleared the ≥80 floor (and vendor upsert had no prior comparison at all). Open PR [#7](https://github.com/unlovedproductions/APF/pull/7) only covers the **<80** page-fetch case and does not protect vendor materials.\n\n## Fix\n\n- `resolveContentTextRefresh`: preserve prior when incoming is <80 **or** ≥80 but < half of a ≥160 prior\n- Wire through all `enrichSourceContent` success/fallback paths\n- `resolveVendorContentTextRefresh` \\+ `upsertVendorMaterial` keep prior text/blocks/title/status when the new body is empty/thin/shorter\n\n## Trigger scenarios\n\n1. Rich review source TTL expires → Cheerio gets a ≥80 JS/teaser shell → before: DB stores the shell as fresh; after: prior body kept\n2. Digistore browser collect re-runs with a dead session → offer page empty/challenge HTML → before: vendor row wiped; after: prior extract kept\n\n## Validation\n\n```\npnpm exec vitest run server/enrichment-page-fetch.test.ts server/digistore24-vendor-materials.test.ts\n```\n\n20 passed.\n\n## Note\n\nRelated to open PR [#7](https://github.com/unlovedproductions/APF/pull/7) (thin <80 only). This PR is the broader preserve gate + vendor path; [#7](https://github.com/unlovedproductions/APF/pull/7) can be closed as superseded once this lands.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-850cd409-bb61-4fa8-ae9a-03c6576a8cdd?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/72b0f1d3-8f05-11f1-a7d1-d6b4613131ce)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`resolveContentTextRefresh`: preserve prior when incoming is <80 **or** ≥80 but < half of a ≥160 prior\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`resolveVendorContentTextRefresh` \\\\+ `upsertVendorMaterial` keep prior text/blocks/title/status when the new body is empty/thin/shorter\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"20 passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This PR is the broader preserve gate + vendor path\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`resolveContentTextRefresh`: preserve prior when incoming is <80 **or** ≥80 but < half of a ≥160 prior",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`resolveVendorContentTextRefresh` \\+ `upsertVendorMaterial` keep prior text/blocks/title/status when the new body is empty/thin/shorter",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "20 passed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This PR is the broader preserve gate + vendor path",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

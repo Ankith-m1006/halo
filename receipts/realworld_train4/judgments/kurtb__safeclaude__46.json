@@ -1,0 +1,48 @@
+{
+  "url": "https://github.com/kurtb/safeclaude/pull/46",
+  "stats": {
+    "rules": 0,
+    "pending": 1,
+    "pairs": 1,
+    "agreements": 1,
+    "kept_judged": 1
+  },
+  "row": {
+    "id": "https://github.com/kurtb/safeclaude/pull/46",
+    "repo": "kurtb/safeclaude",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Shell",
+    "state": "merged",
+    "claim_types": [
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"kurtb/safeclaude\", \"task\": \"Public pull request https://github.com/kurtb/safeclaude/pull/46\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.github/workflows/vm.yml | status=modified | +6 -0\\nREADME.md | status=modified | +2 -0\\nvm/QUICKSTART.md | status=modified | +2 -0\\nvm/host/check-packages.py | status=modified | +22 -4\\nvm/host/install-egress.sh | status=modified | +3 -3\\nvm/test/host-packages-test.py | status=modified | +37 -5\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/vm.yml\", \"diff\": \".github/workflows/vm.yml | status=modified | +6 -0\\n@@ -32,6 +32,12 @@ jobs:\\n       - name: Check hosted KVM\\n         if: matrix.guest == 'vm'\\n         run: sudo test -c /dev/kvm && ls -l /dev/kvm\\n+      - name: Exercise a vendor-required standalone dnsmasq package\\n+        if: matrix.guest == 'vm'\\n+        run: |\\n+          sudo systemctl mask dnsmasq.service\\n+          sudo apt-get update\\n+          sudo apt-get install -y dnsmasq\\n       - name: Install current stable Incus and devvm\\n         run: |\\n           ci/install-on-runner.sh\"}, {\"kind\": \"edit\", \"path\": \"README.md\", \"diff\": \"README.md | status=modified | +2 -0\\n@@ -26,6 +26,8 @@ The checksum checks download integrity. The installer configures the signed stab\\n \\n On a fresh Incus host, initialize storage with `sudo incus admin init --minimal`. On an existing installation, check `incus storage list` first. Give your trusted operator account access with `sudo usermod -aG incus-admin \\\"$USER\\\"` and log back in. The group grants host administrator privileges.\\n \\n+If your host requires the full `dnsmasq` package (for example, a DGX dashboard dependency), keep the package. Incus runs DNS and DHCP on its own bridges. If the standalone host service is unused, run `sudo systemctl mask --now dnsmasq.service` before installation. Keep it masked while using SafeClaude.\\n+\\n ## Start a project\\n \\n From the **host**, in the project's Git checkout:\"}, {\"kind\": \"edit\", \"path\": \"vm/QUICKSTART.md\", \"diff\": \"vm/QUICKSTART.md | status=modified | +2 -0\\n@@ -9,6 +9,8 @@ Each step says *what* and *why*; run them yourself and read the output.\\n \\n ## Phase 0 — host prerequisites (one-time)\\n \\n+Incus uses the `dnsmasq-base` binary for each bridge. Some vendor packages also require the standalone `dnsmasq` package. On those hosts, check whether the standalone service supplies DNS or DHCP to anything you use. If it is unused, retain the package and run `sudo systemctl mask --now dnsmasq.service` before installing devvm. The installer checks that the service is inactive and persistently masked. Merely disabling it or using a runtime-only mask doesn't meet that check. Incus can still start its own bridge processes.\\n+\\n ```bash\\n # 0a. Confirm hardware virt + nested virt (needed for minikube's kvm2 inside).\\n ls -l /dev/kvm                                  # must exist\"}, {\"kind\": \"edit\", \"path\": \"vm/host/check-packages.py\", \"diff\": \"vm/host/check-packages.py | status=modified | +22 -4\"}, {\"kind\": \"edit\", \"path\": \"vm/host/install-egress.sh\", \"diff\": \"vm/host/install-egress.sh | status=modified | +3 -3\\n@@ -46,6 +46,6 @@ systemctl daemon-reload\\n if [ \\\"$unit_changed\\\" = 1 ]; then systemctl try-restart devvm-proxy.service || true; fi\\n \\n echo \\\"Installed to $DEST (root-owned). The driver runs $DEST/host-egress.sh via sudo.\\\"\\n-echo \\\"Requires: haproxy + nftables. DNS is served by Incus's own dnsmasq (dnsmasq-base)\\\"\\n-echo \\\"— do NOT install the full dnsmasq service. The distro's haproxy.service is not\\\"\\n-echo \\\"used or modified: devvm runs its own instance, devvm-proxy.service.\\\"\\n+echo \\\"Requires haproxy and nftables. Incus serves DNS using dnsmasq-base.\\\"\\n+echo \\\"A packaged standalone dnsmasq.service must stay inactive and masked.\\\"\\n+echo \\\"devvm runs its own HAProxy instance through devvm-proxy.service.\\\"\"}, {\"kind\": \"edit\", \"path\": \"vm/test/host-packages-test.py\", \"diff\": \"vm/test/host-packages-test.py | status=modified | +37 -5\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head c45739d010b0f6c6dd37cda65c0ea4f3f3784c0c\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: build (linux/amd64, ubuntu-24.04) | status=completed | conclusion=success\\nCheck run: incus (container) | status=completed | conclusion=success\\nCheck run: incus (vm) | status=completed | conclusion=success\\nCheck run: build (linux/arm64, ubuntu-24.04-arm) | status=completed | conclusion=success\\nCheck run: claude-review | status=completed | conclusion=success\\nCheck run: vm | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nThe ASUS GX10 needs the `dnsmasq` package to keep its DGX dashboard and setup packages installed. Accept it when systemd reports the standalone service inactive and persistently masked. Keep the `dnsmasq-base` checks and use the same guard before and after installing host packages.\n\nThe KVM integration job installs the full package behind a persistent mask before running the release installer and guest DNS checks. The 10 local package preflight tests passed."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The 10 local package preflight tests passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The 10 local package preflight tests passed.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

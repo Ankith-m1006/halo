@@ -1,0 +1,57 @@
+{
+  "url": "https://github.com/unlovedproductions/shadowcast-/pull/24",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 2,
+    "kept_judged": 2,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/unlovedproductions/shadowcast-/pull/24",
+    "repo": "unlovedproductions/shadowcast-",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"unlovedproductions/shadowcast-\", \"task\": \"Public pull request https://github.com/unlovedproductions/shadowcast-/pull/24\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nbackend/tts_generator.py | status=modified | +92 -27\\ntests/test_tts_audio_driven.py | status=modified | +61 -0\"}, {\"kind\": \"edit\", \"path\": \"backend/tts_generator.py\", \"diff\": \"backend/tts_generator.py | status=modified | +92 -27\"}, {\"kind\": \"edit\", \"path\": \"tests/test_tts_audio_driven.py\", \"diff\": \"tests/test_tts_audio_driven.py | status=modified | +61 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 77ff9a8a7e2ff5f906ae6975f5418e2eb279f75c\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: e2e-mocked | status=completed | conclusion=failure\\nCheck run: quality | status=completed | conclusion=failure\\nCheck run: Analyze (python) | status=completed | conclusion=success\\nCheck run: Analyze (javascript-typescript) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\n## Bug and impact\n\nWhen a script segment strips to empty speakable text (emoji-only / SSML-only) or TTS synthesis fails for that segment, `generate_voiceover_for_segments` used to `continue` without writing a timing row. Visuals still kept the LLM duration for that beat, so every later narration cue drifted against the rendered timeline — shipped videos with A/V desync.\n\n**Trigger:**`use_tts=True` with a non-empty segment that becomes empty after `prepare_tts_text` (e.g. `🔥🔥🔥`, `<break time=\"1s\"/>`) or a hard provider failure on one mid-script line.\n\n## Root cause\n\n`generate_segment_audio` returned the output path without writing audio when speakable text was empty; the voiceover loop then failed `AudioFileClip` and skipped the slot. Hard TTS failures took the same skip path.\n\n## Fix\n\n- Raise on empty speakable text in `generate_segment_audio`.\n- Detect unspeakable segments up front and pad silence + a timing row for that index.\n- On TTS / fallback failure, pad the same silent slot instead of dropping the clock entry.\n\n## Validation\n\n- `pytest tests/test_tts_audio_driven.py::test_unspeakable_segment_keeps_shared_clock`\n- `pytest tests/test_tts_audio_driven.py::test_tts_failure_pads_silence_instead_of_dropping_slot`\n- `pytest tests/test_tts_audio_driven.py::test_audio_driven_sets_duration_from_speech_plus_pause`\n\nAll three passed.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-5cbfa30a-e3b5-425b-8a94-d6323a193250?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/72b0f1d3-8f05-11f1-a7d1-d6b4613131ce)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`generate_segment_audio` returned the output path without writing audio when speakable text was empty\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"the voiceover loop then failed `AudioFileClip` and skipped the slot.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`generate_segment_audio` returned the output path without writing audio when speakable text was empty",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "the voiceover loop then failed `AudioFileClip` and skipped the slot.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

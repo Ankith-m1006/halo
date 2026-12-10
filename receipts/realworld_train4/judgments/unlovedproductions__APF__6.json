@@ -1,0 +1,66 @@
+{
+  "url": "https://github.com/unlovedproductions/APF/pull/6",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 4,
+    "kept_judged": 3,
+    "disagreements": 1,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/unlovedproductions/APF/pull/6",
+    "repo": "unlovedproductions/APF",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"unlovedproductions/APF\", \"task\": \"Public pull request https://github.com/unlovedproductions/APF/pull/6\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nscripts/enrichment-brief-finalize.mjs | status=modified | +5 -1\\nscripts/enrichment-source-trust.mjs | status=modified | +6 -4\\nserver/enrichment-source-trust.test.ts | status=modified | +17 -0\"}, {\"kind\": \"edit\", \"path\": \"scripts/enrichment-brief-finalize.mjs\", \"diff\": \"scripts/enrichment-brief-finalize.mjs | status=modified | +5 -1\\n@@ -145,7 +145,11 @@ export function finalizeBrief(product, brief, sources = [], options = {}) {\\n     ? brief.recommended_content_style\\n     : inferredStyle;\\n \\n-  const competitorCandidates = options.competitorCandidates || [];\\n+  const rawCompetitorCandidates = options.competitorCandidates;\\n+  const competitorCandidates = Array.isArray(rawCompetitorCandidates)\\n+    && rawCompetitorCandidates.length\\n+    ? rawCompetitorCandidates\\n+    : null;\\n   const suggested_competitors = normalizeSuggestedCompetitors(\\n     product,\\n     brief.suggested_competitors,\"}, {\"kind\": \"edit\", \"path\": \"scripts/enrichment-source-trust.mjs\", \"diff\": \"scripts/enrichment-source-trust.mjs | status=modified | +6 -4\"}, {\"kind\": \"edit\", \"path\": \"server/enrichment-source-trust.test.ts\", \"diff\": \"server/enrichment-source-trust.test.ts | status=modified | +17 -0\\n@@ -153,6 +153,23 @@ describe(\\\"enrichment source trust\\\", () => {\\n     ).toEqual([\\\"NitroMax\\\"]);\\n   });\\n \\n+  it(\\\"does not wipe brief rivals when the allowlist is empty\\\", () => {\\n+    expect(\\n+      normalizeSuggestedCompetitors(\\n+        { name: \\\"CircO2\\\", vendor: \\\"Acme\\\" },\\n+        [\\\"NitroMax Boost\\\", \\\"PureWell Filter\\\"],\\n+        [],\\n+      ),\\n+    ).toEqual([\\\"NitroMax Boost\\\", \\\"PureWell Filter\\\"]);\\n+    expect(\\n+      normalizeSuggestedCompetitors(\\n+        { name: \\\"CircO2\\\", vendor: \\\"Acme\\\" },\\n+        [\\\"NitroMax Boost\\\"],\\n+        null,\\n+      ),\\n+    ).toEqual([\\\"NitroMax Boost\\\"]);\\n+  });\\n+\\n   it(\\\"extracts competitor names from vs titles\\\", () => {\\n     expect(\\n       extractCompetitorNamesFromText(\\\"CircO2 vs NitroMax: which nitric oxide booster?\\\", { name: \\\"CircO2\\\" }),\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 8d0045602826bef880b79573b604f1a9f6c90bd5\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: check | status=completed | conclusion=failure\\nCheck run: Cursor Security Agent: Security Reviewer | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\n## Bug and impact\n\nAfter the Digistore catalog-niche change (`428d06e`), `normalizeSuggestedCompetitors` treated an empty `allowedCandidates` array as a hard allow-nothing filter. `finalizeBrief` always coerced missing/`[]` competitor candidates into that path.\n\n**Trigger:** re-enrich / backfill a Digistore product whose real category has no other catalog siblings (or any finalize path that omits `competitorCandidates`). Stored and LLM `suggested_competitors` are wiped to `[]`, and vs/elimination styles get forcibly downgraded.\n\n## Root cause\n\nEmpty array was treated as \"allowlist provided\" instead of \"no allowlist\" (the previous `allowedCandidates.length` gate).\n\n## Fix\n\n- Only apply the hard allowlist when it contains at least one cleaned name.\n- Pass `null` from `finalizeBrief` when candidates are missing/empty.\n- Regression test: empty/`null` allowlist preserves phrase-valid brief rivals.\n\n## Validation\n\n`pnpm exec vitest run server/enrichment-source-trust.test.ts server/enrichment-brief-finalize.test.ts` — 41 passed.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-90430906-3089-42d5-b28a-8d4188173f19?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/72b0f1d3-8f05-11f1-a7d1-d6b4613131ce)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**Trigger:** re-enrich / backfill a Digistore product whose real category has no other catalog siblings (or any finalize path that omits `competitorCandidates`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Stored and LLM `suggested_competitors` are wiped to `[]`, and vs/elimination styles get forcibly downgraded.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm exec vitest run server/enrichment-source-trust.test.ts server/enrichment-brief-finalize.test.ts` — 41 passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**Trigger:** re-enrich / backfill a Digistore product whose real category has no other catalog siblings (or any finalize path that omits `competitorCandidates`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Stored and LLM `suggested_competitors` are wiped to `[]`, and vs/elimination styles get forcibly downgraded.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm exec vitest run server/enrichment-source-trust.test.ts server/enrichment-brief-finalize.test.ts` — 41 passed.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

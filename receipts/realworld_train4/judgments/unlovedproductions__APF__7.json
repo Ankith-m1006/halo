@@ -1,0 +1,72 @@
+{
+  "url": "https://github.com/unlovedproductions/APF/pull/7",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 4
+  },
+  "row": {
+    "id": "https://github.com/unlovedproductions/APF/pull/7",
+    "repo": "unlovedproductions/APF",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"unlovedproductions/APF\", \"task\": \"Public pull request https://github.com/unlovedproductions/APF/pull/7\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nscripts/enrichment-page-fetch.mjs | status=modified | +47 -1\\nserver/enrichment-page-fetch.test.ts | status=modified | +26 -0\"}, {\"kind\": \"edit\", \"path\": \"scripts/enrichment-page-fetch.mjs\", \"diff\": \"scripts/enrichment-page-fetch.mjs | status=modified | +47 -1\"}, {\"kind\": \"edit\", \"path\": \"server/enrichment-page-fetch.test.ts\", \"diff\": \"server/enrichment-page-fetch.test.ts | status=modified | +26 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f83004615bb5a868c51f71fa9cdcd45e0d94943e\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Vercel Preview Comments | status=completed | conclusion=success\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: check | status=completed | conclusion=failure\\nCheck run: Cursor Security Agent: Security Reviewer | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\n## Bug and impact\n\nAfter the `content_text` cache TTL expires, Digistore review enrichment re-fetches source pages. When the live page returns only thin/teaser HTML (bot wall, JS challenge, empty YouTube transcript) under 80 characters, `enrichSourceContent` previously wrote that thin text back with a fresh `fetched_at`. That permanently replaced prior rich review evidence and marked the thin result as fresh, starving brief generation of independent source material until another successful deep fetch.\n\n**Trigger:** source with rich `content_text` older than refresh TTL → re-enrich → local/secondary extract returns 1–79 chars (or empty YouTube transcript) → stored rich body overwritten.\n\n## Root cause\n\n`enrichSourceContent` treated any non-empty thin local extract as a successful refresh after secondary fallbacks failed, and the YouTube path always replaced `content_text` with the (possibly empty) transcript.\n\n## Fix\n\nAdded `resolveContentTextRefresh` and use it on YouTube transcript + thin local refresh paths: if prior text is rich (≥80) and the incoming extract is thin/empty, keep the prior text (still refresh `fetched_at` / record `thin_refresh_preserved`).\n\n## Validation\n\n- `pnpm exec vitest run server/enrichment-page-fetch.test.ts` — 14 passed\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-f0af53ae-96e1-4a84-8bbc-783b6ee6a21b?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/72b0f1d3-8f05-11f1-a7d1-d6b4613131ce)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"That permanently replaced prior rich review evidence and marked the thin result as fresh, starving brief generation of independent source material until another successful deep fetch.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`enrichSourceContent` treated any non-empty thin local extract as a successful refresh after secondary fallbacks failed, and the YouTube path always replaced `content_text` with the (possibly empty) transcript.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Added `resolveContentTextRefresh` and use it on YouTube transcript + thin local refresh paths: if prior text is rich (≥80) and the incoming extract is thin/empty, keep the prior text (still refresh `fetched_at` / record `thin_refresh_preserved`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pnpm exec vitest run server/enrichment-page-fetch.test.ts` — 14 passed\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "That permanently replaced prior rich review evidence and marked the thin result as fresh, starving brief generation of independent source material until another successful deep fetch.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`enrichSourceContent` treated any non-empty thin local extract as a successful refresh after secondary fallbacks failed, and the YouTube path always replaced `content_text` with the (possibly empty) transcript.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Added `resolveContentTextRefresh` and use it on YouTube transcript + thin local refresh paths: if prior text is rich (≥80) and the incoming extract is thin/empty, keep the prior text (still refresh `fetched_at` / record `thin_refresh_preserved`).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pnpm exec vitest run server/enrichment-page-fetch.test.ts` — 14 passed",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,87 @@
+{
+  "url": "https://github.com/spacesudo/sol-cleanup/pull/4",
+  "repo": "spacesudo/sol-cleanup",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-08T07:40:03Z",
+  "head_sha": "c1f6631a6a76518c047f0fd7d49b6b22f9d0eade",
+  "description": "Contributor\n\n## Summary\n\nAdds the config used for the live deployment at [https://sol-cleanup.vercel.app](https://sol-cleanup.vercel.app/).\n\n- `vercel.json`: builds `frontend/` → `frontend/dist` (static), rewrites `/api/(.*)` → `api/index.py`, bundles `backend/src/**` into the function, `maxDuration: 60`.\n- `api/index.py`: puts `backend/src` on `sys.path` and re-exports `sol_cleanup.main:app`.\n- `requirements.txt`: runtime deps pinned to the versions in `backend/uv.lock` (Vercel's Python builder reads this).\n- `main.py`: service construction moved to `_make_service()`; `_service()` builds it lazily if lifespan didn't run (serverless may skip lifespan). Local/uvicorn behavior is unchanged.\n- `COINGECKO_API_KEY` is set as a Vercel production env var, not committed.\n\nVerified on the live URL: `/` 200, `/api/health` 200, wallet report 200 (~3s), invalid address 400, `/api/cleanup/build` returns a close transaction. Ruff + 19 tests pass.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".gitignore",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -5,3 +5,5 @@ __pycache__/\n .ruff_cache/\n node_modules/\n frontend/dist/\n+.vercel\n+.env.local"
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 0,
+      "changes": 12,
+      "patch": "@@ -58,6 +58,18 @@ For frontend development, run `npm run dev` in `frontend/` (port 5173, proxies `\n cd backend && uv run pytest && uv run ruff check .\n ```\n \n+## Deploy to Vercel\n+\n+Live: https://sol-cleanup.vercel.app\n+\n+`vercel.json` builds `frontend/` as static files and serves FastAPI from `api/index.py` as a Python function (dependencies in `requirements.txt`); `/api/*` is rewritten to it.\n+\n+```bash\n+vercel link\n+vercel env add COINGECKO_API_KEY production\n+vercel deploy --prod\n+```\n+\n ## API\n \n | Endpoint | Description |"
+    },
+    {
+      "filename": "api/index.py",
+      "status": "added",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -0,0 +1,8 @@\n+import sys\n+from pathlib import Path\n+\n+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / \"backend\" / \"src\"))\n+\n+from sol_cleanup.main import app  # noqa: E402\n+\n+__all__ = [\"app\"]"
+    },
+    {
+      "filename": "backend/src/sol_cleanup/main.py",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 3,
+      "changes": 14,
+      "patch": "@@ -17,17 +17,22 @@\n FRONTEND_DIST = Path(__file__).resolve().parents[3] / \"frontend\" / \"dist\"\n \n \n-@asynccontextmanager\n-async def lifespan(app: FastAPI):\n+def _make_service() -> tuple[CleanupService, httpx.AsyncClient, Cache]:\n     s = get_settings()\n     http = httpx.AsyncClient(timeout=30)\n     cache = Cache(s.redis_url, s.cache_ttl_seconds)\n-    app.state.service = CleanupService(\n+    service = CleanupService(\n         SolanaRPC(http, s.solana_rpc_url),\n         CoinGecko(http, cache, s.coingecko_base_url, s.coingecko_api_key),\n         Jupiter(http, s.jupiter_base_url),\n         s,\n     )\n+    return service, http, cache\n+\n+\n+@asynccontextmanager\n+async def lifespan(app: FastAPI):\n+    app.state.service, http, cache = _make_service()\n     yield\n     await http.aclose()\n     await cache.close()\n@@ -38,6 +43,9 @@ async def lifespan(app: FastAPI):\n \n \n def _service() -> CleanupService:\n+    # Serverless runtimes (Vercel) may not run lifespan events.\n+    if getattr(app.state, \"service\", None) is None:\n+        app.state.service = _make_service()[0]\n     return app.state.service\n \n "
+    },
+    {
+      "filename": "requirements.txt",
+      "status": "added",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -0,0 +1,5 @@\n+fastapi==0.165.2\n+httpx==0.29.0\n+pydantic-settings==2.16.4\n+redis==8.2.0\n+solders==0.29.0"
+    },
+    {
+      "filename": "vercel.json",
+      "status": "added",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14,
+      "patch": "@@ -0,0 +1,14 @@\n+{\n+  \"$schema\": \"https://openapi.vercel.sh/vercel.json\",\n+  \"framework\": null,\n+  \"installCommand\": \"cd frontend && npm install\",\n+  \"buildCommand\": \"cd frontend && npm run build\",\n+  \"outputDirectory\": \"frontend/dist\",\n+  \"functions\": {\n+    \"api/index.py\": {\n+      \"includeFiles\": \"backend/src/**\",\n+      \"maxDuration\": 60\n+    }\n+  },\n+  \"rewrites\": [{ \"source\": \"/api/(.*)\", \"destination\": \"/api/index\" }]\n+}"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c1f6631a6a76518c047f0fd7d49b6b22f9d0eade",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-08T07:40:13Z",
+      "completed_at": "2026-12-08T07:40:13Z",
+      "id": 147293981443
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c1f6631a6a76518c047f0fd7d49b6b22f9d0eade",
+      "details_url": "https://dashboard.gitguardian.com",
+      "started_at": "2026-12-08T07:40:10Z",
+      "completed_at": "2026-12-08T07:40:11Z",
+      "id": 147293954258
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 52,
+  "deletions": 3
+}

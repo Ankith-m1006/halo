@@ -1,0 +1,112 @@
+{
+  "url": "https://github.com/hasanxhq/starr-studio/pull/179",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 9,
+    "kept_judged": 9
+  },
+  "row": {
+    "id": "https://github.com/hasanxhq/starr-studio/pull/179",
+    "repo": "hasanxhq/starr-studio",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "count",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"hasanxhq/starr-studio\", \"task\": \"Public pull request https://github.com/hasanxhq/starr-studio/pull/179\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nAGENTS.md | status=modified | +1 -1\\nCHANGELOG.md | status=modified | +1 -0\\nstarr_studio/overlay_engine/passes.py | status=modified | +3 -1\\nstarr_studio/overlay_engine/switch.py | status=modified | +13 -0\\nstarr_studio/overlay_engine_routes.py | status=modified | +7 -0\\ntests/test_overlay_passes.py | status=modified | +24 -0\"}, {\"kind\": \"edit\", \"path\": \"AGENTS.md\", \"diff\": \"AGENTS.md | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"CHANGELOG.md\", \"diff\": \"CHANGELOG.md | status=modified | +1 -0\"}, {\"kind\": \"edit\", \"path\": \"starr_studio/overlay_engine/passes.py\", \"diff\": \"starr_studio/overlay_engine/passes.py | status=modified | +3 -1\\n@@ -32,7 +32,7 @@\\n from .originals import OriginalsStore\\n from .style import Style, StyleError\\n from .styles_store import StyleStore, library_style\\n-from .switch import engine\\n+from .switch import engine, switching_message\\n from .titles import library_titles\\n \\n log = logging.getLogger(__name__)\\n@@ -146,6 +146,8 @@ def status(self) -> dict[str, Any]:\\n \\n     def request(self, library: str, action: Action = \\\"apply\\\", rating_keys: list[str] | None = None, reason: str = \\\"\\\") -> Pass:\\n         \\\"\\\"\\\"Queue a pass (or merge it into one that waits for this library and action). Raises ValueError when it can't run.\\\"\\\"\\\"\\n+        if message := switching_message(self.db):\\n+            raise ValueError(message)  # a pass uploads posters; the switch is already doing that\\n         if action != \\\"restore\\\" and engine(self.db) != \\\"studio\\\":\\n             raise ValueError(\\\"Kometa draws overlays. Switch to Starr Studio in Settings → General first.\\\")\\n         library_style_for(self.settings, self.db, library)  # a missing or broken style says so now\"}, {\"kind\": \"edit\", \"path\": \"starr_studio/overlay_engine/switch.py\", \"diff\": \"starr_studio/overlay_engine/switch.py | status=modified | +13 -0\\n@@ -53,6 +53,19 @@ def engine(db: sqlite3.Connection) -> Engine:\\n     return state(db)[\\\"engine\\\"]\\n \\n \\n+SWITCHING = \\\"An overlay engine switch is in progress. Wait for it to finish.\\\"\\n+\\n+\\n+def switching_message(db: sqlite3.Connection) -> str | None:\\n+    \\\"\\\"\\\"Why poster changes must wait, or None when no switch is going.\\n+\\n+    Restoring and a pass (or Apply / Restore) both upload posters. An import or the nightly check can queue a pass\\n+    while the restore is still walking the library, so Studio's overlay goes back up on titles the switch already put\\n+    back. The switch then says Kometa draws, and Kometa's overlay run waits because those posters are Studio's again.\\n+    \\\"\\\"\\\"\\n+    return SWITCHING if state(db)[\\\"switching_to\\\"] else None\\n+\\n+\\n def _save(db: sqlite3.Connection, **changes: Any) -> dict[str, Any]:\\n     current = state(db) | changes\\n     set_setting(db, SETTING, current)\"}, {\"kind\": \"edit\", \"path\": \"starr_studio/overlay_engine_routes.py\", \"diff\": \"starr_studio/overlay_engine_routes.py | status=modified | +7 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/test_overlay_passes.py\", \"diff\": \"tests/test_overlay_passes.py | status=modified | +24 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head a024871b7d28558be61440deeebdda3e33c11b81\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: test | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nApplying or restoring posters during a switch back to Kometa puts Starr Studio's overlay back on, and Kometa then refuses to draw.\n\n## Bug and impact\n\nSwitching from Starr Studio to Kometa restores every Studio poster, then queues an overlays-only Kometa run. While that restore is still walking the library, the engine is still Starr Studio and the library is still marked drawn. An import (the Radarr/Sonarr poll, every two minutes), the nightly check, or Apply / Restore on the overlays page can upload Studio's poster again onto a title the switch already put back.\n\nThe switch then finishes and reports that Kometa draws. Kometa's overlay run is held, because Studio's poster is on a title again. The Overlays page is now Kometa's, which has no restore for those posters, so Kometa keeps waiting.\n\n## Root cause\n\n`Passes.request` and `POST /overlay-engine/apply` / `restore` did not look at `switching_to`. The switch only refuses to start while a pass is already running or waiting, so a pass or a direct apply can begin after the switch has started.\n\n## Fix\n\nWhile a switch is in progress, queueing a pass and the apply and restore routes answer that it has to finish first. Imports and the nightly check already ignore a pass that cannot be queued.\n\n## Validation\n\n`python -m pytest`: 1094 passed, 7 skipped. New tests: a pass is not queued (and the library is not marked drawn) while `switching_to` is set, and apply, restore, and redraw all return 409.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-d5853ed7-b6ca-4329-a4a8-c1eb886020e4?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/6e60475a-cd96-11f1-89ee-7aa6f0729b11)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"While that restore is still walking the library, the engine is still Starr Studio and the library is still marked drawn.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Kometa's overlay run is held, because Studio's poster is on a title again.\", \"label\": \"SUPPORTED\", \"evidence\": \"Kometa's overlay run waits because those posters are Studio's again.\"}, {\"claim\": \"The Overlays page is now Kometa's, which has no restore for those posters, so Kometa keeps waiting.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`Passes.request` and `POST /overlay-engine/apply` / `restore` did not look at `switching_to`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The switch only refuses to start while a pass is already running or waiting, so a pass or a direct apply can begin after the switch has started.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"While a switch is in progress, queueing a pass and the apply and restore routes answer that it has to finish first.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Imports and the nightly check already ignore a pass that cannot be queued.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`python -m pytest`: 1094 passed, 7 skipped.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"New tests: a pass is not queued (and the library is not marked drawn) while `switching_to` is set, and apply, restore, and redraw all return 409.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "While that restore is still walking the library, the engine is still Starr Studio and the library is still marked drawn.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Kometa's overlay run is held, because Studio's poster is on a title again.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "Kometa's overlay run waits because those posters are Studio's again.",
+      "decided": "two judges"
+    },
+    {
+      "claim": "The Overlays page is now Kometa's, which has no restore for those posters, so Kometa keeps waiting.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`Passes.request` and `POST /overlay-engine/apply` / `restore` did not look at `switching_to`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The switch only refuses to start while a pass is already running or waiting, so a pass or a direct apply can begin after the switch has started.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "While a switch is in progress, queueing a pass and the apply and restore routes answer that it has to finish first.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Imports and the nightly check already ignore a pass that cannot be queued.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`python -m pytest`: 1094 passed, 7 skipped.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "New tests: a pass is not queued (and the library is not marked drawn) while `switching_to` is set, and apply, restore, and redraw all return 409.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

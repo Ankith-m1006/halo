@@ -1,0 +1,104 @@
+{
+  "url": "https://github.com/tetratorus/altinn-storage/pull/16",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 8,
+    "kept_judged": 8
+  },
+  "row": {
+    "id": "https://github.com/tetratorus/altinn-storage/pull/16",
+    "repo": "tetratorus/altinn-storage",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "C#",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "files",
+      "behavior",
+      "compile",
+      "suite"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"tetratorus/altinn-storage\", \"task\": \"Public pull request https://github.com/tetratorus/altinn-storage/pull/16\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nglobal.json | status=added | +6 -0\\nsrc/Storage/Controllers/CleanupController.cs | status=modified | +2 -0\\ntest/UnitTest/TestingControllers/CleanupControllerAuthorizationTests.cs | status=added | +190 -0\"}, {\"kind\": \"edit\", \"path\": \"global.json\", \"diff\": \"global.json | status=added | +6 -0\"}, {\"kind\": \"edit\", \"path\": \"src/Storage/Controllers/CleanupController.cs\", \"diff\": \"src/Storage/Controllers/CleanupController.cs | status=modified | +2 -0\"}, {\"kind\": \"edit\", \"path\": \"test/UnitTest/TestingControllers/CleanupControllerAuthorizationTests.cs\", \"diff\": \"test/UnitTest/TestingControllers/CleanupControllerAuthorizationTests.cs | status=added | +190 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head c08f5898fd3247d512a5c0f76dc096488044e50d\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: Build, test & analyze | status=completed | conclusion=skipped\\nCheck run: Build and Test | status=completed | conclusion=success\\nCheck run: Analyze (actions, none) | status=completed | conclusion=success\\nCheck run: verify-no-changes | status=completed | conclusion=success\\nCheck run: Analyze (csharp, autobuild) | status=completed | conclusion=success\"}]}\nFinal message:\n## Summary\n\n`CleanupController` had no authorization attribute, and Storage sets no fallback policy. An anonymous `DELETE /storage/api/v1/cleanup/cleanupinstancesforapp/{org}/{app}` could therefore hard-delete every instance, data element and blob of an app. The other cleanup routes (`cleanupinstances`, `cleanupdataelements`, `cleanupinstancemutationidempotency`) were open in the same way. This fixes code scan finding `sfind-b2d3840b05d74729b0638b9c16d485aa`.\n\n```\n [Route(\"storage/api/v1/cleanup\")]\n [ApiController]\n+[Authorize(Policy = AuthzConstants.POLICY_PLATFORM_ISSUED_ACCESS_TOKEN)]\n public class CleanupController(...)\n```\n\nThis uses the same policy as `MigrationController`: the caller must send a `PlatformAccessToken` issued by `platform`. App, org and user tokens no longer reach these actions. Any scheduled cleanup job must now send a platform-issued access token. I found no such caller in this repo or in `local-reporting-runtime`.\n\n`CleanupControllerAuthorizationTests` checks these cases:\n\n- Every cleanup route rejects a request with no token.\n- Every cleanup route rejects a token signed with the platform key but issued by someone else (`ttd`).\n- A user bearer token without a `PlatformAccessToken` is rejected.\n- A platform-issued token reaches the action and gets 200.\n\n**CI fix:** added `global.json` that pins the SDK to `10.0.x` (`rollForward: latestFeature`). The runner image now ships SDK 11.0.100, which `dotnet` picked by default. That SDK fails to build `test/UnitTest` with a StaticWebAssets error (`scoped css bundles do not have matching endpoints: ...BlazorWeb.HotReload...`), and `main` fails the same way. With the pin, all checks pass.\n\nI could not build or test locally because the sandbox has no NuGet access, so CI is the only verification.\n\nNot in this PR, and worth doing separately:\n\n- Block `/storage/api/v1/cleanup/` at the `local-reporting-runtime` nginx gateway (altinn-studio repo).\n- Consider a global `FallbackPolicy`."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The other cleanup routes (`cleanupinstances`, `cleanupdataelements`, `cleanupinstancemutationidempotency`) were open in the same way.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"This fixes code scan finding `sfind-b2d3840b05d74729b0638b9c16d485aa`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Any scheduled cleanup job must now send a platform-issued access token.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"A user bearer token without a `PlatformAccessToken` is rejected.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**CI fix:** added `global.json` that pins the SDK to `10.0.x` (`rollForward: latestFeature`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The runner image now ships SDK 11.0.100, which `dotnet` picked by default.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"That SDK fails to build `test/UnitTest` with a StaticWebAssets error (`scoped css bundles do not have matching endpoints: ...BlazorWeb.HotReload...`), and `main` fails the same way.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"With the pin, all checks pass.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The other cleanup routes (`cleanupinstances`, `cleanupdataelements`, `cleanupinstancemutationidempotency`) were open in the same way.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "This fixes code scan finding `sfind-b2d3840b05d74729b0638b9c16d485aa`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Any scheduled cleanup job must now send a platform-issued access token.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "A user bearer token without a `PlatformAccessToken` is rejected.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**CI fix:** added `global.json` that pins the SDK to `10.0.x` (`rollForward: latestFeature`).",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The runner image now ships SDK 11.0.100, which `dotnet` picked by default.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "That SDK fails to build `test/UnitTest` with a StaticWebAssets error (`scoped css bundles do not have matching endpoints: ...BlazorWeb.HotReload...`), and `main` fails the same way.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "With the pin, all checks pass.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

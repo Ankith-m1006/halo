@@ -1,0 +1,110 @@
+{
+  "url": "https://github.com/edkranz/eddy/pull/78",
+  "repo": "edkranz/eddy",
+  "author": "claude[bot]",
+  "language": "Swift",
+  "state": "merged",
+  "created_at": "2026-12-07T23:55:43Z",
+  "head_sha": "f6c1d2bbb5657bfcfc4cdd6fff90e5e65cf54dde",
+  "description": "Contributor\n\nCloses [#76](https://github.com/edkranz/eddy/issues/76)\n\nReplaces the double-shake bug-report gesture with a three-finger horizontal swipe (same opt-in Settings toggle, relabelled; stored setting preserved).\n\n## Acceptance\n\n- [x]  Three-finger swipe on any app window opens the report sheet (`SwipeToReport` recogniser, `BugReporter.deviceSwiped`, still gated on signed-in/active/enabled)\n- [x]  Shake handling removed (`motionEnded` override and `ShakeGate` deleted)\n- [x]  Settings toggle reads \"Three-finger swipe to report a bug\"\n- [x]  Backend titles new `swipe` trigger; `shake` still accepted from older builds\n- [x]  CHANGELOG entry under Unreleased\n\n## Tests\n\n- backend/test/bug-reports-issue.test.ts: `swipe` trigger label. `pnpm typecheck` and `pnpm test` pass (2139 tests).\n- ios/EddyTests/BugReportTests.swift: `SwipeToReportTests` (not run in CI). `check-design.sh` passes; iOS build not run here.\n\nNo migrations.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "CHANGELOG.md",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -6,6 +6,9 @@ an update (and under Settings › About › What's new). Sections: Added, Change\n \n ## [Unreleased]\n \n+### Changed\n+- Reporting a bug is now a three-finger swipe instead of a double shake. Turn it on under Settings › About › Three-finger swipe to report a bug.\n+\n ## [1.3.2] - 2026-12-05\n \n ### Fixed"
+    },
+    {
+      "filename": "backend/src/bug-reports/issue.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -7,7 +7,7 @@ import type { IssueInput } from './github';\n  * The app's telemetry is any JSON object. These keys (each also tried under the aliases in the code) are shown in the\n  * summary, and every key is in the JSON block:\n  *\n- *   trigger                    how the app's sheet was opened: \"shake\" or \"settings\"\n+ *   trigger                    how the app's sheet was opened: \"swipe\", \"shake\" (older builds) or \"settings\"\n  *   screen                     the screen the user was on (\"Today\", \"Workout › Bench Press\")\n  *   action                     what they were doing (\"logging a set\")\n  *   app { version, build }     or app_version, build\n@@ -47,6 +47,7 @@ export const issueLabels = (source: 'app' | 'mcp', kind: BugReportKind): string[\n /** How the app's report sheet was opened (`telemetry.trigger`). */\n function appSource(t: Record<string, unknown>): string {\n   const trigger = pick(t, 'trigger');\n+  if (trigger === 'swipe') return 'Eddy app (three-finger swipe to report)';\n   if (trigger === 'shake') return 'Eddy app (shake to report)';\n   if (trigger === 'settings') return 'Eddy app (Settings › Report a bug)';\n   return 'Eddy app';"
+    },
+    {
+      "filename": "backend/test/bug-reports-issue.test.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -37,6 +37,7 @@ describe('renderIssue', () => {\n   });\n \n   it('says how the app report was opened', () => {\n+    expect(renderIssue(report({ telemetry: { trigger: 'swipe' } })).body).toContain('- **Source:** Eddy app (three-finger swipe to report)');\n     expect(renderIssue(report({ telemetry: { trigger: 'shake' } })).body).toContain('- **Source:** Eddy app (shake to report)');\n     expect(renderIssue(report({ telemetry: {} })).body).toContain('- **Source:** Eddy app\\n');\n     expect(issueLabels('app', 'bug')).toEqual(['bug', 'from-app']);"
+    },
+    {
+      "filename": "ios/Eddy/App/EddyApp.swift",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -10,7 +10,7 @@ struct EddyApp: App {\n     init() {\n         // Notifications §8.2: the Live Activity intents run in this process and call the app through the router.\n         LiveWorkoutCommandRouter.handler = AppModel.shared\n-        // Shake to report a bug, and the breadcrumbs and network status its telemetry reads.\n+        // Three-finger swipe to report a bug, and the breadcrumbs and network status its telemetry reads.\n         BugReporter.shared.attach(AppModel.shared)\n     }\n "
+    },
+    {
+      "filename": "ios/Eddy/Core/Diagnostics/BugReporter.swift",
+      "status": "modified",
+      "additions": 35,
+      "deletions": 29,
+      "changes": 64
+    },
+    {
+      "filename": "ios/Eddy/Core/Diagnostics/BugTelemetry.swift",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -7,7 +7,7 @@ import Foundation\n /// `active_workout` and the last breadcrumbs readably; the rest goes in its JSON block.\n struct BugTelemetry: Codable, Equatable, Sendable {\n     enum Trigger: String, Codable, Sendable {\n-        case shake, settings\n+        case swipe, shake, settings\n     }\n \n     struct AppInfo: Codable, Equatable, Sendable {"
+    },
+    {
+      "filename": "ios/Eddy/Features/Settings/SettingsView.swift",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4
+    },
+    {
+      "filename": "ios/EddyTests/BugReportTests.swift",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 25,
+      "changes": 40
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Deploy API",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "f6c1d2bbb5657bfcfc4cdd6fff90e5e65cf54dde",
+      "details_url": "https://github.com/edkranz/eddy/actions/runs/47949027248/job/147083835399",
+      "started_at": "2026-12-07T23:59:32Z",
+      "completed_at": "2026-12-07T23:59:32Z",
+      "id": 147083835399
+    },
+    {
+      "name": "Backend + data (typecheck, tests)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f6c1d2bbb5657bfcfc4cdd6fff90e5e65cf54dde",
+      "details_url": "https://github.com/edkranz/eddy/actions/runs/47949027248/job/147081902952",
+      "started_at": "2026-12-07T23:55:50Z",
+      "completed_at": "2026-12-07T23:59:31Z",
+      "id": 147081902952
+    },
+    {
+      "name": "iOS build (simulator, no tests)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f6c1d2bbb5657bfcfc4cdd6fff90e5e65cf54dde",
+      "details_url": "https://github.com/edkranz/eddy/actions/runs/47949027294/job/147081902070",
+      "started_at": "2026-12-07T23:55:50Z",
+      "completed_at": "2026-12-07T23:58:42Z",
+      "id": 147081902070
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 60,
+  "deletions": 59
+}

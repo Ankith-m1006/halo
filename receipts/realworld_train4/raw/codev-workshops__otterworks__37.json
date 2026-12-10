@@ -1,0 +1,68 @@
+{
+  "url": "https://github.com/codev-workshops/otterworks/pull/37",
+  "repo": "codev-workshops/otterworks",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "closed",
+  "created_at": "2026-12-08T04:57:20Z",
+  "head_sha": "96102d5faec03eeaac7586c7f318627e37283747",
+  "description": "Contributor\n\n## Summary\n\n\nChanges:\n\n- `RequestLog` rotates `requests-<host>.jsonl` to `.1` … `.<backups>` when the next record would push it past `max_bytes`. New settings: `DOC_SVC_REQUEST_LOG_MAX_BYTES` (default 4 MiB) and `DOC_SVC_REQUEST_LOG_BACKUPS` (default 2). The total log is capped at about 12 MiB, roughly 19% of the default 64 MiB volume, so it stays under the log-flood gate's 25%.\n- The buffered path now wraps `request_log.append` in `try/except OSError` and logs `request_log_append_failed`, the same way the streaming `tee()` path already did. A logging failure can no longer fail the request.\n- Tests added:\n  - Writing past the cap keeps the file set at `backups + 1` files, each ≤ `max_bytes`.\n  - The `backups=0` case keeps one file.\n  - A failing append still returns 200.\n- `test_failed_request_is_logged` (from [Ship document-service logs to Grafana Cloud Loki and report errors to Sentry (opt-in) #36](https://github.com/codev-workshops/otterworks/pull/36)) used a full request log to provoke `request_failed`. It now uses a route that raises.\n\n## Testing\n\n- `pytest`: 73 passed, 9 failed.\n- The same 9 tests in `test_documents_api.py` (401 auth) also fail on `develop-asiri` without this change, so they are not caused by it.\n- `ruff check` / `ruff format --check` are clean on the changed files.\n- Not yet run against the live stack. To verify, run `make incident-verify SCENARIO=log-flood EXPECT=after`.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "services/document-service/app/config.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -23,6 +23,8 @@ class Settings(BaseSettings):\n     otel_enabled: bool = False\n \n     request_log_dir: str = \"/var/log/otterworks/document-service\"\n+    request_log_max_bytes: int = 4 * 1024 * 1024\n+    request_log_backups: int = 2\n \n     sentry_dsn: str = \"\"\n     sentry_environment: str = \"development\""
+    },
+    {
+      "filename": "services/document-service/app/middleware/request_log.py",
+      "status": "modified",
+      "additions": 41,
+      "deletions": 6,
+      "changes": 47
+    },
+    {
+      "filename": "services/document-service/tests/test_request_log.py",
+      "status": "modified",
+      "additions": 42,
+      "deletions": 0,
+      "changes": 42
+    },
+    {
+      "filename": "services/document-service/tests/test_telemetry.py",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 13,
+      "changes": 27
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "equivalence",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "96102d5faec03eeaac7586c7f318627e37283747",
+      "details_url": "https://github.com/codev-workshops/otterworks/actions/runs/47990468662/job/147221222724",
+      "started_at": "2026-12-08T04:57:27Z",
+      "completed_at": "2026-12-08T04:57:59Z",
+      "id": 147221222724
+    },
+    {
+      "name": "equivalence",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "96102d5faec03eeaac7586c7f318627e37283747",
+      "details_url": "https://github.com/codev-workshops/otterworks/actions/runs/47990441640/job/147221130937",
+      "started_at": "2026-12-08T04:57:13Z",
+      "completed_at": "2026-12-08T04:57:40Z",
+      "id": 147221130937
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 99,
+  "deletions": 19
+}

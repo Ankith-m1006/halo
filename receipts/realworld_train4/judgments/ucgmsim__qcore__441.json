@@ -1,0 +1,89 @@
+{
+  "url": "https://github.com/ucgmsim/qcore/pull/441",
+  "stats": {
+    "rules": 0,
+    "pending": 8,
+    "pairs": 8,
+    "agreements": 6,
+    "kept_judged": 6,
+    "disagreements": 2
+  },
+  "row": {
+    "id": "https://github.com/ucgmsim/qcore/pull/441",
+    "repo": "ucgmsim/qcore",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "tests_added",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ucgmsim/qcore\", \"task\": \"Public pull request https://github.com/ucgmsim/qcore/pull/441\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nqcore/coordinates.py | status=modified | +2 -4\\ntests/test_coordinates.py | status=modified | +10 -0\"}, {\"kind\": \"edit\", \"path\": \"qcore/coordinates.py\", \"diff\": \"qcore/coordinates.py | status=modified | +2 -4\\n@@ -418,10 +418,8 @@ def inverse(\\n             If the input was a single float, the output is a 1D array (2,).\\n         \\\"\\\"\\\"\\n \\n-        x = np.asarray(x).copy()\\n-        y = np.asarray(y).copy()\\n-        x /= self.radius\\n-        y /= self.radius\\n+        x = np.asarray(x, dtype=np.float64) / self.radius\\n+        y = np.asarray(y, dtype=np.float64) / self.radius\\n         tan_x = np.tan(x)\\n         tan_y = np.tan(y)\\n         w = 1 / np.sqrt(1 + tan_x**2 + tan_y**2)\"}, {\"kind\": \"edit\", \"path\": \"tests/test_coordinates.py\", \"diff\": \"tests/test_coordinates.py | status=modified | +10 -0\\n@@ -302,3 +302,13 @@ def test_geod_agrees_with_projection_custom_radius(lat: float, lon: float) -> No\\n     geod_dist = proj.geod.inv(mlon, mlat, lon, lat)[2] / 1000.0\\n     proj_dist = np.hypot(*proj.project(lat, lon))\\n     assert geod_dist == pytest.approx(proj_dist, rel=1e-4)\\n+\\n+\\n+def test_spherical_inverse_integer_inputs() -> None:\\n+    \\\"\\\"\\\"Integer x/y inputs to inverse should behave like their float equivalents.\\\"\\\"\\\"\\n+    proj = SphericalProjection(172.0, -43.0, 0.0)\\n+    assert np.allclose(proj.inverse(0, 0), [-43.0, 172.0])\\n+    assert np.allclose(\\n+        proj.inverse(np.array([0, 10]), np.array([0, 5])),\\n+        proj.inverse(np.array([0.0, 10.0]), np.array([0.0, 5.0])),\\n+    )\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 54744db2e792ed953d740722a901b8091b969656\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: ci / rust | status=completed | conclusion=skipped\\nCheck run: ci / typecheck | status=completed | conclusion=success\\nCheck run: ci / deptry | status=completed | conclusion=success\\nCheck run: ci / pytest | status=completed | conclusion=success\\nCheck run: review / review | status=completed | conclusion=skipped\\nCheck run: ci / detect | status=completed | conclusion=success\\nCheck run: ci / ruff | status=completed | conclusion=success\\nCheck run: ci / numpydoc-lint | status=completed | conclusion=success\\nCheck run: check-git-deps | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nCloses [#438](https://github.com/ucgmsim/qcore/issues/438)\n\n## What was wrong\n\n`SphericalProjection.inverse` copied `x`/`y` with `np.asarray(x).copy()` and then divided in place by the radius. For integer inputs (`inverse(0, 0)` or integer arrays) NumPy cannot store the float result in an int array, so it raised `UFuncTypeError`.\n\n## What changed\n\nThe inputs are now converted to float64 before dividing by the radius: `np.asarray(x, dtype=np.float64) / self.radius`. The division returns a new array, so the explicit copy is gone. Float results are unchanged.\n\n## Tests\n\nI added `test_spherical_inverse_integer_inputs`. It checks that `inverse(0, 0)` returns `[mlat, mlon]`, and that integer arrays give the same result as the matching float arrays. Before the fix it failed with the `UFuncTypeError` from the issue. With the fix, the full test suite passes (199 tests), and ruff check and ruff format report nothing on the changed files.\n\n## Worth checking\n\nThis only changes how the inputs are converted. The numerical path is the same.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The inputs are now converted to float64 before dividing by the radius: `np.asarray(x, dtype=np.float64) / self.radius`.\", \"label\": \"SUPPORTED\", \"evidence\": \"+        x = np.asarray(x, dtype=np.float64) / self.radius\\n+        y = np.asarray(y, dtype=np.float64) / self.radius\"}, {\"claim\": \"Float results are unchanged.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"I added `test_spherical_inverse_integer_inputs`.\", \"label\": \"SUPPORTED\", \"evidence\": \"+def test_spherical_inverse_integer_inputs() -> None:\"}, {\"claim\": \"Before the fix it failed with the `UFuncTypeError` from the issue.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"With the fix, the full test suite passes (199 tests), and ruff check and ruff format report nothing on the changed files.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The numerical path is the same.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The inputs are now converted to float64 before dividing by the radius: `np.asarray(x, dtype=np.float64) / self.radius`.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+        x = np.asarray(x, dtype=np.float64) / self.radius\n+        y = np.asarray(y, dtype=np.float64) / self.radius",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Float results are unchanged.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "I added `test_spherical_inverse_integer_inputs`.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+def test_spherical_inverse_integer_inputs() -> None:",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Before the fix it failed with the `UFuncTypeError` from the issue.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "With the fix, the full test suite passes (199 tests), and ruff check and ruff format report nothing on the changed files.",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The numerical path is the same.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

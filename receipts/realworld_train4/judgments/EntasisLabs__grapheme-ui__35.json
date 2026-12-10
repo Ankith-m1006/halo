@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/EntasisLabs/grapheme-ui/pull/35",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/EntasisLabs/grapheme-ui/pull/35",
+    "repo": "EntasisLabs/grapheme-ui",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Rust",
+    "state": "merged",
+    "claim_types": [
+      "files",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"EntasisLabs/grapheme-ui\", \"task\": \"Public pull request https://github.com/EntasisLabs/grapheme-ui/pull/35\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nCHANGELOG.md | status=modified | +1 -0\\nCargo.lock | status=modified | +6 -6\\nCargo.toml | status=modified | +7 -6\\ncrates/grapheme-ui/tests/long_lived.rs | status=added | +237 -0\"}, {\"kind\": \"edit\", \"path\": \"CHANGELOG.md\", \"diff\": \"CHANGELOG.md | status=modified | +1 -0\"}, {\"kind\": \"edit\", \"path\": \"Cargo.lock\", \"diff\": \"Cargo.lock | status=modified | +6 -6\"}, {\"kind\": \"edit\", \"path\": \"Cargo.toml\", \"diff\": \"Cargo.toml | status=modified | +7 -6\"}, {\"kind\": \"edit\", \"path\": \"crates/grapheme-ui/tests/long_lived.rs\", \"diff\": \"crates/grapheme-ui/tests/long_lived.rs | status=added | +237 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 553146cfb69040835207de5426c26ef7e3002fe5\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: CodeQL | status=completed | conclusion=success\\nCheck run: windows-latest | status=completed | conclusion=success\\nCheck run: macos-latest | status=completed | conclusion=success\\nCheck run: msrv-1.95 | status=completed | conclusion=success\\nCheck run: png-goldens-linux | status=completed | conclusion=success\\nCheck run: desktop-linux | status=completed | conclusion=success\\nCheck run: ubuntu-latest | status=completed | conclusion=success\\nCheck run: Analyze (rust) | status=completed | conclusion=success\\nCheck run: Analyze (actions) | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nHandoff item 6: measure, don't estimate. `tests/long_lived.rs` (ignored, release) runs representative long sessions headlessly through `Shell::new` (the guest path), with layout on every frame. Every step it prints:\n\n```\n<workload> ops=N ms_op=… strings=… intern_bytes=… estimate=… nodes=… live_kib=…\n```\n\n`strings`/`intern_bytes` come from the session string table (`EvalTree::interner().len()/heap_bytes()`, added in [grapheme#62](https://github.com/EntasisLabs/grapheme/pull/62)). `estimate` is what the `intern_bytes` budget measures today. `live_kib` comes from a counting global allocator. The plain-surface variants show how much of the cost comes from the guest path.\n\n```\ncargo test -p grapheme-ui --test long_lived --release -- --ignored --nocapture --test-threads=1\n```\n\nResults on this VM (release):\n\n| workload | ops | ms/op start → end | string table | `intern_bytes` estimate | live heap |\n| --- | --- | --- | --- | --- | --- |\n| counter clicks (guest) | 5000 | 0.54 → 1.55 | 26 → 5027 strings, 2.3 KB → 745 KB | 213 → 220 | 0.2 → 16.8 MB |\n| counter clicks (plain) | 5000 | 0.71 → 1.82 | same | same | 0.1 → 8.9 MB |\n| typing 2000 chars (guest) | 2000 | 3.0 → 5.5 | 160 → 2160, 20 KB → 4.2 MB | 2.8 → 4.8 KB | 0.7 → 79.6 MB |\n| 500-row feed likes (guest) | 1000 | ~63 flat | +122 strings | flat | 13 → 94 MB (~81 KB/click) |\n| 500-row feed likes (plain) | 300 | ~60 flat | same | flat | flat (~0.2 KB/click) |\n| dev reloads (guest) | 200 | ~0.65 flat | +2 strings/reload | flat | +0.3 KB/reload |\n\nWhat the numbers show:\n\n- The session string table only grows. Every new display string (\"Count: N\", each prefix of a typed query) stays for the whole session, so typing grows it quadratically.\n- The `intern_bytes` estimate stays flat and never notices this growth.\n- Time per op rises with the table size. `perf` shows the session thread mostly in malloc/memcpy and in `RawTable<(String, u32)>::clone`. That's the copy-on-write copy of the table on each eval while an older snapshot is still alive.\n- The guest `action_log` keeps the whole store before and after every action, about 81 KB per click on a 500-row feed. The plain surface stays flat.\n\nNo budget values or checks change here. The fixes need decisions first: bound the action log, compact or reset the string table, and choose what `intern_bytes` should measure."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"added in [grapheme#62](https://github.com/EntasisLabs/grapheme/pull/62)).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`estimate` is what the `intern_bytes` budget measures today.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"That's the copy-on-write copy of the table on each eval while an older snapshot is still alive.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "added in [grapheme#62](https://github.com/EntasisLabs/grapheme/pull/62)).",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`estimate` is what the `intern_bytes` budget measures today.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "That's the copy-on-write copy of the table on each eval while an older snapshot is still alive.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

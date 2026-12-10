@@ -1,0 +1,88 @@
+{
+  "url": "https://github.com/cameronjefferey/ccwj/pull/366",
+  "stats": {
+    "rules": 0,
+    "pending": 6,
+    "pairs": 6,
+    "agreements": 6,
+    "kept_judged": 6
+  },
+  "row": {
+    "id": "https://github.com/cameronjefferey/ccwj/pull/366",
+    "repo": "cameronjefferey/ccwj",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "count",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"cameronjefferey/ccwj\", \"task\": \"Public pull request https://github.com/cameronjefferey/ccwj/pull/366\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nAGENTS.md | status=modified | +1 -1\\napp/upload.py | status=modified | +33 -0\\ndbt/models/intermediate/int_option_contract_daily_pnl.sql | status=modified | +116 -12\\ndbt/models/intermediate/int_option_contract_daily_pnl_basis.yml | status=modified | +91 -0\\ntests/test_option_basis_walk.py | status=modified | +3 -0\\ntests/test_upload_merge.py | status=modified | +41 -0\"}, {\"kind\": \"edit\", \"path\": \"AGENTS.md\", \"diff\": \"AGENTS.md | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"app/upload.py\", \"diff\": \"app/upload.py | status=modified | +33 -0\"}, {\"kind\": \"edit\", \"path\": \"dbt/models/intermediate/int_option_contract_daily_pnl.sql\", \"diff\": \"dbt/models/intermediate/int_option_contract_daily_pnl.sql | status=modified | +116 -12\"}, {\"kind\": \"edit\", \"path\": \"dbt/models/intermediate/int_option_contract_daily_pnl_basis.yml\", \"diff\": \"dbt/models/intermediate/int_option_contract_daily_pnl_basis.yml | status=modified | +91 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/test_option_basis_walk.py\", \"diff\": \"tests/test_option_basis_walk.py | status=modified | +3 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/test_upload_merge.py\", \"diff\": \"tests/test_upload_merge.py | status=modified | +41 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head f5edae45b246b19a61bd3e5b4d3e53b1df528fca\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: alert | status=completed | conclusion=skipped\\nCheck run: hotfix-merged | status=completed | conclusion=success\\nCheck run: pytest | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Bugs and impact\n\n- A CSV parsed before account deletion could wait behind the seed lock, then restore the deleted tenant's financial rows after the purge completed.\n- A pre-window option close permanently offset raw cumulative quantity. Later close/reopen episodes could consume the wrong opening basis and shift realized P&L between sessions while lifetime P&L still reconciled.\n\n## Root cause\n\n- Manual uploads did not re-check canonical tenant ownership inside the serialized seed writer.\n- The option basis walk detected flat boundaries from raw cumulative opens/closes instead of a zero-reflected quantity floor, including repeated and mixed basis-less reductions.\n\n## Fix\n\n- Re-check CSV tenant ownership after entering the seed lock and fail closed before any raw-table write.\n- Derive basis-less close quantity from each reflected-floor deepening, subtract it before allocating opening basis, and preserve same-day reopen episodes.\n- Add lock-order and full/mixed/repeated pre-window-close regressions.\n\n## Validation\n\n- `94 passed` across option-basis, no-recursive-CTE, and seed-merge tests.\n- `dbt parse` passed; YAML and `git diff --check` passed.\n- Full suite: `2,593 passed, 152 skipped`; 11 existing environment-dependent failures require `DATABASE_URL` or invoke system Python without the installed dbt environment.\n- Independent final review found no remaining blocking correctness or BigQuery issues.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-650fe38b-aa69-4efa-8c7a-fb7efc11741c?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/5e5281f2-85e4-11f1-a7d1-d6b4613131ce)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Re-check CSV tenant ownership after entering the seed lock and fail closed before any raw-table write.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Add lock-order and full/mixed/repeated pre-window-close regressions.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`94 passed` across option-basis, no-recursive-CTE, and seed-merge tests.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`dbt parse` passed\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"YAML and `git diff --check` passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Full suite: `2,593 passed, 152 skipped`\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Re-check CSV tenant ownership after entering the seed lock and fail closed before any raw-table write.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Add lock-order and full/mixed/repeated pre-window-close regressions.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`94 passed` across option-basis, no-recursive-CTE, and seed-merge tests.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`dbt parse` passed",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "YAML and `git diff --check` passed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Full suite: `2,593 passed, 152 skipped`",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

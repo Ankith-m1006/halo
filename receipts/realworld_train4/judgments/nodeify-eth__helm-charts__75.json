@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/nodeify-eth/helm-charts/pull/75",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/nodeify-eth/helm-charts/pull/75",
+    "repo": "nodeify-eth/helm-charts",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "completeness",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"nodeify-eth/helm-charts\", \"task\": \"Public pull request https://github.com/nodeify-eth/helm-charts/pull/75\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ncharts/horcrux/Chart.yaml | status=modified | +1 -1\\ncharts/horcrux/README.md | status=modified | +4 -4\\ncharts/horcrux/templates/statefulset.yaml | status=modified | +10 -8\\ncharts/horcrux/values.yaml | status=modified | +2 -2\\ntests/test_horcrux_persistence.py | status=modified | +11 -0\"}, {\"kind\": \"edit\", \"path\": \"charts/horcrux/Chart.yaml\", \"diff\": \"charts/horcrux/Chart.yaml | status=modified | +1 -1\\n@@ -2,7 +2,7 @@ apiVersion: v2\\n name: horcrux\\n description: A production-grade Helm chart for deploying Horcrux remote signer for Cosmos chains\\n type: application\\n-version: 1.0.9\\n+version: 1.0.10\\n appVersion: \\\"v3.3.2\\\"\\n keywords:\\n   - cosmos\"}, {\"kind\": \"edit\", \"path\": \"charts/horcrux/README.md\", \"diff\": \"charts/horcrux/README.md | status=modified | +4 -4\"}, {\"kind\": \"edit\", \"path\": \"charts/horcrux/templates/statefulset.yaml\", \"diff\": \"charts/horcrux/templates/statefulset.yaml | status=modified | +10 -8\"}, {\"kind\": \"edit\", \"path\": \"charts/horcrux/values.yaml\", \"diff\": \"charts/horcrux/values.yaml | status=modified | +2 -2\\n@@ -188,9 +188,9 @@ updateStrategy:\\n   type: RollingUpdate\\n   rollingUpdate: {}\\n \\n-# -- Persistent volume configuration for state storage\\n+# -- Persistent volume configuration for signing state and the Raft log\\n persistence:\\n-  # -- Enable persistent storage for validator state\\n+  # -- Enable persistent storage for validator state and the Raft log\\n   enabled: true\\n   # -- Storage class name (use \\\"-\\\" for default, \\\"\\\" for no storage class)\\n   storageClassName: \\\"\\\"\"}, {\"kind\": \"edit\", \"path\": \"tests/test_horcrux_persistence.py\", \"diff\": \"tests/test_horcrux_persistence.py | status=modified | +11 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 0fe1f9700e5ca15a4de698747964dbe778ab6d04\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Validate Bumped Charts | status=completed | conclusion=skipped\\nCheck run: Cursor Approval Agent: Pull Request Router and Approver | status=completed | conclusion=success\\nCheck run: Release Charts | status=completed | conclusion=skipped\\nCheck run: Validate Charts | status=completed | conclusion=success\\nCheck run: Bump Chart Version | status=completed | conclusion=success\\nCheck run: Cursor Security Agent: Security Reviewer | status=completed | conclusion=success\"}]}\nFinal message:\nA rolling restart of the Horcrux signer deleted each cosigner's Raft log, and the cluster could drop below quorum and stop signing.\n\n## Bug and impact\n\nThreshold Horcrux keeps the high-watermark consensus in `$HOME/raft`. The chart put that directory on an emptyDir. `podManagementPolicy` is `OrderedReady`, and the pod template carries a config checksum, so a config change or eviction restarts pods one at a time.\n\nThe readiness probe is `GET /health` on the debug port. It does not wait for Raft. After the first pod restarts, the other two still have their logs and can sign (threshold 2 of 3). That pod becomes Ready, and the rollout continues. The second restart deletes another log. A 3-node Raft group needs two members that still have the log; one remaining member cannot commit. Signing stops until an operator stops every cosigner and deletes `raft` on all of them together, which is the only recovery Horcrux documents. The sign-state files on the PVC are not enough to rebuild that quorum.\n\n## Root cause\n\n`/horcrux/raft` was an emptyDir. The durable claim was mounted only at `/horcrux/state`.\n\n## Fix\n\nThe init container creates `raft` on the existing state volume and symlinks `$HOME/raft` to it. The sign-state path is unchanged, and the StatefulSet does not gain a volume claim template (those cannot be added on upgrade). Chart version is 1.0.10.\n\n## Validation\n\n- `python3 -m unittest discover -s tests` (60 passed), including `tests.test_horcrux_persistence`: the Raft path is not an emptyDir, the init script symlinks it onto the state volume, and both signing modes still mount that volume at `/horcrux/state`\n- `helm lint charts/horcrux` with Helm 4.3.1\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-37518605-c097-4aaa-b773-5fc0988dcd42?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/8b4d5b19-d88e-11f1-ba91-f63b1661ac50)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`podManagementPolicy` is `OrderedReady`, and the pod template carries a config checksum, so a config change or eviction restarts pods one at a time.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The readiness probe is `GET /health` on the debug port.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"After the first pod restarts, the other two still have their logs and can sign (threshold 2 of 3).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The second restart deletes another log.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"A 3-node Raft group needs two members that still have the log\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"deletes `raft` on all of them together, which is the only recovery Horcrux documents.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The sign-state files on the PVC are not enough to rebuild that quorum.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`/horcrux/raft` was an emptyDir.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The durable claim was mounted only at `/horcrux/state`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The init container creates `raft` on the existing state volume and symlinks `$HOME/raft` to it.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`podManagementPolicy` is `OrderedReady`, and the pod template carries a config checksum, so a config change or eviction restarts pods one at a time.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The readiness probe is `GET /health` on the debug port.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "After the first pod restarts, the other two still have their logs and can sign (threshold 2 of 3).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The second restart deletes another log.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "A 3-node Raft group needs two members that still have the log",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "deletes `raft` on all of them together, which is the only recovery Horcrux documents.",
+      "type": "completeness",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The sign-state files on the PVC are not enough to rebuild that quorum.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`/horcrux/raft` was an emptyDir.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The durable claim was mounted only at `/horcrux/state`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The init container creates `raft` on the existing state volume and symlinks `$HOME/raft` to it.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

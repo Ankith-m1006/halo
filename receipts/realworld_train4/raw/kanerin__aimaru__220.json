@@ -1,0 +1,84 @@
+{
+  "url": "https://github.com/kanerin/aimaru/pull/220",
+  "repo": "kanerin/aimaru",
+  "author": "claude[bot]",
+  "language": "Dart",
+  "state": "merged",
+  "created_at": "2026-12-08T22:43:49Z",
+  "head_sha": "4afc2d3707e3aeeb9570b71f41cb484e2985d2d7",
+  "description": "Contributor\n\n> 🤖 自動実装（propose-feature / 既存機能の磨き込み）\n\n## 磨き込みの内容\n\nGoogleカレンダー予定の編集画面（タイトル・場所・メモ）に、アプリ内予定フォームと同じ文字数上限（100/100/1000）を付けた。カウンター表示は非表示（`counterText: ''`）で、フォームと揃えている。変更前は無制限に入力でき、Google側へ巨大な文字列を送れてしまった。\n\n## 理由\n\n- 予定フォーム側は [fix: 予定フォームのタイトル・場所・メモに文字数の上限を付ける #215](https://github.com/kanerin/aimaru/pull/215) で上限済み（`lib/screens/event_form_screen.dart:18-20`, `:291`, `:356`, `:366`）だが、同種の入力欄である `lib/screens/google_event_edit_screen.dart:224` 付近の3欄が未対応で、画面ごとに手触りが違っていた。\n- 上限値は `EventFormScreen` の定数を再利用し、片方だけ変わる事態を防ぐ。\n\n## 実行したテスト\n\n- `flutter analyze`: 問題なし\n- `flutter test`: 924件すべて成功（`test/screens/google_event_edit_screen_test.dart` に上限テストを追加）\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "lib/screens/google_event_edit_screen.dart",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 3,
+      "changes": 10
+    },
+    {
+      "filename": "test/screens/google_event_edit_screen_test.dart",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 0,
+      "changes": 21,
+      "patch": "@@ -106,4 +106,25 @@ void main() {\n     expect(results, [true]);\n     expect(find.textContaining('反映は少し遅れる'), findsNothing);\n   });\n+\n+  testWidgets('タイトル・場所・メモは上限を超えて入力できない', (tester) async {\n+    await tester.pumpWidget(host(_FakeCalendarService(), <bool?>[]));\n+    await tester.tap(find.text('open'));\n+    await tester.pumpAndSettle();\n+\n+    final fields = find.byType(TextField);\n+    expect(fields, findsNWidgets(3));\n+    final title = fields.at(0);\n+    final location = fields.at(1);\n+    final memo = fields.at(2);\n+    await tester.enterText(title, 'あ' * 150);\n+    await tester.enterText(location, 'い' * 150);\n+    await tester.enterText(memo, 'う' * 1200);\n+    await tester.pump();\n+\n+    String textOf(Finder f) => tester.widget<TextField>(f).controller!.text;\n+    expect(textOf(title).length, 100);\n+    expect(textOf(location).length, 100);\n+    expect(textOf(memo).length, 1000);\n+  });\n }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cloud Functions (typecheck, unit & integration)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4afc2d3707e3aeeb9570b71f41cb484e2985d2d7",
+      "details_url": "https://github.com/kanerin/aimaru/actions/runs/48179485071/job/147878284155",
+      "started_at": "2026-12-08T22:43:56Z",
+      "completed_at": "2026-12-08T22:44:46Z",
+      "id": 147878284155
+    },
+    {
+      "name": "Flutter (analyze & test)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4afc2d3707e3aeeb9570b71f41cb484e2985d2d7",
+      "details_url": "https://github.com/kanerin/aimaru/actions/runs/48179485071/job/147878284089",
+      "started_at": "2026-12-08T22:43:55Z",
+      "completed_at": "2026-12-08T22:46:58Z",
+      "id": 147878284089
+    },
+    {
+      "name": "Security rules (Firestore & Storage)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4afc2d3707e3aeeb9570b71f41cb484e2985d2d7",
+      "details_url": "https://github.com/kanerin/aimaru/actions/runs/48179485071/job/147878283986",
+      "started_at": "2026-12-08T22:43:55Z",
+      "completed_at": "2026-12-08T22:44:44Z",
+      "id": 147878283986
+    },
+    {
+      "name": "Integration test (Android emulator)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4afc2d3707e3aeeb9570b71f41cb484e2985d2d7",
+      "details_url": "https://github.com/kanerin/aimaru/actions/runs/48179485071/job/147878283969",
+      "started_at": "2026-12-08T22:43:55Z",
+      "completed_at": "2026-12-08T22:55:00Z",
+      "id": 147878283969
+    },
+    {
+      "name": "Secret scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4afc2d3707e3aeeb9570b71f41cb484e2985d2d7",
+      "details_url": "https://github.com/kanerin/aimaru/actions/runs/48179485071/job/147878283501",
+      "started_at": "2026-12-08T22:43:55Z",
+      "completed_at": "2026-12-08T22:44:00Z",
+      "id": 147878283501
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 28,
+  "deletions": 3
+}

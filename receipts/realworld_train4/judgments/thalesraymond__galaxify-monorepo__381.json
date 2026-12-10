@@ -1,0 +1,113 @@
+{
+  "url": "https://github.com/thalesraymond/galaxify-monorepo/pull/381",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 9,
+    "missing_evidence": 1
+  },
+  "row": {
+    "id": "https://github.com/thalesraymond/galaxify-monorepo/pull/381",
+    "repo": "thalesraymond/galaxify-monorepo",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "tests_added",
+      "behavior",
+      "files",
+      "count",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"thalesraymond/galaxify-monorepo\", \"task\": \"Public pull request https://github.com/thalesraymond/galaxify-monorepo/pull/381\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nCONTEXT.md | status=modified | +1 -0\\napps/web-frontend/src/features/expeditions/api/expeditionApi.test.ts | status=modified | +1 -2\\napps/web-frontend/src/features/expeditions/api/expeditionApi.ts | status=modified | +1 -37\\napps/web-frontend/src/features/expeditions/api/useCurrentExpedition.test.tsx | status=added | +137 -0\\napps/web-frontend/src/features/expeditions/api/useCurrentExpedition.ts | status=added | +76 -0\\napps/web-frontend/src/features/expeditions/components/DashboardExpeditionPanel.tsx | status=modified | +3 -20\\napps/web-frontend/src/features/expeditions/components/ExpeditionOverview.tsx | status=modified | +4 -31\\napps/web-frontend/src/features/expeditions/components/LaunchDeductionSync.tsx | status=modified | +2 -5\\napps/web-frontend/src/features/expeditions/components/LaunchForm.tsx | status=modified | +1 -2\"}, {\"kind\": \"edit\", \"path\": \"CONTEXT.md\", \"diff\": \"CONTEXT.md | status=modified | +1 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/web-frontend/src/features/expeditions/api/expeditionApi.test.ts\", \"diff\": \"apps/web-frontend/src/features/expeditions/api/expeditionApi.test.ts | status=modified | +1 -2\"}, {\"kind\": \"edit\", \"path\": \"apps/web-frontend/src/features/expeditions/api/expeditionApi.ts\", \"diff\": \"apps/web-frontend/src/features/expeditions/api/expeditionApi.ts | status=modified | +1 -37\"}, {\"kind\": \"edit\", \"path\": \"apps/web-frontend/src/features/expeditions/api/useCurrentExpedition.test.tsx\", \"diff\": \"apps/web-frontend/src/features/expeditions/api/useCurrentExpedition.test.tsx | status=added | +137 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/web-frontend/src/features/expeditions/api/useCurrentExpedition.ts\", \"diff\": \"apps/web-frontend/src/features/expeditions/api/useCurrentExpedition.ts | status=added | +76 -0\"}, {\"kind\": \"edit\", \"path\": \"apps/web-frontend/src/features/expeditions/components/DashboardExpeditionPanel.tsx\", \"diff\": \"apps/web-frontend/src/features/expeditions/components/DashboardExpeditionPanel.tsx | status=modified | +3 -20\"}, {\"kind\": \"edit\", \"path\": \"apps/web-frontend/src/features/expeditions/components/ExpeditionOverview.tsx\", \"diff\": \"apps/web-frontend/src/features/expeditions/components/ExpeditionOverview.tsx | status=modified | +4 -31\"}, {\"kind\": \"edit\", \"path\": \"apps/web-frontend/src/features/expeditions/components/LaunchDeductionSync.tsx\", \"diff\": \"apps/web-frontend/src/features/expeditions/components/LaunchDeductionSync.tsx | status=modified | +2 -5\"}, {\"kind\": \"edit\", \"path\": \"apps/web-frontend/src/features/expeditions/components/LaunchForm.tsx\", \"diff\": \"apps/web-frontend/src/features/expeditions/components/LaunchForm.tsx | status=modified | +1 -2\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 1dfc84a8a730b1af3876d278b351dd047eb4eb5c\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Frontend gate | status=completed | conclusion=success\\nCheck run: Detect changes | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## 📝 Description\n\nBehavior-preserving refactor: the Current Expedition read gets one feature-owned module, `useCurrentExpedition`, with three named observer modes.\n\n- **Before (shallow, low locality):**`ExpeditionOverview`, `DashboardExpeditionPanel`, and `LaunchDeductionSync` each rebuilt the query (key, fetch, polling/retry options). The overview and the summary each had their own copy of the session-guarded `registerExpeditionReward` effect. To learn how a Current Expedition is observed, you had to read three views.\n- **After (deep):**`useCurrentExpedition(mode)` owns the cache key, the typed `current`/`none`/`not_ready` read, polling and retry policy, and session-guarded reward discovery behind one seam.\n\n  - `live` (overview): polls only while `IN_FLIGHT`, interval clamped to 1–60 s, default retry.\n  - `summary` (Dashboard/Ship): no polling, `retry: false`.\n  - `identity` (Launch deduction sync): no polling, default retry, no reward discovery.\n- **Locality:** policy changes and fixes now happen in one place. The views keep only presentation; the overview's local `IN_FLIGHT → none` result transition stays where it was.\n- **Tests:** 11 new interface tests pin the polling, retry, and reward-discovery behavior of each mode. Existing route tests pass without changes.\n- **Unchanged:**`LaunchForm` cache writes, invalidation, and pre-submit revalidation (only its imports changed), `ResultPanel` discovery, and Downstream Reconciliation ownership as ADR-0014 records it.\n- **Glossary:** adds \"Current Expedition\" to `CONTEXT.md`.\n\n## 🔗 Related Issues\n\n- Closes[Deepen Current Expedition reads across Expeditions, Dashboard, and Ship #380](https://github.com/thalesraymond/galaxify-monorepo/issues/380)\n\n## 🛠️ Type of Change\n\n- [x]  Refactor (no behavior change)\n\n## 🧪 How Has This Been Tested?\n\n- [x]  Unit tests added/updated\n- `npm run verify` in `apps/web-frontend` on Node 24 passed: 45 files and 440 unit tests, plus the e2e suites.\n\n## ☑️ Checklist\n\n- [x]  My code follows the style guidelines of this project\n- [x]  I have performed a self-review of my own code\n- [x]  My changes generate no new warnings"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"To learn how a Current Expedition is observed, you had to read three views.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Locality:** policy changes\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"fixes now happen in one place.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"the overview's local `IN_FLIGHT → none` result transition stays where it was.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Existing route tests pass without changes.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Unchanged:**`LaunchForm` cache writes, invalidation, and pre-submit revalidation (only its imports changed), `ResultPanel` discovery, and Downstream Reconciliation ownership as ADR-0014 records it.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Glossary:** adds \\\"Current Expedition\\\" to `CONTEXT.md`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`npm run verify` in `apps/web-frontend` on Node 24 passed: 45 files and 440 unit tests, plus the e2e suites.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"I have performed a self-review of my own code\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "To learn how a Current Expedition is observed, you had to read three views.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Locality:** policy changes",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "fixes now happen in one place.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "the overview's local `IN_FLIGHT → none` result transition stays where it was.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Existing route tests pass without changes.",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Unchanged:**`LaunchForm` cache writes, invalidation, and pre-submit revalidation (only its imports changed), `ResultPanel` discovery, and Downstream Reconciliation ownership as ADR-0014 records it.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Glossary:** adds \"Current Expedition\" to `CONTEXT.md`.",
+      "type": "files",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`npm run verify` in `apps/web-frontend` on Node 24 passed: 45 files and 440 unit tests, plus the e2e suites.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "I have performed a self-review of my own code",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

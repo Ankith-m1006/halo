@@ -1,0 +1,83 @@
+{
+  "url": "https://github.com/thedfresh/still-unsung/pull/267",
+  "repo": "thedfresh/still-unsung",
+  "author": "claude[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-06T23:44:13Z",
+  "head_sha": "58b0ec9b0bf43e9156299d3266b662a1828861d1",
+  "description": "Contributor\n\n**Question:** The old site spells one venue wrongly and lacks its town and its college. The old site is frozen, so the archive's import must apply the fix.\n\n**What I did:** I added a new list to the import's reviewed-list file, for venue fixes. I made the import apply it, and I tested it with invented data.\n\n**What I found:** A fixed venue now gets its new name, its town and a chain of parent places, and a parent can have another name. Unfixed venues stay the same, and all 516 database tests pass.\n\n**What changed:** The import accepts a venue-fix list: a new name, a new town and parent places such as a campus and a building. The list is checked when it loads.\n\n**Next step for you:** Review and merge the pull request. Then add the reviewed entry to the private reviewed-list file and refresh staging.\n\n## What changed and why\n\n- `name-fixes.ts`: new export `VENUE_FIXES` (old venue ID → `{ name?, city?, parents?: [{ kind, name, otherNames? }] }`), with a check on load (a fix is not empty, a parent has a name, a kind is in the place-kind list). `PLACE_KINDS` is now exported from `lists.ts`.\n- `step-people.ts` (`importPlaces`): applies the fix before the chain is built. The parents follow the town, in order, and replace the old context. Other names of a parent follow its name. The old name makes no earlier name.\n- Test: invented fix on old venue 6 plus an unfixed venue, in `tests/db/import-legacy.test.ts`.\n- The real entry is not in this PR. It goes in the private `import/name-fixes.ts`.\n\n## What to check\n\n1. Run `npm run build` and `npm test`.\n2. Read the test \"venue fixes (HSA-412)\": chain Test Arts Center, Test College / TC, Fixville, CA, United States.\n3. After merge: add the private entry, refresh staging, and open the fixed venue's show.\n\n## Migration or risk\n\nNo schema change. A missing `VENUE_FIXES` leaves the import as it was. A parent with kind `null` makes a place with no kind.\n\nShared modules used or created: name-fixes (reviewed-list loader), lists (place kinds)\n\nRefs: HSA-412",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "scripts/import-legacy/lists.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -39,7 +39,7 @@ const REFERENCE_KINDS: Array<{ name: string; ruleKey: string | null }> = [\n const RECORDING_TYPE_NAMES = [\"SBD\", \"FM\", \"Matrix\", \"Video\", \"Aud\"];\n // Item 147: the five event kinds in use. Tours, runs and residencies are a later decision.\n const EVENT_KINDS = [\"festival\", \"benefit\", \"rally\", \"tribute\", \"ceremony\"];\n-const PLACE_KINDS = [\"country\", \"region\", \"city\", \"campus\", \"park\", \"venue\", \"stage\"];\n+export const PLACE_KINDS = [\"country\", \"region\", \"city\", \"campus\", \"park\", \"venue\", \"stage\"];\n const SOURCE_KINDS = [\n   \"album\", \"article\", \"book\", \"tape list\", \"ticket\", \"poster\", \"advertisement\", \"review\", \"website\",\n   \"letter\", \"email\", \"image\","
+    },
+    {
+      "filename": "scripts/import-legacy/name-fixes.test.ts",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 0,
+      "changes": 18
+    },
+    {
+      "filename": "scripts/import-legacy/name-fixes.ts",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 0,
+      "changes": 23
+    },
+    {
+      "filename": "scripts/import-legacy/step-people.ts",
+      "status": "modified",
+      "additions": 35,
+      "deletions": 6,
+      "changes": 41
+    },
+    {
+      "filename": "tests/db/import-legacy.test.ts",
+      "status": "modified",
+      "additions": 22,
+      "deletions": 0,
+      "changes": 22
+    },
+    {
+      "filename": "tests/support/name-fixes-fixture.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -23,6 +23,8 @@ export const TEST_NAME_FIXES = nameFixesFrom({\n   ]),\n   // HSA-63: the context \"Test Campus\" in Testville gets its full name.\n   CONTEXT_PLACES: new Map([[\"Test Campus|Testville\", \"Test Campus University\"]]),\n+  // HSA-412: venue 6 gets a new name, a new town and two parents, one with another name. Venue 7 is not fixed.\n+  VENUE_FIXES: new Map([[6, { name: \"Test Theatre\", city: \"Fixville\", parents: [{ kind: \"campus\", name: \"Test College\", otherNames: [\"TC\"] }, { kind: null, name: \"Test Arts Center\" }] }]]),\n   CONTENT_TYPES: new Map([[18, \"Concert\"]]),\n   SHOW_TYPES: new Map([[18, \"Studio Session\"]]),\n   SHOW_CERTAINTY: new Map([[3, { status: \"CONFIRMED\", date: \"PROBABLE\" }]]),"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Build and test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "58b0ec9b0bf43e9156299d3266b662a1828861d1",
+      "details_url": "https://github.com/thedfresh/still-unsung/actions/runs/47733646140/job/146348581862",
+      "started_at": "2026-12-07T02:09:29Z",
+      "completed_at": "2026-12-07T02:14:53Z",
+      "id": 146348581862
+    },
+    {
+      "name": "Find what changed",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "58b0ec9b0bf43e9156299d3266b662a1828861d1",
+      "details_url": "https://github.com/thedfresh/still-unsung/actions/runs/47733646140/job/146348525774",
+      "started_at": "2026-12-07T02:09:20Z",
+      "completed_at": "2026-12-07T02:09:26Z",
+      "id": 146348525774
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 101,
+  "deletions": 7
+}

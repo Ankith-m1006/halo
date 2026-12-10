@@ -1,0 +1,66 @@
+{
+  "url": "https://github.com/adubsqz/adubsqz.github.io/pull/23",
+  "repo": "adubsqz/adubsqz.github.io",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-09T04:02:23Z",
+  "head_sha": "5c0b6cf7e228b8ec078cc400a3b8a40f4a899021",
+  "description": "Contributor\n\n## Bug and impact\n\nWhen Web3Forms is missing or fails (ad blocker, API error, unset key), `submitContactMessage` falls back to `mailto:`. **ContactModal** still showed \"Message sent\" and `sentConfirmationHint` (check _your_ inbox), so visitors could close the sheet without sending the draft. Licensing / hire / About contact messages were lost on the mailto path.\n\n**Trigger:** Block `api.web3forms.com`, unset `VITE_WEB3FORMS_ACCESS_KEY`, or get a failed Web3Forms response; submit Contact / Let's talk; dismiss mail client without sending.\n\n## Root cause\n\nContact flow treated mailto the same as successful Web3Forms delivery in the success UI. (Print inquiry fix is in PR [#22](https://github.com/adubsqz/adubsqz.github.io/pull/22); this covers the contact path only.)\n\n## Fix and validation\n\n- `submitContactMessage` returns `ContactMessageDelivery` (`remote` \\| `mailto`).\n- ContactModal shows mail-app handoff copy on `mailto`; keeps existing copy on `remote`.\n- `npm run test:run -- src/inquireStatic.test.ts src/components/ContactModal.test.tsx src/components/ContactFlow.test.tsx`\n- `npm run lint`\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-0d020978-767e-4b80-b0ac-3f55c21f16d2?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/e7fac963-d7fd-11f1-ba91-f63b1661ac50)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/components/ContactFlow.test.tsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 3,
+      "changes": 5,
+      "patch": "@@ -58,9 +58,8 @@ describe('Contact me flow (functional)', () => {\n     expect(window.location.href).toContain(encodeURIComponent('[email removed]'));\n     expect(window.location.href).toContain(encodeURIComponent('Hi there'));\n \n-    expect(await screen.findByText(/message sent/i)).toBeInTheDocument();\n-    expect(screen.getByText(/check [email removed]/i)).toBeInTheDocument();\n-    expect(screen.queryByText(/check [email removed]/i)).not.toBeInTheDocument();\n+    expect(await screen.findByText(/finish in your mail app/i)).toBeInTheDocument();\n+    expect(screen.getByText(/send it so i receive your note/i)).toBeInTheDocument();\n   });\n \n   it('posts CONTACT ME to Web3Forms when the access key is set', async () => {"
+    },
+    {
+      "filename": "src/components/ContactModal.test.tsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 3,
+      "changes": 5,
+      "patch": "@@ -84,9 +84,8 @@ describe('ContactModal', () => {\n     const submitButton = screen.getByRole('button', { name: /send/i });\n     await user.click(submitButton);\n \n-    expect(await screen.findByText(/message sent/i)).toBeInTheDocument();\n-    expect(screen.getByText(/check [email removed]/i)).toBeInTheDocument();\n-    expect(screen.queryByText(/check [email removed]/i)).not.toBeInTheDocument();\n+    expect(await screen.findByText(/finish in your mail app/i)).toBeInTheDocument();\n+    expect(screen.getByText(/send it so i receive your note/i)).toBeInTheDocument();\n     expect(window.location.href).toContain('[email removed]');\n     expect(window.location.href).toContain(ABOUT.contactEmail);\n     expect(window.location.href).toContain('subject=');"
+    },
+    {
+      "filename": "src/components/ContactModal.tsx",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 4,
+      "changes": 24
+    },
+    {
+      "filename": "src/inquireStatic.test.ts",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 18,
+      "changes": 42
+    },
+    {
+      "filename": "src/inquireStatic.ts",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 2,
+      "changes": 10
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "validate",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "5c0b6cf7e228b8ec078cc400a3b8a40f4a899021",
+      "details_url": "https://github.com/adubsqz/adubsqz.github.io/actions/runs/48225407163/job/148035753532",
+      "started_at": "2026-12-09T04:02:30Z",
+      "completed_at": "2026-12-09T04:03:23Z",
+      "id": 148035753532
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 56,
+  "deletions": 30
+}

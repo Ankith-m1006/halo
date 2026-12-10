@@ -1,0 +1,100 @@
+{
+  "url": "https://github.com/tetratorus/altinn-storage/pull/16",
+  "repo": "tetratorus/altinn-storage",
+  "author": "devin-ai-integration[bot]",
+  "language": "C#",
+  "state": "open",
+  "created_at": "2026-12-09T03:04:23Z",
+  "head_sha": "c08f5898fd3247d512a5c0f76dc096488044e50d",
+  "description": "## Summary\n\n`CleanupController` had no authorization attribute, and Storage sets no fallback policy. An anonymous `DELETE /storage/api/v1/cleanup/cleanupinstancesforapp/{org}/{app}` could therefore hard-delete every instance, data element and blob of an app. The other cleanup routes (`cleanupinstances`, `cleanupdataelements`, `cleanupinstancemutationidempotency`) were open in the same way. This fixes code scan finding `sfind-b2d3840b05d74729b0638b9c16d485aa`.\n\n```\n [Route(\"storage/api/v1/cleanup\")]\n [ApiController]\n+[Authorize(Policy = AuthzConstants.POLICY_PLATFORM_ISSUED_ACCESS_TOKEN)]\n public class CleanupController(...)\n```\n\nThis uses the same policy as `MigrationController`: the caller must send a `PlatformAccessToken` issued by `platform`. App, org and user tokens no longer reach these actions. Any scheduled cleanup job must now send a platform-issued access token. I found no such caller in this repo or in `local-reporting-runtime`.\n\n`CleanupControllerAuthorizationTests` checks these cases:\n\n- Every cleanup route rejects a request with no token.\n- Every cleanup route rejects a token signed with the platform key but issued by someone else (`ttd`).\n- A user bearer token without a `PlatformAccessToken` is rejected.\n- A platform-issued token reaches the action and gets 200.\n\n**CI fix:** added `global.json` that pins the SDK to `10.0.x` (`rollForward: latestFeature`). The runner image now ships SDK 11.0.100, which `dotnet` picked by default. That SDK fails to build `test/UnitTest` with a StaticWebAssets error (`scoped css bundles do not have matching endpoints: ...BlazorWeb.HotReload...`), and `main` fails the same way. With the pin, all checks pass.\n\nI could not build or test locally because the sandbox has no NuGet access, so CI is the only verification.\n\nNot in this PR, and worth doing separately:\n\n- Block `/storage/api/v1/cleanup/` at the `local-reporting-runtime` nginx gateway (altinn-studio repo).\n- Consider a global `FallbackPolicy`.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "global.json",
+      "status": "added",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6
+    },
+    {
+      "filename": "src/Storage/Controllers/CleanupController.cs",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "test/UnitTest/TestingControllers/CleanupControllerAuthorizationTests.cs",
+      "status": "added",
+      "additions": 190,
+      "deletions": 0,
+      "changes": 190
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c08f5898fd3247d512a5c0f76dc096488044e50d",
+      "details_url": "https://github.com/tetratorus/altinn-storage/runs/148012551497",
+      "started_at": "2026-12-09T03:08:17Z",
+      "completed_at": "2026-12-09T03:08:23Z",
+      "id": 148012551497
+    },
+    {
+      "name": "Build, test & analyze",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "c08f5898fd3247d512a5c0f76dc096488044e50d",
+      "details_url": "https://github.com/tetratorus/altinn-storage/actions/runs/48218507873/job/148012404157",
+      "started_at": "2026-12-09T03:07:57Z",
+      "completed_at": "2026-12-09T03:07:52Z",
+      "id": 148012404157
+    },
+    {
+      "name": "Build and Test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c08f5898fd3247d512a5c0f76dc096488044e50d",
+      "details_url": "https://github.com/tetratorus/altinn-storage/actions/runs/48218507916/job/148012365606",
+      "started_at": "2026-12-09T03:07:54Z",
+      "completed_at": "2026-12-09T03:11:54Z",
+      "id": 148012365606
+    },
+    {
+      "name": "Analyze (actions, none)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c08f5898fd3247d512a5c0f76dc096488044e50d",
+      "details_url": "https://github.com/tetratorus/altinn-storage/actions/runs/48218507844/job/148012363404",
+      "started_at": "2026-12-09T03:07:53Z",
+      "completed_at": "2026-12-09T03:08:26Z",
+      "id": 148012363404
+    },
+    {
+      "name": "verify-no-changes",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c08f5898fd3247d512a5c0f76dc096488044e50d",
+      "details_url": "https://github.com/tetratorus/altinn-storage/actions/runs/48218507854/job/148012363348",
+      "started_at": "2026-12-09T03:07:54Z",
+      "completed_at": "2026-12-09T03:08:14Z",
+      "id": 148012363348
+    },
+    {
+      "name": "Analyze (csharp, autobuild)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c08f5898fd3247d512a5c0f76dc096488044e50d",
+      "details_url": "https://github.com/tetratorus/altinn-storage/actions/runs/48218507844/job/148012363080",
+      "started_at": "2026-12-09T03:07:54Z",
+      "completed_at": "2026-12-09T03:10:34Z",
+      "id": 148012363080
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 198,
+  "deletions": 0
+}

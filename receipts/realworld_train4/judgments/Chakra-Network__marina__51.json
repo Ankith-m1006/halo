@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/Chakra-Network/marina/pull/51",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/Chakra-Network/marina/pull/51",
+    "repo": "Chakra-Network/marina",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "open",
+    "claim_types": [
+      "compile",
+      "behavior",
+      "compile",
+      "compile",
+      "compile",
+      "behavior",
+      "compile",
+      "compile",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Chakra-Network/marina\", \"task\": \"Public pull request https://github.com/Chakra-Network/marina/pull/51\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nsrc/harbor/environments/base.py | status=modified | +4 -2\\nsrc/harbor/environments/daytona/environment.py | status=modified | +21 -0\\nsrc/harbor/environments/daytona/utils.py | status=modified | +60 -3\\ntests/unit/environments/test_daytona.py | status=modified | +109 -0\\ntests/unit/environments/test_daytona_utils.py | status=modified | +53 -0\\ntests/unit/test_trial_verifier_separate.py | status=modified | +36 -0\"}, {\"kind\": \"edit\", \"path\": \"src/harbor/environments/base.py\", \"diff\": \"src/harbor/environments/base.py | status=modified | +4 -2\"}, {\"kind\": \"edit\", \"path\": \"src/harbor/environments/daytona/environment.py\", \"diff\": \"src/harbor/environments/daytona/environment.py | status=modified | +21 -0\"}, {\"kind\": \"edit\", \"path\": \"src/harbor/environments/daytona/utils.py\", \"diff\": \"src/harbor/environments/daytona/utils.py | status=modified | +60 -3\"}, {\"kind\": \"edit\", \"path\": \"tests/unit/environments/test_daytona.py\", \"diff\": \"tests/unit/environments/test_daytona.py | status=modified | +109 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/unit/environments/test_daytona_utils.py\", \"diff\": \"tests/unit/environments/test_daytona_utils.py | status=modified | +53 -0\"}, {\"kind\": \"edit\", \"path\": \"tests/unit/test_trial_verifier_separate.py\", \"diff\": \"tests/unit/test_trial_verifier_separate.py | status=modified | +36 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head b7fbef2380b9582a203cae0d2a6eaa3e22411204\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: test (windows-2025) | status=completed | conclusion=success\\nCheck run: test (ubuntu-latest) | status=completed | conclusion=success\\nCheck run: Non-runtime (ubuntu-26.04) | status=completed | conclusion=success\\nCheck run: Non-runtime (windows-2025) | status=completed | conclusion=success\\nCheck run: openhands-sdk-vision | status=completed | conclusion=success\\nCheck run: Windows containers | status=completed | conclusion=success\\nCheck run: Runtime (agents) | status=completed | conclusion=success\\nCheck run: Runtime (podman-network) | status=completed | conclusion=success\\nCheck run: Runtime (docker-network) | status=completed | conclusion=success\\nCheck run: type-check | status=completed | conclusion=success\\nCheck run: lint-and-format | status=completed | conclusion=success\"}]}\nFinal message:\n_Requested by **Alex Fung, Ella Malysa** · [Slack thread](https://chakralabs.slack.com/archives/C07KCLNH0R4/p1796763370453669?thread_ts=1796763370.453669&cid=C07KCLNH0R4)_\n\n**Before:** A Daytona sandbox build that failed with `SandboxState.BUILD_FAILED ... failed to get tar from storage with hash <hash>: failed to read object data: Access Denied` (Daytona could not read the uploaded build context from its own storage, so the Dockerfile never ran) raised `SandboxBuildFailedError` on the first try. In-place Daytona retries skipped every build failure. At the separate verifier sandbox (`<trial>__verifier__trial`) this came after a full agent rollout, and `--max-retries` could only rerun the whole trial, rollout included. 41 of 206 RAI/WASABI tasks on fjord failed this way.\n\n**After:** Sandbox creation retries this storage failure in place, 4 attempts with 10/20/40s backoff, for both the agent and verifier sandboxes, so a finished rollout is kept when a later attempt builds. Real Dockerfile build failures still fail on the first attempt. If all attempts fail, the error is still `SandboxBuildFailedError`, which `--max-retries` retries by default (whole-trial rerun).\n\n**How:**`is_transient_sandbox_build_failure` in `environments/daytona/utils.py` matches build failures that mention `failed to get tar from storage` / `failed to read object data`. `SANDBOX_RETRY`/`SANDBOX_WAIT` (used only by `_create_sandbox`) opt in. Snapshot retry callbacks are unchanged. Tests use a mocked Daytona client for the agent and verifier session ids, the exhausted case and the Dockerfile-failure case, plus a trial-level test showing a verifier sandbox build failure is recorded as a retryable `SandboxBuildFailedError`.\n\nEach failed attempt leaves a BUILD\\_FAILED sandbox on Daytona, labelled with the trial's session id, as single failures already did.\n\nShips at once: fjord installs marina unpinned from git HEAD on every job (dojo `go-server/internal/fjord/eval_runner/eval_runner.go:49`), so merging this reaches fjord with no dojo deploy.\n\nFor trials that already failed at the verifier sandbox, `marina jobs regrade <job_dir> -p <tasks> -e daytona` reruns only the verifier from the collected artifacts.\n\nNot verified: no live Daytona run. Unit tests only."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**Before:** A Daytona sandbox build that failed with `SandboxState.BUILD_FAILED ...\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"41 of 206 RAI/WASABI tasks on fjord failed this way.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**After:** Sandbox creation retries this storage failure in place, 4 attempts with 10/20/40s backoff, for both the agent and verifier sandboxes, so a finished rollout is kept when a later attempt builds.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Real Dockerfile build failures still fail on the first attempt.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**How:**`is_transient_sandbox_build_failure` in `environments/daytona/utils.py` matches build failures that mention `failed to get tar from storage` / `failed to read object data`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Snapshot retry callbacks are unchanged.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Tests use a mocked Daytona client for the agent and verifier session ids, the exhausted case and the Dockerfile-failure case, plus a trial-level test showing a verifier sandbox build failure is recorded as a retryable `SandboxBuildFailedError`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Each failed attempt leaves a BUILD\\\\_FAILED sandbox on Daytona, labelled with the trial's session id, as single failures already did.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"For trials that already failed at the verifier sandbox, `marina jobs regrade <job_dir> -p <tasks> -e daytona` reruns only the verifier from the collected artifacts.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Not verified: no live Daytona run.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**Before:** A Daytona sandbox build that failed with `SandboxState.BUILD_FAILED ...",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "41 of 206 RAI/WASABI tasks on fjord failed this way.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**After:** Sandbox creation retries this storage failure in place, 4 attempts with 10/20/40s backoff, for both the agent and verifier sandboxes, so a finished rollout is kept when a later attempt builds.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Real Dockerfile build failures still fail on the first attempt.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**How:**`is_transient_sandbox_build_failure` in `environments/daytona/utils.py` matches build failures that mention `failed to get tar from storage` / `failed to read object data`.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Snapshot retry callbacks are unchanged.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Tests use a mocked Daytona client for the agent and verifier session ids, the exhausted case and the Dockerfile-failure case, plus a trial-level test showing a verifier sandbox build failure is recorded as a retryable `SandboxBuildFailedError`.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Each failed attempt leaves a BUILD\\_FAILED sandbox on Daytona, labelled with the trial's session id, as single failures already did.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "For trials that already failed at the verifier sandbox, `marina jobs regrade <job_dir> -p <tasks> -e daytona` reruns only the verifier from the collected artifacts.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Not verified: no live Daytona run.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

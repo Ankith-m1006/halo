@@ -1,0 +1,218 @@
+{
+  "url": "https://github.com/dylancvdean/brazier/pull/114",
+  "repo": "dylancvdean/brazier",
+  "author": "devin-ai-integration[bot]",
+  "language": "Rust",
+  "state": "merged",
+  "created_at": "2026-12-07T23:19:25Z",
+  "head_sha": "41405842a45020f7fd8a40a45d5c3112d60f25bd",
+  "description": "Contributor\n\n## Summary\n\nStacked on [#113](https://github.com/dylancvdean/brazier/pull/113). Adds a `computer_use` agent tool, executed by the daemon the agent runs on (so it follows the agent's existing \"this computer / host\" selector). It drives a separate browser through that daemon's `ComputerBroker`, one action per call, and returns the new screenshot as a tool image.\n\n- **Daemon tool** (`agent_computer.rs`): schema, argument → `ComputerAction`, approval summary, `run()`. One Computer Use session per agent session, kept in `AgentBroker` and closed when the agent session is deleted.\n- **Policy** (`decide_computer_use`): always `RequireApproval` (host action, `allow_session_scope: true`, scope key `computer-use`), in every permission mode including skip-permissions. A session grant allows it; sandbox-only denies it.\n- **Remote hosts**: `/agent/exec` refuses `computer_use` with 403 unless the caller's user has `remote_computer_use` ([Host: remote computer use is a per-user setting, off by default #112](https://github.com/dylancvdean/brazier/pull/112)).\n- **Opt-in**: catalog entries carry `opt_in` and `needs_vision`. The tool is never in a session's default tools, is allowed in Simple mode, is not in the catalog on Windows, and is not passed to subagents.\n- **Desktop**: shown in the task's Tools menu only for a model with image input; approval buttons read \"Allow this action\" / \"Allow for this session\"; Settings > Computer use > In agent has \"Allow without asking\" (off by default).\n- **Screenshots**: the model keeps the latest three `computer_use` screenshots within a run.\n- **Mobile**: opt-in tools are filtered out of the catalog.\n\nThings a reviewer should know:\n\n- \"Allow without asking\" is stored in the desktop app (like the chat setting) and works by the app approving each request once, so it only applies while that app is attached to the task. The daemon still requires an approval for every call.\n- The vision check is in the Tools menu only. A task that already has the tool on and is switched to a text-only model still offers it.\n- The agent tool controls a browser only, not the desktop screen.\n- Not run in the app; Rust and desktop unit tests and type checks pass.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/desktop/src/agent/core/brokerClient.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4
+    },
+    {
+      "filename": "apps/desktop/src/agent/core/subagent.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3
+    },
+    {
+      "filename": "apps/desktop/src/agent/core/types.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2
+    },
+    {
+      "filename": "apps/desktop/src/agent/native/nativeRuntime.ts",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9
+    },
+    {
+      "filename": "apps/desktop/src/agent/workerCore.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4
+    },
+    {
+      "filename": "apps/desktop/src/renderer/src/agentApi.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4
+    },
+    {
+      "filename": "apps/desktop/src/renderer/src/agentComputerUse.ts",
+      "status": "added",
+      "additions": 21,
+      "deletions": 0,
+      "changes": 21
+    },
+    {
+      "filename": "apps/desktop/src/renderer/src/components/AgentMode.tsx",
+      "status": "modified",
+      "additions": 42,
+      "deletions": 12,
+      "changes": 54
+    },
+    {
+      "filename": "apps/desktop/src/renderer/src/components/ManagePanel.tsx",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 0,
+      "changes": 28
+    },
+    {
+      "filename": "apps/mobile/src/agent/rest.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4
+    },
+    {
+      "filename": "crates/brazier-agent/src/agent_computer.rs",
+      "status": "added",
+      "additions": 371,
+      "deletions": 0,
+      "changes": 371
+    },
+    {
+      "filename": "crates/brazier-agent/src/agent_exec.rs",
+      "status": "modified",
+      "additions": 27,
+      "deletions": 0,
+      "changes": 27
+    },
+    {
+      "filename": "crates/brazier-agent/src/agent_policy.rs",
+      "status": "modified",
+      "additions": 107,
+      "deletions": 0,
+      "changes": 107
+    },
+    {
+      "filename": "crates/brazier-agent/src/agent_tools.rs",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 5,
+      "changes": 28
+    },
+    {
+      "filename": "crates/brazier-agent/src/lib.rs",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1
+    },
+    {
+      "filename": "crates/brazierd/src/api.rs",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 2,
+      "changes": 25
+    },
+    {
+      "filename": "crates/brazierd/src/lib.rs",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "desktop (windows-latest, true)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41405842a45020f7fd8a40a45d5c3112d60f25bd",
+      "details_url": "https://github.com/dylancvdean/brazier/actions/runs/47956791510/job/147108663513",
+      "started_at": "2026-12-08T00:48:34Z",
+      "completed_at": "2026-12-08T00:49:56Z",
+      "id": 147108663513
+    },
+    {
+      "name": "desktop (ubuntu-latest, false)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41405842a45020f7fd8a40a45d5c3112d60f25bd",
+      "details_url": "https://github.com/dylancvdean/brazier/actions/runs/47956791510/job/147108663489",
+      "started_at": "2026-12-08T00:47:46Z",
+      "completed_at": "2026-12-08T00:48:36Z",
+      "id": 147108663489
+    },
+    {
+      "name": "qualification-contracts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41405842a45020f7fd8a40a45d5c3112d60f25bd",
+      "details_url": "https://github.com/dylancvdean/brazier/actions/runs/47956791510/job/147108663478",
+      "started_at": "2026-12-08T00:46:50Z",
+      "completed_at": "2026-12-08T00:47:11Z",
+      "id": 147108663478
+    },
+    {
+      "name": "Rust (macos-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41405842a45020f7fd8a40a45d5c3112d60f25bd",
+      "details_url": "https://github.com/dylancvdean/brazier/actions/runs/47956791510/job/147108663467",
+      "started_at": "2026-12-08T00:49:54Z",
+      "completed_at": "2026-12-08T00:53:07Z",
+      "id": 147108663467
+    },
+    {
+      "name": "rust",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41405842a45020f7fd8a40a45d5c3112d60f25bd",
+      "details_url": "https://github.com/dylancvdean/brazier/actions/runs/47956791510/job/147108663466",
+      "started_at": "2026-12-08T00:46:40Z",
+      "completed_at": "2026-12-08T00:48:59Z",
+      "id": 147108663466
+    },
+    {
+      "name": "release-launch",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41405842a45020f7fd8a40a45d5c3112d60f25bd",
+      "details_url": "https://github.com/dylancvdean/brazier/actions/runs/47956791637/job/147108663428",
+      "started_at": "2026-12-08T00:49:08Z",
+      "completed_at": "2026-12-08T01:25:32Z",
+      "id": 147108663428
+    },
+    {
+      "name": "Rust (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41405842a45020f7fd8a40a45d5c3112d60f25bd",
+      "details_url": "https://github.com/dylancvdean/brazier/actions/runs/47956791510/job/147108663409",
+      "started_at": "2026-12-08T00:48:38Z",
+      "completed_at": "2026-12-08T01:09:42Z",
+      "id": 147108663409
+    },
+    {
+      "name": "desktop (macos-latest, false)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "41405842a45020f7fd8a40a45d5c3112d60f25bd",
+      "details_url": "https://github.com/dylancvdean/brazier/actions/runs/47956791510/job/147108663032",
+      "started_at": "2026-12-08T00:46:51Z",
+      "completed_at": "2026-12-08T00:48:10Z",
+      "id": 147108663032
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 671,
+  "deletions": 25
+}

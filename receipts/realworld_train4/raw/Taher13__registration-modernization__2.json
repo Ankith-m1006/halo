@@ -1,0 +1,104 @@
+{
+  "url": "https://github.com/Taher13/registration-modernization/pull/2",
+  "repo": "Taher13/registration-modernization",
+  "author": "devin-ai-integration[bot]",
+  "language": "Go",
+  "state": "merged",
+  "created_at": "2026-12-07T03:27:40Z",
+  "head_sha": "324b474a3ee536a7e72f58035016125159671ccf",
+  "description": "Contributor\n\n## Summary\n\nMakes the executive \"safe to move\" recording reproducible for any jurisdiction, and fixes a harness bug found while recording CA.\n\n- **`docs/recording.md`**: setup (not recorded), the six recorded steps with their annotations, rules (real runs only, stop and fix on failure) and teardown. Notes that `registration.packet.prepared` / `temp_tag.issued` only appear when Go runs for real, so they are shown after `make duplicate-test`, not during `make shadow`.\n- **`make baseline-coverage J=<j>`** (\\+ `rails-app/script/baseline_coverage.rb`): the \"before\" SimpleCov report. Runs the existing specs only (characterization spec excluded) with branch coverage limited to `base.rb` \\+ `<j>.rb`, the same files `characterize.rb` tracks, into `tmp/baseline-coverage/<j>/` (gitignored). CA: 56.72% (38/67) before, 95.52% (64/67) after `make characterize`.\n- **`.agents/skills/port-jurisdiction/SKILL.md` step 6**: after `make demo-check J=<j>` passes, record the same proof (jurisdiction set to `shadow` locally, never committed), attach it to the port PR; if recording fails, say so on the PR and never block the port.\n- **Fix `tools/harness/shadow.py`**: it round-tripped `deploy/facade/routes.yaml` through `yaml.safe_load`, which reads the key `ON` as boolean `True`, so during every shadow run the facade's routes had `true: rails` instead of `ON: rails` (`/shadow` listed Ontario as \"true\"; `make shadow J=on` would add a second `ON` key). Now loads with `yaml.BaseLoader` so keys stay strings; `safe_dump` writes `'ON'`.\n\n```\n- routes = yaml.safe_load(...)\n+ routes = yaml.load(..., Loader=yaml.BaseLoader)\n```\n\n`deploy/facade/routes.yaml` is unchanged (CA stays `go` on main). The CA recording itself was delivered in the session, not committed.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".agents/skills/port-jurisdiction/SKILL.md",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 1,
+      "changes": 9
+    },
+    {
+      "filename": "Makefile",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 2,
+      "changes": 12
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -86,6 +86,7 @@ leave the route at `rails`. Owners for questions are in `docs/owners.md`.\n | Command | Result |\n | --- | --- |\n | `make corpus J=<j>` | `corpus/<j>/base.jsonl` and `manifest.json` (deterministic seed, about 2,000 deals) |\n+| `make baseline-coverage J=<j>` | `tmp/baseline-coverage/<j>/`: branch coverage of the rules from the existing specs only (the \"before\" picture) |\n | `make characterize J=<j>` | `golden/<j>/golden.jsonl`, `rails-app/spec/characterization/<j>_spec.rb`, `reports/<j>/COVERAGE.md`, `reports/<j>/coverage/` |\n | `make parity J=<j>` | `reports/<j>/PARITY_REPORT.md`; exits non-zero on any difference, or with `Go rules not ported yet` |\n | `make shadow J=<j>` | `reports/<j>/SHADOW.md`; asserts 0 mismatches and 0 Go real submissions |"
+    },
+    {
+      "filename": "docs/recording.md",
+      "status": "added",
+      "additions": 49,
+      "deletions": 0,
+      "changes": 49
+    },
+    {
+      "filename": "rails-app/script/baseline_coverage.rb",
+      "status": "added",
+      "additions": 18,
+      "deletions": 0,
+      "changes": 18,
+      "patch": "@@ -0,0 +1,18 @@\n+# Branch coverage of one jurisdiction's rules from the existing specs only (no characterization\n+# spec), loaded by `make baseline-coverage J=<j>` with `rspec -r` before the app boots.\n+require \"simplecov\"\n+\n+jurisdiction = ENV.fetch(\"BASELINE_JURISDICTION\").downcase\n+rails_root = File.expand_path(\"..\", __dir__)\n+abort \"unknown jurisdiction #{jurisdiction}\" unless File.exist?(File.join(rails_root, \"app/rules/jurisdictions/#{jurisdiction}.rb\"))\n+tracked = %W[app/rules/jurisdictions/base.rb app/rules/jurisdictions/#{jurisdiction}.rb].map { |f| File.join(rails_root, f) }\n+\n+SimpleCov.root rails_root\n+SimpleCov.coverage_dir ENV.fetch(\"BASELINE_COVERAGE_DIR\")\n+SimpleCov.command_name \"baseline-#{jurisdiction}\"\n+SimpleCov.start do\n+  enable_coverage :branch\n+  primary_coverage :branch\n+  track_files \"app/rules/jurisdictions/{base,#{jurisdiction}}.rb\"\n+  add_filter { |src| !tracked.include?(src.filename) }\n+end"
+    },
+    {
+      "filename": "tools/harness/shadow.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -53,7 +53,8 @@ def main() -> int:\n     c.clear_ledgers()\n     c.compose(\"restart\", \"registration-svc\")\n \n-    routes = yaml.safe_load((c.ROOT / \"deploy/facade/routes.yaml\").read_text())\n+    # BaseLoader keeps every key a string; safe_load would turn the ON key into the boolean True.\n+    routes = yaml.load((c.ROOT / \"deploy/facade/routes.yaml\").read_text(), Loader=yaml.BaseLoader)\n     routes[\"jurisdictions\"][J] = \"shadow\"\n     path = c.ROOT / SHADOW_ROUTES\n     path.parent.mkdir(parents=True, exist_ok=True)"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "demo-check ${{ matrix.j }} (parity + PII, merge-blocking)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "324b474a3ee536a7e72f58035016125159671ccf",
+      "details_url": "https://github.com/Taher13/registration-modernization/actions/runs/47742730506/job/146377511335",
+      "started_at": "2026-12-07T03:29:35Z",
+      "completed_at": "2026-12-07T03:29:35Z",
+      "id": 146377511335
+    },
+    {
+      "name": "Rails (bundle + RSpec)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "324b474a3ee536a7e72f58035016125159671ccf",
+      "details_url": "https://github.com/Taher13/registration-modernization/actions/runs/47742730506/job/146377476309",
+      "started_at": "2026-12-07T03:29:31Z",
+      "completed_at": "2026-12-07T03:30:11Z",
+      "id": 146377476309
+    },
+    {
+      "name": "Go (build + test)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "324b474a3ee536a7e72f58035016125159671ccf",
+      "details_url": "https://github.com/Taher13/registration-modernization/actions/runs/47742730506/job/146377476232",
+      "started_at": "2026-12-07T03:29:31Z",
+      "completed_at": "2026-12-07T03:29:53Z",
+      "id": 146377476232
+    },
+    {
+      "name": "Jurisdictions touched",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "324b474a3ee536a7e72f58035016125159671ccf",
+      "details_url": "https://github.com/Taher13/registration-modernization/actions/runs/47742730506/job/146377476115",
+      "started_at": "2026-12-07T03:29:31Z",
+      "completed_at": "2026-12-07T03:29:35Z",
+      "id": 146377476115
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 88,
+  "deletions": 4
+}

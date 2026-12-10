@@ -1,0 +1,164 @@
+{
+  "url": "https://github.com/age533174851-sudo/auto-platform/pull/1016",
+  "repo": "age533174851-sudo/auto-platform",
+  "author": "claude[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-10T04:20:44Z",
+  "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+  "description": "Contributor\n\n## 문제\n\n공용 금액 포매터 `cvt()`(`src/lib/utils.ts`)는 양수에만 분기를 두고, 마지막에 `'₩0'`(외화는 `'$0'`)을 돌려줬다. 그래서 **음수 금액은 모두 0으로 표시됐다.**\n\n음수를 그대로 넘기는 화면 두 곳에서 실제로 틀린 값이 나왔다:\n\n- `TradeReplayModal.tsx:44` — 손실 거래 복기의 결과 금액(`resultAmount = trade.realized`). −₩52,000 손실이 빨간 글씨 `₩0`으로 나왔다.\n- `AllocationPanel.tsx:98` — 리밸런싱 제안의 매도 금액(`deltaAmount = round(total × (to − from)/100)`, 매도면 음수). 매도 제안이 전부 `₩0`이었다.\n\n`TradeRetrospect.tsx`의 주석에도 이 동작이 적혀 있어서, 그 화면은 `Math.abs`를 넘기는 식으로 피해 가고 있었다.\n\n## 수정 (한 곳)\n\n`cvt()`에서 `p < 0`이면 `'-' + cvt(-p, cur)`. 크기는 그대로 두고 부호만 붙인다. 판단은 한 곳에만 두었다. 이미 `Math.abs`로 넘기는 화면과 직접 `'-'`를 붙이는 화면은 양수를 넘기므로 표시가 바뀌지 않는다.\n\n## 검증 (실제로 실행한 것)\n\n- 테스트 추가: `src/lib/pnl/pnl.test.ts`의 `cvt: 음수 금액은 −부호를 달고 크기를 지우지 않는다`\n  - 수정 전 RED: `기대 -₩52,000, 실제 ₩0`\n  - 수정 후 GREEN\n- `npm test`: 9566 통과 / 0 실패\n- `npx tsc --noEmit`: 52건 (기준선 52, 늘지 않음)\n- `npm run build`: 성공\n- `check-ui-truth-claims` · `check-wiring` · `check-ui-shell-contract` · `check-autodev-safety`: 모두 통과\n\n## 범위\n\n거래 엔진 밖이다(표시 포매터만 고쳤다). 열린 PR이 바꾸는 파일과 겹치지 않는다.\n\n## 남은 위험\n\n- `TradeRetrospect.tsx`의 \"cvt()는 음수를 '₩0'으로 적으므로\" 주석은 이제 사실과 맞지 않는다. 코드는 계속 올바르게 동작하고, 최소 변경 원칙에 따라 손대지 않았다.\n- `CURRENCIES.JPY.rate = 0.149`는 실제 환율(약 0.10~0.11)과 차이가 있어 보인다. 근거가 확인되지 않아 이번에는 고치지 않았다.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/lib/pnl/pnl.test.ts",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 1,
+      "changes": 20
+    },
+    {
+      "filename": "src/lib/utils.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -5,6 +5,9 @@ export function cvt(p: number | null | undefined, cur = 'KRW'): string {\n   // 유효하지 않은 값은 '—'로 표시 (0인 척하면 사용자 혼란)\n   if (p == null || !Number.isFinite(Number(p))) return '—';\n   p = Number(p);\n+  // 음수(손실·매도 금액)는 크기를 그대로 적고 '-'를 단다. 예전에는 아래\n+  // 분기가 전부 양수만 보고 끝에서 '₩0'/'$0'을 돌려줘 손실이 0으로 그려졌다.\n+  if (p < 0) return '-' + cvt(-p, cur);\n   const c = CURRENCIES[cur] ?? CURRENCIES.KRW;\n   if (cur === 'KRW') {\n     if (p >= 1e12) return '₩' + (p/1e12).toFixed(1) + '조';"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "100X 전수 합산 · 누락 0 증명",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48471250522/job/148952894750",
+      "started_at": "2026-12-10T06:34:03Z",
+      "completed_at": "2026-12-10T06:34:08Z",
+      "id": 148952894750
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-10T04:22:37Z",
+      "completed_at": "2026-12-10T04:22:37Z",
+      "id": 148896503381
+    },
+    {
+      "name": "Supabase Preview",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+      "details_url": "https://vercel.com/api/marketplace/sso?product_id=supabase&integrationConfigurationId=icfg_wRsuUAKDr9vbv7rInfITpbDZ&resource_id=sgbysrvvxlluzffmgcho&integration_settings=true",
+      "started_at": "2026-12-10T04:20:48Z",
+      "completed_at": "2026-12-10T04:20:48Z",
+      "id": 148895742054
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48471250450/job/148895728992",
+      "started_at": "2026-12-10T04:20:50Z",
+      "completed_at": "2026-12-10T04:39:45Z",
+      "id": 148895728992
+    },
+    {
+      "name": "100X 전수 변이 shard 7/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48471250522/job/148895728931",
+      "started_at": "2026-12-10T06:08:50Z",
+      "completed_at": "2026-12-10T06:34:00Z",
+      "id": 148895728931
+    },
+    {
+      "name": "100X 전수 변이 shard 6/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48471250522/job/148895728862",
+      "started_at": "2026-12-10T05:55:26Z",
+      "completed_at": "2026-12-10T06:23:59Z",
+      "id": 148895728862
+    },
+    {
+      "name": "100X 전수 변이 shard 5/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48471250522/job/148895728827",
+      "started_at": "2026-12-10T05:30:27Z",
+      "completed_at": "2026-12-10T06:08:47Z",
+      "id": 148895728827
+    },
+    {
+      "name": "100X 전수 변이 shard 3/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48471250522/job/148895728809",
+      "started_at": "2026-12-10T04:59:53Z",
+      "completed_at": "2026-12-10T05:25:01Z",
+      "id": 148895728809
+    },
+    {
+      "name": "100X 전수 변이 shard 4/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48471250522/job/148895728789",
+      "started_at": "2026-12-10T05:25:04Z",
+      "completed_at": "2026-12-10T05:55:23Z",
+      "id": 148895728789
+    },
+    {
+      "name": "100X 전수 변이 shard 1/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48471250522/job/148895728730",
+      "started_at": "2026-12-10T04:20:51Z",
+      "completed_at": "2026-12-10T04:59:50Z",
+      "id": 148895728730
+    },
+    {
+      "name": "100X 전수 변이 shard 2/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48471250522/job/148895728711",
+      "started_at": "2026-12-10T04:50:16Z",
+      "completed_at": "2026-12-10T05:30:24Z",
+      "id": 148895728711
+    },
+    {
+      "name": "100X 전수 변이 shard 0/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48471250522/job/148895728486",
+      "started_at": "2026-12-10T04:20:50Z",
+      "completed_at": "2026-12-10T04:50:14Z",
+      "id": 148895728486
+    },
+    {
+      "name": "auto-merge-gate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2afb193a2078e472765126cd7dfe4c9b9124a146",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48471250423/job/148895727648",
+      "started_at": "2026-12-10T04:20:50Z",
+      "completed_at": "2026-12-10T04:22:22Z",
+      "id": 148895727648
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 22,
+  "deletions": 1
+}

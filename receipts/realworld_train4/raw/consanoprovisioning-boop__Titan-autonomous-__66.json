@@ -1,0 +1,62 @@
+{
+  "url": "https://github.com/consanoprovisioning-boop/Titan-autonomous-/pull/66",
+  "repo": "consanoprovisioning-boop/Titan-autonomous-",
+  "author": "cursor[bot]",
+  "language": "C#",
+  "state": "open",
+  "created_at": "2026-12-08T11:06:52Z",
+  "head_sha": "87815e59ce5493c730ec9aeb938133cda08b6ed9",
+  "description": "Contributor\n\n## Bug and impact\n\nDouble-clicking `LAUNCH-COS-LIVE.cmd` opened a worker window that never ran `agent worker start`. The cloud loop then saw no Windows worker and stayed blocked, so a verified Eleads session could not start from the one-click launcher.\n\n## Root cause\n\n`%~dp0` always ends with a backslash. The launcher quoted that path in `cd /d \"%~dp0\"` and in `cmd /k \"cd /d \"%~dp0\" && agent worker start --verbose\"`. cmd.exe treats `\\\"` as an escaped quote, so the directory change failed and the worker command after `&&` never ran. The same escape made the system32 guard see the previous working directory.\n\n## Fix\n\nChange directory with `\"%~dp0.\"` and start the worker with `start /D \"%~dp0.\"`, so the quoted path ends on `.` instead of `\\`. The published copy under `dist/titan-chief-win-x64` matches deploy.\n\n## Validation\n\n`python3 tests/eleads_cos_launch_test.py` — 17 passed. The new test expands a path that contains spaces and a trailing backslash and checks that the `/K` child command is exactly `agent worker start --verbose`.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-bd35dddc-f864-4621-9fbc-2ad1f4b48a12?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/df15b164-c8ce-11f1-bd9f-22db05ab6f0c)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "deploy/alienware-local-program/LAUNCH-COS-LIVE.cmd",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -4,7 +4,7 @@ REM Windows COS live launcher. cmd.exe only. No PowerShell. No execution-policy\n REM Starts the Cursor worker on THIS PC. Does not open Eleads. Does not type a password.\n REM Do not run from C:\\Windows\\system32. Another program named Titan.cmd is on PATH.\n \n-cd /d \"%~dp0\"\n+cd /d \"%~dp0.\"\n echo %CD% | find /I \"\\system32\" >nul\n if not errorlevel 1 (\n   echo Do not run LAUNCH-COS-LIVE.cmd from C:\\Windows\\system32.\n@@ -23,7 +23,7 @@ if errorlevel 1 (\n )\n \n echo Starting Cursor worker in a new window. Leave that window open.\n-start \"Titan Cursor worker\" cmd /k \"cd /d \"%~dp0\" && agent worker start --verbose\"\n+start \"Titan Cursor worker\" /D \"%~dp0.\" cmd /k \"agent worker start --verbose\"\n \n set \"NEED_INSTALL=\"\n if not exist \"%LOCALAPPDATA%\\TitanChief\\app\\Titan.ChiefOfStaff.exe\" set \"NEED_INSTALL=1\""
+    },
+    {
+      "filename": "dist/titan-chief-win-x64/LAUNCH-COS-LIVE.cmd",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -4,7 +4,7 @@ REM Windows COS live launcher. cmd.exe only. No PowerShell. No execution-policy\n REM Starts the Cursor worker on THIS PC. Does not open Eleads. Does not type a password.\n REM Do not run from C:\\Windows\\system32. Another program named Titan.cmd is on PATH.\n \n-cd /d \"%~dp0\"\n+cd /d \"%~dp0.\"\n echo %CD% | find /I \"\\system32\" >nul\n if not errorlevel 1 (\n   echo Do not run LAUNCH-COS-LIVE.cmd from C:\\Windows\\system32.\n@@ -23,7 +23,7 @@ if errorlevel 1 (\n )\n \n echo Starting Cursor worker in a new window. Leave that window open.\n-start \"Titan Cursor worker\" cmd /k \"cd /d \"%~dp0\" && agent worker start --verbose\"\n+start \"Titan Cursor worker\" /D \"%~dp0.\" cmd /k \"agent worker start --verbose\"\n \n set \"NEED_INSTALL=\"\n if not exist \"%LOCALAPPDATA%\\TitanChief\\app\\Titan.ChiefOfStaff.exe\" set \"NEED_INSTALL=1\""
+    },
+    {
+      "filename": "tests/eleads_cos_launch_test.py",
+      "status": "modified",
+      "additions": 38,
+      "deletions": 0,
+      "changes": 38
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Cursor Approval Agent: Pull Request Router and Approver",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "87815e59ce5493c730ec9aeb938133cda08b6ed9",
+      "details_url": "https://cursor.com/agents/bc-e11c9d3c-4d7b-4d22-99c3-9f925acc3e61",
+      "started_at": "2026-12-08T11:06:59Z",
+      "completed_at": "2026-12-08T11:10:35Z",
+      "id": 147409006189
+    },
+    {
+      "name": "Cursor Security Agent: Security Reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "87815e59ce5493c730ec9aeb938133cda08b6ed9",
+      "details_url": "https://cursor.com/agents/bc-49d49cfb-8bbd-48dd-b217-1279d35b93bd",
+      "started_at": "2026-12-08T11:06:57Z",
+      "completed_at": "2026-12-08T11:08:32Z",
+      "id": 147408994223
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 42,
+  "deletions": 4
+}

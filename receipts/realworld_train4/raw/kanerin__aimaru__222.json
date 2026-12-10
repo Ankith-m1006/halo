@@ -1,0 +1,85 @@
+{
+  "url": "https://github.com/kanerin/aimaru/pull/222",
+  "repo": "kanerin/aimaru",
+  "author": "claude[bot]",
+  "language": "Dart",
+  "state": "merged",
+  "created_at": "2026-12-10T01:51:14Z",
+  "head_sha": "c7a700018bb66b6c18d3234aeb38d5067433546a",
+  "description": "Contributor\n\n> 🤖 自動実装（propose-feature / 既存機能の磨き込み）\n\n## 磨き込みの内容\n\nトーク画面のメッセージ入力欄に1000文字の上限を付けた（カウンターは非表示、質問コメント欄と同じ手触り）。変更前は無制限で、長文を貼り付けると吹き出しが画面を埋め尽くしていた。\n\n## 理由\n\n- `lib/screens/chat_screen.dart` の入力欄だけ `maxLength` が無かった。直近のPR（[fix: ふたりの質問の回答欄に500文字の上限と残り文字数を付ける #211](https://github.com/kanerin/aimaru/pull/211), [fix: やりたいこと・買い物・ほしいものの追加欄に文字数の上限を付ける #212](https://github.com/kanerin/aimaru/pull/212), [fix: 予定フォームのタイトル・場所・メモに文字数の上限を付ける #215](https://github.com/kanerin/aimaru/pull/215), [fix: 記念日のタイトル入力欄に文字数の上限を付ける #216](https://github.com/kanerin/aimaru/pull/216), [fix: 予定詳細のコメント入力欄に文字数の上限を付ける #218](https://github.com/kanerin/aimaru/pull/218), [fix: Googleカレンダー予定の編集画面にも文字数の上限を付ける #220](https://github.com/kanerin/aimaru/pull/220)）で他の入力欄には上限が付いており、その一貫性の是正。\n\n## テスト\n\n- `flutter analyze`: 問題なし\n- `flutter test`: 全件パス（`test/screens/chat_screen_test.dart` に上限テストを追加）\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "lib/screens/chat_screen.dart",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "patch": "@@ -35,6 +35,10 @@ class ChatScreen extends StatefulWidget {\n   // 写真選択（権限拒否などで例外になり得る）を差し替えるテスト用の注入ポイント。\n   final Future<XFile?> Function()? pickImageOverride;\n \n+  // メッセージ1件の上限。無制限だと貼り付けた長文が吹き出しを埋め尽くすため、\n+  // 他の入力欄（質問コメントなど）と同様に上限を設ける。\n+  static const messageMaxLength = 1000;\n+\n   const ChatScreen({\n     super.key,\n     required this.coupleId,\n@@ -657,9 +661,11 @@ class _ChatScreenState extends State<ChatScreen> {\n               Expanded(\n                 child: TextField(\n                   controller: _controller,\n+                  maxLength: ChatScreen.messageMaxLength,\n                   style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),\n                   decoration: const InputDecoration(\n                     hintText: 'メッセージを入力...',\n+                    counterText: '',\n                     contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),\n                   ),\n                   onSubmitted: (_) => _send(),"
+    },
+    {
+      "filename": "test/screens/chat_screen_test.dart",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 0,
+      "changes": 16,
+      "patch": "@@ -611,6 +611,22 @@ void main() {\n     });\n   });\n \n+  testWidgets('メッセージ入力欄は上限文字数を超える入力を受け付けない', (tester) async {\n+    await tester.pumpWidget(wrap(\n+      isActive: true,\n+      messagesStreamOverride: Stream.value(const <ChatMessage>[]).asBroadcastStream(),\n+      pinnedStreamOverride: Stream.value(const <ChatMessage>[]).asBroadcastStream(),\n+    ));\n+    await tester.pump();\n+\n+    final over = 'あ' * (ChatScreen.messageMaxLength + 50);\n+    await tester.enterText(find.byType(TextField), over);\n+    await tester.pump();\n+\n+    final field = tester.widget<TextField>(find.byType(TextField));\n+    expect(field.controller!.text.length, ChatScreen.messageMaxLength);\n+  });\n+\n   testWidgets('画像の選択が失敗しても例外にならず、案内を出す', (tester) async {\n     await tester.pumpWidget(MaterialApp(\n       home: ChatScreen("
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Flutter (analyze & test)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a700018bb66b6c18d3234aeb38d5067433546a",
+      "details_url": "https://github.com/kanerin/aimaru/actions/runs/48451781207/job/148829556760",
+      "started_at": "2026-12-10T01:51:20Z",
+      "completed_at": "2026-12-10T01:53:44Z",
+      "id": 148829556760
+    },
+    {
+      "name": "Integration test (Android emulator)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a700018bb66b6c18d3234aeb38d5067433546a",
+      "details_url": "https://github.com/kanerin/aimaru/actions/runs/48451781207/job/148829556728",
+      "started_at": "2026-12-10T01:51:21Z",
+      "completed_at": "2026-12-10T02:03:14Z",
+      "id": 148829556728
+    },
+    {
+      "name": "Security rules (Firestore & Storage)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a700018bb66b6c18d3234aeb38d5067433546a",
+      "details_url": "https://github.com/kanerin/aimaru/actions/runs/48451781207/job/148829556616",
+      "started_at": "2026-12-10T01:51:20Z",
+      "completed_at": "2026-12-10T01:52:25Z",
+      "id": 148829556616
+    },
+    {
+      "name": "Secret scan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a700018bb66b6c18d3234aeb38d5067433546a",
+      "details_url": "https://github.com/kanerin/aimaru/actions/runs/48451781207/job/148829556483",
+      "started_at": "2026-12-10T01:51:20Z",
+      "completed_at": "2026-12-10T01:51:30Z",
+      "id": 148829556483
+    },
+    {
+      "name": "Cloud Functions (typecheck, unit & integration)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c7a700018bb66b6c18d3234aeb38d5067433546a",
+      "details_url": "https://github.com/kanerin/aimaru/actions/runs/48451781207/job/148829556307",
+      "started_at": "2026-12-10T01:51:20Z",
+      "completed_at": "2026-12-10T01:52:08Z",
+      "id": 148829556307
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 22,
+  "deletions": 0
+}

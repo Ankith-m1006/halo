@@ -1,0 +1,105 @@
+{
+  "url": "https://github.com/linfanqian/TileMuse/pull/150",
+  "repo": "linfanqian/TileMuse",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-10T04:52:43Z",
+  "head_sha": "180cd8da065079595ee483378b8e448f1830f6b4",
+  "description": "Contributor\n\n## Summary\n\nCloses [#148](https://github.com/linfanqian/TileMuse/issues/148). A door painted on a corner, or right next to one, broke the wall: a 3-wide (or 3-tall) door's frame covers the corner tile, and a fence gap leaves a lone post. The generator and Grow/Shrink already put doors only where `straight` holds. The Door tool only checked `atEdge`.\n\n```\n// edit.ts\ndoorFits(map, x, y) = doorSide(map, x, y) && straight(map, { x, y })\n                      && no door 2 cells away along the run   // their frames would share the wall between\npaintTile: if (tile === 2 && !doorFits(map, x, y)) return map   // was !atEdge\n```\n\n- `MapEditor` refusal: `!atEdge` → `DOOR_INSIDE` (unchanged); on the edge but not `doorFits` → `DOOR_CORNER`: \"Can't put a door there: a door goes on a straight run of wall, away from corners and other doors.\" Hover shows the cell red, and a click shows the notice and changes nothing.\n- Existing doors are untouched, and Erase still closes a door to wall. Only cells are checked, so this works the same in every kit. Frontend only.\n- Tests that painted doors on the 4-wide `start` map, where every edge cell is near a corner, now use a doorless `wide` at (3, 0), or Erase on the existing door. New `edit.test.ts` cases cover:\n\n  - corners, and cells next to corners on the top and on the sides;\n  - cells 1 and 2 away from another door (refused) and 3 away (allowed);\n  - valid cells on the top and on a side.\n- `docs/ui.md` describes the rule.\n\nFrontend: typecheck, lint, Prettier, 257 tests pass.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "docs/ui.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "frontend/src/features/editor/MapEditor.test.tsx",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 20,
+      "changes": 48
+    },
+    {
+      "filename": "frontend/src/features/editor/MapEditor.tsx",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 1,
+      "changes": 10,
+      "patch": "@@ -58,6 +58,7 @@ import {\n   moveObject,\n   paintGround,\n   atEdge,\n+  doorFits,\n   inOutline,\n   reshape,\n   doorSide,\n@@ -995,7 +996,12 @@ export default function MapEditor({\n     box: Box = boxOf({ x, y }, { x, y }),\n   ): string | Cell | null {\n     const tile = on.tiles[y][x]\n-    if (tool === 'door') return atEdge(on, x, y) ? null : DOOR_INSIDE\n+    if (tool === 'door')\n+      return !atEdge(on, x, y)\n+        ? DOOR_INSIDE\n+        : doorFits(on, x, y)\n+          ? null\n+          : DOOR_CORNER\n     const opens =\n       tool === 'floor' || (isGroundTool(tool) && tile !== TILES.door)\n     if (opens && tile !== TILES.floor && !inOutline(on, x, y)) return EDGE_PAINT\n@@ -1951,6 +1957,8 @@ type PreviewCell = Cell & { blocked: boolean; out?: boolean; erase?: boolean }\n type Ghost = Cell & { tiles: number[]; width?: number }\n const DOOR_INSIDE =\n   \"Can't put a door there: a door goes on the map's edge, where it leads out.\"\n+const DOOR_CORNER =\n+  \"Can't put a door there: a door goes on a straight run of wall, away from corners and other doors.\"\n const EDGE_PAINT =\n   \"Can't paint there: the map's edge stays wall. Grow or Shrink moves it.\"\n const GROW_SPOT ="
+    },
+    {
+      "filename": "frontend/src/features/editor/edit.test.ts",
+      "status": "modified",
+      "additions": 43,
+      "deletions": 3,
+      "changes": 46
+    },
+    {
+      "filename": "frontend/src/features/editor/edit.ts",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 2,
+      "changes": 14
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "ci-success",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "180cd8da065079595ee483378b8e448f1830f6b4",
+      "details_url": "https://github.com/linfanqian/TileMuse/actions/runs/48475819397/job/148911663874",
+      "started_at": "2026-12-10T04:58:55Z",
+      "completed_at": "2026-12-10T04:58:57Z",
+      "id": 148911663874
+    },
+    {
+      "name": "test (macos-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "180cd8da065079595ee483378b8e448f1830f6b4",
+      "details_url": "https://github.com/linfanqian/TileMuse/actions/runs/48475819397/job/148911072518",
+      "started_at": "2026-12-10T04:57:27Z",
+      "completed_at": "2026-12-10T04:58:47Z",
+      "id": 148911072518
+    },
+    {
+      "name": "api-schema",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "180cd8da065079595ee483378b8e448f1830f6b4",
+      "details_url": "https://github.com/linfanqian/TileMuse/actions/runs/48475819397/job/148911072409",
+      "started_at": "2026-12-10T04:57:27Z",
+      "completed_at": "2026-12-10T04:57:47Z",
+      "id": 148911072409
+    },
+    {
+      "name": "test (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "180cd8da065079595ee483378b8e448f1830f6b4",
+      "details_url": "https://github.com/linfanqian/TileMuse/actions/runs/48475819397/job/148911072405",
+      "started_at": "2026-12-10T04:57:26Z",
+      "completed_at": "2026-12-10T04:58:18Z",
+      "id": 148911072405
+    },
+    {
+      "name": "test (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "180cd8da065079595ee483378b8e448f1830f6b4",
+      "details_url": "https://github.com/linfanqian/TileMuse/actions/runs/48475819397/job/148911071927",
+      "started_at": "2026-12-10T04:57:26Z",
+      "completed_at": "2026-12-10T04:58:53Z",
+      "id": 148911071927
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 93,
+  "deletions": 27
+}

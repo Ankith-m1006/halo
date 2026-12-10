@@ -1,0 +1,62 @@
+{
+  "url": "https://github.com/KrasimirSec/evilbox/pull/97",
+  "repo": "KrasimirSec/evilbox",
+  "author": "cursor[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-06T11:17:46Z",
+  "head_sha": "c9c460b1dfaf55cc0dffdce2e9995b831533a67c",
+  "description": "Pasted or piped PHP that uses a case-variant or short open tag was decoded as JavaScript. The tag was split and the packed payload was left encoded.\n\n## Bug and impact\n\n`<?PHP eval(base64_decode('ZWNobyAiaGkiOw=='));` runs as `echo 'hi';` under PHP. Auto-detect called it JavaScript, and the JS beautifier rewrote the tag to `< ? PHP`, so the `base64_decode` never folded. The same happens for short tags (`<?eval(...)`, `<?\\neval(...)`, `<?@eval(...)`) on stdin, a paste with no filename, or any path that is not a `.php` extension.\n\nA `.php` path was already detected from the extension. `<?xml` is still not treated as PHP.\n\n## Root cause\n\n`detect_language` only accepted the exact prefixes `<?php`, `<?=`, and `<?`, plus the substring `<?php`. `<?php` is case-insensitive, and a short tag is `<?` followed by whitespace, `@`, or a statement.\n\n## Fix\n\nOpen-tag detection now accepts `<?php` in any case when it is not glued to an identifier (`<?phpecho` stays non-PHP), `<?=`, short tags with whitespace or `@`, and a line-start `<?eval` / `<?echo` / `<?system`. `<?xml` is excluded.\n\n## Validation\n\n`pytest` — 220 passed, 1 skipped. PHP CLI confirms `<?PHP` runs with `short_open_tag` off, and `<?eval` / `<?\\neval` run with `short_open_tag=1`.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-025f3945-31cf-48a9-81e8-166014aed536?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/12e28b7b-b6c0-11f1-bb68-864e54d14197)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "evilbox/detect.py",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 4,
+      "changes": 21
+    },
+    {
+      "filename": "tests/test_deobfuscate.py",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 0,
+      "changes": 18,
+      "patch": "@@ -63,6 +63,24 @@ def test_php_eval_base64():\n     assert \"eval\" not in result.text\n \n \n+def test_php_open_tag_case_and_short_tags_unpack():\n+    \"\"\"Auto-detect must keep these on the PHP path. As JS, the tag is split and the payload stays packed.\"\"\"\n+    inner = 'echo \"hi\";'\n+    b64 = base64.b64encode(inner.encode()).decode()\n+    for src in (\n+        f\"<?PHP eval(base64_decode('{b64}'));\",\n+        f\"<?eval(base64_decode('{b64}'));\",\n+        f\"<?\\neval(base64_decode('{b64}'));\",\n+        f\"<?@eval(base64_decode('{b64}'));\",\n+    ):\n+        result = deobfuscate(src)\n+        assert result.language == \"php\"\n+        assert \"echo\" in result.text\n+        assert \"hi\" in result.text\n+        assert \"base64_decode\" not in result.text\n+        assert \"< ?\" not in result.text\n+\n+\n def _gzinflate_b64(payload: str) -> str:\n     compressor = zlib.compressobj(wbits=-15)\n     raw = compressor.compress(payload.encode(\"latin-1\")) + compressor.flush()"
+    },
+    {
+      "filename": "tests/test_detect.py",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14,
+      "patch": "@@ -11,10 +11,24 @@ def test_detect_php_extension():\n \n def test_detect_php_tag():\n     assert detect_language(\"<?php echo 1;\") == \"php\"\n+    assert detect_language(\"<?PHP echo 1;\") == \"php\"\n+    assert detect_language(\"<?Php\\techo 1;\") == \"php\"\n+    assert detect_language(\"<?=$a;\") == \"php\"\n+    assert detect_language(\"<? echo 1;\") == \"php\"\n+    assert detect_language(\"<?\\necho 1;\") == \"php\"\n+    assert detect_language(\"<?@eval($_POST['x']);\") == \"php\"\n+    assert detect_language(\"<?eval($_POST['x']);\") == \"php\"\n+    assert detect_language(\"<html>\\n<?system($_GET['c']);\") == \"php\"\n+\n+\n+def test_detect_xml_is_not_php():\n+    assert detect_language('<?xml version=\"1.0\"?><a/>') == \"js\"\n+    assert detect_language(\"<?phpecho 1;\") == \"js\"\n \n \n def test_detect_js_default():\n     assert detect_language(\"const x = 1;\") == \"js\"\n+    assert detect_language(\"a<?b\") == \"js\"\n \n \n def test_detect_explicit():"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "pytest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9c460b1dfaf55cc0dffdce2e9995b831533a67c",
+      "details_url": "https://github.com/KrasimirSec/evilbox/actions/runs/47643042831/job/146061560875",
+      "started_at": "2026-12-06T11:17:52Z",
+      "completed_at": "2026-12-06T11:18:39Z",
+      "id": 146061560875
+    },
+    {
+      "name": "pytest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "c9c460b1dfaf55cc0dffdce2e9995b831533a67c",
+      "details_url": "https://github.com/KrasimirSec/evilbox/actions/runs/47643021937/job/146061494977",
+      "started_at": "2026-12-06T11:17:39Z",
+      "completed_at": "2026-12-06T11:18:17Z",
+      "id": 146061494977
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 49,
+  "deletions": 4
+}

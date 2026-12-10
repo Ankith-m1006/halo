@@ -1,0 +1,97 @@
+{
+  "url": "https://github.com/80DeNcHiK08/voron-builder-poc/pull/20",
+  "repo": "80DeNcHiK08/voron-builder-poc",
+  "author": "claude[bot]",
+  "language": "TypeScript",
+  "state": "closed",
+  "created_at": "2026-12-07T20:41:42Z",
+  "head_sha": "8ed861865d260a6029ac309558070555b6861e39",
+  "description": "Contributor\n\nCloses [#3](https://github.com/80DeNcHiK08/voron-builder-poc/issues/3)\n\nAdds a footer on every page showing `Build <short sha>` or `Build dev`. No new dependencies.\n\n- [x]  Footer on every page with `Build <short sha>`: root layout; e2e test\n- [x]  Unknown commit shows `Build dev`: unit test\n- [x]  Value from `GIT_SHA` via Vite define, typed constant `__GIT_SHA__`, read only in `src/lib/build-info.ts`\n- [x]  Unit test for known and unknown commit: `build-info.test.ts`\n- [x]  E2E test footer visible on configurator page: `e2e/app.spec.ts`\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "apps/web/e2e/app.spec.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5,
+      "patch": "@@ -14,3 +14,8 @@ test('viewer renders a WebGL canvas', async ({ page }) => {\n   await page.getByRole('link', { name: '3D viewer' }).click()\n   await expect(page.getByTestId('viewer').locator('canvas')).toBeVisible()\n })\n+\n+test('footer shows the build label on the configurator page', async ({ page }) => {\n+  await page.goto('/')\n+  await expect(page.getByRole('contentinfo')).toContainText(/^Build (dev|[0-9a-f]{7})$/)\n+})"
+    },
+    {
+      "filename": "apps/web/src/lib/build-info.test.ts",
+      "status": "added",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14,
+      "patch": "@@ -0,0 +1,14 @@\n+import { describe, expect, it } from 'vitest'\n+import { formatBuildLabel } from './build-info'\n+\n+describe('formatBuildLabel', () => {\n+  it('shows the short commit sha when known', () => {\n+    expect(formatBuildLabel('3a3c402f9d1e8b7c6a5f4e3d2c1b0a9988776655')).toBe('Build 3a3c402')\n+  })\n+\n+  it('shows dev when the commit is unknown', () => {\n+    expect(formatBuildLabel('')).toBe('Build dev')\n+    expect(formatBuildLabel('   ')).toBe('Build dev')\n+    expect(formatBuildLabel(undefined)).toBe('Build dev')\n+  })\n+})"
+    },
+    {
+      "filename": "apps/web/src/lib/build-info.ts",
+      "status": "added",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10,
+      "patch": "@@ -0,0 +1,10 @@\n+const SHORT_SHA_LENGTH = 7\n+\n+/** Pure formatter for the footer label; `GIT_SHA` unknown means a local build. */\n+export function formatBuildLabel(sha: string | undefined): string {\n+  const trimmed = sha?.trim() ?? ''\n+  return `Build ${trimmed === '' ? 'dev' : trimmed.slice(0, SHORT_SHA_LENGTH)}`\n+}\n+\n+/** The only place that reads the build-time constant. */\n+export const buildLabel = formatBuildLabel(__GIT_SHA__)"
+    },
+    {
+      "filename": "apps/web/src/routes/__root.tsx",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4,
+      "patch": "@@ -1,5 +1,6 @@\n import type { QueryClient } from '@tanstack/react-query'\n import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router'\n+import { buildLabel } from '@/lib/build-info'\n \n export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({\n   component: RootLayout,\n@@ -22,6 +23,9 @@ function RootLayout() {\n       <main className=\"p-6\">\n         <Outlet />\n       </main>\n+      <footer className=\"border-t border-slate-200 px-6 py-3 text-xs text-slate-500\">\n+        {buildLabel}\n+      </footer>\n     </div>\n   )\n }"
+    },
+    {
+      "filename": "apps/web/src/vite-env.d.ts",
+      "status": "added",
+      "additions": 4,
+      "deletions": 0,
+      "changes": 4,
+      "patch": "@@ -0,0 +1,4 @@\n+/// <reference types=\"vite/client\" />\n+\n+/** Commit the app was built from; empty when unknown. Injected by Vite `define`. */\n+declare const __GIT_SHA__: string"
+    },
+    {
+      "filename": "apps/web/vite.config.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "changes": 3,
+      "patch": "@@ -6,6 +6,9 @@ import { defineConfig } from 'vitest/config'\n \n // https://vite.dev/config/\n export default defineConfig({\n+  define: {\n+    __GIT_SHA__: JSON.stringify(process.env.GIT_SHA ?? ''),\n+  },\n   plugins: [\n     // Must come before the React plugin.\n     tanstackRouter({ target: 'react', autoCodeSplitting: true }),"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8ed861865d260a6029ac309558070555b6861e39",
+      "details_url": "https://github.com/80DeNcHiK08/voron-builder-poc/actions/runs/47914354839/job/146960058525",
+      "started_at": "2026-12-07T20:41:49Z",
+      "completed_at": "2026-12-07T20:42:10Z",
+      "id": 146960058525
+    },
+    {
+      "name": "e2e",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8ed861865d260a6029ac309558070555b6861e39",
+      "details_url": "https://github.com/80DeNcHiK08/voron-builder-poc/actions/runs/47914354839/job/146960058129",
+      "started_at": "2026-12-07T20:41:49Z",
+      "completed_at": "2026-12-07T20:42:37Z",
+      "id": 146960058129
+    },
+    {
+      "name": "review",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "8ed861865d260a6029ac309558070555b6861e39",
+      "details_url": "https://github.com/80DeNcHiK08/voron-builder-poc/actions/runs/47914354851/job/146960057592",
+      "started_at": "2026-12-07T20:41:49Z",
+      "completed_at": "2026-12-07T20:42:32Z",
+      "id": 146960057592
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 40,
+  "deletions": 0
+}

@@ -1,0 +1,135 @@
+{
+  "url": "https://github.com/bonjinnorenka/logistics/pull/10",
+  "repo": "bonjinnorenka/logistics",
+  "author": "devin-ai-integration[bot]",
+  "language": "Java",
+  "state": "merged",
+  "created_at": "2026-12-07T11:46:57Z",
+  "head_sha": "d6b8a0e34317748b46099927d810b06daed3cd2b",
+  "description": "## Summary\n\n開発ラインを `main` に一本化するための設定変更です。Dependabot と CI の対象を `main` のみにし、Release validation がタグコミットの `main` 履歴所属を要求するように更新します。`gh release create` には `--verify-tag` を追加し、存在しないタグの暗黙作成を防ぎます。\n\n`mc/1.21.1-remote` は削除せず、移行前状態を参照する保持ブランチとします。物流機能、依存関係、Minecraft/NeoForge バージョンの変更はありません。\n\n## Verification\n\n- `./gradlew build`: PASS\n- workflow YAML parse: PASS\n- actionlint: PASS\n- `tools/ci/validate_release_tag.sh` positive fixture: PASS、`main` 上コミットから `MOD_VERSION=0.0.0+mc1.21.1.neoforge.fork` を導出\n- invalid tag negative fixture: PASS",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/dependabot.yml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -2,7 +2,7 @@ version: 2\n updates:\n   - package-ecosystem: \"gradle\"\n     directory: \"/\"\n-    target-branch: \"mc/1.21.1-remote\"\n+    target-branch: \"main\"\n     schedule:\n       interval: \"weekly\"\n     commit-message:\n@@ -17,7 +17,7 @@ updates:\n \n   - package-ecosystem: \"github-actions\"\n     directory: \"/\"\n-    target-branch: \"mc/1.21.1-remote\"\n+    target-branch: \"main\"\n     schedule:\n       interval: \"weekly\"\n     commit-message:"
+    },
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -2,9 +2,9 @@ name: CI\n \n on:\n   pull_request:\n-    branches: [mc/1.21.1-remote, main]\n+    branches: [main]\n   push:\n-    branches: [mc/1.21.1-remote, main]\n+    branches: [main]\n   workflow_dispatch:\n \n permissions:"
+    },
+    {
+      "filename": ".github/workflows/release.yml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -143,6 +143,7 @@ jobs:\n           fi\n           gh release create \"$RELEASE_TAG\" \\\n             --repo \"$GH_REPO\" \\\n+            --verify-tag \\\n             --title \"Logistics fork $RELEASE_TAG\" \\\n             --notes \"Minecraft 1.21.1 / NeoForge fork build. See the attached SHA-256 checksum. Back up worlds before updating.\" \\\n             release-dist/*"
+    },
+    {
+      "filename": "AGENTS.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -7,6 +7,7 @@ Guidance for coding agents working in `bonjinnorenka/logistics`.\n This is an independent **Minecraft 1.21.1 / NeoForge / Java 21** fork of upstream `indemnity83/logistics`.\n \n - Fabric support has been removed. Do not reintroduce Fabric-only dependencies, tasks, CI, or compatibility shims.\n+- The single active development line is `main`; target new work and automation there. `mc/1.21.1-remote` is a retained migration reference, not an active development branch.\n - Do not update Minecraft or NeoForge compatibility versions unless explicitly requested.\n - Keep MOD ID `logistics` unchanged.\n - Preserve registry IDs, NBT formats, network protocol, and world compatibility unless the user explicitly approves a migration."
+    },
+    {
+      "filename": "CLAUDE.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -7,6 +7,7 @@ Guidance for coding agents working in `bonjinnorenka/logistics`.\n This is an independent **Minecraft 1.21.1 / NeoForge / Java 21** fork of upstream `indemnity83/logistics`.\n \n - Fabric support has been removed. Do not reintroduce Fabric-only dependencies, tasks, CI, or compatibility shims.\n+- The single active development line is `main`; target new work and automation there. `mc/1.21.1-remote` is a retained migration reference, not an active development branch.\n - Do not update Minecraft or NeoForge compatibility versions unless explicitly requested.\n - Keep MOD ID `logistics` unchanged.\n - Preserve registry IDs, NBT formats, network protocol, and world compatibility unless the user explicitly approves a migration."
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -6,7 +6,7 @@ Logistics adds visible in-pipe item transport, fluid handling, power distributio\n \n ## Fork-only features\n \n-This fork retains the fork-specific work merged on `mc/1.21.1-remote`, including:\n+This fork retains the fork-specific feature work now maintained on `main`, including:\n \n - Remote Gateway and Remote Gateway v2\n - modern Request Pipe GUI"
+    },
+    {
+      "filename": "tools/ci/validate_release_tag.sh",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -11,7 +11,7 @@ fi\n \n commit=\"$(git rev-parse 'HEAD^{commit}')\"\n on_line=0\n-for branch in mc/1.21.1-remote main; do\n+for branch in main; do\n     if git fetch --no-tags --quiet origin \"$branch\" 2>/dev/null; then\n         if git merge-base --is-ancestor \"$commit\" \"origin/$branch\"; then\n             on_line=1"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "neoforge-build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d6b8a0e34317748b46099927d810b06daed3cd2b",
+      "details_url": "https://github.com/bonjinnorenka/logistics/actions/runs/47813991396/job/146612366439",
+      "started_at": "2026-12-07T11:52:01Z",
+      "completed_at": "2026-12-07T11:52:11Z",
+      "id": 146612366439
+    },
+    {
+      "name": "unit-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d6b8a0e34317748b46099927d810b06daed3cd2b",
+      "details_url": "https://github.com/bonjinnorenka/logistics/actions/runs/47813991396/job/146611422163",
+      "started_at": "2026-12-07T11:50:17Z",
+      "completed_at": "2026-12-07T11:51:58Z",
+      "id": 146611422163
+    },
+    {
+      "name": "neoforge-gametest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d6b8a0e34317748b46099927d810b06daed3cd2b",
+      "details_url": "https://github.com/bonjinnorenka/logistics/actions/runs/47813991396/job/146611421927",
+      "started_at": "2026-12-07T11:50:17Z",
+      "completed_at": "2026-12-07T11:51:49Z",
+      "id": 146611421927
+    },
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d6b8a0e34317748b46099927d810b06daed3cd2b",
+      "details_url": "https://github.com/bonjinnorenka/logistics/actions/runs/47813991396/job/146611421791",
+      "started_at": "2026-12-07T11:50:17Z",
+      "completed_at": "2026-12-07T11:50:43Z",
+      "id": 146611421791
+    },
+    {
+      "name": "wrapper-validation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d6b8a0e34317748b46099927d810b06daed3cd2b",
+      "details_url": "https://github.com/bonjinnorenka/logistics/actions/runs/47813991396/job/146611352206",
+      "started_at": "2026-12-07T11:50:10Z",
+      "completed_at": "2026-12-07T11:50:16Z",
+      "id": 146611352206
+    },
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "d6b8a0e34317748b46099927d810b06daed3cd2b",
+      "details_url": "https://app.coderabbit.ai/change-stack/bonjinnorenka/logistics/pull/10",
+      "started_at": "2026-12-07T11:47:06Z",
+      "completed_at": "2026-12-07T11:47:06Z",
+      "id": 146609672828
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 9,
+  "deletions": 6
+}

@@ -1,0 +1,61 @@
+{
+  "url": "https://github.com/Open-MBEE/flexo-mms-layer1-service/pull/297",
+  "repo": "Open-MBEE/flexo-mms-layer1-service",
+  "author": "devin-ai-integration[bot]",
+  "language": "Kotlin",
+  "state": "open",
+  "created_at": "2026-12-09T02:11:09Z",
+  "head_sha": "3e905215613f3fec98b87bb1d0544760396d3006",
+  "description": "Contributor\n\n## Summary\n\nA `PUT .../branches/{branch}/graph` whose content matches the branch's current model creates no commit. Until now the response to that was a prefixes-only Turtle body with the _branch's_ etag in `ETag` and no `Location`, so a client could not tell which commit the branch is at.\n\nThe empty-diff branch of `diffAndFinalizeCommit` now responds with the commit the branch still points to:\n\n|  | before | after |\n| --- | --- | --- |\n| body | prefixes only | triples of the unchanged commit |\n| `ETag` | branch `mms:etag` | the commit's `mms:etag` (falls back to the commit id) |\n| `Location` | absent | the commit IRI |\n| status | 200 | 200 |\n\nThis matches the shape of a load that does create a commit, except that the commit described is the existing one.\n\n`diffAndFinalizeCommit` is shared with `POST .../branches/{branch}/update`, so a SPARQL update that changes nothing now returns the same response (still 200, not 201).\n\n## Test stack\n\n`src/test/resources/docker-compose.yml` pulled `quay.io/minio/minio`, which now answers 401 (and `minio/minio` is gone from Docker Hub), so `build_and_test` failed before any test ran. MinIO now comes from `cgr.dev/chainguard/minio`, pinned by digest; that image has no `curl`, so its healthcheck opens port 9000 with bash like the store-service one.\n\n## Testing\n\n`ModelLoad` \"load no change\" tests now assert that `Location`, `ETag` and the body describe the commit from the preceding load (or the repo's root commit for an empty model). The full suite passes in CI.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/main/kotlin/org/openmbee/flexo/mms/routes/Model.kt",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 9,
+      "changes": 35
+    },
+    {
+      "filename": "src/test/kotlin/org/openmbee/flexo/mms/ModelLoad.kt",
+      "status": "modified",
+      "additions": 29,
+      "deletions": 6,
+      "changes": 35
+    },
+    {
+      "filename": "src/test/resources/docker-compose.yml",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -17,7 +17,7 @@ services:\n       start_period: 10s\n \n   minio-server:\n-    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z\n+    image: cgr.dev/chainguard/minio:latest@sha256:b76ffa2ab2e8ce1e2616995370c6c512c8acca40643f3c4240be6b1a67ae504c\n     hostname: minio-server\n     container_name: minio-server\n     env_file:\n@@ -29,7 +29,7 @@ services:\n     ports:\n       - 9000:9000\n     healthcheck:\n-      test: [\"CMD\", \"curl\", \"-fsS\", \"http://localhost:9000/minio/health/live\"]\n+      test: [\"CMD\", \"bash\", \"-c\", \"exec 3<>/dev/tcp/127.0.0.1/9000\"]\n       interval: 5s\n       timeout: 5s\n       retries: 12"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "SonarCloud",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3e905215613f3fec98b87bb1d0544760396d3006",
+      "details_url": "https://github.com/Open-MBEE/flexo-mms-layer1-service/runs/148082050357",
+      "started_at": "2026-12-09T05:52:05Z",
+      "completed_at": "2026-12-09T05:52:10Z",
+      "id": 148082050357
+    },
+    {
+      "name": "SonarCloud Code Analysis",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "3e905215613f3fec98b87bb1d0544760396d3006",
+      "details_url": "https://sonarcloud.io/dashboard?id=Open-MBEE_flexo-mms-layer1-service&pullRequest=297",
+      "started_at": "2026-12-09T05:51:20Z",
+      "completed_at": "2026-12-09T05:52:03Z",
+      "id": 148082047551
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 57,
+  "deletions": 17
+}

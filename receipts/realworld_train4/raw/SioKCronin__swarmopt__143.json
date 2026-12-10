@@ -1,0 +1,165 @@
+{
+  "url": "https://github.com/SioKCronin/swarmopt/pull/143",
+  "repo": "SioKCronin/swarmopt",
+  "author": "cursor[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-09T11:08:21Z",
+  "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+  "description": "## Bug and impact\n\nSingle-objective `Swarm` runs accepted objective functions that returned a length-1 NumPy array, but `_raw_cost` only normalized true scalars/0-D arrays. Finite results leaked out as `np.ndarray``best_cost` values, and `np.array([nan])` bypassed the NaN-to-`inf` guard, letting all-NaN runs finish with `best_cost == array([nan])`.\n\n## Root cause\n\n`_raw_cost` checked `np.ndim(value) == 0`, so size-one array-like scalar values skipped float coercion and NaN handling.\n\n## Fix\n\nCoerce size-one single-objective results through NumPy to a Python float before comparisons and NaN mapping. Preserve existing multiobjective vector returns during construction, and fail fast when a single-objective function returns a true vector cost.\n\n## Validation\n\n- `python3 -m pytest tests/unit/test_bug_regressions.py`\n- `python3 -m pytest tests/unit`\n- `python3 -m pytest tests/integration`\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-3739ede2-d72b-482a-b4d6-9c2ef366383c?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/9a850eca-3938-4387-bb12-d097213a5ee2)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "swarmopt/swarm.py",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 5,
+      "changes": 14,
+      "patch": "@@ -540,12 +540,16 @@ def objective_with_respect_boundary(self, position):\n         return base_cost + 10.0 * penalty_factor * (1.0 + abs(base_cost))\n \n     def _raw_cost(self, position):\n-        \"\"\"Objective value with NaN mapped to +inf, so it never wins a comparison.\"\"\"\n+        \"\"\"Scalar objective value with NaN mapped to +inf, so it never wins.\"\"\"\n         value = self.obj_func(position)\n-        if np.ndim(value) == 0:\n-            value = float(value)\n-            if np.isnan(value):\n-                return float('inf')\n+        value = np.asarray(value)\n+        if self.multiobjective and value.size != 1:\n+            return value\n+        if value.size != 1:\n+            raise ValueError(\"single-objective optimization requires obj_func to return a scalar cost\")\n+        value = float(value.reshape(()))\n+        if np.isnan(value):\n+            return float('inf')\n         return value\n \n     def _cost(self, position):"
+    },
+    {
+      "filename": "tests/unit/test_bug_regressions.py",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 0,
+      "changes": 16,
+      "patch": "@@ -130,6 +130,22 @@ def test_all_nan_run_finishes_with_a_position(self):\n         assert s.best_pos is not None\n         assert s.best_cost == float(\"inf\")\n \n+    def test_length_one_array_nan_is_not_best_cost(self):\n+        s = _swarm(obj_func=lambda x: np.array([float(\"nan\")]))\n+        s.optimize()\n+        assert s.best_pos is not None\n+        assert s.best_cost == float(\"inf\")\n+\n+    def test_length_one_array_cost_becomes_scalar(self):\n+        s = _swarm(obj_func=lambda x: np.array([float(np.sum(x ** 2))]))\n+        s.optimize()\n+        assert isinstance(s.best_cost, float)\n+        assert np.isfinite(s.best_cost)\n+\n+    def test_single_objective_rejects_vector_cost(self):\n+        with pytest.raises(ValueError, match=\"return a scalar cost\"):\n+            _swarm(obj_func=lambda x: np.array([1.0, 2.0]))\n+\n     def test_nan_region_is_avoided(self):\n         def half_nan(x):\n             return float(\"nan\") if x[0] > 0 else float(np.sum(x ** 2))"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Python bindings (ubuntu-latest, Python 3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+      "details_url": "https://github.com/SioKCronin/swarmopt/actions/runs/48288326957/job/148248834387",
+      "started_at": "2026-12-09T11:08:27Z",
+      "completed_at": "2026-12-09T11:09:29Z",
+      "id": 148248834387
+    },
+    {
+      "name": "Python bindings (ubuntu-latest, Python 3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+      "details_url": "https://github.com/SioKCronin/swarmopt/actions/runs/48288326957/job/148248833712",
+      "started_at": "2026-12-09T11:08:27Z",
+      "completed_at": "2026-12-09T11:09:24Z",
+      "id": 148248833712
+    },
+    {
+      "name": "Python bindings (macos-latest, Python 3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+      "details_url": "https://github.com/SioKCronin/swarmopt/actions/runs/48288326957/job/148248833699",
+      "started_at": "2026-12-09T11:13:28Z",
+      "completed_at": "2026-12-09T11:14:35Z",
+      "id": 148248833699
+    },
+    {
+      "name": "Rust (macos-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+      "details_url": "https://github.com/SioKCronin/swarmopt/actions/runs/48288326957/job/148248833471",
+      "started_at": "2026-12-09T11:18:29Z",
+      "completed_at": "2026-12-09T11:19:09Z",
+      "id": 148248833471
+    },
+    {
+      "name": "Unit (windows-latest, Python 3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+      "details_url": "https://github.com/SioKCronin/swarmopt/actions/runs/48288326746/job/148248833443",
+      "started_at": "2026-12-09T11:08:27Z",
+      "completed_at": "2026-12-09T11:09:51Z",
+      "id": 148248833443
+    },
+    {
+      "name": "Unit (ubuntu-latest, Python 3.11)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+      "details_url": "https://github.com/SioKCronin/swarmopt/actions/runs/48288326746/job/148248833421",
+      "started_at": "2026-12-09T11:08:26Z",
+      "completed_at": "2026-12-09T11:09:26Z",
+      "id": 148248833421
+    },
+    {
+      "name": "Unit (macos-latest, Python 3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+      "details_url": "https://github.com/SioKCronin/swarmopt/actions/runs/48288326746/job/148248833331",
+      "started_at": "2026-12-09T11:13:28Z",
+      "completed_at": "2026-12-09T11:14:09Z",
+      "id": 148248833331
+    },
+    {
+      "name": "Rust (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+      "details_url": "https://github.com/SioKCronin/swarmopt/actions/runs/48288326957/job/148248833313",
+      "started_at": "2026-12-09T11:08:27Z",
+      "completed_at": "2026-12-09T11:08:43Z",
+      "id": 148248833313
+    },
+    {
+      "name": "Unit (ubuntu-latest, Python 3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+      "details_url": "https://github.com/SioKCronin/swarmopt/actions/runs/48288326746/job/148248833290",
+      "started_at": "2026-12-09T11:08:27Z",
+      "completed_at": "2026-12-09T11:09:27Z",
+      "id": 148248833290
+    },
+    {
+      "name": "Unit (ubuntu-latest, Python 3.10)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+      "details_url": "https://github.com/SioKCronin/swarmopt/actions/runs/48288326746/job/148248833244",
+      "started_at": "2026-12-09T11:08:26Z",
+      "completed_at": "2026-12-09T11:09:06Z",
+      "id": 148248833244
+    },
+    {
+      "name": "Unit (ubuntu-latest, Python 3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+      "details_url": "https://github.com/SioKCronin/swarmopt/actions/runs/48288326746/job/148248833243",
+      "started_at": "2026-12-09T11:08:27Z",
+      "completed_at": "2026-12-09T11:09:18Z",
+      "id": 148248833243
+    },
+    {
+      "name": "integration",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+      "details_url": "https://github.com/SioKCronin/swarmopt/actions/runs/48288326771/job/148248832882",
+      "started_at": "2026-12-09T11:08:27Z",
+      "completed_at": "2026-12-09T11:10:07Z",
+      "id": 148248832882
+    },
+    {
+      "name": "Build and check distributions",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "f2d7f777382471769a7558f330101cff260e4476",
+      "details_url": "https://github.com/SioKCronin/swarmopt/actions/runs/48288326746/job/148248832486",
+      "started_at": "2026-12-09T11:08:27Z",
+      "completed_at": "2026-12-09T11:09:00Z",
+      "id": 148248832486
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 25,
+  "deletions": 5
+}

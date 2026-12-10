@@ -1,0 +1,132 @@
+{
+  "url": "https://github.com/Caismis/are-you-busy/pull/7",
+  "repo": "Caismis/are-you-busy",
+  "author": "devin-ai-integration[bot]",
+  "language": "Go",
+  "state": "merged",
+  "created_at": "2026-12-09T03:22:23Z",
+  "head_sha": "7faf37ac7c82a1190c92c09974f0142d5ab02cde1b73f158108def73ff43d15e",
+  "description": "Contributor\n\n## Summary\n\n目标：让 Windows 客户端在 PR [#6](https://github.com/Caismis/are-you-busy/pull/6) 的两分钟通知确认租约下不重复弹窗、不丢 ACK，并把三端字段/枚举漂移前移到 CI。已 rebase 到 PR [#6](https://github.com/Caismis/are-you-busy/pull/6) 合并后的 main。\n\n- Windows 通知 worker 新增 `%APPDATA%\\attention-gateway\\delivered-notifications.json` 持久化投递记录。进程重启后已弹过的通知不重复弹；server 因确认租约重投时只补 `delivered` ACK。\n- 保留 PR [fix: 修复通知确认租约并固化 Android 端到端验收 #6](https://github.com/Caismis/are-you-busy/pull/6) 的重复投递修正：如果本轮已经重试过该通知的未确认 ACK，或该 ACK 仍在 outbox 中，重复下发不会再额外发一次；这次重试本身就是 `deliveryConfirmedAt` 确认。\n- ACK 现在先落盘再发网络请求，server 确认后按「同一条 ACK」条件清除。崩溃发生在网络调用前后任意位置，重启后都能补发；成功后来不及清除只会产生一次幂等重试。\n- 有未确认 ACK 时，下一次重试最多等 5 秒；server 的 `nextPollAfterSeconds` 仍只控制普通拉取，不能再把 ACK 重试推迟到两分钟租约之后。server 明确返回不可重试 4xx 时丢弃重试，避免 tight loop。\n- 已展示记录容量 512，超出淘汰最旧；带 pending ACK 的记录永不淘汰。弹窗失败不会写成 shown，所以 server 重投后仍会再试弹窗。\n- 顺带修了真机验证发现的 `-no-gui` 根因：无 GUI 时启动后立即 `stop()`，导致命令行模式几秒退出；现在只有 GUI 事件循环退出后才取消后台 worker。\n- 新增 `scripts/check-contract.js` 和 CI `contract / cross-client` job：从 server Go DTO/常量提取请求字段、枚举和默认值，校验 Windows / Android / WebUI 的请求体、枚举值和 WebUI 默认选项。\n\n两分钟租约不能保证在「断网/进程退出/server 停机超过两分钟」这种场景内确认送达；这是分布式投递固有限制。此 PR 保证的是租约重投发生后 Windows 幂等：不重复弹窗，并补 ACK，避免把成功投递重试到 expired。\n\n## 验证\n\n- rebase 后 `node scripts/check-contract.js` 在 PR [fix: 修复通知确认租约并固化 Android 端到端验收 #6](https://github.com/Caismis/are-you-busy/pull/6) 最新 server DTO 上 9/9 PASS。\n- `clients/windows`: `go test ./...` / `go vet ./...` 通过；amd64+arm64 交叉编译通过。\n- `server`: `go test ./...` / `go vet ./...` / `go build ./...` 通过；`scripts/verify-server.sh` 全绿（mcp-audit 53/53、revoke 9/9、e2e PASS）。\n- 真机 lease 链路验证：起真实 server + Windows agent，首次投递写入 `delivery_confirmed_at`；随后手工把该通知恢复成「领取已超租约但无 ACK」，server 重新入队并再投。结果 `attempts=2`、再次写入 `delivery_confirmed_at`，Windows 日志 `notification shown` 仍为 1 次且有 `skip already shown notification`，证明重投不重复弹且 ACK 补发成功。\n- CI 5/5 全绿：server、windows-client、android、webui、contract。",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/ci.yml",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 0,
+      "changes": 15
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 2,
+      "changes": 9
+    },
+    {
+      "filename": "clients/windows/README.md",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 2,
+      "changes": 9
+    },
+    {
+      "filename": "clients/windows/cmd/agw-agent/main.go",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 12,
+      "changes": 35
+    },
+    {
+      "filename": "clients/windows/internal/notify/delivery_store.go",
+      "status": "added",
+      "additions": 221,
+      "deletions": 0,
+      "changes": 221
+    },
+    {
+      "filename": "clients/windows/internal/notify/delivery_store_test.go",
+      "status": "added",
+      "additions": 211,
+      "deletions": 0,
+      "changes": 211
+    },
+    {
+      "filename": "clients/windows/internal/notify/worker.go",
+      "status": "modified",
+      "additions": 137,
+      "deletions": 50,
+      "changes": 187
+    },
+    {
+      "filename": "clients/windows/internal/notify/worker_test.go",
+      "status": "modified",
+      "additions": 39,
+      "deletions": 0,
+      "changes": 39
+    },
+    {
+      "filename": "scripts/check-contract.js",
+      "status": "added",
+      "additions": 391,
+      "deletions": 0,
+      "changes": 391
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "webui / embedded assets",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7faf37ac7c82a1190c92c09974f0142d5ab02cde1b73f158108def73ff43d15e",
+      "details_url": "https://github.com/Caismis/are-you-busy/actions/runs/48235848978/job/148070629707",
+      "started_at": "2026-12-09T05:25:07Z",
+      "completed_at": "2026-12-09T05:25:21Z",
+      "id": 148070629707
+    },
+    {
+      "name": "android / Gradle",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7faf37ac7c82a1190c92c09974f0142d5ab02cde1b73f158108def73ff43d15e",
+      "details_url": "https://github.com/Caismis/are-you-busy/actions/runs/48235848978/job/148070629702",
+      "started_at": "2026-12-09T05:25:07Z",
+      "completed_at": "2026-12-09T05:26:24Z",
+      "id": 148070629702
+    },
+    {
+      "name": "windows-client / Go",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7faf37ac7c82a1190c92c09974f0142d5ab02cde1b73f158108def73ff43d15e",
+      "details_url": "https://github.com/Caismis/are-you-busy/actions/runs/48235848978/job/148070629670",
+      "started_at": "2026-12-09T05:25:07Z",
+      "completed_at": "2026-12-09T05:25:22Z",
+      "id": 148070629670
+    },
+    {
+      "name": "contract / cross-client",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7faf37ac7c82a1190c92c09974f0142d5ab02cde1b73f158108def73ff43d15e",
+      "details_url": "https://github.com/Caismis/are-you-busy/actions/runs/48235848978/job/148070629654",
+      "started_at": "2026-12-09T05:25:07Z",
+      "completed_at": "2026-12-09T05:25:14Z",
+      "id": 148070629654
+    },
+    {
+      "name": "server / Go",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "7faf37ac7c82a1190c92c09974f0142d5ab02cde1b73f158108def73ff43d15e",
+      "details_url": "https://github.com/Caismis/are-you-busy/actions/runs/48235848978/job/148070629251",
+      "started_at": "2026-12-09T05:25:07Z",
+      "completed_at": "2026-12-09T05:25:41Z",
+      "id": 148070629251
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 1051,
+  "deletions": 66
+}

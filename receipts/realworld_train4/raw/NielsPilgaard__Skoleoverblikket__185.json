@@ -1,0 +1,236 @@
+{
+  "url": "https://github.com/NielsPilgaard/Skoleoverblikket/pull/185",
+  "repo": "NielsPilgaard/Skoleoverblikket",
+  "author": "claude[bot]",
+  "language": "TypeScript",
+  "state": "merged",
+  "created_at": "2026-12-08T11:48:52Z",
+  "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+  "description": "Contributor\n\n## What changed\n\nAdds `AvatarTests`, integration tests for the profile picture endpoints that had none:\n\n- `POST /api/v1/staff/me/avatar/presign` and `/confirm`\n- `POST /api/v1/parents/me/avatar/presign` and `/confirm`\n\nThey cover:\n\n- **Full upload flow.** Presign, a real PUT to the S3 test container, then confirm. The object key lands under the caller's own `avatars/{tenant}/{staff|parents}/{id}` prefix, and the URL is saved. For parents the test reads it back from `GET /parents/me`; staff have no endpoint that returns their avatar, so that test reads the database.\n- **No using someone else's picture.** A staff member or parent who confirms a key under another person's prefix gets 400, and their own avatar stays unset.\n- **Presign limits.** Wrong content types (gif, pdf), 0 bytes and anything over 5 MB get 400.\n\nTest-only change. No production code is touched and behaviour is unchanged.\n\n## Why\n\nThese endpoints use a bare `[Authorize]` and are on the `EndpointAuthorizationTests` allowlist, so the confirm prefix check is the only thing stopping one login from pointing its avatar at another person's object. Until now nothing would have caught a regression there or in the upload flow.\n\n## Verification\n\n- `dotnet test ... --treenode-filter \"/*/*/AvatarTests/*\"`: 11/11 passed, against Testcontainers Postgres and S3.\n- Ran `dotnet format` on the new file; it made no changes.\n- I did not run Playwright e2e or the full integration suite; CI runs them.\n\n## For the reviewer\n\nI didn't change these, to keep this PR test-only:\n\n- Both controllers return `BadRequest(new { detail = ... })` with English text, not `ProblemDetails`. AGENTS.md doesn't allow that.\n- Both controllers still write to `AppDbContext` directly.\n\nEach would make a good follow-up refactor, and these tests will guard it.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "api/tests/Skoleoverblikket.Api.IntegrationTests/AvatarTests.cs",
+      "status": "added",
+      "additions": 158,
+      "deletions": 0,
+      "changes": 158
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://app.coderabbit.ai/change-stack/NielsPilgaard/Skoleoverblikket/pull/185",
+      "started_at": "2026-12-08T12:08:37Z",
+      "completed_at": "2026-12-08T12:08:36Z",
+      "id": 147443637014
+    },
+    {
+      "name": "CI result",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392806/job/147434285602",
+      "started_at": "2026-12-08T11:52:02Z",
+      "completed_at": "2026-12-08T11:52:04Z",
+      "id": 147434285602
+    },
+    {
+      "name": "Publish API image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392806/job/147434249208",
+      "started_at": "2026-12-08T11:51:56Z",
+      "completed_at": "2026-12-08T11:51:56Z",
+      "id": 147434249208
+    },
+    {
+      "name": "Publish Postgres image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392806/job/147434248612",
+      "started_at": "2026-12-08T11:51:56Z",
+      "completed_at": "2026-12-08T11:51:56Z",
+      "id": 147434248612
+    },
+    {
+      "name": "Publish Keycloak image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392806/job/147434248372",
+      "started_at": "2026-12-08T11:51:56Z",
+      "completed_at": "2026-12-08T11:51:56Z",
+      "id": 147434248372
+    },
+    {
+      "name": "Publish backup agent image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392806/job/147434248154",
+      "started_at": "2026-12-08T11:51:56Z",
+      "completed_at": "2026-12-08T11:51:56Z",
+      "id": 147434248154
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/runs/147432858675",
+      "started_at": "2026-12-08T11:49:26Z",
+      "completed_at": "2026-12-08T11:49:33Z",
+      "id": 147432858675
+    },
+    {
+      "name": "Publish web image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392806/job/147432853701",
+      "started_at": "2026-12-08T11:49:25Z",
+      "completed_at": "2026-12-08T11:49:25Z",
+      "id": 147432853701
+    },
+    {
+      "name": "Migration review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053394118/job/147432597893",
+      "started_at": "2026-12-08T11:49:00Z",
+      "completed_at": "2026-12-08T11:49:04Z",
+      "id": 147432597893
+    },
+    {
+      "name": "Migration review",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392625/job/147432588575",
+      "started_at": "2026-12-08T11:48:57Z",
+      "completed_at": "2026-12-08T11:48:58Z",
+      "id": 147432588575
+    },
+    {
+      "name": "Docs — ryni",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392806/job/147432587866",
+      "started_at": "2026-12-08T11:48:59Z",
+      "completed_at": "2026-12-08T11:49:08Z",
+      "id": 147432587866
+    },
+    {
+      "name": "Prod compose — valid",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392806/job/147432587790",
+      "started_at": "2026-12-08T11:48:59Z",
+      "completed_at": "2026-12-08T11:49:06Z",
+      "id": 147432587790
+    },
+    {
+      "name": "Secrets — gitleaks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392806/job/147432587780",
+      "started_at": "2026-12-08T11:48:59Z",
+      "completed_at": "2026-12-08T11:49:05Z",
+      "id": 147432587780
+    },
+    {
+      "name": "Dependencies — known vulnerabilities",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392806/job/147432587716",
+      "started_at": "2026-12-08T11:48:59Z",
+      "completed_at": "2026-12-08T11:49:28Z",
+      "id": 147432587716
+    },
+    {
+      "name": "API — build & test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392806/job/147432587650",
+      "started_at": "2026-12-08T11:48:59Z",
+      "completed_at": "2026-12-08T11:51:55Z",
+      "id": 147432587650
+    },
+    {
+      "name": "E2E / E2E tests against staging stack",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392806/job/147432587638",
+      "started_at": "2026-12-08T11:48:59Z",
+      "completed_at": "2026-12-08T11:52:00Z",
+      "id": 147432587638
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392735/job/147432587554",
+      "started_at": "2026-12-08T11:48:59Z",
+      "completed_at": "2026-12-08T11:49:50Z",
+      "id": 147432587554
+    },
+    {
+      "name": "Analyze (csharp)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392735/job/147432587455",
+      "started_at": "2026-12-08T11:48:59Z",
+      "completed_at": "2026-12-08T11:51:41Z",
+      "id": 147432587455
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392735/job/147432587388",
+      "started_at": "2026-12-08T11:48:59Z",
+      "completed_at": "2026-12-08T11:49:34Z",
+      "id": 147432587388
+    },
+    {
+      "name": "Web — build & lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392806/job/147432587293",
+      "started_at": "2026-12-08T11:48:59Z",
+      "completed_at": "2026-12-08T11:49:25Z",
+      "id": 147432587293
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b9bb8c5ae92a0d9f66cd7684ee0861395f8de9e6",
+      "details_url": "https://github.com/NielsPilgaard/Skoleoverblikket/actions/runs/48053392735/job/147432587130",
+      "started_at": "2026-12-08T11:48:59Z",
+      "completed_at": "2026-12-08T11:49:40Z",
+      "id": 147432587130
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 158,
+  "deletions": 0
+}

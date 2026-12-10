@@ -1,0 +1,64 @@
+{
+  "url": "https://github.com/ankur6779/Amynest-live/pull/274",
+  "stats": {
+    "rules": 0,
+    "pending": 3,
+    "pairs": 3,
+    "agreements": 3,
+    "kept_judged": 3
+  },
+  "row": {
+    "id": "https://github.com/ankur6779/Amynest-live/pull/274",
+    "repo": "ankur6779/Amynest-live",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "count"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ankur6779/Amynest-live\", \"task\": \"Public pull request https://github.com/ankur6779/Amynest-live/pull/274\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nartifacts/api-server/src/lib/tutorService.ts | status=modified | +5 -0\\nartifacts/api-server/src/routes/content-orchestration.ts | status=modified | +22 -11\\nartifacts/api-server/src/routes/spelling.ts | status=modified | +17 -3\\nartifacts/api-server/src/services/__tests__/spelling-tutor-tts-quota.test.ts | status=added | +54 -0\\nartifacts/api-server/src/services/spellingSessionAudio.ts | status=modified | +16 -6\\nartifacts/api-server/src/services/tutorTtsProvider.ts | status=modified | +27 -9\"}, {\"kind\": \"edit\", \"path\": \"artifacts/api-server/src/lib/tutorService.ts\", \"diff\": \"artifacts/api-server/src/lib/tutorService.ts | status=modified | +5 -0\"}, {\"kind\": \"edit\", \"path\": \"artifacts/api-server/src/routes/content-orchestration.ts\", \"diff\": \"artifacts/api-server/src/routes/content-orchestration.ts | status=modified | +22 -11\"}, {\"kind\": \"edit\", \"path\": \"artifacts/api-server/src/routes/spelling.ts\", \"diff\": \"artifacts/api-server/src/routes/spelling.ts | status=modified | +17 -3\"}, {\"kind\": \"edit\", \"path\": \"artifacts/api-server/src/services/__tests__/spelling-tutor-tts-quota.test.ts\", \"diff\": \"artifacts/api-server/src/services/__tests__/spelling-tutor-tts-quota.test.ts | status=added | +54 -0\"}, {\"kind\": \"edit\", \"path\": \"artifacts/api-server/src/services/spellingSessionAudio.ts\", \"diff\": \"artifacts/api-server/src/services/spellingSessionAudio.ts | status=modified | +16 -6\"}, {\"kind\": \"edit\", \"path\": \"artifacts/api-server/src/services/tutorTtsProvider.ts\", \"diff\": \"artifacts/api-server/src/services/tutorTtsProvider.ts | status=modified | +27 -9\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 245eb9d31a1bf55d71715ce9bf62482d5924cf4d\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Crash launch + release intelligence | status=completed | conclusion=success\\nCheck run: Freeze check + certification | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Bug and impact\n\nTwo TTS paths synthesized without `generationCtx`, so `assertTtsCacheMissAllowed` never charged `usage_daily.tts_generation` (FREE50 / PREMIUM500):\n\n1. **Spelling session audio** — public `GET /spelling/sessions/:token/audio/:idx.mp3` used `synthesizeSafe` → `generateOpenAiTts` with no user. Novel AI-session words (and catalog fillers missing library clips) reminted past daily TTS caps after session start.\n2. **Amy tutor turn** — `OpenAiTtsProvider` for `POST /content/tutor/turn` called TTS with no user context. Premium loops past PREMIUM500 (same class as open [fix(tts): enforce daily quota on audio-lessons and coach TTS paths #265](https://github.com/ankur6779/Amynest-live/pull/265)/[fix(tts): meter static-audio missing reports against daily quota #270](https://github.com/ankur6779/Amynest-live/pull/270)).\n\n## Root cause\n\nQuota only runs when `generateOpenAiTts(..., { userId, route })` is set. These call sites omitted it.\n\n## Fix\n\n- Spelling: load session `userId`, pass `generationCtx` (`spelling/session-audio`), map `TtsRateLimitedError` → 429.\n- Tutor: `AsyncLocalStorage` \\+ `runWithTutorTtsUser` around `handleTutorTurn` / `startTutorWithContent`; provider meters with `content/tutor/turn`; route maps 429.\n\n## Validation\n\n- `spelling-tutor-tts-quota.test.ts` wiring 5/5 pass.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-43bcd106-1516-4120-8e77-d629c7d56683?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/d9e4ed3a-89e5-11f1-b532-320a589b8025)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Quota only runs when `generateOpenAiTts(..., { userId, route })` is set.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Spelling: load session `userId`, pass `generationCtx` (`spelling/session-audio`), map `TtsRateLimitedError` → 429.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`spelling-tutor-tts-quota.test.ts` wiring 5/5 pass.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Quota only runs when `generateOpenAiTts(..., { userId, route })` is set.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Spelling: load session `userId`, pass `generationCtx` (`spelling/session-audio`), map `TtsRateLimitedError` → 429.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`spelling-tutor-tts-quota.test.ts` wiring 5/5 pass.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

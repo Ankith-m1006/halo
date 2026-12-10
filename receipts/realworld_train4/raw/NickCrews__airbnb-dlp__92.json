@@ -1,0 +1,343 @@
+{
+  "url": "https://github.com/NickCrews/airbnb-dlp/pull/92",
+  "repo": "NickCrews/airbnb-dlp",
+  "author": "claude[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-09T11:23:56Z",
+  "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+  "description": "Closes [#88](https://github.com/NickCrews/airbnb-dlp/issues/88)\n\n**What broke:** nothing failed. The live check noticed 1 of 1721 price line items with a `feeType` the library maps to null: `\"Management fee\"` x1 (`values.feeType`).\n\n**Why a hand-over:** this is a value not yet in a closed set. Adding `'management'` to the public `FeeType` in `src/types.ts` changes the public contract, so it needs the maintainer. The path-allowlist check is expected to fail.\n\n**Change:**`FeeType` gains `'management'`, and `FEE_TYPES` maps `management fee` to it. A unit test is added. No fixtures re-recorded; responses are unchanged.\n\n**Checks:**`pnpm typecheck`, `pnpm lint` and the price unit tests pass. I did not run the benchmark: the change is a lookup-table entry with no effect on requests or pace.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/implementation/products/price.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -33,6 +33,7 @@ const DISCOUNT_TYPES: Record<string, DiscountType> = {\n /** Airbnb's wording for each fee, as rawText shows it. */\n const FEE_TYPES: Record<string, FeeType> = {\n   'resort fee': 'resort',\n+  'management fee': 'management',\n };\n \n const NIGHTS = /^(\\d+)\\s+nights?\\s+x\\s+(.+)$/i;"
+    },
+    {
+      "filename": "src/implementation/test/price.test.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "changes": 1,
+      "patch": "@@ -30,6 +30,7 @@ describe('price line items', () => {\n   });\n   it('reads fees, naming the ones it knows', () => {\n     expect(item('Resort fee', '$131.30')).toMatchObject({ type: 'fee', feeType: 'resort', amount: usd(131.3) });\n+    expect(item('Management fee', '$50.00')).toMatchObject({ type: 'fee', feeType: 'management', amount: usd(50) });\n     expect(item('Cleaning fee', '$80.00')).toMatchObject({ type: 'fee', feeType: null });\n   });\n   it('reports an unrecognised positive line as other', () => {"
+    },
+    {
+      "filename": "src/types.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -375,8 +375,8 @@ export type LineItem = {\n  */\n export type DiscountType = 'last-minute' | 'long-stay' | 'weekly' | 'early-booking' | 'special-offer';\n \n-/** Airbnb's wording for each: \"Resort fee\". */\n-export type FeeType = 'resort';\n+/** Airbnb's wording for each: \"Resort fee\", \"Management fee\". */\n+export type FeeType = 'resort' | 'management';\n \n export interface Reviews {\n   id: ListingId;"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "file issues",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969310/job/148261824121",
+      "started_at": "2026-12-09T11:30:28Z",
+      "completed_at": "2026-12-09T11:30:28Z",
+      "id": 148261824121
+    },
+    {
+      "name": "file issues",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968737/job/148261794980",
+      "started_at": "2026-12-09T11:30:25Z",
+      "completed_at": "2026-12-09T11:30:25Z",
+      "id": 148261794980
+    },
+    {
+      "name": "benchmark",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968788/job/148259805084",
+      "started_at": "2026-12-09T11:27:04Z",
+      "completed_at": "2026-12-09T11:27:15Z",
+      "id": 148259805084
+    },
+    {
+      "name": "benchmark",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969274/job/148259365990",
+      "started_at": "2026-12-09T11:26:19Z",
+      "completed_at": "2026-12-09T11:26:28Z",
+      "id": 148259365990
+    },
+    {
+      "name": "runner 3",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968788/job/148258090529",
+      "started_at": "2026-12-09T11:25:03Z",
+      "completed_at": "2026-12-09T11:26:59Z",
+      "id": 148258090529
+    },
+    {
+      "name": "runner 4",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968788/job/148258090526",
+      "started_at": "2026-12-09T11:25:01Z",
+      "completed_at": "2026-12-09T11:26:59Z",
+      "id": 148258090526
+    },
+    {
+      "name": "runner 2",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968788/job/148258090486",
+      "started_at": "2026-12-09T11:25:04Z",
+      "completed_at": "2026-12-09T11:27:03Z",
+      "id": 148258090486
+    },
+    {
+      "name": "runner 5",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968788/job/148258090458",
+      "started_at": "2026-12-09T11:24:10Z",
+      "completed_at": "2026-12-09T11:26:08Z",
+      "id": 148258090458
+    },
+    {
+      "name": "runner 1",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968788/job/148258090454",
+      "started_at": "2026-12-09T11:25:02Z",
+      "completed_at": "2026-12-09T11:27:02Z",
+      "id": 148258090454
+    },
+    {
+      "name": "runner 4",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969274/job/148258080836",
+      "started_at": "2026-12-09T11:24:10Z",
+      "completed_at": "2026-12-09T11:26:07Z",
+      "id": 148258080836
+    },
+    {
+      "name": "runner 2",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969274/job/148258080748",
+      "started_at": "2026-12-09T11:24:15Z",
+      "completed_at": "2026-12-09T11:26:17Z",
+      "id": 148258080748
+    },
+    {
+      "name": "runner 1",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969274/job/148258080713",
+      "started_at": "2026-12-09T11:24:15Z",
+      "completed_at": "2026-12-09T11:26:13Z",
+      "id": 148258080713
+    },
+    {
+      "name": "runner 3",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969274/job/148258080693",
+      "started_at": "2026-12-09T11:24:08Z",
+      "completed_at": "2026-12-09T11:26:05Z",
+      "id": 148258080693
+    },
+    {
+      "name": "runner 5",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969274/job/148258080660",
+      "started_at": "2026-12-09T11:24:08Z",
+      "completed_at": "2026-12-09T11:26:03Z",
+      "id": 148258080660
+    },
+    {
+      "name": "enable",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969668/job/148258031225",
+      "started_at": "2026-12-09T11:24:00Z",
+      "completed_at": "2026-12-09T11:24:00Z",
+      "id": 148258031225
+    },
+    {
+      "name": "enable",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969111/job/148258029911",
+      "started_at": "2026-12-09T11:24:00Z",
+      "completed_at": "2026-12-09T11:24:00Z",
+      "id": 148258029911
+    },
+    {
+      "name": "checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969346/job/148258029004",
+      "started_at": "2026-12-09T11:24:07Z",
+      "completed_at": "2026-12-09T11:24:24Z",
+      "id": 148258029004
+    },
+    {
+      "name": "test (node)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969310/job/148258028587",
+      "started_at": "2026-12-09T11:24:08Z",
+      "completed_at": "2026-12-09T11:30:28Z",
+      "id": 148258028587
+    },
+    {
+      "name": "test (deno)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969310/job/148258028535",
+      "started_at": "2026-12-09T11:24:08Z",
+      "completed_at": "2026-12-09T11:25:17Z",
+      "id": 148258028535
+    },
+    {
+      "name": "test (browser)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969310/job/148258028327",
+      "started_at": "2026-12-09T11:24:02Z",
+      "completed_at": "2026-12-09T11:25:02Z",
+      "id": 148258028327
+    },
+    {
+      "name": "path-allowlist",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969346/job/148258028230",
+      "started_at": "2026-12-09T11:24:07Z",
+      "completed_at": "2026-12-09T11:24:13Z",
+      "id": 148258028230
+    },
+    {
+      "name": "test (bun)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969310/job/148258027923",
+      "started_at": "2026-12-09T11:24:02Z",
+      "completed_at": "2026-12-09T11:25:03Z",
+      "id": 148258027923
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290969274/job/148258027736",
+      "started_at": "2026-12-09T11:24:02Z",
+      "completed_at": "2026-12-09T11:24:06Z",
+      "id": 148258027736
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968788/job/148258026606",
+      "started_at": "2026-12-09T11:24:02Z",
+      "completed_at": "2026-12-09T11:24:07Z",
+      "id": 148258026606
+    },
+    {
+      "name": "test (node)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968737/job/148258026496",
+      "started_at": "2026-12-09T11:24:02Z",
+      "completed_at": "2026-12-09T11:30:25Z",
+      "id": 148258026496
+    },
+    {
+      "name": "test (bun)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968737/job/148258026326",
+      "started_at": "2026-12-09T11:24:02Z",
+      "completed_at": "2026-12-09T11:25:00Z",
+      "id": 148258026326
+    },
+    {
+      "name": "test (browser)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968737/job/148258026191",
+      "started_at": "2026-12-09T11:24:02Z",
+      "completed_at": "2026-12-09T11:24:59Z",
+      "id": 148258026191
+    },
+    {
+      "name": "test (deno)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968737/job/148258025950",
+      "started_at": "2026-12-09T11:24:02Z",
+      "completed_at": "2026-12-09T11:25:05Z",
+      "id": 148258025950
+    },
+    {
+      "name": "checks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968613/job/148258024889",
+      "started_at": "2026-12-09T11:24:02Z",
+      "completed_at": "2026-12-09T11:24:25Z",
+      "id": 148258024889
+    },
+    {
+      "name": "path-allowlist",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "ac5b2710ec63ebb7d78c4dd62d8ccdb5fe152aee",
+      "details_url": "https://github.com/NickCrews/airbnb-dlp/actions/runs/48290968613/job/148258024439",
+      "started_at": "2026-12-09T11:24:02Z",
+      "completed_at": "2026-12-09T11:24:08Z",
+      "id": 148258024439
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 4,
+  "deletions": 2
+}

@@ -1,0 +1,424 @@
+{
+  "url": "https://github.com/TracecatHQ/tracecat/pull/4487",
+  "repo": "TracecatHQ/tracecat",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-07T19:57:54Z",
+  "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+  "description": "Contributor\n\n## Checklist\n\n- [x]  Read [CONTRIBUTING.md](https://github.com/TracecatHQ/tracecat/blob/main/CONTRIBUTING.md).\n- [x]  PR title is short and non-generic (see previously [merged PRs](https://github.com/TracecatHQ/tracecat/pulls?q=is%3Apr+is%3Aclosed) for examples).\n- [x]  PR only implements a single feature or fixes a single bug.\n- [ ]  Tests passing (`uv run pytest tests`)?\n- [x] [Lint](https://docs.astral.sh/ruff/) / [pre-commits](https://pre-commit.com/) passing (`pre-commit run --all-files`)?\n\n## Description\n\nThree surfaces blocked Escape outright. They now close on it:\n\n- The case closure dialog and the \"Link rows\" dialog, through `nonDismissableDialogProps` in `components/ui/dialog.tsx`. The props still block backdrop clicks and outside focus.\n- `CaseValueDrawer` (case field values, linked rows, related cases, task details). It is a non-modal sheet, so it closes on Escape only while focus is inside it; Escape elsewhere on the page is left to that surface.\n\nUnsaved input in these three is dropped on Escape, the same as in every other dialog.\n\n`frontend/AGENTS.md`:\n\n- Adds the rule that every dialog, sheet and drawer closes on Escape, and when `preventDefault` in `onEscapeKeyDown` is still fine (a nested surface takes the Escape, or focus is outside a non-modal drawer).\n- Drops \"prefer `function foo()` over `const foo = () =>`\" and the `<form>` \\+ `form={FORM_ID}` footer rule, which most of the codebase does not follow.\n- Keeps the \"no Cancel or Close buttons\" rule.\n\nNo MCP surface: UI-only change.\n\n| Category | + | - |\n| --- | --- | --- |\n| Logic | 22 | 10 |\n| Tests | 4 | 7 |\n| Docs | 6 | 6 |\n\n## Related Issues\n\nNone.\n\n## Screenshots / Recordings\n\nNo visual change.\n\n## Steps to QA\n\n1. Open a case, change its status to one that requires closure fields, and press Escape in the closure dialog: it closes.\n2. Open \"Link rows\" on a case and press Escape: it closes.\n3. Open a case field value or a task's details in the left drawer, click inside it and press Escape: it closes. Click in the chat on the right and press Escape: the drawer stays open.\n\nCovered by `tests/case-closure-dialog.test.tsx` and `tests/case-field-kind-dialogs.test.tsx`.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "frontend/AGENTS.md",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 6,
+      "changes": 13
+    },
+    {
+      "filename": "frontend/src/components/cases/case-link-rows-dialog.tsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "patch": "@@ -50,8 +50,8 @@ export interface CaseLinkRowsDialogProps {\n /**\n  * Picks rows to link to a case: choose a table, page through its rows, tick\n  * the ones to link. Column headers sort and filter the whole table through\n- * the API; ticked rows stay ticked throughout. Dismissable only via the close\n- * button.\n+ * the API; ticked rows stay ticked throughout. Closes only through the close\n+ * button and Escape.\n  */\n export function CaseLinkRowsDialog({\n   open,"
+    },
+    {
+      "filename": "frontend/src/components/cases/case-value-drawer.tsx",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 5,
+      "changes": 26
+    },
+    {
+      "filename": "frontend/src/components/ui/dialog.tsx",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 3,
+      "changes": 23
+    },
+    {
+      "filename": "frontend/tests/case-closure-dialog.test.tsx",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 1,
+      "changes": 14,
+      "patch": "@@ -127,13 +127,25 @@ describe(\"CaseClosureDialog\", () => {\n     expect(onOpenChange).not.toHaveBeenCalled()\n   })\n \n-  it(\"does not close on Escape\", async () => {\n+  it(\"closes on Escape\", async () => {\n     const user = userEvent.setup()\n     const onOpenChange = jest.fn()\n     renderClosureDialog(onOpenChange)\n \n     await user.keyboard(\"{Escape}\")\n \n+    expect(onOpenChange).toHaveBeenCalledWith(false)\n+  })\n+\n+  it(\"stays open on an Escape in a code editor panel\", () => {\n+    const onOpenChange = jest.fn()\n+    renderClosureDialog(onOpenChange)\n+    const panel = document.createElement(\"div\")\n+    panel.className = \"cm-panel\"\n+    screen.getByRole(\"dialog\").appendChild(panel)\n+\n+    fireEvent.keyDown(panel, { key: \"Escape\" })\n+\n     expect(onOpenChange).not.toHaveBeenCalled()\n   })\n "
+    },
+    {
+      "filename": "frontend/tests/case-field-kind-dialogs.test.tsx",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 5,
+      "changes": 7,
+      "patch": "@@ -191,18 +191,15 @@ describe.each(drawerCases)(\"$name\", ({ editorLabel, renderDrawer }) => {\n     expect(onOpenChange).not.toHaveBeenCalled()\n   })\n \n-  it(\"keeps the draft on Escape while focus is inside the drawer\", async () => {\n+  it(\"closes on Escape while focus is inside the drawer\", async () => {\n     const user = userEvent.setup()\n     const onOpenChange = jest.fn()\n     renderDrawer(onOpenChange)\n \n     await user.click(screen.getByRole(\"textbox\", { name: editorLabel }))\n     await user.keyboard(\"{Escape}\")\n \n-    expect(onOpenChange).not.toHaveBeenCalled()\n-    expect(\n-      screen.getByRole(\"textbox\", { name: editorLabel })\n-    ).toBeInTheDocument()\n+    expect(onOpenChange).toHaveBeenCalledWith(false)\n   })\n \n   it(\"closes through the close button\", () => {"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "test-custom-registry-install",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906865052/job/146941351047",
+      "started_at": "2026-12-07T20:03:33Z",
+      "completed_at": "2026-12-07T20:03:46Z",
+      "id": 146941351047
+    },
+    {
+      "name": "test-all (registry)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906865052/job/146941350527",
+      "started_at": "2026-12-07T20:03:35Z",
+      "completed_at": "2026-12-07T20:05:56Z",
+      "id": 146941350527
+    },
+    {
+      "name": "test-all (temporal)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906865052/job/146941347981",
+      "started_at": "2026-12-07T20:14:48Z",
+      "completed_at": "2026-12-07T20:18:47Z",
+      "id": 146941347981
+    },
+    {
+      "name": "test-all (unit-sandbox)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906865052/job/146941347950",
+      "started_at": "2026-12-07T20:14:47Z",
+      "completed_at": "2026-12-07T20:18:01Z",
+      "id": 146941347950
+    },
+    {
+      "name": "test-all (unit)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906865052/job/146941347411",
+      "started_at": "2026-12-07T20:14:47Z",
+      "completed_at": "2026-12-07T20:25:08Z",
+      "id": 146941347411
+    },
+    {
+      "name": "draft",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47907324965/job/146935206685",
+      "started_at": "2026-12-07T20:05:47Z",
+      "completed_at": "2026-12-07T20:05:47Z",
+      "id": 146935206685
+    },
+    {
+      "name": "backfill",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47907324965/job/146935205483",
+      "started_at": "2026-12-07T20:05:47Z",
+      "completed_at": "2026-12-07T20:05:47Z",
+      "id": 146935205483
+    },
+    {
+      "name": "autolabel",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47907324965/job/146935202634",
+      "started_at": "2026-12-07T20:05:55Z",
+      "completed_at": "2026-12-07T20:06:02Z",
+      "id": 146935202634
+    },
+    {
+      "name": "Config drift",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47907324330/job/146935200933",
+      "started_at": "2026-12-07T20:05:56Z",
+      "completed_at": "2026-12-07T20:06:16Z",
+      "id": 146935200933
+    },
+    {
+      "name": "PR title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47907324330/job/146935200476",
+      "started_at": "2026-12-07T20:05:48Z",
+      "completed_at": "2026-12-07T20:06:02Z",
+      "id": 146935200476
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/runs/146933927495",
+      "started_at": "2026-12-07T20:03:56Z",
+      "completed_at": "2026-12-07T20:04:01Z",
+      "id": 146933927495
+    },
+    {
+      "name": "PR title",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906955832/job/146933916986",
+      "started_at": "2026-12-07T20:04:04Z",
+      "completed_at": "2026-12-07T20:04:15Z",
+      "id": 146933916986
+    },
+    {
+      "name": "Config drift",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906955832/job/146933916319",
+      "started_at": "2026-12-07T20:03:58Z",
+      "completed_at": "2026-12-07T20:04:18Z",
+      "id": 146933916319
+    },
+    {
+      "name": "draft",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906955741/job/146933911839",
+      "started_at": "2026-12-07T20:03:55Z",
+      "completed_at": "2026-12-07T20:03:55Z",
+      "id": 146933911839
+    },
+    {
+      "name": "backfill",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906955741/job/146933911141",
+      "started_at": "2026-12-07T20:03:55Z",
+      "completed_at": "2026-12-07T20:03:54Z",
+      "id": 146933911141
+    },
+    {
+      "name": "autolabel",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906955741/job/146933908382",
+      "started_at": "2026-12-07T20:04:02Z",
+      "completed_at": "2026-12-07T20:04:09Z",
+      "id": 146933908382
+    },
+    {
+      "name": "PR title",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906918748/job/146933813907",
+      "started_at": "2026-12-07T20:03:46Z",
+      "completed_at": "2026-12-07T20:03:55Z",
+      "id": 146933813907
+    },
+    {
+      "name": "Config drift",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906918748/job/146933813382",
+      "started_at": "2026-12-07T20:03:46Z",
+      "completed_at": "2026-12-07T20:03:55Z",
+      "id": 146933813382
+    },
+    {
+      "name": "backfill",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906918630/job/146933775421",
+      "started_at": "2026-12-07T20:03:43Z",
+      "completed_at": "2026-12-07T20:03:43Z",
+      "id": 146933775421
+    },
+    {
+      "name": "draft",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906918630/job/146933775084",
+      "started_at": "2026-12-07T20:03:43Z",
+      "completed_at": "2026-12-07T20:03:43Z",
+      "id": 146933775084
+    },
+    {
+      "name": "autolabel",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906918630/job/146933772077",
+      "started_at": "2026-12-07T20:03:50Z",
+      "completed_at": "2026-12-07T20:03:56Z",
+      "id": 146933772077
+    },
+    {
+      "name": "Socket Security: Pull Request Alerts",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://socket.dev",
+      "started_at": "2026-12-07T20:03:30Z",
+      "completed_at": "2026-12-07T20:03:34Z",
+      "id": 146933645904
+    },
+    {
+      "name": "Socket Security: Project Report",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://socket.dev/dashboard/org/tracecat/sbom/139e6ab9-3a48-4aa6-828c-a558418c97c9",
+      "started_at": "2026-12-07T20:03:26Z",
+      "completed_at": "2026-12-07T20:03:29Z",
+      "id": 146933589451
+    },
+    {
+      "name": "Config drift",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906865254/job/146933576892",
+      "started_at": "2026-12-07T20:03:36Z",
+      "completed_at": "2026-12-07T20:03:45Z",
+      "id": 146933576892
+    },
+    {
+      "name": "PR title",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906865254/job/146933576537",
+      "started_at": "2026-12-07T20:03:35Z",
+      "completed_at": "2026-12-07T20:03:46Z",
+      "id": 146933576537
+    },
+    {
+      "name": "backfill",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906864939/job/146933576088",
+      "started_at": "2026-12-07T20:03:26Z",
+      "completed_at": "2026-12-07T20:03:26Z",
+      "id": 146933576088
+    },
+    {
+      "name": "draft",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906864939/job/146933575734",
+      "started_at": "2026-12-07T20:03:26Z",
+      "completed_at": "2026-12-07T20:03:26Z",
+      "id": 146933575734
+    },
+    {
+      "name": "Alembic migration history",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906865134/job/146933575726",
+      "started_at": "2026-12-07T20:03:28Z",
+      "completed_at": "2026-12-07T20:03:56Z",
+      "id": 146933575726
+    },
+    {
+      "name": "frontend-quality-and-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906865044/job/146933574302",
+      "started_at": "2026-12-07T20:03:36Z",
+      "completed_at": "2026-12-07T20:05:58Z",
+      "id": 146933574302
+    },
+    {
+      "name": "autolabel",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906864939/job/146933572404",
+      "started_at": "2026-12-07T20:03:34Z",
+      "completed_at": "2026-12-07T20:03:40Z",
+      "id": 146933572404
+    },
+    {
+      "name": "push-ui-to-ghcr-test",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906864844/job/146933572081",
+      "started_at": "2026-12-07T20:03:36Z",
+      "completed_at": "2026-12-07T20:08:12Z",
+      "id": 146933572081
+    },
+    {
+      "name": "quality",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906864782/job/146933571577",
+      "started_at": "2026-12-07T20:03:34Z",
+      "completed_at": "2026-12-07T20:05:03Z",
+      "id": 146933571577
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906846804/job/146933524880",
+      "started_at": "2026-12-07T20:03:24Z",
+      "completed_at": "2026-12-07T20:04:06Z",
+      "id": 146933524880
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906846804/job/146933524676",
+      "started_at": "2026-12-07T20:03:24Z",
+      "completed_at": "2026-12-07T20:08:04Z",
+      "id": 146933524676
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://github.com/TracecatHQ/tracecat/actions/runs/47906846804/job/146933524041",
+      "started_at": "2026-12-07T20:03:24Z",
+      "completed_at": "2026-12-07T20:05:58Z",
+      "id": 146933524041
+    },
+    {
+      "name": "Proof",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "a4c2913f4982b402ae9c9a10db25f6b05db1b3d0",
+      "details_url": "https://dashboardbackend.blacksmith.sh/track/run-proof?expires=1799265802&installation_model_id=3448&pr_number=4487&ref=codesmith_check&repository=TracecatHQ%2Ftracecat&return_to=https%3A%2F%2Fgithub.com%2FTracecatHQ%2Ftracecat%2Fpull%2F4487&utm_campaign=TracecatHQ%2Ftracecat&utm_source=codesmith-check&variant=check&signature=85b8f1d0bb8a7227a15eb9adaf0cdee92a468009ad70ae6f409e6a22997a6364",
+      "started_at": "2026-12-07T20:03:22Z",
+      "completed_at": "2026-12-07T20:03:22Z",
+      "id": 146933521762
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 65,
+  "deletions": 22
+}

@@ -1,0 +1,157 @@
+{
+  "url": "https://github.com/BrendanH18/VoxelCraft/pull/159",
+  "repo": "BrendanH18/VoxelCraft",
+  "author": "devin-ai-integration[bot]",
+  "language": "Rust",
+  "state": "open",
+  "created_at": "2026-12-09T06:09:34Z",
+  "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+  "description": "Contributor\n\n## What changes?\n\n`World::tick_beehives` in `src/world/bees.rs` called `crate::entity::bee::near_fire(self, p)` on every tick for every active, entity-ticking hive. That is a 27-cell `get_block` scan of the 3x3x3 cube. The result was only read in `if changed && near_fire && !face_fire`, which is true only on ticks when a bee left the hive. Bees stay inside for 600 or 2400 ticks, so almost every scan was thrown away.\n\nThe scan now runs inside that condition, after the cheaper checks: `if changed && !face_fire && crate::entity::bee::near_fire(self, p)`.\n\nBehaviour is unchanged. Between the old call site and the condition, the only world calls are `release_bee` (spawns an entity, cues a sound, queues a `block_change` game event, rolls the RNG), `one_in` and `bees_stay_for_rain`/`bee_night`. None of them changes a block, so `near_fire` returns the same value. `near_fire` uses no RNG, so moving it doesn't change the order of RNG rolls.\n\n## Checks\n\n- [x] `cargo fmt --check`\n- [x] `cargo clippy --profile ci --locked --no-default-features --lib --test bees -- -D warnings`\n- [x] `cargo test --profile ci --locked --no-default-features --lib world::bees`: 24 passed\n- [x] `cargo test --profile ci --locked --no-default-features --test bees`: 3 passed\n- [ ]  Played the change in game: not visible in play\n- [ ]  Saved and reloaded a world: nothing new is stored\n- [ ]  Updated the affected docs: none affected\n\nThese ran headless on a Linux VM, not on Boat. CI runs the full suite.\n\n## Screenshots or numbers\n\nNot benchmarked; this is the expected effect. Each active hive skips 27 block lookups (one chunk-map lookup each) on every tick when no bee leaves. A 50-hive farm saves about 1,350 lookups per tick, or about 27,000 per second at 20 TPS.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/world/bees.rs",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 2,
+      "changes": 3,
+      "patch": "@@ -412,7 +412,6 @@ impl World {\n                 .map(|d| d.offset())\n                 .chain([IVec3::Y, -IVec3::Y])\n                 .any(|d| self.get_block(p + d).is_some_and(|b| b.fire_age().is_some()));\n-            let near_fire = crate::entity::bee::near_fire(self, p);\n             // R18: `BEES_STAY_IN_HIVE` follows the rain level, not `isRaining`.\n             let rest = self.bees_stay_for_rain() || self.bee_night(ctx.daylight);\n             let mut h = self.beehives.hives.remove(&key).unwrap();\n@@ -433,7 +432,7 @@ impl World {\n                     changed = true;\n                 }\n             }\n-            if changed && near_fire && !face_fire {\n+            if changed && !face_fire && crate::entity::bee::near_fire(self, p) {\n                 for o in h.bees.iter_mut().filter_map(Option::take) {\n                     self.release_bee(entities, p, o, true, false);\n                 }"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/runs/148090760146",
+      "started_at": "2026-12-09T06:12:28Z",
+      "completed_at": "2026-12-09T06:12:32Z",
+      "id": 148090760146
+    },
+    {
+      "name": "Sourcery review",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/pull/159#pullrequestreview-6255018742",
+      "started_at": "2026-12-09T06:09:42Z",
+      "completed_at": "2026-12-09T06:11:45Z",
+      "id": 148089522615
+    },
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+      "details_url": "https://app.coderabbit.ai/change-stack/BrendanH18/VoxelCraft/pull/159",
+      "started_at": "2026-12-09T06:09:41Z",
+      "completed_at": "2026-12-09T06:09:40Z",
+      "id": 148089513392
+    },
+    {
+      "name": "clippy + test (linux)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241521986/job/148089493936",
+      "started_at": "2026-12-09T06:15:25Z",
+      "completed_at": "2026-12-09T06:46:56Z",
+      "id": 148089493936
+    },
+    {
+      "name": "Analyze (java-kotlin)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241521966/job/148089493899",
+      "started_at": "2026-12-09T06:15:26Z",
+      "completed_at": "2026-12-09T06:17:31Z",
+      "id": 148089493899
+    },
+    {
+      "name": "clippy + test (windows)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241521986/job/148089493871",
+      "started_at": "2026-12-09T06:14:02Z",
+      "completed_at": "2026-12-09T06:56:54Z",
+      "id": 148089493871
+    },
+    {
+      "name": "clippy + test (macos)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241521986/job/148089493865",
+      "started_at": "2026-12-09T06:15:32Z",
+      "completed_at": "2026-12-09T07:22:15Z",
+      "id": 148089493865
+    },
+    {
+      "name": "ruff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241521986/job/148089493852",
+      "started_at": "2026-12-09T06:15:12Z",
+      "completed_at": "2026-12-09T06:15:23Z",
+      "id": 148089493852
+    },
+    {
+      "name": "simulation without client dependencies",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241521986/job/148089493810",
+      "started_at": "2026-12-09T06:15:12Z",
+      "completed_at": "2026-12-09T06:43:00Z",
+      "id": 148089493810
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241521966/job/148089493677",
+      "started_at": "2026-12-09T06:13:38Z",
+      "completed_at": "2026-12-09T06:14:31Z",
+      "id": 148089493677
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241521966/job/148089493569",
+      "started_at": "2026-12-09T06:11:53Z",
+      "completed_at": "2026-12-09T06:12:38Z",
+      "id": 148089493569
+    },
+    {
+      "name": "rustfmt",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241521986/job/148089493518",
+      "started_at": "2026-12-09T06:12:58Z",
+      "completed_at": "2026-12-09T06:13:26Z",
+      "id": 148089493518
+    },
+    {
+      "name": "Analyze (rust)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "4b6f40bcefab340a20a90d62d24ca88adef4a87f",
+      "details_url": "https://github.com/BrendanH18/VoxelCraft/actions/runs/48241521966/job/148089493248",
+      "started_at": "2026-12-09T06:10:41Z",
+      "completed_at": "2026-12-09T06:24:22Z",
+      "id": 148089493248
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 1,
+  "deletions": 2
+}

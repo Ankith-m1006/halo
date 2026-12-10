@@ -1,0 +1,96 @@
+{
+  "url": "https://github.com/ksojecki/transport_map/pull/12",
+  "stats": {
+    "rules": 0,
+    "pending": 7,
+    "pairs": 7,
+    "agreements": 7,
+    "kept_judged": 7
+  },
+  "row": {
+    "id": "https://github.com/ksojecki/transport_map/pull/12",
+    "repo": "ksojecki/transport_map",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "compile",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ksojecki/transport_map\", \"task\": \"Public pull request https://github.com/ksojecki/transport_map/pull/12\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\n.changeset/address-refresh-rebuild.md | status=added | +4 -0\\n.github/workflows/heat-map-data.yml | status=modified | +28 -6\"}, {\"kind\": \"edit\", \"path\": \".changeset/address-refresh-rebuild.md\", \"diff\": \".changeset/address-refresh-rebuild.md | status=added | +4 -0\\n@@ -0,0 +1,4 @@\\n+---\\n+---\\n+\\n+Rebuild the data image when the address index refresh is requested, and queue the release for a data image whose earlier changeset push failed.\"}, {\"kind\": \"edit\", \"path\": \".github/workflows/heat-map-data.yml\", \"diff\": \".github/workflows/heat-map-data.yml | status=modified | +28 -6\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 0c3d68788f5ac77838f88028cd5f242c86f0f176\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Container image | status=completed | conclusion=success\\nCheck run: checks | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nFollow-up to [#10](https://github.com/ksojecki/transport_map/pull/10) (already merged). It fixes Devin Review findings `…_0002` and `…_0001` in `heat-map-data.yml`.\n\n**Address refresh (0002):** if `refresh_address_index` was the only input set, the `exists` step still skipped the build when `$IMAGE:$KEY` was already in GHCR. Either `force` or `refresh_address_index` now triggers a rebuild. `ADDRESS_REFRESH` is unchanged, so `force` alone keeps the cached OSM layer.\n\n**Lost release (0001):** the image push came first, then the changeset push to `main`. If `main` moved during the build, the changeset push failed. Later runs then saw the image and skipped both steps. Now the queue commit records the image digest (`Data image: sha256:…` in the commit body). The `exists` step outputs `build` and `queue` separately:\n\n```\nforce || refresh || image missing                     -> build=true,  queue=true\nimage exists, no commit on main with its digest       -> build=false, queue=true\notherwise                                             -> build=false, queue=false\n```\n\nThe checkout uses `fetch-depth: 0` so `git log --grep` can search the full history. The changeset push runs `git pull --rebase origin main` before `git push` and tries up to 3 times. After the rebase, the step compares the `server/src/routing`, `server/src/basemap` and `Dockerfile` tree hashes with the ones the data was built from. If they differ, it does not queue, so old data is not paired with new code. The next run builds data for the new key.\n\nNote: existing queue commits have no digest. The first routine run after this merges will queue one patch release for the current data image.\n\nEmpty changeset: nothing ships."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"It fixes Devin Review findings `…_0002` and `…_0001` in `heat-map-data.yml`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Address refresh (0002):** if `refresh_address_index` was the only input set, the `exists` step still skipped the build when `$IMAGE:$KEY` was already in GHCR.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Either `force` or `refresh_address_index` now triggers a rebuild.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`ADDRESS_REFRESH` is unchanged, so `force` alone keeps the cached OSM layer.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Now the queue commit records the image digest (`Data image: sha256:…` in the commit body).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"After the rebase, the step compares the `server/src/routing`, `server/src/basemap` and `Dockerfile` tree hashes with the ones the data was built from.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Note: existing queue commits have no digest.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "It fixes Devin Review findings `…_0002` and `…_0001` in `heat-map-data.yml`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Address refresh (0002):** if `refresh_address_index` was the only input set, the `exists` step still skipped the build when `$IMAGE:$KEY` was already in GHCR.",
+      "type": "compile",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Either `force` or `refresh_address_index` now triggers a rebuild.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`ADDRESS_REFRESH` is unchanged, so `force` alone keeps the cached OSM layer.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Now the queue commit records the image digest (`Data image: sha256:…` in the commit body).",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "After the rebase, the step compares the `server/src/routing`, `server/src/basemap` and `Dockerfile` tree hashes with the ones the data was built from.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Note: existing queue commits have no digest.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

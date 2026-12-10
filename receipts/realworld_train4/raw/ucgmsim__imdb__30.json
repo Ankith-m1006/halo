@@ -1,0 +1,115 @@
+{
+  "url": "https://github.com/ucgmsim/imdb/pull/30",
+  "repo": "ucgmsim/imdb",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-06T13:24:01Z",
+  "head_sha": "03115dc9ef979a2c33d5e4ea5978fe4938fde09c",
+  "description": "Closes [#29](https://github.com/ucgmsim/imdb/issues/29)\n\n## What was wrong\n\n`load_realisation` adds the realisation's label to read errors by re-raising `type(error)(message)`. That only works when the exception class can be built from one string. `json.JSONDecodeError` (a malformed or truncated realisation.json) and `UnicodeDecodeError` (a realisation.json that isn't UTF-8) can't be built that way, so the handler raised a `TypeError` that named neither the realisation nor the real problem.\n\n## Change\n\nThe fix follows the issue's suggestion. It tries `type(error)(message)` first, so `FileNotFoundError`, `ValueError` and the other types that already worked behave the same as before. If that raises `TypeError`, it falls back to whichever of `KeyError`/`OSError`/`ValueError` the error is an instance of. The original exception is still chained with `from error`.\n\n## Tests\n\nI added two cases to `test_bad_input_stops_the_build` in `scripts/tests/test_cs_nshm_2022_ingest.py`:\n\n- `malformed-json`: realisation.json is `{ not json`\n- `not-utf8`: realisation.json is `b\"\\xff\\xfe{}\"`\n\nEach one expects a `ValueError` matching `3_R1 \\(3\\): ...`. Before the fix, both failed with the `TypeError`s quoted in the issue. After the fix, all 60 tests in `scripts/tests` pass (run with `--with h5py --with source-modelling`), and so do all 69 in `tests/`.\n\n## Lint\n\nRunning `ruff check` on these two files reports the same errors with or without this change; they were already there before it. I didn't run `ruff format`, because the scripts' existing line length doesn't match the repo's ruff config.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "scripts/cs_nshm_2022_ingest.py",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 1,
+      "changes": 8,
+      "patch": "@@ -757,7 +757,13 @@ def load_realisation(row: ManifestRow, content: Content, grids: Grids) -> tuple[\n             raise ValueError(f\"realisation.json describes {name!r}, not event {row.event_id}\")\n         return realisation, read_ims(row.im_path, content, grids)\n     except (KeyError, OSError, ValueError) as error:\n-        raise type(error)(f\"{row.label}: {error}\") from error\n+        message = f\"{row.label}: {error}\"\n+        try:\n+            labelled = type(error)(message)\n+        except TypeError:  # e.g. JSONDecodeError, UnicodeDecodeError need more arguments\n+            base = next(cls for cls in (KeyError, OSError, ValueError) if isinstance(error, cls))\n+            labelled = base(message)\n+        raise labelled from error\n \n \n # ---- 3. Building the rows ------------------------------------------------------------"
+    },
+    {
+      "filename": "scripts/tests/test_cs_nshm_2022_ingest.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "changes": 4,
+      "patch": "@@ -669,9 +669,11 @@ def _edit_json(path: Path, edit) -> None:\n         (lambda c: c.h5(\"288271/R2\").unlink(), FileNotFoundError, r\"288271_R1 \\(288271/R2\\)\"),\n         (lambda c: _edit_json(c.realisation_json(\"3\"), lambda r: r.update(seeds=c.realisation(\"161984/R3\")[\"seeds\"])),\n          ValueError, \"the same seeds as 3_R1\"),\n+        (lambda c: c.realisation_json(\"3\").write_text(\"{ not json\"), ValueError, r\"3_R1 \\(3\\): Expecting\"),\n+        (lambda c: c.realisation_json(\"3\").write_bytes(b\"\\xff\\xfe{}\"), ValueError, r\"3_R1 \\(3\\): 'utf-8' codec\"),\n     ],\n     ids=[\"nan\", \"site-mismatch\", \"pilot-site-mismatch\", \"distance-mismatch\", \"magnitude\", \"hypocentre\",\n-         \"unknown-station\", \"no-h5\", \"same-seeds\"],\n+         \"unknown-station\", \"no-h5\", \"same-seeds\", \"malformed-json\", \"not-utf8\"],\n )  # fmt: skip\n def test_bad_input_stops_the_build(campaign: Campaign, corrupt, error, match):\n     corrupt(campaign)"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "ci / rust",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "03115dc9ef979a2c33d5e4ea5978fe4938fde09c",
+      "details_url": "https://github.com/ucgmsim/imdb/actions/runs/47654761465/job/146098552493",
+      "started_at": "2026-12-06T13:24:13Z",
+      "completed_at": "2026-12-06T13:24:12Z",
+      "id": 146098552493
+    },
+    {
+      "name": "ci / deptry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "03115dc9ef979a2c33d5e4ea5978fe4938fde09c",
+      "details_url": "https://github.com/ucgmsim/imdb/actions/runs/47654761465/job/146098550391",
+      "started_at": "2026-12-06T13:24:14Z",
+      "completed_at": "2026-12-06T13:24:22Z",
+      "id": 146098550391
+    },
+    {
+      "name": "ci / pytest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "03115dc9ef979a2c33d5e4ea5978fe4938fde09c",
+      "details_url": "https://github.com/ucgmsim/imdb/actions/runs/47654761465/job/146098550388",
+      "started_at": "2026-12-06T13:24:14Z",
+      "completed_at": "2026-12-06T13:24:57Z",
+      "id": 146098550388
+    },
+    {
+      "name": "ci / typecheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "03115dc9ef979a2c33d5e4ea5978fe4938fde09c",
+      "details_url": "https://github.com/ucgmsim/imdb/actions/runs/47654761465/job/146098550383",
+      "started_at": "2026-12-06T13:24:14Z",
+      "completed_at": "2026-12-06T13:24:23Z",
+      "id": 146098550383
+    },
+    {
+      "name": "review / review",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "03115dc9ef979a2c33d5e4ea5978fe4938fde09c",
+      "details_url": "https://github.com/ucgmsim/imdb/actions/runs/47654761312/job/146098517977",
+      "started_at": "2026-12-06T13:24:06Z",
+      "completed_at": "2026-12-06T13:24:05Z",
+      "id": 146098517977
+    },
+    {
+      "name": "ci / detect",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "03115dc9ef979a2c33d5e4ea5978fe4938fde09c",
+      "details_url": "https://github.com/ucgmsim/imdb/actions/runs/47654761465/job/146098516647",
+      "started_at": "2026-12-06T13:24:07Z",
+      "completed_at": "2026-12-06T13:24:12Z",
+      "id": 146098516647
+    },
+    {
+      "name": "ci / numpydoc-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "03115dc9ef979a2c33d5e4ea5978fe4938fde09c",
+      "details_url": "https://github.com/ucgmsim/imdb/actions/runs/47654761465/job/146098516627",
+      "started_at": "2026-12-06T13:24:07Z",
+      "completed_at": "2026-12-06T13:24:13Z",
+      "id": 146098516627
+    },
+    {
+      "name": "ci / ruff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "03115dc9ef979a2c33d5e4ea5978fe4938fde09c",
+      "details_url": "https://github.com/ucgmsim/imdb/actions/runs/47654761465/job/146098516313",
+      "started_at": "2026-12-06T13:24:07Z",
+      "completed_at": "2026-12-06T13:24:12Z",
+      "id": 146098516313
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 10,
+  "deletions": 2
+}

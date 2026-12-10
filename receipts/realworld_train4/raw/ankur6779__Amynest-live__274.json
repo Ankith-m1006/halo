@@ -1,0 +1,81 @@
+{
+  "url": "https://github.com/ankur6779/Amynest-live/pull/274",
+  "repo": "ankur6779/Amynest-live",
+  "author": "cursor[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-08T11:14:12Z",
+  "head_sha": "245eb9d31a1bf55d71715ce9bf62482d5924cf4d",
+  "description": "Contributor\n\n## Bug and impact\n\nTwo TTS paths synthesized without `generationCtx`, so `assertTtsCacheMissAllowed` never charged `usage_daily.tts_generation` (FREE50 / PREMIUM500):\n\n1. **Spelling session audio** — public `GET /spelling/sessions/:token/audio/:idx.mp3` used `synthesizeSafe` → `generateOpenAiTts` with no user. Novel AI-session words (and catalog fillers missing library clips) reminted past daily TTS caps after session start.\n2. **Amy tutor turn** — `OpenAiTtsProvider` for `POST /content/tutor/turn` called TTS with no user context. Premium loops past PREMIUM500 (same class as open [fix(tts): enforce daily quota on audio-lessons and coach TTS paths #265](https://github.com/ankur6779/Amynest-live/pull/265)/[fix(tts): meter static-audio missing reports against daily quota #270](https://github.com/ankur6779/Amynest-live/pull/270)).\n\n## Root cause\n\nQuota only runs when `generateOpenAiTts(..., { userId, route })` is set. These call sites omitted it.\n\n## Fix\n\n- Spelling: load session `userId`, pass `generationCtx` (`spelling/session-audio`), map `TtsRateLimitedError` → 429.\n- Tutor: `AsyncLocalStorage` \\+ `runWithTutorTtsUser` around `handleTutorTurn` / `startTutorWithContent`; provider meters with `content/tutor/turn`; route maps 429.\n\n## Validation\n\n- `spelling-tutor-tts-quota.test.ts` wiring 5/5 pass.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-43bcd106-1516-4120-8e77-d629c7d56683?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/d9e4ed3a-89e5-11f1-b532-320a589b8025)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "artifacts/api-server/src/lib/tutorService.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    },
+    {
+      "filename": "artifacts/api-server/src/routes/content-orchestration.ts",
+      "status": "modified",
+      "additions": 22,
+      "deletions": 11,
+      "changes": 33
+    },
+    {
+      "filename": "artifacts/api-server/src/routes/spelling.ts",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 3,
+      "changes": 20
+    },
+    {
+      "filename": "artifacts/api-server/src/services/__tests__/spelling-tutor-tts-quota.test.ts",
+      "status": "added",
+      "additions": 54,
+      "deletions": 0,
+      "changes": 54
+    },
+    {
+      "filename": "artifacts/api-server/src/services/spellingSessionAudio.ts",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 6,
+      "changes": 22
+    },
+    {
+      "filename": "artifacts/api-server/src/services/tutorTtsProvider.ts",
+      "status": "modified",
+      "additions": 27,
+      "deletions": 9,
+      "changes": 36
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Crash launch + release intelligence",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "245eb9d31a1bf55d71715ce9bf62482d5924cf4d",
+      "details_url": "https://github.com/ankur6779/Amynest-live/actions/runs/48047747312/job/147413200597",
+      "started_at": "2026-12-08T11:14:19Z",
+      "completed_at": "2026-12-08T11:15:28Z",
+      "id": 147413200597
+    },
+    {
+      "name": "Freeze check + certification",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "245eb9d31a1bf55d71715ce9bf62482d5924cf4d",
+      "details_url": "https://github.com/ankur6779/Amynest-live/actions/runs/48047747087/job/147413200472",
+      "started_at": "2026-12-08T11:14:19Z",
+      "completed_at": "2026-12-08T11:15:05Z",
+      "id": 147413200472
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 141,
+  "deletions": 29
+}

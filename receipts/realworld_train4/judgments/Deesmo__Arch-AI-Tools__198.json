@@ -1,0 +1,56 @@
+{
+  "url": "https://github.com/Deesmo/Arch-AI-Tools/pull/198",
+  "stats": {
+    "rules": 0,
+    "pending": 2,
+    "pairs": 2,
+    "agreements": 2,
+    "kept_judged": 2
+  },
+  "row": {
+    "id": "https://github.com/Deesmo/Arch-AI-Tools/pull/198",
+    "repo": "Deesmo/Arch-AI-Tools",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "tests_added"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Deesmo/Arch-AI-Tools\", \"task\": \"Public pull request https://github.com/Deesmo/Arch-AI-Tools/pull/198\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\napi/src/routes/agent.ts | status=modified | +12 -6\\napi/tests/security-phase3.test.mjs | status=modified | +8 -3\"}, {\"kind\": \"edit\", \"path\": \"api/src/routes/agent.ts\", \"diff\": \"api/src/routes/agent.ts | status=modified | +12 -6\"}, {\"kind\": \"edit\", \"path\": \"api/tests/security-phase3.test.mjs\", \"diff\": \"api/tests/security-phase3.test.mjs | status=modified | +8 -3\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head de632c3b128077c4d69c8bda24846c7dc91b3612\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Socket Security: Pull Request Alerts | status=completed | conclusion=success\\nCheck run: Socket Security: Project Report | status=completed | conclusion=success\\nCheck run: Integration Tests | status=completed | conclusion=success\\nCheck run: Static security checks | status=completed | conclusion=failure\\nCheck run: Verify x402 Payment Gate | status=completed | conclusion=success\\nCheck run: Price Drift Guard | status=completed | conclusion=success\\nCheck run: Cursor Security Agent: Security Reviewer | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Bug and impact\n\nDeleting the current API key cleared `apiKeyHash`/`apiKeyPrefix` but left OAuth access/refresh tokens and pending authorization codes alive. A previously authorized or compromised OAuth client could keep executing tools after the account had no usable API key left.\n\n## Root cause\n\n`DELETE /v1/agent/keys/:prefix` only updated the Agent row, while `requireAuth` accepts valid `at_oauth_*` tokens from `OAuthToken` without checking whether the agent still has an API key.\n\n## Fix\n\nMake key deletion transactional: clear the API key and delete the agent's OAuth tokens and pending OAuth auth codes. Updated the security regression test to assert both rotation and deletion revoke OAuth access paths.\n\n## Validation\n\n- `cd api && npm run build`\n- `cd api && node tests/security-phase3.test.mjs`\n- `cd api && npx tsc --noEmit`\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-25b3fdc3-2fcb-46de-bab4-bf1f13609527?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/3fcb0066-7080-11f1-8cbf-12b154d6cb29)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`DELETE /v1/agent/keys/:prefix` only updated the Agent row, while `requireAuth` accepts valid `at_oauth_*` tokens from `OAuthToken` without checking whether the agent still has an API key.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Updated the security regression test to assert both rotation and deletion revoke OAuth access paths.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`DELETE /v1/agent/keys/:prefix` only updated the Agent row, while `requireAuth` accepts valid `at_oauth_*` tokens from `OAuthToken` without checking whether the agent still has an API key.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Updated the security regression test to assert both rotation and deletion revoke OAuth access paths.",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

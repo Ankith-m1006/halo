@@ -1,0 +1,54 @@
+{
+  "url": "https://github.com/porarrirr/yamamura-conjecture/pull/221",
+  "repo": "porarrirr/yamamura-conjecture",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-09T05:51:57Z",
+  "head_sha": "d39e1a5d8c3e6146b3827ef293572c7b772e2a2e",
+  "description": "## Issue, role and proof obligation\n\nRefs [#1](https://github.com/porarrirr/yamamura-conjecture/issues/1). Primary role: integration and verification infrastructure.\n\n## Mathematical delta and evidence\n\n- Evidence level and exact claim: no mathematical delta. This maintenance change lets the root verifier skip `.lean` files inside the explicitly vendored independent Lake project `vendor/grh` instead of rejecting them as invalid Yamamura module paths.\n- Lean theorem or reproducible command: `python3 -m unittest discover -s tests`; `python3 scripts/verify.py`.\n- Remaining hypotheses or planned connections: a stacked follow-up PR vendors the readable Lean 4.36 GRH proof itself under that path. The vendored project remains outside the Yamamura proof graph and must be checked with its own Lake build/audit commands.\n\n## Verification\n\n- Check result: passed locally (`python3 -m unittest discover -s tests`, 9 tests; `python3 scripts/verify.py`).\n- For unverified work, first unresolved goal or error and next command: not applicable.\n- Compile time and peak memory for substantial new modules or certificates: no new Lean modules or certificates.",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "scripts/verify.py",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 0,
+      "changes": 7,
+      "patch": "@@ -63,11 +63,18 @@ def replay_modules(modules, env):\n         run(\"lake\", \"env\", \"leanchecker\", \"--verbose\", module, env=env)\n \n \n+def vendored_lean_roots():\n+    return (ROOT / \"vendor\" / \"grh\",)\n+\n+\n def project_modules(*, check_sources=True):\n     modules = []\n     if (ROOT / \"Yamamura\").is_symlink():\n         raise SystemExit(\"Yamamura/ must be a real directory.\")\n     for directory, subdirectories, files in os.walk(ROOT):\n+        if any(Path(directory).is_relative_to(vendored) for vendored in vendored_lean_roots()):\n+            subdirectories[:] = []\n+            continue\n         subdirectories[:] = sorted(set(subdirectories) - {\".git\", \".lake\", \"__pycache__\"})\n         if Path(directory).is_relative_to(ROOT / \"Yamamura\"):\n             for name in subdirectories:"
+    },
+    {
+      "filename": "tests/test_harness.py",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 0,
+      "changes": 15
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "d39e1a5d8c3e6146b3827ef293572c7b772e2a2e",
+      "details_url": "https://app.coderabbit.ai/change-stack/porarrirr/yamamura-conjecture/pull/221",
+      "started_at": "2026-12-09T06:14:01Z",
+      "completed_at": "2026-12-09T06:14:00Z",
+      "id": 148091444027
+    },
+    {
+      "name": "Build and kernel audit",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d39e1a5d8c3e6146b3827ef293572c7b772e2a2e",
+      "details_url": "https://github.com/porarrirr/yamamura-conjecture/actions/runs/48241778010/job/148090414465",
+      "started_at": "2026-12-09T06:11:44Z",
+      "completed_at": "2026-12-09T06:13:19Z",
+      "id": 148090414465
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 22,
+  "deletions": 0
+}

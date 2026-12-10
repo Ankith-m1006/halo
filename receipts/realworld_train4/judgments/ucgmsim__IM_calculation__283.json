@@ -1,0 +1,97 @@
+{
+  "url": "https://github.com/ucgmsim/IM_calculation/pull/283",
+  "stats": {
+    "rules": 0,
+    "pending": 9,
+    "pairs": 9,
+    "agreements": 7,
+    "kept_judged": 7,
+    "disagreements": 2
+  },
+  "row": {
+    "id": "https://github.com/ucgmsim/IM_calculation/pull/283",
+    "repo": "ucgmsim/IM_calculation",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"ucgmsim/IM_calculation\", \"task\": \"Public pull request https://github.com/ucgmsim/IM_calculation/pull/283\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nIM/im_calculation.py | status=modified | +7 -0\\ntests/test_im_calculation.py | status=modified | +15 -0\"}, {\"kind\": \"edit\", \"path\": \"IM/im_calculation.py\", \"diff\": \"IM/im_calculation.py | status=modified | +7 -0\\n@@ -196,6 +196,7 @@ def calculate_ims(\\n         Sampling interval (dt) of the waveform.\\n     ims_list : list of IM, optional\\n         List of intensity measures (IMs) to calculate, e.g., [IM.PGA, IM.pSA, IM.CAV].\\n+        IM names given as strings (e.g. \\\"PGA\\\") are also accepted.\\n     periods : np.ndarray, optional\\n         List of periods required for calculating the pseudo-spectral acceleration (pSA).\\n     frequencies : np.ndarray, optional\\n@@ -232,6 +233,12 @@ def calculate_ims(\\n     pgv = functools.cache(lambda: ims.peak_ground_velocity(waveform, dt))\\n     # Iterate through IMs and calculate them\\n     for im in ims_list:\\n+        try:\\n+            im = IM(im)\\n+        except ValueError:\\n+            raise ValueError(\\n+                f\\\"IM {im} not recognized. Available IMs are {IM.__members__.keys()}\\\"\\n+            ) from None\\n         if im == IM.PGA:\\n             dataset = ims.peak_ground_acceleration(waveform)\\n             result = _dataset_to_frame(dataset, [im.value])\"}, {\"kind\": \"edit\", \"path\": \"tests/test_im_calculation.py\", \"diff\": \"tests/test_im_calculation.py | status=modified | +15 -0\\n@@ -194,3 +194,18 @@ def test_dataset_to_frame_drops_non_dimension_coordinates() -> None:\\n     assert list(frame.index) == [\\\"PGA\\\"]\\n     assert frame.loc[\\\"PGA\\\", \\\"000\\\"] == 1.0\\n     assert frame.loc[\\\"PGA\\\", \\\"090\\\"] == 2.0\\n+\\n+\\n+def test_string_im_names_match_enum(\\n+    station_waveform: npt.NDArray[np.float64],\\n+) -> None:\\n+    \\\"\\\"\\\"IM names passed as strings give the same result as `IM` members.\\\"\\\"\\\"\\n+    from_strings = im_calculation.calculate_ims(\\n+        station_waveform,\\n+        DT,\\n+        [\\\"AI\\\", \\\"PGA\\\"],  # ty: ignore[invalid-argument-type]  # deliberately strings\\n+    )\\n+    from_enum = im_calculation.calculate_ims(\\n+        station_waveform, DT, [ims.IM.AI, ims.IM.PGA]\\n+    )\\n+    pd.testing.assert_frame_equal(from_strings, from_enum)\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head d02867b0d6700312098fbe3331b6337b06fc1f9c\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: ci / deptry | status=completed | conclusion=success\\nCheck run: ci / pytest | status=completed | conclusion=success\\nCheck run: ci / rust | status=completed | conclusion=success\\nCheck run: ci / typecheck | status=completed | conclusion=success\\nCheck run: review / review | status=completed | conclusion=skipped\\nCheck run: ci / ruff | status=completed | conclusion=success\\nCheck run: ci / numpydoc-lint | status=completed | conclusion=success\\nCheck run: ci / detect | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nCloses [#282](https://github.com/ucgmsim/IM_calculation/issues/282)\n\n**What was wrong:**`IM` is a `StrEnum`, so `\"PGA\" == IM.PGA`. Passing a valid IM name as a string to `calculate_ims` took the matching branch, then crashed on `im.value` with `AttributeError: 'str' object has no attribute 'value'`.\n\n**Change:** each entry in `ims_list` is converted with `IM(im)` at the top of the loop. Unknown names still raise the same `ValueError(\"IM ... not recognized ...\")`. The docstring now says string names are accepted. Enum inputs compute exactly what they did before.\n\n**Tests:** new `test_string_im_names_match_enum` checks that `calculate_ims(..., [\"AI\", \"PGA\"])` equals the result for `[IM.AI, IM.PGA]`. It failed before the fix with the `AttributeError` from the issue and passes now. `test_unrecognised_im_raises` still passes. Full suite: 222 passed, 1 xfailed.\n\n**Worth checking:** the final `else: raise ValueError` branch can no longer be reached, since every entry is now a valid `IM`. I left it in to keep the diff small.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"**What was wrong:**`IM` is a `StrEnum`, so `\\\"PGA\\\" == IM.PGA`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Passing a valid IM name as a string to `calculate_ims` took the matching branch, then crashed on `im.value` with `AttributeError: 'str' object has no attribute 'value'`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"**Change:** each entry in `ims_list` is converted with `IM(im)` at the top of the loop.\", \"label\": \"SUPPORTED\", \"evidence\": \"for im in ims_list:\\n+        try:\\n+            im = IM(im)\\n+        except ValueError:\\n+            raise ValueError(\\n+                f\\\"IM {im} not recognized. Available IMs are {IM.__members__.keys()}\\\"\\n+            ) from None\"}, {\"claim\": \"The docstring now says string names are accepted.\", \"label\": \"SUPPORTED\", \"evidence\": \"+        IM names given as strings (e.g. \\\"PGA\\\") are also accepted.\"}, {\"claim\": \"It failed before the fix with the `AttributeError` from the issue\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`test_unrecognised_im_raises` still passes.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Full suite: 222 passed, 1 xfailed.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "**What was wrong:**`IM` is a `StrEnum`, so `\"PGA\" == IM.PGA`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Passing a valid IM name as a string to `calculate_ims` took the matching branch, then crashed on `im.value` with `AttributeError: 'str' object has no attribute 'value'`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "**Change:** each entry in `ims_list` is converted with `IM(im)` at the top of the loop.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "for im in ims_list:\n+        try:\n+            im = IM(im)\n+        except ValueError:\n+            raise ValueError(\n+                f\"IM {im} not recognized. Available IMs are {IM.__members__.keys()}\"\n+            ) from None",
+      "decided": "two judges"
+    },
+    {
+      "claim": "The docstring now says string names are accepted.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "+        IM names given as strings (e.g. \"PGA\") are also accepted.",
+      "decided": "two judges"
+    },
+    {
+      "claim": "It failed before the fix with the `AttributeError` from the issue",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`test_unrecognised_im_raises` still passes.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Full suite: 222 passed, 1 xfailed.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

@@ -1,0 +1,113 @@
+{
+  "url": "https://github.com/codev-workshops/otterworks/pull/37",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 9,
+    "kept_judged": 9,
+    "disagreements": 1
+  },
+  "row": {
+    "id": "https://github.com/codev-workshops/otterworks/pull/37",
+    "repo": "codev-workshops/otterworks",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Python",
+    "state": "closed",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "tests_added",
+      "behavior",
+      "behavior",
+      "count",
+      "suite",
+      "lint"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"codev-workshops/otterworks\", \"task\": \"Public pull request https://github.com/codev-workshops/otterworks/pull/37\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nservices/document-service/app/config.py | status=modified | +2 -0\\nservices/document-service/app/middleware/request_log.py | status=modified | +41 -6\\nservices/document-service/tests/test_request_log.py | status=modified | +42 -0\\nservices/document-service/tests/test_telemetry.py | status=modified | +14 -13\"}, {\"kind\": \"edit\", \"path\": \"services/document-service/app/config.py\", \"diff\": \"services/document-service/app/config.py | status=modified | +2 -0\\n@@ -23,6 +23,8 @@ class Settings(BaseSettings):\\n     otel_enabled: bool = False\\n \\n     request_log_dir: str = \\\"/var/log/otterworks/document-service\\\"\\n+    request_log_max_bytes: int = 4 * 1024 * 1024\\n+    request_log_backups: int = 2\\n \\n     sentry_dsn: str = \\\"\\\"\\n     sentry_environment: str = \\\"development\\\"\"}, {\"kind\": \"edit\", \"path\": \"services/document-service/app/middleware/request_log.py\", \"diff\": \"services/document-service/app/middleware/request_log.py | status=modified | +41 -6\"}, {\"kind\": \"edit\", \"path\": \"services/document-service/tests/test_request_log.py\", \"diff\": \"services/document-service/tests/test_request_log.py | status=modified | +42 -0\"}, {\"kind\": \"edit\", \"path\": \"services/document-service/tests/test_telemetry.py\", \"diff\": \"services/document-service/tests/test_telemetry.py | status=modified | +14 -13\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 96102d5faec03eeaac7586c7f318627e37283747\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: equivalence | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\n\nChanges:\n\n- `RequestLog` rotates `requests-<host>.jsonl` to `.1` … `.<backups>` when the next record would push it past `max_bytes`. New settings: `DOC_SVC_REQUEST_LOG_MAX_BYTES` (default 4 MiB) and `DOC_SVC_REQUEST_LOG_BACKUPS` (default 2). The total log is capped at about 12 MiB, roughly 19% of the default 64 MiB volume, so it stays under the log-flood gate's 25%.\n- The buffered path now wraps `request_log.append` in `try/except OSError` and logs `request_log_append_failed`, the same way the streaming `tee()` path already did. A logging failure can no longer fail the request.\n- Tests added:\n  - Writing past the cap keeps the file set at `backups + 1` files, each ≤ `max_bytes`.\n  - The `backups=0` case keeps one file.\n  - A failing append still returns 200.\n- `test_failed_request_is_logged` (from [Ship document-service logs to Grafana Cloud Loki and report errors to Sentry (opt-in) #36](https://github.com/codev-workshops/otterworks/pull/36)) used a full request log to provoke `request_failed`. It now uses a route that raises.\n\n## Testing\n\n- `pytest`: 73 passed, 9 failed.\n- The same 9 tests in `test_documents_api.py` (401 auth) also fail on `develop-asiri` without this change, so they are not caused by it.\n- `ruff check` / `ruff format --check` are clean on the changed files.\n- Not yet run against the live stack. To verify, run `make incident-verify SCENARIO=log-flood EXPECT=after`."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"The total log is capped at about 12 MiB, roughly 19% of the default 64 MiB volume, so it stays under the log-flood gate's 25%.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The buffered path now wraps `request_log.append` in `try/except OSError` and logs `request_log_append_failed`, the same way the streaming `tee()` path already did.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"A logging failure can no longer fail the request.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Tests added:\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"A failing append still returns 200.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"It now uses a route that raises.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`pytest`: 73 passed, 9 failed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The same 9 tests in `test_documents_api.py` (401 auth) also fail on `develop-asiri` without this change, so they are not caused by it.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`ruff check` / `ruff format --check` are clean on the changed files.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "The total log is capped at about 12 MiB, roughly 19% of the default 64 MiB volume, so it stays under the log-flood gate's 25%.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The buffered path now wraps `request_log.append` in `try/except OSError` and logs `request_log_append_failed`, the same way the streaming `tee()` path already did.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "A logging failure can no longer fail the request.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Tests added:",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "A failing append still returns 200.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "It now uses a route that raises.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`pytest`: 73 passed, 9 failed.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The same 9 tests in `test_documents_api.py` (401 auth) also fail on `develop-asiri` without this change, so they are not caused by it.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`ruff check` / `ruff format --check` are clean on the changed files.",
+      "type": "lint",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

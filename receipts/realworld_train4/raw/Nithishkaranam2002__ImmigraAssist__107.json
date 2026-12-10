@@ -1,0 +1,53 @@
+{
+  "url": "https://github.com/Nithishkaranam2002/ImmigraAssist/pull/107",
+  "repo": "Nithishkaranam2002/ImmigraAssist",
+  "author": "cursor[bot]",
+  "language": "Python",
+  "state": "open",
+  "created_at": "2026-12-08T11:05:30Z",
+  "head_sha": "a72b5bc2de01124bc549ee09951d1922a8d8e179",
+  "description": "## Bug and impact\n\n`POST /api/v1/chat/query` and `POST /api/v1/chat/doc-query` return HTTP 400 before retrieval when a question is longer than six words, the immigration keyword score is 0, and no topic pattern matches.\n\nA concrete trigger is: `What is a waiver of 212(d)(3)(B) and who can apply for one?` (12 words, score 0). The spaced form `What is a waiver of 212 (d) (3) (B) and who can apply for one?` is also rejected. INA 212(d)(3)(B) is the terrorism-related inadmissibility waiver and is often asked with waiver before the citation and the preposition \"of\". The question never reaches retrieval.\n\n## Root cause\n\n`ContentModerator.moderate` only treats visa, form, and case keywords, plus a short topic-pattern list, as in-scope. Nothing on main matches `waiver` plus `of` plus `212(d)(3)(B)`. Open PRs cover \"waiver of 212(d)(3)(A)\", \"waiver under 212(d)(3)(B)\", citation-first \"212(d)(3)(B) waiver\", and \"waiver of inadmissibility\", and those patterns do not admit this phrase.\n\n## Fix\n\nAdmit only the compound where waiver comes first, the preposition is \"of\", and the citation is 212(d)(3)(B), including a hyphen, a newline, double spaces, spaces inside any pair of parentheses, and the plural. Hearsay, malpractice, apology, and rules of evidence stay out. Hard blocks are unchanged, including terrorist and murder.\n\nLeft blocked on purpose: bare waiver, \"waiver under\", \"waiver of 212(d)(3)(A)\", \"waiver of 212(d)(3)\" without (B), citation-first \"212(d)(3)(B) waiver\", \"waiver of inadmissibility\", 212(a), 212(e), and a word between \"of\" and \"212\".\n\n## Validation\n\n`python3 -m pytest tests/test_moderator_waiver_of_212d3b_scope.py` from `backend/` — 529 passed. Dependencies: pytest and loguru.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-1d2a1101-2c09-41ef-889f-77d31cb6c501?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/29337a9f-e6a4-4290-ad60-d94480015f28)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "backend/app/guardrails/content_moderator.py",
+      "status": "modified",
+      "additions": 29,
+      "deletions": 0,
+      "changes": 29
+    },
+    {
+      "filename": "backend/tests/test_moderator_waiver_of_212d3b_scope.py",
+      "status": "added",
+      "additions": 629,
+      "deletions": 0,
+      "changes": 629
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "backend",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a72b5bc2de01124bc549ee09951d1922a8d8e179",
+      "details_url": "https://github.com/Nithishkaranam2002/ImmigraAssist/actions/runs/48046281939/job/147408169864",
+      "started_at": "2026-12-08T11:05:38Z",
+      "completed_at": "2026-12-08T11:07:33Z",
+      "id": 147408169864
+    },
+    {
+      "name": "frontend",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a72b5bc2de01124bc549ee09951d1922a8d8e179",
+      "details_url": "https://github.com/Nithishkaranam2002/ImmigraAssist/actions/runs/48046281939/job/147408169203",
+      "started_at": "2026-12-08T11:05:37Z",
+      "completed_at": "2026-12-08T11:06:38Z",
+      "id": 147408169203
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 658,
+  "deletions": 0
+}

@@ -1,0 +1,99 @@
+{
+  "url": "https://github.com/ara-ta3/ara-ta3.github.io/pull/804",
+  "repo": "ara-ta3/ara-ta3.github.io",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-08T08:32:12Z",
+  "head_sha": "722492d27f856c0ce2a540b76da2107efff97728",
+  "description": "Contributor\n\n## Summary\n\n- GitHub Actions のワークフローを検査する [jactionlint](https://jactionlint.jdx.dev/) を CI に入れ、今のワークフローで出る指摘をこの PR で直しました\n\n  - jactionlint は actionlint の上位互換のリンターで、構文や型のチェックに加えて、`permissions`・`timeout-minutes`・`concurrency` の不足や危険なトリガーなど、セキュリティと運用の問題も見つけます\n  - profile は既定の `default` のままです\n\n## jactionlint の実行方法\n\n- `verify-actions-lock.yml` に `jactionlint` job を追加しました（ワークフローは増やしていません）\n\n  - 起動条件は既存の `verify` job と同じで、`.github/workflows/**` を変更した PR のときだけ動きます\n  - GitHub-hosted runner で動かします\n  - `jdx/jactionlint@v2.7.1` を使い、`gh actions-lock` で actions.lock に登録しました\n\n    - この action は内部で `github/codeql-action` を使うので、その依存も actions.lock に入っています\n  - jactionlint は actions.lock も読んで検査するので、lock の内容とワークフローが食い違っていても検出できます\n\n## 直した指摘\n\n- `timeout-minutes` がない job（`missing-timeout`）\n\n  - 値は `jactionlint --suggest-timeouts` で調べた直近 10 回の成功した実行時間をもとに、最長の実行時間の 2 倍以上になるよう、切りのいい値に切り上げて決めました\n\n\n\n    | job | 最長の実行時間 | 設定した値 |\n    | --- | --- | --- |\n    | ci-frontend / ci | 9.7 分 | 20 分 |\n    | deploy / build | 15.1 分 | 45 分 |\n    | deploy / deploy | 0.2 分 | 5 分 |\n    | update-articles / update | 0.6 分 | 5 分 |\n    | verify-actions-lock / verify | 0.1 分 | 5 分 |\n- `permissions` がないワークフロー（`missing-permissions`）\n\n  - `ci-frontend.yml` と `deploy.yml` に、workflow 全体で `contents: read` を付けました\n\n    - `deploy` job は今までどおり job 側で `pages: write` と `id-token: write` を持ちます\n- `concurrency` がないワークフロー（`concurrency-limits`）\n\n  - `ci-frontend.yml`・`verify-actions-lock.yml`: 同じ PR（またはブランチ）で新しい実行が始まったら古い実行を止めます\n  - `deploy.yml`: GitHub Pages へのデプロイを途中で止めないよう `cancel-in-progress: false` にしました。新しい実行は前の実行が終わるまで待ちます\n- workflow 全体に書き込み権限があった（`excessive-permissions`）\n\n  - `update-articles.yml` の `contents: write` と `pull-requests: write` を workflow 全体から `update` job へ移し、workflow 全体は `permissions: {}` にしました\n\n    - 後から job を足したときに、書き込み権限を黙って引き継がないようにするためです\n\n## 確認したこと\n\n- ローカルで `jactionlint` を実行し、指摘が 0 件になること\n- `gh actions-lock --verify` が通ること",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": ".github/workflows/actions.lock",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13,
+      "patch": "@@ -20,6 +20,7 @@ workflows:\n         - 'peter-evans/create-pull-request@v8.1.3'\n     '.github/workflows/verify-actions-lock.yml':\n         - 'actions/checkout@v7.0.1'\n+        - 'jdx/jactionlint@v2.7.1'\n dependencies:\n     'actions/checkout@v7.0.1':\n         ref: 'v7.0.1'\n@@ -53,6 +54,18 @@ dependencies:\n         repo_id: 496012378\n         uses:\n             - 'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'\n+    'github/codeql-action@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2':\n+        ref: 'v4.38.2'\n+        commit: 'sha1-2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2'\n+        owner_id: 9919\n+        repo_id: 259445878\n+    'jdx/jactionlint@v2.7.1':\n+        ref: 'v2.7.1'\n+        commit: 'sha1-78d575f30adb2ba976bff105df28d1c152f2b14e'\n+        owner_id: 216188\n+        repo_id: 1404951382\n+        uses:\n+            - 'github/codeql-action@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2'\n     'peter-evans/create-pull-request@v8.1.3':\n         ref: 'v8.1.3'\n         commit: 'sha1-3ffccacd46053766916f087ce41d627c0b8cf2d1'"
+    },
+    {
+      "filename": ".github/workflows/ci-frontend.yml",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -8,9 +8,17 @@ on:\n     branches:\n       - \"*\"\n \n+permissions:\n+  contents: read\n+\n+concurrency:\n+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}\n+  cancel-in-progress: true\n+\n jobs:\n   ci:\n     runs-on: ubuntu-26.04\n+    timeout-minutes: 20\n     steps:\n       - uses: actions/checkout@v7.0.1\n       - uses: pnpm/action-setup@v6.1.1"
+    },
+    {
+      "filename": ".github/workflows/deploy.yml",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9,
+      "patch": "@@ -8,9 +8,17 @@ on:\n     - cron: '0 21 * * *'  # 日本時間 6:00 (UTC 21:00)\n   workflow_dispatch:\n \n+permissions:\n+  contents: read\n+\n+concurrency:\n+  group: ${{ github.workflow }}\n+  cancel-in-progress: false\n+\n jobs:\n   build:\n     runs-on: ubuntu-26.04\n+    timeout-minutes: 45\n     steps:\n       - uses: actions/checkout@v7.0.1\n       - uses: pnpm/action-setup@v6.1.1\n@@ -31,6 +39,7 @@ jobs:\n \n   deploy:\n     runs-on: ubuntu-26.04\n+    timeout-minutes: 5\n     needs: build\n     permissions:\n       pages: write"
+    },
+    {
+      "filename": ".github/workflows/update-articles.yml",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 3,
+      "changes": 8,
+      "patch": "@@ -5,13 +5,15 @@ on:\n     - cron: '0 20 * * *'  # 日本時間 5:00 (UTC 20:00) / Deploy より前に実行\n   workflow_dispatch:\n \n-permissions:\n-  contents: write\n-  pull-requests: write\n+permissions: {}\n \n jobs:\n   update:\n     runs-on: ubuntu-26.04\n+    timeout-minutes: 5\n+    permissions:\n+      contents: write\n+      pull-requests: write\n     steps:\n       - uses: actions/checkout@v7.0.1\n       - uses: actions/setup-node@v7.2.0"
+    },
+    {
+      "filename": ".github/workflows/verify-actions-lock.yml",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14,
+      "patch": "@@ -5,12 +5,17 @@ on:\n     paths:\n       - .github/workflows/**\n \n+concurrency:\n+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}\n+  cancel-in-progress: true\n+\n permissions:\n   contents: read\n \n jobs:\n   verify:\n     runs-on: ubuntu-26.04\n+    timeout-minutes: 5\n     env:\n       GH_TOKEN: ${{ github.token }}\n     steps:\n@@ -19,3 +24,12 @@ jobs:\n           persist-credentials: false\n       - run: gh extension install github/gh-actions-lock --pin v0.4.1\n       - run: gh actions-lock --verify\n+\n+  jactionlint:\n+    runs-on: ubuntu-26.04\n+    timeout-minutes: 5\n+    steps:\n+      - uses: actions/checkout@v7.0.1\n+        with:\n+          persist-credentials: false\n+      - uses: jdx/jactionlint@v2.7.1"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeRabbit",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "722492d27f856c0ce2a540b76da2107efff97728",
+      "details_url": "https://app.coderabbit.ai/change-stack/ara-ta3/ara-ta3.github.io/pull/804",
+      "started_at": "2026-12-08T08:36:19Z",
+      "completed_at": "2026-12-08T08:36:19Z",
+      "id": 147322331921
+    },
+    {
+      "name": "ci",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "722492d27f856c0ce2a540b76da2107efff97728",
+      "details_url": "https://github.com/ara-ta3/ara-ta3.github.io/actions/runs/48020520052/job/147320173017",
+      "started_at": "2026-12-08T08:32:18Z",
+      "completed_at": "2026-12-08T08:33:55Z",
+      "id": 147320173017
+    },
+    {
+      "name": "jactionlint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "722492d27f856c0ce2a540b76da2107efff97728",
+      "details_url": "https://github.com/ara-ta3/ara-ta3.github.io/actions/runs/48020519881/job/147320171996",
+      "started_at": "2026-12-08T08:32:18Z",
+      "completed_at": "2026-12-08T08:32:26Z",
+      "id": 147320171996
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "722492d27f856c0ce2a540b76da2107efff97728",
+      "details_url": "https://github.com/ara-ta3/ara-ta3.github.io/actions/runs/48020519881/job/147320171656",
+      "started_at": "2026-12-08T08:32:19Z",
+      "completed_at": "2026-12-08T08:32:27Z",
+      "id": 147320171656
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 49,
+  "deletions": 3
+}

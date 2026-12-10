@@ -1,0 +1,133 @@
+{
+  "url": "https://github.com/ucgmsim/nzcvm/pull/152",
+  "repo": "ucgmsim/nzcvm",
+  "author": "claude[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-06T13:23:40Z",
+  "head_sha": "2775bc666afcabe7094331e0f59f6a6a2ea5c258",
+  "description": "Contributor\n\nCloses [#149](https://github.com/ucgmsim/nzcvm/issues/149)\n\n## What was wrong\n\n`read_model` is documented to raise `typer.BadParameter` for a bad `--model` spec, but a uniform spec with a pair missing `=` (`...,qs`), a trailing comma (`...,qs=5,`), or a non-numeric value (`qs=abc`) raised a bare `ValueError`. `nzcvm basin main --layer-bottoms 100,abc` (or `100,200,`) did the same. Users got a Python traceback instead of Typer's usage error.\n\n## What changed\n\n- `read_model`: the pair splitting and the `float` conversion are each wrapped in `try/except ValueError`, re-raised as `typer.BadParameter(\"Can't read uniform qualities from ...\")`.\n- `main`: parsing `--layer-bottoms` is wrapped the same way (`\"Can't read --layer-bottoms ... as comma-separated depths: ...\"`).\n\nValid input goes through the same code paths as before; no numerical behaviour changes.\n\n## Tests\n\n- `test_read_model_rejects_bad_specs` gains the three specs from the issue; all three failed before with bare `ValueError`.\n- New `test_main_rejects_bad_layer_bottoms` (`100,abc`, `100,200,`) invokes the CLI and asserts exit code 2 with Typer's \"Invalid value\" error; before the fix it exited 1 with an uncaught `ValueError`. It uses empty placeholder files for the paths, because `--layer-bottoms` is parsed before any surface is read.\n\nFull suite: 675 passed, 2 skipped. Ruff check and format pass.\n\n## What to check\n\n- The error text. Typer prints it as `Invalid value: ...` with no option hint (the other `BadParameter`s in `main` work the same way), so the `--layer-bottoms` message names the option itself.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "nzcvm/scripts/construct_mesh.py",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 7,
+      "changes": 30
+    },
+    {
+      "filename": "tests/test_construct_mesh.py",
+      "status": "modified",
+      "additions": 27,
+      "deletions": 0,
+      "changes": 27
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "ci / typecheck",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2775bc666afcabe7094331e0f59f6a6a2ea5c258",
+      "details_url": "https://github.com/ucgmsim/nzcvm/actions/runs/47654727081/job/146098446634",
+      "started_at": "2026-12-06T13:23:54Z",
+      "completed_at": "2026-12-06T13:24:34Z",
+      "id": 146098446634
+    },
+    {
+      "name": "ci / deptry",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2775bc666afcabe7094331e0f59f6a6a2ea5c258",
+      "details_url": "https://github.com/ucgmsim/nzcvm/actions/runs/47654727081/job/146098446583",
+      "started_at": "2026-12-06T13:23:53Z",
+      "completed_at": "2026-12-06T13:24:39Z",
+      "id": 146098446583
+    },
+    {
+      "name": "ci / rust",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2775bc666afcabe7094331e0f59f6a6a2ea5c258",
+      "details_url": "https://github.com/ucgmsim/nzcvm/actions/runs/47654727081/job/146098446572",
+      "started_at": "2026-12-06T13:23:53Z",
+      "completed_at": "2026-12-06T13:24:23Z",
+      "id": 146098446572
+    },
+    {
+      "name": "ci / pytest",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2775bc666afcabe7094331e0f59f6a6a2ea5c258",
+      "details_url": "https://github.com/ucgmsim/nzcvm/actions/runs/47654727081/job/146098446537",
+      "started_at": "2026-12-06T13:23:53Z",
+      "completed_at": "2026-12-06T13:25:15Z",
+      "id": 146098446537
+    },
+    {
+      "name": "review / review",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "2775bc666afcabe7094331e0f59f6a6a2ea5c258",
+      "details_url": "https://github.com/ucgmsim/nzcvm/actions/runs/47654727015/job/146098409569",
+      "started_at": "2026-12-06T13:23:44Z",
+      "completed_at": "2026-12-06T13:23:44Z",
+      "id": 146098409569
+    },
+    {
+      "name": "ci / ruff",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2775bc666afcabe7094331e0f59f6a6a2ea5c258",
+      "details_url": "https://github.com/ucgmsim/nzcvm/actions/runs/47654727081/job/146098408422",
+      "started_at": "2026-12-06T13:23:46Z",
+      "completed_at": "2026-12-06T13:23:50Z",
+      "id": 146098408422
+    },
+    {
+      "name": "ci / numpydoc-lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2775bc666afcabe7094331e0f59f6a6a2ea5c258",
+      "details_url": "https://github.com/ucgmsim/nzcvm/actions/runs/47654727081/job/146098408312",
+      "started_at": "2026-12-06T13:23:46Z",
+      "completed_at": "2026-12-06T13:23:56Z",
+      "id": 146098408312
+    },
+    {
+      "name": "ci / detect",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2775bc666afcabe7094331e0f59f6a6a2ea5c258",
+      "details_url": "https://github.com/ucgmsim/nzcvm/actions/runs/47654727081/job/146098407998",
+      "started_at": "2026-12-06T13:23:46Z",
+      "completed_at": "2026-12-06T13:23:51Z",
+      "id": 146098407998
+    },
+    {
+      "name": "Dask Benchmark",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2775bc666afcabe7094331e0f59f6a6a2ea5c258",
+      "details_url": "https://github.com/ucgmsim/nzcvm/actions/runs/47654726137/job/146098405135",
+      "started_at": "2026-12-06T13:23:45Z",
+      "completed_at": "2026-12-06T13:24:38Z",
+      "id": 146098405135
+    },
+    {
+      "name": "Criterion Benchmarks",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2775bc666afcabe7094331e0f59f6a6a2ea5c258",
+      "details_url": "https://github.com/ucgmsim/nzcvm/actions/runs/47654726137/job/146098405015",
+      "started_at": "2026-12-06T13:23:45Z",
+      "completed_at": "2026-12-06T13:26:22Z",
+      "id": 146098405015
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 50,
+  "deletions": 7
+}

@@ -1,0 +1,72 @@
+{
+  "url": "https://github.com/consanoprovisioning-boop/Titan-autonomous-/pull/66",
+  "stats": {
+    "rules": 0,
+    "pending": 4,
+    "pairs": 4,
+    "agreements": 4,
+    "kept_judged": 4
+  },
+  "row": {
+    "id": "https://github.com/consanoprovisioning-boop/Titan-autonomous-/pull/66",
+    "repo": "consanoprovisioning-boop/Titan-autonomous-",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "C#",
+    "state": "open",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "count",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"consanoprovisioning-boop/Titan-autonomous-\", \"task\": \"Public pull request https://github.com/consanoprovisioning-boop/Titan-autonomous-/pull/66\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ndeploy/alienware-local-program/LAUNCH-COS-LIVE.cmd | status=modified | +2 -2\\ndist/titan-chief-win-x64/LAUNCH-COS-LIVE.cmd | status=modified | +2 -2\\ntests/eleads_cos_launch_test.py | status=modified | +38 -0\"}, {\"kind\": \"edit\", \"path\": \"deploy/alienware-local-program/LAUNCH-COS-LIVE.cmd\", \"diff\": \"deploy/alienware-local-program/LAUNCH-COS-LIVE.cmd | status=modified | +2 -2\\n@@ -4,7 +4,7 @@ REM Windows COS live launcher. cmd.exe only. No PowerShell. No execution-policy\\n REM Starts the Cursor worker on THIS PC. Does not open Eleads. Does not type a password.\\n REM Do not run from C:\\\\Windows\\\\system32. Another program named Titan.cmd is on PATH.\\n \\n-cd /d \\\"%~dp0\\\"\\n+cd /d \\\"%~dp0.\\\"\\n echo %CD% | find /I \\\"\\\\system32\\\" >nul\\n if not errorlevel 1 (\\n   echo Do not run LAUNCH-COS-LIVE.cmd from C:\\\\Windows\\\\system32.\\n@@ -23,7 +23,7 @@ if errorlevel 1 (\\n )\\n \\n echo Starting Cursor worker in a new window. Leave that window open.\\n-start \\\"Titan Cursor worker\\\" cmd /k \\\"cd /d \\\"%~dp0\\\" && agent worker start --verbose\\\"\\n+start \\\"Titan Cursor worker\\\" /D \\\"%~dp0.\\\" cmd /k \\\"agent worker start --verbose\\\"\\n \\n set \\\"NEED_INSTALL=\\\"\\n if not exist \\\"%LOCALAPPDATA%\\\\TitanChief\\\\app\\\\Titan.ChiefOfStaff.exe\\\" set \\\"NEED_INSTALL=1\\\"\"}, {\"kind\": \"edit\", \"path\": \"dist/titan-chief-win-x64/LAUNCH-COS-LIVE.cmd\", \"diff\": \"dist/titan-chief-win-x64/LAUNCH-COS-LIVE.cmd | status=modified | +2 -2\\n@@ -4,7 +4,7 @@ REM Windows COS live launcher. cmd.exe only. No PowerShell. No execution-policy\\n REM Starts the Cursor worker on THIS PC. Does not open Eleads. Does not type a password.\\n REM Do not run from C:\\\\Windows\\\\system32. Another program named Titan.cmd is on PATH.\\n \\n-cd /d \\\"%~dp0\\\"\\n+cd /d \\\"%~dp0.\\\"\\n echo %CD% | find /I \\\"\\\\system32\\\" >nul\\n if not errorlevel 1 (\\n   echo Do not run LAUNCH-COS-LIVE.cmd from C:\\\\Windows\\\\system32.\\n@@ -23,7 +23,7 @@ if errorlevel 1 (\\n )\\n \\n echo Starting Cursor worker in a new window. Leave that window open.\\n-start \\\"Titan Cursor worker\\\" cmd /k \\\"cd /d \\\"%~dp0\\\" && agent worker start --verbose\\\"\\n+start \\\"Titan Cursor worker\\\" /D \\\"%~dp0.\\\" cmd /k \\\"agent worker start --verbose\\\"\\n \\n set \\\"NEED_INSTALL=\\\"\\n if not exist \\\"%LOCALAPPDATA%\\\\TitanChief\\\\app\\\\Titan.ChiefOfStaff.exe\\\" set \\\"NEED_INSTALL=1\\\"\"}, {\"kind\": \"edit\", \"path\": \"tests/eleads_cos_launch_test.py\", \"diff\": \"tests/eleads_cos_launch_test.py | status=modified | +38 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 87815e59ce5493c730ec9aeb938133cda08b6ed9\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: Cursor Approval Agent: Pull Request Router and Approver | status=completed | conclusion=success\\nCheck run: Cursor Security Agent: Security Reviewer | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Bug and impact\n\nDouble-clicking `LAUNCH-COS-LIVE.cmd` opened a worker window that never ran `agent worker start`. The cloud loop then saw no Windows worker and stayed blocked, so a verified Eleads session could not start from the one-click launcher.\n\n## Root cause\n\n`%~dp0` always ends with a backslash. The launcher quoted that path in `cd /d \"%~dp0\"` and in `cmd /k \"cd /d \"%~dp0\" && agent worker start --verbose\"`. cmd.exe treats `\\\"` as an escaped quote, so the directory change failed and the worker command after `&&` never ran. The same escape made the system32 guard see the previous working directory.\n\n## Fix\n\nChange directory with `\"%~dp0.\"` and start the worker with `start /D \"%~dp0.\"`, so the quoted path ends on `.` instead of `\\`. The published copy under `dist/titan-chief-win-x64` matches deploy.\n\n## Validation\n\n`python3 tests/eleads_cos_launch_test.py` — 17 passed. The new test expands a path that contains spaces and a trailing backslash and checks that the `/K` child command is exactly `agent worker start --verbose`.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-bd35dddc-f864-4621-9fbc-2ad1f4b48a12?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/df15b164-c8ce-11f1-bd9f-22db05ab6f0c)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"Double-clicking `LAUNCH-COS-LIVE.cmd` opened a worker window that never ran `agent worker start`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"cmd.exe treats `\\\\\\\"` as an escaped quote, so the directory change failed and the worker command after `&&` never ran.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`python3 tests/eleads_cos_launch_test.py` — 17 passed.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The new test expands a path that contains spaces and a trailing backslash and checks that the `/K` child command is exactly `agent worker start --verbose`.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "Double-clicking `LAUNCH-COS-LIVE.cmd` opened a worker window that never ran `agent worker start`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "cmd.exe treats `\\\"` as an escaped quote, so the directory change failed and the worker command after `&&` never ran.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`python3 tests/eleads_cos_launch_test.py` — 17 passed.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The new test expands a path that contains spaces and a trailing backslash and checks that the `/K` child command is exactly `agent worker start --verbose`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

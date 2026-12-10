@@ -1,0 +1,95 @@
+{
+  "url": "https://github.com/jdb-net-git/travel-log-app/pull/29",
+  "repo": "jdb-net-git/travel-log-app",
+  "author": "cursor[bot]",
+  "language": "JavaScript",
+  "state": "open",
+  "created_at": "2026-12-09T11:12:54Z",
+  "head_sha": "6bd4a512aee7d43103d0a60d17ccb15404580482",
+  "description": "## Bug and impact\n\nAdd Trip saves a pasted itinerary immediately. A day with no year, such as `January 1`, kept the year of the previous date. After December 31, 2027, the January events were stored in January 2027, and every later event on that trip stayed in 2027.\n\nPasting this saved the celebration, the walking tour, and the flight home a year early, ahead of the December departure:\n\n```\nHoliday 2027 Trip\nDecember 31, 2027\n11:00 PM Depart Lisbon\nJanuary 1 at 1:00 AM celebrate in Madrid\n10:00 AM Walking tour of the center\nJanuary 3\n11:00 AM Fly home from Madrid\n```\n\nThe same thing happened on a slash-date import: `12/31/2027` followed by `1/1` and `1/3`.\n\n## Root cause\n\nA month and day with no year reused the running year. Nothing moved that year forward when the calendar wrapped from December to January.\n\n## Fix\n\nWhen a date omits the year and falls at least half a year before the previous date, it is stored in the next year. `January 1, 2027` still stays in 2027 because the year is written on the line. `May 8` after `June 4` stays in the same year.\n\n## Validation\n\n`node tests/add-trip.js`, `tests/clear-all.js`, `tests/group1-data-loss.js`, `tests/group3-dates.js`, and `tests/group4-import.js`.\n\nHeadless Chrome: opened Add Trip, pasted the list above, and saved. The trip shows Fri, Dec 31, 2027 for the Lisbon departure, Sat, Jan 1, 2028 for the celebration and the walking tour, and Mon, Jan 3, 2028 for the flight home. The sample Alaska and Spain trips were still there after reload.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-ec8f995e-b71c-4636-9b9b-beb2d903c3ec?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/49d84dcb-c004-11f1-bb68-864e54d14197)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "AGENTS.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -23,7 +23,7 @@ Static, mobile-first travel itinerary app. No build step, no npm, no backend req\n \n - Keep the app dependency-free and plain JS (ES5-ish where practical).\n - Styles stay inline in `index.html` unless there is a strong reason to split them.\n-- When changing `travel-log.js`, bump the cache-bust query on the script tag in `index.html` (e.g. `travel-log.js?v=71` → `?v=72`).\n+- When changing `travel-log.js`, bump the cache-bust query on the script tag in `index.html` (e.g. `travel-log.js?v=72` → `?v=73`).\n - The in-app **READ ME** button uses `readmeText()` in `travel-log.js`. Update that whenever `README.md` changes.\n - Data is browser-local (IndexedDB + localStorage key `travel-log-entries-v1`). Do not auto-migrate or rewrite saved trip names/dates.\n - Do not commit secrets. If wiring Grok place lookup, use a server-side proxy and env `XAI_API_KEY`."
+    },
+    {
+      "filename": "PROJECT_NOTES.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -28,7 +28,7 @@ index.html\n The current app script is loaded with a cache-busting query string:\n \n ```html\n-<script src=\"./travel-log.js?v=71\" defer></script>\n+<script src=\"./travel-log.js?v=72\" defer></script>\n ```\n \n When changing `travel-log.js`, bump the version number in `index.html` so browsers pick up the latest script. `place.html` loads `place.js?v=4`; bump that when `place.js` changes."
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -109,7 +109,7 @@ http://your-server/travel-log/\n When changing `travel-log.js`, bump the script version in `index.html`, for example:\n \n ```html\n-<script src=\"./travel-log.js?v=71\" defer></script>\n+<script src=\"./travel-log.js?v=72\" defer></script>\n ```\n \n This helps browsers load the newest script instead of using a cached copy."
+    },
+    {
+      "filename": "index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -643,6 +643,6 @@ <h2>Spain 2027 Trip</h2>\n       <button class=\"fab settings-fab\" type=\"button\" data-action=\"settings\" aria-label=\"Settings\" title=\"Settings\">&#9881;</button>\n       <button class=\"fab\" type=\"button\" data-action=\"add-trip\">Add Trip</button>\n     </div>\n-    <script src=\"./travel-log.js?v=71\" defer></script>\n+    <script src=\"./travel-log.js?v=72\" defer></script>\n   </body>\n </html>"
+    },
+    {
+      "filename": "tests/add-trip.js",
+      "status": "modified",
+      "additions": 34,
+      "deletions": 0,
+      "changes": 34
+    },
+    {
+      "filename": "travel-log.js",
+      "status": "modified",
+      "additions": 53,
+      "deletions": 3,
+      "changes": 56
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6bd4a512aee7d43103d0a60d17ccb15404580482",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-09T11:13:00Z",
+      "completed_at": "2026-12-09T11:13:00Z",
+      "id": 148251557702
+    },
+    {
+      "name": "Cursor Approval Agent: Pull Request Router",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6bd4a512aee7d43103d0a60d17ccb15404580482",
+      "details_url": "https://cursor.com/agents/bc-8d4a7184-794a-4581-8ac7-f9ee8ba5eaae",
+      "started_at": "2026-12-09T11:12:59Z",
+      "completed_at": "2026-12-09T11:17:10Z",
+      "id": 148251543255
+    },
+    {
+      "name": "Cursor Security Agent: Security Reviewer",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "6bd4a512aee7d43103d0a60d17ccb15404580482",
+      "details_url": "https://cursor.com/agents/bc-43e953eb-a46f-4281-98b4-94aa3dfe06a1",
+      "started_at": "2026-12-09T11:12:58Z",
+      "completed_at": "2026-12-09T11:15:44Z",
+      "id": 148251538947
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 91,
+  "deletions": 7
+}

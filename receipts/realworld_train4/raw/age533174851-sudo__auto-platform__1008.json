@@ -1,0 +1,170 @@
+{
+  "url": "https://github.com/age533174851-sudo/auto-platform/pull/1008",
+  "repo": "age533174851-sudo/auto-platform",
+  "author": "claude[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-09T01:08:40Z",
+  "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+  "description": "Contributor\n\n## 무엇이 틀렸나\n\n안전 제어판(`tab:safety`, `SafetyDashboard`)의 긴급 정지 카드:\n\n1. `/api/safety?action=status` 요청이 실패하면(`catch {}`) `status`가 null로 남고, 401·403·500 응답은 `{ error }`라 `killSwitch`가 없다. 어느 쪽이든 `ks?.active`가 undefined가 되어 카드가 \\*\\*초록 점 + 「자동매매 정상 운영 중」\\*\\*을 띄웠다. 확인하지 못한 상태가 통과로 표시된 것이다.\n2. 「🛑 전체 정지」·「긴급 정지 해제」가 **응답을 보지 않았다.** 서버의 `isAdmin`은 하드코딩된 폴백을 이미 지웠기 때문에 이 요청은 대개 403을 받는다. 그런데도 화면은 사유칸을 비우고 다시 읽기만 해서, 누른 사람은 정지했다고 믿게 된다.\n3. 못 읽은 「오늘 누적 손실」과 「연속 손실」이 `|| 0`으로 **₩0 · 0/3 · ✅ 정상** 으로 나왔다.\n4. 이 스위치는 서버 인스턴스 메모리에 있는 TradingView 웹훅 차단 플래그다(`lib/safety`, `webhook/tradingview`). 꺼져 있다는 것이 「자동매매 정상 운영」의 근거가 되지 않는다.\n\n## 고친 것 (표시만 바꿨고, 판단 로직은 건드리지 않았다)\n\n- `src/lib/ui/safetyPanel.ts`(새 파일)\n\n  - `readSafetyStatus(httpOk, body)`: `ACTIVE`·`INACTIVE`·`UNKNOWN` 중 하나를 낸다. HTTP 실패이거나 `active`가 boolean이 아니면 `UNKNOWN`이다. 손실 칸은 못 읽으면 `null`이다.\n  - `killActionResult(on, status, body)`: 서버가 돌려준 `state.active`가 요청과 같을 때만 성공으로 본다. 401·403은 「관리자 권한이 확인되지 않아 정지하지 못했습니다 — 상태는 바뀌지 않았습니다」로 적는다.\n- `SafetyDashboard.tsx`: 위 함수로 표시한다. 못 읽었으면 회색 점과 「긴급 정지 상태를 확인하지 못했습니다」를 띄운다. 꺼짐을 읽었으면 「긴급 정지 꺼짐 — 웹훅 신호를 막지 않는 중」을 띄우고, 이 스위치가 막는 범위를 한 줄로 적는다. 정지가 실패하면 결과 문장을 보여 주고 사유칸은 남긴다. 손실 칸을 못 읽었으면 「확인 불가」로 적는다.\n- 시험은 `src/lib/ui/status.test.ts`의 `runStatusTests` 안에 넣었다. `scripts/run-tests.mjs`는 열린 PR들이 이미 바꾸고 있어서 건드리지 않았다. `check-test-registry`는 「얹혀 도는 러너 0」이다.\n\n## 검증 (실제로 실행함)\n\n- RED: 기존 동작을 흉내 낸 스텁으로 돌렸을 때 새 시험 6건이 실패했다.\n- `npm test`: 9543 통과 / 0 실패\n- `npx tsc --noEmit`: 52건 (기준선 52, 늘지 않음)\n- `npm run build`: 성공\n- `check-test-registry` ✅ · `check-wiring` ✅ · `check-autodev-safety` ✅ (dev, 파일 3개, 안전 닻 유지)\n\n## 남은 위험 · 이 PR이 하지 않은 것\n\n- 정지·해제 요청은 여전히 소스에 공개된 문자열 `x-admin-secret: traigo-admin-dev`를 보낸다. 서버 쪽에서는 이미 무력해졌지만 클라이언트가 공개 문자열을 시크릿처럼 보내는 구조는 남아 있다. 이 버튼이 실제로 동작하려면 관리자 인증을 사용자 세션 기반으로 바꾸거나, 버튼을 실제 킬스위치(`/api/risk/kill-switch`)로 옮겨야 한다. 이번 회차에서는 **실패를 보이게 하는 것** 까지만 했다.\n- `lib/safety`의 킬스위치·손실 집계는 서버리스 인스턴스 메모리라서 인스턴스마다 다를 수 있다. 화면은 이제 이것이 웹훅 차단 플래그라는 점을 적지만, 저장소를 영속화하는 일은 범위 밖이다.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "src/components/SafetyDashboard.tsx",
+      "status": "modified",
+      "additions": 62,
+      "deletions": 31,
+      "changes": 93
+    },
+    {
+      "filename": "src/lib/ui/safetyPanel.ts",
+      "status": "added",
+      "additions": 78,
+      "deletions": 0,
+      "changes": 78
+    },
+    {
+      "filename": "src/lib/ui/status.test.ts",
+      "status": "modified",
+      "additions": 80,
+      "deletions": 0,
+      "changes": 80
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "100X 전수 합산 · 누락 0 증명",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48202261673/job/148021459002",
+      "started_at": "2026-12-09T03:28:47Z",
+      "completed_at": "2026-12-09T03:28:51Z",
+      "id": 148021459002
+    },
+    {
+      "name": "Vercel Preview Comments",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+      "details_url": "https://vercel.com/github",
+      "started_at": "2026-12-09T01:11:33Z",
+      "completed_at": "2026-12-09T01:11:33Z",
+      "id": 147958698856
+    },
+    {
+      "name": "Supabase Preview",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+      "details_url": "https://vercel.com/api/marketplace/sso?product_id=supabase&integrationConfigurationId=icfg_wRsuUAKDr9vbv7rInfITpbDZ&resource_id=sgbysrvvxlluzffmgcho&integration_settings=true",
+      "started_at": "2026-12-09T01:08:44Z",
+      "completed_at": "2026-12-09T01:08:44Z",
+      "id": 147957306794
+    },
+    {
+      "name": "100X 전수 변이 shard 4/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48202261673/job/147957296469",
+      "started_at": "2026-12-09T02:16:16Z",
+      "completed_at": "2026-12-09T02:54:40Z",
+      "id": 147957296469
+    },
+    {
+      "name": "100X 전수 변이 shard 2/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48202261673/job/147957296458",
+      "started_at": "2026-12-09T01:38:28Z",
+      "completed_at": "2026-12-09T02:16:13Z",
+      "id": 147957296458
+    },
+    {
+      "name": "100X 전수 변이 shard 7/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48202261673/job/147957296402",
+      "started_at": "2026-12-09T02:54:43Z",
+      "completed_at": "2026-12-09T03:28:12Z",
+      "id": 147957296402
+    },
+    {
+      "name": "100X 전수 변이 shard 0/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48202261673/job/147957296384",
+      "started_at": "2026-12-09T01:08:47Z",
+      "completed_at": "2026-12-09T01:38:57Z",
+      "id": 147957296384
+    },
+    {
+      "name": "100X 전수 변이 shard 6/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48202261673/job/147957296325",
+      "started_at": "2026-12-09T02:51:30Z",
+      "completed_at": "2026-12-09T03:28:44Z",
+      "id": 147957296325
+    },
+    {
+      "name": "100X 전수 변이 shard 3/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48202261673/job/147957296286",
+      "started_at": "2026-12-09T01:39:00Z",
+      "completed_at": "2026-12-09T02:17:07Z",
+      "id": 147957296286
+    },
+    {
+      "name": "100X 전수 변이 shard 5/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48202261673/job/147957296229",
+      "started_at": "2026-12-09T02:17:10Z",
+      "completed_at": "2026-12-09T02:51:27Z",
+      "id": 147957296229
+    },
+    {
+      "name": "100X 전수 변이 shard 1/8",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48202261673/job/147957295899",
+      "started_at": "2026-12-09T01:08:47Z",
+      "completed_at": "2026-12-09T01:38:26Z",
+      "id": 147957295899
+    },
+    {
+      "name": "auto-merge-gate",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48202261649/job/147957294964",
+      "started_at": "2026-12-09T01:08:47Z",
+      "completed_at": "2026-12-09T01:10:19Z",
+      "id": 147957294964
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "2e2a33620ba2b84ba78f8eab3863a369dc9c60fd",
+      "details_url": "https://github.com/age533174851-sudo/auto-platform/actions/runs/48202261556/job/147957294892",
+      "started_at": "2026-12-09T01:08:47Z",
+      "completed_at": "2026-12-09T01:33:19Z",
+      "id": 147957294892
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 220,
+  "deletions": 31
+}

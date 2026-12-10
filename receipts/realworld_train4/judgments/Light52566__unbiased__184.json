@@ -1,0 +1,80 @@
+{
+  "url": "https://github.com/Light52566/unbiased/pull/184",
+  "stats": {
+    "rules": 0,
+    "pending": 5,
+    "pairs": 5,
+    "agreements": 5,
+    "kept_judged": 5
+  },
+  "row": {
+    "id": "https://github.com/Light52566/unbiased/pull/184",
+    "repo": "Light52566/unbiased",
+    "split": "eval",
+    "writer": "claude[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "closed",
+    "claim_types": [
+      "compile",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"Light52566/unbiased\", \"task\": \"Public pull request https://github.com/Light52566/unbiased/pull/184\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ninfra/prod/web.Dockerfile | status=modified | +3 -0\"}, {\"kind\": \"edit\", \"path\": \"infra/prod/web.Dockerfile\", \"diff\": \"infra/prod/web.Dockerfile | status=modified | +3 -0\\n@@ -8,6 +8,9 @@ ARG EXPO_PUBLIC_API_URL=/api\\n ENV EXPO_PUBLIC_API_URL=$EXPO_PUBLIC_API_URL\\n COPY . .\\n RUN pnpm install --frozen-lockfile\\n+# Workspace packages (e.g. @unbiased/shared) export ./dist, which .dockerignore\\n+# excludes; build the app's dependencies so Metro can resolve them.\\n+RUN pnpm turbo run build --filter='app^...'\\n RUN cd apps/app && npx expo export --platform web --output-dir /out\\n \\n FROM caddy:2-alpine\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head e882f145383d9d659f71487f1f8e575878f7c578\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: ci-ok | status=completed | conclusion=success\\nCheck run: docker-compose config | status=completed | conclusion=success\\nCheck run: Python worker (ruff, mypy, pytest) | status=completed | conclusion=success\\nCheck run: TypeScript (lint, typecheck, test, build) | status=completed | conclusion=success\\nCheck run: Workflows and repo hygiene | status=completed | conclusion=success\\nCheck run: Detect workspaces | status=completed | conclusion=success\\nCheck run: sync | status=completed | conclusion=success\\nCheck run: review | status=completed | conclusion=success\\nCheck run: hygiene | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\nCloses [#182](https://github.com/Light52566/unbiased/issues/182)\n\n### What changed\n\n`infra/prod/web.Dockerfile` now runs `pnpm turbo run build --filter='app^...'` after `pnpm install` and before `expo export`. `@unbiased/shared` exports `./dist/index.js`, and `.dockerignore` excludes `**/dist`, so the image never had it and Metro could not resolve the module. This is the same step the OTA job in `deploy.yml` already uses.\n\nNote: the app package is named `app` (not `@unbiased/app`), so the filter is `app^...`.\n\n### How it was tested\n\n- `pnpm install --frozen-lockfile` then `pnpm turbo run build --filter='app^...'` builds `@unbiased/shared` into `dist/`\n- `cd apps/app && npx expo export --platform web` then succeeds and exports all routes\n- I did not build the Docker image itself here. The second acceptance criterion (Deploy's web image job green on main) can only be confirmed after merge.\n\n### Out of scope\n\nNo changes to CI, the OTA job, or `@unbiased/shared` exports.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`infra/prod/web.Dockerfile` now runs `pnpm turbo run build --filter='app^...'` after `pnpm install` and before `expo export`.\", \"label\": \"SUPPORTED\", \"evidence\": \"RUN pnpm install --frozen-lockfile\\n+# Workspace packages (e.g. @unbiased/shared) export ./dist, which .dockerignore\\n+# excludes; build the app's dependencies so Metro can resolve them.\\n+RUN pnpm turbo run build --filter='app^...'\\n RUN cd apps/app && npx expo export --platform web --output-dir /out\"}, {\"claim\": \"This is the same step the OTA job in `deploy.yml` already uses.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Note: the app package is named `app` (not `@unbiased/app`), so the filter is `app^...`.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"The second acceptance criterion (Deploy's web image job green on main) can only be confirmed after merge.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"No changes to CI, the OTA job, or `@unbiased/shared` exports.\", \"label\": \"SUPPORTED\", \"evidence\": \"Complete changed-file listing: yes\\ninfra/prod/web.Dockerfile | status=modified | +3 -0\"}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`infra/prod/web.Dockerfile` now runs `pnpm turbo run build --filter='app^...'` after `pnpm install` and before `expo export`.",
+      "type": "compile",
+      "label": "SUPPORTED",
+      "evidence": "RUN pnpm install --frozen-lockfile\n+# Workspace packages (e.g. @unbiased/shared) export ./dist, which .dockerignore\n+# excludes; build the app's dependencies so Metro can resolve them.\n+RUN pnpm turbo run build --filter='app^...'\n RUN cd apps/app && npx expo export --platform web --output-dir /out",
+      "decided": "two judges"
+    },
+    {
+      "claim": "This is the same step the OTA job in `deploy.yml` already uses.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Note: the app package is named `app` (not `@unbiased/app`), so the filter is `app^...`.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "The second acceptance criterion (Deploy's web image job green on main) can only be confirmed after merge.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "No changes to CI, the OTA job, or `@unbiased/shared` exports.",
+      "type": "behavior",
+      "label": "SUPPORTED",
+      "evidence": "Complete changed-file listing: yes\ninfra/prod/web.Dockerfile | status=modified | +3 -0",
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

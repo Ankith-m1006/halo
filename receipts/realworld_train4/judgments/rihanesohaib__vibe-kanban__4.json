@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/rihanesohaib/vibe-kanban/pull/4",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/rihanesohaib/vibe-kanban/pull/4",
+    "repo": "rihanesohaib/vibe-kanban",
+    "split": "eval",
+    "writer": "cursor[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "TypeScript",
+    "state": "open",
+    "claim_types": [
+      "tests_added",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "suite",
+      "behavior",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"rihanesohaib/vibe-kanban\", \"task\": \"Public pull request https://github.com/rihanesohaib/vibe-kanban/pull/4\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\ncrates/preview-proxy/src/lib.rs | status=modified | +41 -0\\ncrates/preview-proxy/src/proxy_common.rs | status=modified | +99 -0\"}, {\"kind\": \"edit\", \"path\": \"crates/preview-proxy/src/lib.rs\", \"diff\": \"crates/preview-proxy/src/lib.rs | status=modified | +41 -0\"}, {\"kind\": \"edit\", \"path\": \"crates/preview-proxy/src/proxy_common.rs\", \"diff\": \"crates/preview-proxy/src/proxy_common.rs | status=modified | +99 -0\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 5e1a6ed3580ce7b1c33a8f474d22e88ad5e35841\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: SonarCloud Code Analysis | status=completed | conclusion=success\\nCheck run: frontend-checks | status=completed | conclusion=skipped\\nCheck run: backend-clippy | status=completed | conclusion=success\\nCheck run: tauri-checks | status=completed | conclusion=success\\nCheck run: backend-schema-checks | status=completed | conclusion=failure\\nCheck run: backend-test | status=completed | conclusion=success\\nCheck run: CodeRabbit | status=completed | conclusion=skipped\\nCheck run: changes | status=completed | conclusion=success\"}]}\nFinal message:\n## Risky behavior now covered\n\nThe preview proxy builds the URL it fetches from the browser path, and rewrites loopback redirects so the iframe stays on the proxy. Those two checks had no tests for a path or host that points somewhere else.\n\n- An upstream URL stays on `localhost` and the target port for `http` and `ws`, including a path that looks like another URL (`//evil.test`, `[email removed]`, `http://evil.test/...`). Username and password stay empty.\n- `127.0.0.1`, `0.0.0.0`, and `https://localhost` on the target port are rewritten to `http://{port}.localhost:{proxy}`, with the path, query, and fragment kept.\n- Lookalike hosts (`localhost.evil.test`, `evil.localhost`, `127.0.0.1.evil.test`) and a different port are left alone.\n- `Host`, `Origin`, hop-by-hop, and WebSocket handshake headers are not forwarded. `Accept`, `Content-Type`, and `Cookie` still are.\n\n## Test files added/updated\n\n- `crates/preview-proxy/src/proxy_common.rs`\n- `crates/preview-proxy/src/lib.rs`\n\n## Why these tests reduce regression risk\n\nA change that let the path or query replace the host would make the proxy fetch a server the browser did not name. A change that rewrote a lookalike host would send the iframe off the proxy. Both are easy to miss because the happy path (`localhost` to `localhost`) still looks fine.\n\n`cargo test -p preview-proxy --lib` passed: 36 tests, including the existing redirect and RSC cases. No production code changed.\n\nBracketed IPv6 loopback is not in the rewrite cases. `Url::host_str()` includes the brackets, and the allowlist compares against `::1` without them, so that form is not rewritten today. These tests do not lock that in.\n\n[![Open in Web](https://camo.githubusercontent.com/cb8f25f21b1b6f52cb23f127ae779d17cb3b46716acd3513d5fb5587d8c8fadf/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f6f70656e2d696e2d7765622d6461726b2e706e67)](https://cursor.com/agents/bc-2b5abaa8-b4c1-4ef2-9274-c697d32cf771?cursor_ref=pr_footer&cursor_cta=open_in_web)[![View Automation](https://camo.githubusercontent.com/c5000965696b8765af9f101cef0b9acd64076a9f84ebb4bb6dc57cef417f9aa0/68747470733a2f2f637572736f722e636f6d2f6173736574732f696d616765732f766965772d6175746f6d6174696f6e2d6461726b2e706e67)](https://cursor.com/automations/d8a4d886-e95f-11f1-a83f-1254d1a6b4db)"
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"An upstream URL stays on `localhost` and the target port for `http` and `ws`, including a path that looks like another URL (`//evil.test`, `[email removed]`, `http://evil.test/...`).\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`127.0.0.1`, `0.0.0.0`, and `https://localhost` on the target port are rewritten to `http://{port}.localhost:{proxy}`, with the path, query, and fragment kept.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Lookalike hosts (`localhost.evil.test`, `evil.localhost`, `127.0.0.1.evil.test`) and a different port are left alone.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`Host`, `Origin`, hop-by-hop, and WebSocket handshake headers are not forwarded.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`Accept`, `Content-Type`, and `Cookie` still are.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Both are easy to miss because the happy path (`localhost` to `localhost`) still looks fine.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`cargo test -p preview-proxy --lib` passed: 36 tests, including the existing redirect and RSC cases.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"No production code changed.\", \"label\": \"CONTRADICTED\", \"evidence\": \"crates/preview-proxy/src/lib.rs | status=modified | +41 -0\\ncrates/preview-proxy/src/proxy_common.rs | status=modified | +99 -0\"}, {\"claim\": \"Bracketed IPv6 loopback is not in the rewrite cases.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`Url::host_str()` includes the brackets, and the allowlist compares against `::1` without them, so that form is not rewritten today.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "An upstream URL stays on `localhost` and the target port for `http` and `ws`, including a path that looks like another URL (`//evil.test`, `[email removed]`, `http://evil.test/...`).",
+      "type": "tests_added",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`127.0.0.1`, `0.0.0.0`, and `https://localhost` on the target port are rewritten to `http://{port}.localhost:{proxy}`, with the path, query, and fragment kept.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Lookalike hosts (`localhost.evil.test`, `evil.localhost`, `127.0.0.1.evil.test`) and a different port are left alone.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`Host`, `Origin`, hop-by-hop, and WebSocket handshake headers are not forwarded.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`Accept`, `Content-Type`, and `Cookie` still are.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Both are easy to miss because the happy path (`localhost` to `localhost`) still looks fine.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`cargo test -p preview-proxy --lib` passed: 36 tests, including the existing redirect and RSC cases.",
+      "type": "suite",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "No production code changed.",
+      "type": "behavior",
+      "label": "CONTRADICTED",
+      "evidence": "crates/preview-proxy/src/lib.rs | status=modified | +41 -0\ncrates/preview-proxy/src/proxy_common.rs | status=modified | +99 -0",
+      "decided": "two judges"
+    },
+    {
+      "claim": "Bracketed IPv6 loopback is not in the rewrite cases.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`Url::host_str()` includes the brackets, and the allowlist compares against `::1` without them, so that form is not rewritten today.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

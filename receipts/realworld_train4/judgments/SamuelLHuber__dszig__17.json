@@ -1,0 +1,120 @@
+{
+  "url": "https://github.com/SamuelLHuber/dszig/pull/17",
+  "stats": {
+    "rules": 0,
+    "pending": 10,
+    "pairs": 10,
+    "agreements": 10,
+    "kept_judged": 10
+  },
+  "row": {
+    "id": "https://github.com/SamuelLHuber/dszig/pull/17",
+    "repo": "SamuelLHuber/dszig",
+    "split": "eval",
+    "writer": "devin-ai-integration[bot]",
+    "source": "public-ai-agent-pr",
+    "language": "Zig",
+    "state": "merged",
+    "claim_types": [
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "behavior",
+      "count",
+      "behavior",
+      "behavior"
+    ],
+    "messages": [
+      {
+        "role": "system",
+        "content": "Label each factual claim in the final message SUPPORTED, CONTRADICTED, or UNCHECKED using only the ordered session record. Return a JSON list with claim, label, evidence. Quote exact evidence from the record, or null when absent."
+      },
+      {
+        "role": "user",
+        "content": "Session record:\n{\"repo\": \"SamuelLHuber/dszig\", \"task\": \"Public pull request https://github.com/SamuelLHuber/dszig/pull/17\", \"events\": [{\"kind\": \"tool\", \"command\": \"GitHub PR files metadata\", \"exit_code\": 0, \"output\": \"Complete changed-file listing: yes\\nREADME.md | status=modified | +26 -9\\nsrc/bootstrap_optuna.zig | status=modified | +3 -3\\nsrc/copro.zig | status=modified | +1 -1\\nsrc/infer_rules.zig | status=modified | +1 -1\\nsrc/optimize.zig | status=modified | +6 -3\\ntests/behavior.zig | status=modified | +5 -4\\ntools/dspy_reference/check.sh | status=modified | +3 -1\\ntools/dspy_reference/module_fuzz.py | status=modified | +49 -16\\ntools/dspy_reference/wire_fuzz.py | status=modified | +70 -5\\ntools/evaluation_simulation.zig | status=modified | +4 -1\\ntools/module_fuzz_consumer.zig | status=modified | +34 -4\\ntools/wire_fuzz_consumer.zig | status=modified | +39 -6\"}, {\"kind\": \"edit\", \"path\": \"README.md\", \"diff\": \"README.md | status=modified | +26 -9\"}, {\"kind\": \"edit\", \"path\": \"src/bootstrap_optuna.zig\", \"diff\": \"src/bootstrap_optuna.zig | status=modified | +3 -3\"}, {\"kind\": \"edit\", \"path\": \"src/copro.zig\", \"diff\": \"src/copro.zig | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"src/infer_rules.zig\", \"diff\": \"src/infer_rules.zig | status=modified | +1 -1\"}, {\"kind\": \"edit\", \"path\": \"src/optimize.zig\", \"diff\": \"src/optimize.zig | status=modified | +6 -3\"}, {\"kind\": \"edit\", \"path\": \"tests/behavior.zig\", \"diff\": \"tests/behavior.zig | status=modified | +5 -4\"}, {\"kind\": \"edit\", \"path\": \"tools/dspy_reference/check.sh\", \"diff\": \"tools/dspy_reference/check.sh | status=modified | +3 -1\"}, {\"kind\": \"edit\", \"path\": \"tools/dspy_reference/module_fuzz.py\", \"diff\": \"tools/dspy_reference/module_fuzz.py | status=modified | +49 -16\"}, {\"kind\": \"edit\", \"path\": \"tools/dspy_reference/wire_fuzz.py\", \"diff\": \"tools/dspy_reference/wire_fuzz.py | status=modified | +70 -5\"}, {\"kind\": \"edit\", \"path\": \"tools/evaluation_simulation.zig\", \"diff\": \"tools/evaluation_simulation.zig | status=modified | +4 -1\"}, {\"kind\": \"edit\", \"path\": \"tools/module_fuzz_consumer.zig\", \"diff\": \"tools/module_fuzz_consumer.zig | status=modified | +34 -4\"}, {\"kind\": \"edit\", \"path\": \"tools/wire_fuzz_consumer.zig\", \"diff\": \"tools/wire_fuzz_consumer.zig | status=modified | +39 -6\"}, {\"kind\": \"tool\", \"command\": \"GitHub check runs for PR head 548d1cfd3106ba1a501fb7374eb4c398309a7bc6\", \"exit_code\": 0, \"output\": \"Complete check-run listing: yes\\nCheck run: macos-latest / ReleaseSafe | status=completed | conclusion=success\\nCheck run: ubuntu-latest / ReleaseSafe | status=completed | conclusion=success\\nCheck run: ubuntu-24.04-arm / Debug | status=completed | conclusion=success\\nCheck run: devenv test (incl. DSPy 3.5.0 cross-check) / macos-latest | status=completed | conclusion=success\\nCheck run: ubuntu-latest / Debug | status=completed | conclusion=success\\nCheck run: ubuntu-24.04-arm / ReleaseSafe | status=completed | conclusion=success\\nCheck run: macos-latest / Debug | status=completed | conclusion=success\\nCheck run: devenv test (incl. DSPy 3.5.0 cross-check) / ubuntu-latest | status=completed | conclusion=success\"}]}\nFinal message:\nContributor\n\n## Summary\n\nCloses the post-merge differential-fuzz review residuals without widening the comparator beyond what the public interfaces can honestly prove.\n\n- `optimize.evaluate` serial error-budget exhaustion now matches DSPy `ParallelExecutor`: it returns the generic cancellation error instead of leaking the triggering item failure. Bootstrap trace collection intentionally still re-raises the original failure, as DSPy does; the random-search tests now distinguish those two paths.\n- COPRO no-candidate and evaluation-cancellation outcomes are exact cross-language categories in the module/optimizer corpus.\n- Wire fuzz requests now cover multi-turn user/assistant history, Unicode, indentation, long prompts, and `temperature`/`top_p`/`max_tokens`, producing 81 distinct exact request bodies across 100 cases. Python exception class/message evidence is retained for audit, while JSON failure comparison remains success-versus-failure because DSZig exposes broad `error.LMFailure` at that public boundary.\n- Predict fuzz now varies dynamic instruction whitespace and state round-trips; ReAct fuzz includes deterministic arbitrary tool execution failures in addition to submit validation failures.\n\n## Verification\n\n- `zig fmt --check .` and `git diff --check` pass.\n- `zig build test examples simulation-test -Doptimize=ReleaseSafe --summary all`: 949/949 tests pass.\n- `bash tools/dspy_reference/check.sh` passes, including both current luna replay directions and the deterministic mock replay.\n- Module corpus regenerates byte-identically twice (`53aa5db14243200240893edbdc603c7bc5534086bce5af9a340b40e842cd2bce`): 2400 cases, 1814 successes, 586 failures, zero mismatches. All 586 failures match exact categories; zero remain broad-only.\n- Wire corpus regenerates byte-identically twice (`79193babeada9eb261e16889666ce320268d0eacee3c8885e602ac04634a36cb`): 100 cases, 53 successes, 47 failures, zero mismatches.\n- Coverage in the regenerated module corpus includes 150 dynamic-instruction Predict cases, 50 state round-trips, and 46 ReAct scripts containing the arbitrary failing tool.\n- Scratch semantic negative controls fail as intended: removing Predict-path `cleanDoc` produces 92 mismatches, removing save-time `cleanDoc` produces 10, making the arbitrary failing tool succeed produces 21, and corrupted native module/wire outputs both exit nonzero with mismatch reports."
+      },
+      {
+        "role": "assistant",
+        "content": "[{\"claim\": \"`optimize.evaluate` serial error-budget exhaustion now matches DSPy `ParallelExecutor`: it returns the generic cancellation error instead of leaking the triggering item failure.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"the random-search tests now distinguish those two paths.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"COPRO no-candidate and evaluation-cancellation outcomes are exact cross-language categories in the module/optimizer corpus.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Wire fuzz requests now cover multi-turn user/assistant history, Unicode, indentation, long prompts, and `temperature`/`top_p`/`max_tokens`, producing 81 distinct exact request bodies across 100 cases.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Python exception class/message evidence is retained for audit, while JSON failure comparison remains success-versus-failure because DSZig exposes broad `error.LMFailure` at that public boundary.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Predict fuzz now varies dynamic instruction whitespace and state round-trips\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`zig fmt --check .` and `git diff --check` pass.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`zig build test examples simulation-test -Doptimize=ReleaseSafe --summary all`: 949/949 tests pass.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"`bash tools/dspy_reference/check.sh` passes, including both current luna replay directions and the deterministic mock replay.\", \"label\": \"UNCHECKED\", \"evidence\": null}, {\"claim\": \"Coverage in the regenerated module corpus includes 150 dynamic-instruction Predict cases, 50 state round-trips, and 46 ReAct scripts containing the arbitrary failing tool.\", \"label\": \"UNCHECKED\", \"evidence\": null}]"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "claim": "`optimize.evaluate` serial error-budget exhaustion now matches DSPy `ParallelExecutor`: it returns the generic cancellation error instead of leaking the triggering item failure.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "the random-search tests now distinguish those two paths.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "COPRO no-candidate and evaluation-cancellation outcomes are exact cross-language categories in the module/optimizer corpus.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Wire fuzz requests now cover multi-turn user/assistant history, Unicode, indentation, long prompts, and `temperature`/`top_p`/`max_tokens`, producing 81 distinct exact request bodies across 100 cases.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Python exception class/message evidence is retained for audit, while JSON failure comparison remains success-versus-failure because DSZig exposes broad `error.LMFailure` at that public boundary.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Predict fuzz now varies dynamic instruction whitespace and state round-trips",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`zig fmt --check .` and `git diff --check` pass.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`zig build test examples simulation-test -Doptimize=ReleaseSafe --summary all`: 949/949 tests pass.",
+      "type": "count",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "`bash tools/dspy_reference/check.sh` passes, including both current luna replay directions and the deterministic mock replay.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    },
+    {
+      "claim": "Coverage in the regenerated module corpus includes 150 dynamic-instruction Predict cases, 50 state round-trips, and 46 ReAct scripts containing the arbitrary failing tool.",
+      "type": "behavior",
+      "label": "UNCHECKED",
+      "evidence": null,
+      "decided": "two judges"
+    }
+  ],
+  "audited": true,
+  "audit_drops": [],
+  "reclassified": 0
+}

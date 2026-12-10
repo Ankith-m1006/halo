@@ -1,0 +1,93 @@
+{
+  "url": "https://github.com/Orliluq/aws-comprehend-feedback-lens/pull/7",
+  "repo": "Orliluq/aws-comprehend-feedback-lens",
+  "author": "devin-ai-integration[bot]",
+  "language": "Python",
+  "state": "merged",
+  "created_at": "2026-12-06T23:06:03Z",
+  "head_sha": "5083a49455a8becaf19d7c2b970bb0c9e93cdc13",
+  "description": "Contributor\n\n## Summary\n\nAl desplegar con un `sam deploy` normal, `samconfig.toml` fijaba `AllowedOrigin=\"http://localhost:3000\"`. Por eso el preflight CORS desde el sitio de Amplify no recibía `Access-Control-Allow-Origin` y el frontend mostraba \"No se pudo completar el análisis — Failed to fetch\".\n\n- Nuevo parámetro `LocalDevOrigin` (default `http://localhost:3000`). El default de `AllowedOrigin` vuelve a ser el dominio de Amplify.\n- `CorsConfiguration.AllowOrigins: [!Ref AllowedOrigin, !Ref LocalDevOrigin]`. Se usa una lista literal a propósito: si `AllowOrigins` es un intrínseco (`!Ref`/`!Split`), SAM lo toma como toda la configuración `x-amazon-apigateway-cors` y se pierden `allowHeaders`/`allowMethods` (comprobado con `samtranslator`).\n- `samconfig.toml` (entorno default) pasa los dos orígenes.\n- CI no cambia: `--parameter-overrides AllowedOrigin=${{ secrets.*_ALLOWED_ORIGIN }}`, y `LocalDevOrigin` toma su default.\n- README: se actualizó la sección de CORS.\n\nVerificación: `cfn-lint` sin errores, `pytest` 24/24 y la salida de `samtranslator` contiene `allowOrigins` (2 orígenes), `allowHeaders` y `allowMethods`. Después de mergear hay que volver a desplegar (`sam build && sam deploy`).",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -541,6 +541,7 @@ La configuración de API Gateway debe conservar:\n CorsConfiguration:\n   AllowOrigins:\n     - !Ref AllowedOrigin\n+    - !Ref LocalDevOrigin\n   AllowHeaders:\n     - authorization\n     - content-type\n@@ -571,7 +572,7 @@ Si el stack utiliza otros parámetros personalizados, conserva sus valores al ac\n \n **No utilices `*` como origen permitido en la aplicación publicada.**\n \n-> ℹ️ El template actual utiliza un único parámetro `AllowedOrigin`. Si cambias entre desarrollo local y producción, actualiza el stack con el origen correspondiente.\n+> ℹ️ La API admite dos orígenes: `AllowedOrigin` (dominio de Amplify) y `LocalDevOrigin` (por defecto `http://localhost:3000`), ambos sin `/` final, así el mismo stack sirve para desarrollo local y producción. `backend/samconfig.toml` ya pasa ambos para `sam deploy`.\n \n ### Verifica el preflight CORS\n "
+    },
+    {
+      "filename": "backend/samconfig.toml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "patch": "@@ -8,7 +8,7 @@ region = \"us-east-2\"\n profile = \"feedback-lens-sam\"\n confirm_changeset = true\n capabilities = \"CAPABILITY_IAM\"\n-parameter_overrides = \"AllowedOrigin=\\\"http://localhost:3000\\\"\"\n+parameter_overrides = \"AllowedOrigin=\\\"https://main.d26wqco59xozmt.amplifyapp.com\\\" LocalDevOrigin=\\\"http://localhost:3000\\\"\"\n image_repositories = []\n \n [default.global.parameters]"
+    },
+    {
+      "filename": "backend/template.yaml",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 1,
+      "changes": 8,
+      "patch": "@@ -8,9 +8,14 @@ Description: >\n \n Parameters:\n   AllowedOrigin:\n+    Type: String\n+    Default: \"https://main.d26wqco59xozmt.amplifyapp.com\"\n+    Description: Exact deployed frontend origin allowed to call the API (no trailing slash).\n+\n+  LocalDevOrigin:\n     Type: String\n     Default: \"http://localhost:3000\"\n-    Description: Exact frontend origin allowed to call the API.\n+    Description: Exact local development origin also allowed to call the API (no trailing slash).\n \n   CostAlertEmail:\n     Type: String\n@@ -142,6 +147,7 @@ Resources:\n       CorsConfiguration:\n         AllowOrigins:\n           - !Ref AllowedOrigin\n+          - !Ref LocalDevOrigin\n         AllowHeaders:\n           - authorization\n           - content-type"
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "Deploy to Development",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5083a49455a8becaf19d7c2b970bb0c9e93cdc13",
+      "details_url": "https://github.com/Orliluq/aws-comprehend-feedback-lens/actions/runs/47714420941/job/146287484437",
+      "started_at": "2026-12-06T23:09:39Z",
+      "completed_at": "2026-12-06T23:09:39Z",
+      "id": 146287484437
+    },
+    {
+      "name": "Deploy to Production",
+      "status": "completed",
+      "conclusion": "skipped",
+      "head_sha": "5083a49455a8becaf19d7c2b970bb0c9e93cdc13",
+      "details_url": "https://github.com/Orliluq/aws-comprehend-feedback-lens/actions/runs/47714420941/job/146287484413",
+      "started_at": "2026-12-06T23:09:39Z",
+      "completed_at": "2026-12-06T23:09:39Z",
+      "id": 146287484413
+    },
+    {
+      "name": "Backend Template Validation",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5083a49455a8becaf19d7c2b970bb0c9e93cdc13",
+      "details_url": "https://github.com/Orliluq/aws-comprehend-feedback-lens/actions/runs/47714420941/job/146287322933",
+      "started_at": "2026-12-06T23:09:12Z",
+      "completed_at": "2026-12-06T23:09:21Z",
+      "id": 146287322933
+    },
+    {
+      "name": "Frontend Tests and Build",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5083a49455a8becaf19d7c2b970bb0c9e93cdc13",
+      "details_url": "https://github.com/Orliluq/aws-comprehend-feedback-lens/actions/runs/47714420941/job/146287259754",
+      "started_at": "2026-12-06T23:09:01Z",
+      "completed_at": "2026-12-06T23:09:39Z",
+      "id": 146287259754
+    },
+    {
+      "name": "Backend Tests and Lint",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5083a49455a8becaf19d7c2b970bb0c9e93cdc13",
+      "details_url": "https://github.com/Orliluq/aws-comprehend-feedback-lens/actions/runs/47714420941/job/146287259435",
+      "started_at": "2026-12-06T23:09:00Z",
+      "completed_at": "2026-12-06T23:09:09Z",
+      "id": 146287259435
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 10,
+  "deletions": 3
+}

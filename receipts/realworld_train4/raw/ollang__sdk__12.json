@@ -1,0 +1,146 @@
+{
+  "url": "https://github.com/ollang/sdk/pull/12",
+  "repo": "ollang/sdk",
+  "author": "devin-ai-integration[bot]",
+  "language": "TypeScript",
+  "state": "open",
+  "created_at": "2026-12-07T21:33:35Z",
+  "head_sha": "5428f4931ec335ce89825a12ab052fcf6cc1a6a7",
+  "description": "## Summary\n\nExpose `isLipsyncNewEnabled` in the TypeScript request type and `is_lipsync_new_enabled` in Python. Java already forwards the JSON body verbatim. All three tests exercise the same API field used to opt into LipSync on videos over 10 minutes.\n\nThe TypeScript typecheck and 31 Node tests passed. All 30 Python tests passed. Java verification runs in SDK CI.\n\n[API gateway #343](https://github.com/ollang/finance-order-microservices/pull/343) · [Backend #3929](https://github.com/ollang/ollang-v3/pull/3929)",
+  "description_source": "Firecrawl v2 scrape, first author comment, summary excerpt",
+  "files": [
+    {
+      "filename": "java/src/main/java/com/ollang/sdk/resources/Orders.java",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -27,6 +27,8 @@ public Orders(OllangClient client) {\n    * {@code other}, {@code revision}), {@code level}, {@code projectId},\n    * {@code targetLanguageConfigs} ({@code [{\"language\": \"fr\", \"isRush\": false}]}), and optional\n    * fields such as {@code sourceLanguage}, {@code orderSubType} or {@code dubbingStyle}.\n+   * For AI dubbing of video, set {@code isLipsyncNewEnabled} to {@code true} to request LipSync.\n+   * Videos over 10 minutes require this explicit opt-in.\n    *\n    * @return the raw API response: an array of {@code {\"orderId\": ..., \"orderType\": ...}} entries\n    *     (some order types create more than one order)"
+    },
+    {
+      "filename": "java/src/test/java/com/ollang/sdk/OllangClientTest.java",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "changes": 3,
+      "patch": "@@ -113,8 +113,9 @@ void ordersCreatePostsJsonBody() {\n     nextBody = \"[{\\\"orderId\\\":\\\"o1\\\"}]\";\n \n     JsonObject params = new JsonObject();\n-    params.addProperty(\"orderType\", \"cc\");\n+    params.addProperty(\"orderType\", \"aiDubbing\");\n     params.addProperty(\"level\", 1);\n+    params.addProperty(\"isLipsyncNewEnabled\", true);\n     JsonObject result = ollang.orders().create(params).getAsJsonArray().get(0).getAsJsonObject();\n     assertEquals(\"o1\", result.get(\"orderId\").getAsString());\n "
+    },
+    {
+      "filename": "python/src/ollang/resources/orders.py",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "changes": 5
+    },
+    {
+      "filename": "python/tests/test_client.py",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 0,
+      "changes": 13,
+      "patch": "@@ -90,6 +90,19 @@ def test_orders_create_body(self):\n         )\n         self.assertEqual(result, [{\"orderId\": \"o1\"}])\n \n+    def test_orders_create_forwards_explicit_lipsync(self):\n+        self.session.next_response = FakeResponse(200, [{\"orderId\": \"o1\"}])\n+        for enabled in (True, False):\n+            with self.subTest(enabled=enabled):\n+                self.ollang.orders.create(\n+                    order_type=\"aiDubbing\",\n+                    level=0,\n+                    project_id=\"p1\",\n+                    target_language_configs=[{\"language\": \"fr\", \"isRush\": False}],\n+                    is_lipsync_new_enabled=enabled,\n+                )\n+                self.assertIs(self.session.calls[-1][\"json\"][\"isLipsyncNewEnabled\"], enabled)\n+\n     def test_orders_rerun_body(self):\n         self.ollang.orders.rerun(\"o1\")\n         self.assertIsNone(self.session.calls[0][\"json\"])"
+    },
+    {
+      "filename": "src/types/index.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "patch": "@@ -41,6 +41,8 @@ export interface CreateOrderParams {\n   orderType: OrderType;\n   orderSubType?: OrderSubType;\n   dubbingStyle?: DubbingStyle;\n+  /** Enables LipSync for AI dubbing of video. Required for videos over 10 minutes. */\n+  isLipsyncNewEnabled?: boolean;\n   level: number;\n   projectId?: string;\n   sourceLanguage?: string;"
+    },
+    {
+      "filename": "tests/resources.test.ts",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "patch": "@@ -189,6 +189,14 @@ describe('order creation', () => {\n     });\n   });\n \n+  it.each([true, false])('sends an explicit LipSync selection of %s', async (enabled) => {\n+    const { ollang, calls } = makeClient(created);\n+\n+    await ollang.orders.createAll({ ...params, isLipsyncNewEnabled: enabled });\n+\n+    expect(calls[0].data).toEqual({ ...params, isLipsyncNewEnabled: enabled });\n+  });\n+\n   it('create still returns one order of the requested type', async () => {\n     const { ollang, calls } = makeClient(created);\n "
+    }
+  ],
+  "files_complete": true,
+  "checks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5428f4931ec335ce89825a12ab052fcf6cc1a6a7",
+      "details_url": "https://github.com/ollang/sdk/runs/146995593824",
+      "started_at": "2026-12-07T21:34:08Z",
+      "completed_at": "2026-12-07T21:34:10Z",
+      "id": 146995593824
+    },
+    {
+      "name": "node",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5428f4931ec335ce89825a12ab052fcf6cc1a6a7",
+      "details_url": "https://github.com/ollang/sdk/actions/runs/47924273808/job/146995286827",
+      "started_at": "2026-12-07T21:33:42Z",
+      "completed_at": "2026-12-07T21:35:11Z",
+      "id": 146995286827
+    },
+    {
+      "name": "java",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5428f4931ec335ce89825a12ab052fcf6cc1a6a7",
+      "details_url": "https://github.com/ollang/sdk/actions/runs/47924273808/job/146995286768",
+      "started_at": "2026-12-07T21:33:42Z",
+      "completed_at": "2026-12-07T21:34:22Z",
+      "id": 146995286768
+    },
+    {
+      "name": "python",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5428f4931ec335ce89825a12ab052fcf6cc1a6a7",
+      "details_url": "https://github.com/ollang/sdk/actions/runs/47924273808/job/146995286222",
+      "started_at": "2026-12-07T21:33:42Z",
+      "completed_at": "2026-12-07T21:33:48Z",
+      "id": 146995286222
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5428f4931ec335ce89825a12ab052fcf6cc1a6a7",
+      "details_url": "https://github.com/ollang/sdk/actions/runs/47924265426/job/146995265051",
+      "started_at": "2026-12-07T21:33:40Z",
+      "completed_at": "2026-12-07T21:34:22Z",
+      "id": 146995265051
+    },
+    {
+      "name": "Analyze (java-kotlin)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5428f4931ec335ce89825a12ab052fcf6cc1a6a7",
+      "details_url": "https://github.com/ollang/sdk/actions/runs/47924265426/job/146995264985",
+      "started_at": "2026-12-07T21:33:40Z",
+      "completed_at": "2026-12-07T21:34:43Z",
+      "id": 146995264985
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5428f4931ec335ce89825a12ab052fcf6cc1a6a7",
+      "details_url": "https://github.com/ollang/sdk/actions/runs/47924265426/job/146995264921",
+      "started_at": "2026-12-07T21:33:41Z",
+      "completed_at": "2026-12-07T21:34:18Z",
+      "id": 146995264921
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "5428f4931ec335ce89825a12ab052fcf6cc1a6a7",
+      "details_url": "https://github.com/ollang/sdk/actions/runs/47924265426/job/146995264870",
+      "started_at": "2026-12-07T21:33:40Z",
+      "completed_at": "2026-12-07T21:34:32Z",
+      "id": 146995264870
+    }
+  ],
+  "check_runs_complete": true,
+  "additions": 32,
+  "deletions": 1
+}
