@@ -8,7 +8,7 @@ from receipts.eval.dataset import gold_claims, load_rows, unpack
 from receipts.eval.parser_t3 import parse_ids
 from receipts.realworld import collect
 from receipts.realworld.collect import EMAIL, SECRET, key
-from receipts.realworld.discover_agents import interleave, keep, windows
+from receipts.realworld.discover_agents import hour_windows, interleave, keep, windows
 from receipts.realworld.report import read_json, validate_label_counts, validate_spend
 from receipts.realworld.report_sets import CAPS, COLLECTIONS, RECEIPTS, check_disjoint, merged_spend
 from receipts.realworld_contra.prefilter import AGENTS, AUTHORS, DEFAULT_AGENTS
@@ -25,6 +25,9 @@ def test_prefilter_default_queries_unchanged():
 def test_discovery_windows_and_filters():
     assert windows("2026-01-01", "2026-12-06", 3) == [
         "2026-01-01..2026-03-31", "2026-04-01..2026-06-30", "2026-07-01..2026-09-30", "2026-10-01..2026-12-06"]
+    assert hour_windows("2026-12-06..2026-12-07", 12) == [
+        "2026-12-06T00:00:00Z..2026-12-06T11:59:59Z", "2026-12-06T12:00:00Z..2026-12-06T23:59:59Z",
+        "2026-12-07T00:00:00Z..2026-12-07T11:59:59Z", "2026-12-07T12:00:00Z..2026-12-07T23:59:59Z"]
     pr = {"pull_request": {}, "user": {"type": "User"}}
     assert keep(pr, "codex") and not keep(pr, "copilot")
     assert keep({**pr, "user": {"type": "Bot"}}, "copilot")
@@ -54,7 +57,7 @@ def test_rows_match_test_format_and_evidence(name):
         for row in rows:
             assert set(row) == reference_keys and row["id"] not in ids
             ids.add(row["id"])
-            assert row["split"] == ("eval" if name == "test2" else row_file.split("-")[0])
+            assert row["split"] == ("eval" if name in ("test2", "test3") else row_file.split("-")[0])
             session, description = unpack(row)
             assert description == raws[row["id"]]["description"]
             claims = gold_claims(row)

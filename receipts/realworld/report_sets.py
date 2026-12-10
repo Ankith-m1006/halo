@@ -23,9 +23,11 @@ COLLECTIONS = {
     'contra': ('realworld_contra', ['realworld_contra.jsonl']),
     'test2': ('realworld_test2', ['realworld_test2.jsonl']),
     'contra_train': ('realworld_contra_train', ['train-real.jsonl', 'dev-real.jsonl']),
+    'test3': ('realworld_test3', ['realworld_test3.jsonl']),
+    'train4': ('realworld_train4', ['train-real.jsonl', 'dev-real.jsonl']),
 }
 # name -> (Firecrawl credits, GitHub calls, Baseten USD) caps for the new sets.
-CAPS = {'test2': (600, 5000, 2), 'contra_train': (900, 9000, 6)}
+CAPS = {'test2': (600, 5000, 2), 'contra_train': (900, 9000, 6), 'test3': (1500, 12000, 5), 'train4': (1500, 12000, 5)}
 NOTES = {
     'test2': [
         'SEALED TEST SET. Nobody trains on it, and no RECEIPTS or base-model output was looked at while it was built.',

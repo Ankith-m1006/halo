@@ -7,6 +7,7 @@ Copilot and Devin; selection does not look at CI results, so the mix is not enri
 import argparse
 import json
 import time
+from datetime import date, timedelta
 from pathlib import Path
 
 from receipts.realworld import collect
@@ -23,6 +24,17 @@ def windows(start, end, months):
     for i in range(0, len(monthly), months):
         group = monthly[i:i + months]
         out.append(group[0].split('..')[0] + '..' + group[-1].split('..')[1])
+    return out
+
+
+def hour_windows(window, hours):
+    """Split a date window into `hours`-long UTC created: ranges (24 must be a multiple of `hours`)."""
+    first, last = (date.fromisoformat(d) for d in window.split('..'))
+    out = []
+    while first <= last:
+        for h in range(0, 24, hours):
+            out.append(f'{first}T{h:02d}:00:00Z..{first}T{h + hours - 1:02d}:59:59Z')
+        first += timedelta(days=1)
     return out
 
 
@@ -53,6 +65,8 @@ def main():
     parser.add_argument('--window-months', type=int, default=3)
     parser.add_argument('--exclude-from', type=Path, nargs='+', default=[])
     parser.add_argument('--gh-cap', type=int, default=4000)
+    parser.add_argument('--hours', type=int, choices=(1, 2, 3, 4, 6, 8, 12),
+                        help='split each day into windows of this many hours (one search page each)')
     parser.add_argument('--pause', type=float, default=2.1, help='seconds between search calls (REST search: 30/min)')
     args = parser.parse_args()
     collect.LEDGER = args.ledger.resolve()
@@ -64,7 +78,10 @@ def main():
         return
     owners = excluded_owners([p.resolve() for p in args.exclude_from]) if args.exclude_from else frozenset()
     lists = []
-    for window in windows(args.start, args.end, args.window_months):
+    spans = windows(args.start, args.end, args.window_months)
+    if args.hours:
+        spans = [w for span in spans for w in hour_windows(span, args.hours)]
+    for window in spans:
         for agent in args.agents:
             for state in STATES:
                 q = f'is:pr is:public created:{window} {AGENTS[agent]} {state}'
